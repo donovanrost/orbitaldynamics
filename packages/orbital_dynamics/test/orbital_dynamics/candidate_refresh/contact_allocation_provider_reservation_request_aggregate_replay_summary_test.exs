@@ -6,9 +6,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationProviderReservationR
   test "source report summary replays aggregate-only provider reservation request summaries" do
     refresh = %{
       "source_contact_allocation_provider_reservation_request_summary" => %{
-        "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+        "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
         "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-        "source_artifact_type" => "contact_allocation_report.v1",
+        "source_artifact_type" => "contact_allocation_report.v2",
         "source" => "unit_test.provider_reservation_aggregate_summary",
         "provider_reservation_candidate_contact_count" => 2,
         "provider_reservation_request_contact_count" => 1,
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationProviderReservationR
                "contact_allocation_report" => %{
                  "paths" => ["source_contact_allocation_provider_reservation_request_summary"],
                  "provider_reservation_request_summary_schema_contract" =>
-                   "contact_allocation_provider_reservation_request_summary.v1"
+                   "contact_allocation_provider_reservation_request_summary.v2"
                }
              }
            } = CandidateRefresh.source_report_summary(refresh)
@@ -98,9 +98,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationProviderReservationR
 
   test "source report summary replays provider reservation request summaries from result artifacts" do
     summary = %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.provider_reservation_request_summary.wrapper",
       "provider_reservation_candidate_contact_count" => 2,
       "provider_reservation_request_contact_count" => 1,
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationProviderReservationR
                    "uplink" => %{"polar_prime" => ["wrapper_review_contact"]}
                  },
                  "provider_reservation_request_summary_schema_contract" =>
-                   "contact_allocation_provider_reservation_request_summary.v1",
+                   "contact_allocation_provider_reservation_request_summary.v2",
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => [
                    "wrapper_provider_reservation_summary",
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationProviderReservationR
              "provider_reservation_no_request_contact_count" => 1,
              "provider_reservation_request_status_counts" => %{"review_required" => 1},
              "provider_reservation_request_summary_schema_contract" =>
-               "contact_allocation_provider_reservation_request_summary.v1",
+               "contact_allocation_provider_reservation_request_summary.v2",
              "provider_reservation_request_contact_ids_by_direction" => %{
                "downlink" => ["wrapper_request_contact"]
              },

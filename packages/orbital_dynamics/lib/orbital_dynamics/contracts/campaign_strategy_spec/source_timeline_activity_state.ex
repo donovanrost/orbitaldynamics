@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceTimelineAct
   field :review_activity_ids, list_of(:stable_id)
   field :review_required, :boolean
   field :row_count, :integer, min: 0
-  field :schema_contract, :string, const: "timeline_activity_state.v1"
+  field :schema_contract, :string, const: "timeline_activity_state.v2"
 
   field :source_protection_decision,
         nested(OrbitalDynamics.CampaignPlanner.SpecFragments.ReplacementProtectionDecision)

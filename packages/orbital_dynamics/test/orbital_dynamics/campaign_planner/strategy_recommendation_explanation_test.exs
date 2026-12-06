@@ -372,7 +372,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
                  &1["resource_pressure_types"] == ["spacecraft_unavailable"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -482,17 +482,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
 
     assert "leo_1_downlink_equator_prime_1" in import_activity_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

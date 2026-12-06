@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
 
   test "timeline activity lifecycle state replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_activity_lifecycle_state" => %{
-              "contract" => "timeline_activity_lifecycle_state.v1",
+              "contract" => "timeline_activity_lifecycle_state.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
                 "artifact_only_timeline_activity_lifecycle_state" => 1
               },
               "source_summary_schema_contract_counts" => %{
-                "timeline_activity_lifecycle_state.v1" => 1
+                "timeline_activity_lifecycle_state.v2" => 1
               },
               "review_required_count" => 1,
               "invalid_activity_input_count" => 1,
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_activity_lifecycle_state"
 
-    assert summary["contract"] == "timeline_activity_lifecycle_state.v1"
+    assert summary["contract"] == "timeline_activity_lifecycle_state.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
            }
 
     assert summary["source_summary_schema_contract_counts"] == %{
-             "timeline_activity_lifecycle_state.v1" => 1
+             "timeline_activity_lifecycle_state.v2" => 1
            }
 
     assert summary["review_required_count"] == 1
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "timeline_activity_lifecycle_state" => %{
-            "contract" => "timeline_activity_lifecycle_state.v1",
+            "contract" => "timeline_activity_lifecycle_state.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -188,13 +188,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
 
   test "timeline activity lifecycle state replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_activity_lifecycle_state" => %{},
             "timeline_diff_report" => %{
-              "contract" => "timeline_diff_report.v1",
+              "contract" => "timeline_diff_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_timeline_diff_report"
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
       "provenance" => %{
         "source_reports" => %{
           "timeline_activity_lifecycle_state" => %{
-            "contract" => "timeline_activity_lifecycle_state.v1",
+            "contract" => "timeline_activity_lifecycle_state.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_timeline_activity_lifecycle_state"],
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
 
   test "timeline activity lifecycle state replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
       "provenance" => %{
         "source_reports" => %{
           "timeline_activity_lifecycle_state" => %{
-            "contract" => "timeline_activity_lifecycle_state.v1",
+            "contract" => "timeline_activity_lifecycle_state.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_timeline_activity_lifecycle_state"],

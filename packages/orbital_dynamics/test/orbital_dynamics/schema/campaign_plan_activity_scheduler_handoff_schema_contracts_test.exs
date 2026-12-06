@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffSchemaContr
   end
 
   test "exports contact import schema on every V1 activity surface" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     expected =
       Enum.map(CampaignPlanActivitySchedulerHandoffSchemaContracts.activity_type_mappings(), fn
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffSchemaContr
         {value, message} <- [
           {[], "must be a string"},
           {"  ", "must be a non-empty string"},
-          {"planned_activity.v1",
+          {"planned_activity.v2",
            "must equal #{inspect(expected_contract)} for #{activity_type} activity"}
         ] do
       invalid =
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffSchemaContr
   end
 
   test "keeps observation and future import schema optional", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
 
     future =
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffSchemaContr
       |> Map.put("proposed_contacts", [])
       |> Map.put("contact_intents", [])
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(future)
   end
 
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffSchemaContr
     |> Map.put("direction", type)
     |> put_in(["source_window", "type"], "ground_station_access")
     |> put_in(["scheduler_handoff", "activity_type"], handoff_activity_type(type))
-    |> put_in(["scheduler_handoff", "schema_contract"], "proposed_contact.v1")
+    |> put_in(["scheduler_handoff", "schema_contract"], "proposed_contact.v2")
   end
 
   defp handoff_activity_type("command"), do: "command"

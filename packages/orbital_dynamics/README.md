@@ -123,7 +123,7 @@ command_windows = OrbitalDynamics.command_window_report(plan.activities)
 feedback = OrbitalDynamics.reconcile_timeline_feedback(plan.activities, realized_activities)
 ```
 
-The report is an artifact-only `operational_timeline_report.v1` summary with
+The report is an artifact-only `operational_timeline_report.v2` summary with
 contact and command counts, approval/lock status, source-window lineage, Cadence
 import presence plus adapter external ID/contract when declared, required
 operator action, import-readiness status, execution boundary, and derived
@@ -136,20 +136,20 @@ canceled/cancelled, and rejected terminal statuses are counted as terminal
 exceptions and routed to review rather than being treated as executed no-action
 rows. Duplicate timeline identities are counted and routed to review with the
 colliding activity IDs and source rows preserved.
-`diff` is a `timeline_diff_report.v1` artifact that compares source and
+`diff` is a `timeline_diff_report.v2` artifact that compares source and
 replacement activity lists by timeline identity and records added, removed,
 changed, and unchanged rows with timing deltas, changed fields, and required
 operator actions without mutating either schedule. If a source or replacement
 list contains duplicate timeline identities, the diff preserves the colliding
 activities in a review-required row instead of overwriting them.
-`command_windows` is a narrower `command_window_report.v1` artifact for
+`command_windows` is a narrower `command_window_report.v2` artifact for
 command, tracking, health-check, and uplink contact windows. It carries stable
 window IDs, timing, direction, approval status, required operator action,
 scheduler handoff status, source-window lineage, station-calendar provider and
 reservation evidence, optional approval-policy classification evidence for
 review rows, timeline identity, and reusable activity context without
 scheduling or executing commands.
-`feedback` is a `timeline_feedback_report.v1` artifact for planned-versus-realized
+`feedback` is a `timeline_feedback_report.v2` artifact for planned-versus-realized
 activity reconciliation. Contact and command rows carry direction, ground
 station, source-window lineage, scheduler handoff status and adapter identity,
 typed planned-to-realized status transitions, command success/result, contact
@@ -177,12 +177,12 @@ rows that declare a provider or adapter must also declare external identity and
 a trust boundary.
 
 Study result artifacts that contain `maneuver_recommendation.v1` rows also emit
-`maneuver_review_report.v1`, a review/import table with ranked maneuver rows,
+`maneuver_review_report.v2`, a review/import table with ranked maneuver rows,
 delta-v totals, approval status, required operator action, source
 recommendation, declared/missing execution-uncertainty metadata, and an explicit
 no-command-execution boundary. When supplied an approval policy, maneuver review
 rows carry approval requirements,
-approval-rule matches, and `policy_decision.v1` evidence, allowing the
+approval-rule matches, and `policy_decision.v2` evidence, allowing the
 artifact-only `maneuver_authority_v1` bundle to classify burn authority review
 without approving or commanding maneuvers.
 
@@ -423,7 +423,7 @@ mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output 
 ```
 
 When resuming an operator or CI run, add `--resume` to reuse an existing output
-only when it validates as `result_artifact.v1`, matches the manifest SHA, and
+only when it validates as `result_artifact.v2`, matches the manifest SHA, and
 matches the requested `--run-id` if one is supplied:
 
 ```bash
@@ -529,19 +529,19 @@ state, simple orbit-data rows, ground-network entries, resource summaries, and
 prior candidates:
 
 ```bash
-mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json
+mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json
 ```
 
 Run a LEO constellation campaign plan. The manifest expands multiple spacecraft
 into scenarios, generates ground-station access, eclipse, and target-visibility
 windows, builds candidate observation/contact activities, ranks candidate
 timelines, and writes a reproducible `campaign_plan` artifact shaped for later
-scheduler handoff, including `contact_intent.v1` rows for proposed downlinks and
-an `operator_review_package.v1` for station-contention recommendations and
+scheduler handoff, including `contact_intent.v2` rows for proposed downlinks and
+an `operator_review_package.v2` for station-contention recommendations and
 campaign warnings. `TimelineFeedback` can also reconcile planned activity rows
 against `realized_activity.v1` feedback and embed realized completion,
 variance, exception, missing-feedback, unplanned-feedback, and duplicate
-provider-feedback review rows in an `operator_review_package.v1` without
+provider-feedback review rows in an `operator_review_package.v2` without
 mutating schedules. Realized observation data volume is also summarized as
 default downlink-demand feedback for later candidate refresh or V3 strategy
 handoff:
@@ -553,7 +553,7 @@ mix orbital_dynamics.study.run --manifest studies/leo_constellation_campaign.jso
 The V2 rolling planner repairs a prior `campaign_plan` against realized
 operations state. It accepts a prior plan artifact, realized activity/contact
 outcomes, a current epoch, a remaining horizon, repair/scoring/approval policy,
-and optionally a `candidate_refresh.v1` artifact whose refreshed candidates
+and optionally a `candidate_refresh.v2` artifact whose refreshed candidates
 replace the prior candidate set during repair. When a prebuilt refresh artifact
 is not supplied, repair can run an executable `candidate_refresh_request` before
 selecting replacements. Repair can also take `ground_network` or
@@ -566,10 +566,10 @@ evidence, thin resource
 projection reports when resource summaries are available, refresh diff/freshness reports when
 present, a `source_timeline_feedback_report` over planned-vs-realized activity
 feedback when realized activities are supplied, an
-`operational_timeline_report.v1` over repaired activities,
+`operational_timeline_report.v2` over repaired activities,
 churn-aware scoring, durable source/replacement timeline identity metadata,
 warnings, operator approval requirements, a `constraint_report.v1` over
-inherited planner-local constraints, and a `policy_decision.v1`.
+inherited planner-local constraints, and a `policy_decision.v2`.
 Duplicate realized activity rows for one planned activity are treated as
 ambiguous feedback: repair preserves the planned item, records
 `review_realized_feedback` evidence in the delta, and requires operator review
@@ -581,7 +581,7 @@ canceled/cancelled/rejected rows count as failed terminal feedback for derived
 strategy factors and refresh demand. Branch events that synthesize missed or
 delayed realized rows preserve conflicts with provider realized feedback as
 duplicate evidence for review instead of overwriting it.
-It also emits an artifact-only `operator_review_package.v1` that normalizes
+It also emits an artifact-only `operator_review_package.v2` that normalizes
 approval requirements, repaired plan deltas, timeline-protection decisions, and
 source contact allocation/filter decisions plus warnings into rows with stable
 IDs, required operator actions, reasons, reservation evidence, and provenance for downstream
@@ -611,7 +611,7 @@ mix orbital_dynamics.campaign.run --type repair --request studies/leo_constellat
 The V3 strategy planner compares explicit and mission-state-derived what-if
 branches from a shared mission-state snapshot. It reuses V2 repair inside each
 branch, optionally lets individual branches supply their own
-`candidate_refresh.v1` candidate set or executable `candidate_refresh_request`,
+`candidate_refresh.v2` candidate set or executable `candidate_refresh_request`,
 and can derive a branch refresh from rich mission-state planning data,
 including station reservation overlays, station-throughput feedback, and
 observation-success feedback effects on generated contact and observation
@@ -653,7 +653,7 @@ catalogs apply the same rule to ground-station geometry. Branch generation can
 also optionally synthesize a combined mission-state branch from the individual
 derived what-ifs for joint-case review. It scores resource and feedback
 tradeoffs, classifies action-specific approval boundaries through
-`OrbitalDynamics.Policy`, records `policy_decision.v1` branch artifacts and
+`OrbitalDynamics.Policy`, records `policy_decision.v2` branch artifacts and
 urgent-target feasibility, and emits probability-explicit branch comparison rows
 with raw score, branch probability, expected score, and projected
 storage/downlink margins when branch resource summaries are available, promoting
@@ -667,7 +667,7 @@ also embeds branch-level `score_term_report.v1` and
 `ranking_comparison_report.v1` comparing normalized branch order with
 score-ranked branches. It emits a recommended strategy with structured
 explanations plus an artifact-only
-`operator_review_package.v1` for the recommendation, score-term and
+`operator_review_package.v2` for the recommendation, score-term and
 objective-tradeoff review, ranking comparison, approvals, remaining risks, and
 branch warnings. Branch repair timeline-feedback rows are surfaced as
 realized-feedback review/import rows when a branch carries realized activity
@@ -726,7 +726,7 @@ Candidate refresh V1 starts from either an `accepted_planning_state.v1` snapshot
 or a `candidate_refresh.orbit_data` simple Cartesian state-estimate batch,
 propagates the accepted spacecraft states across the remaining horizon, rebuilds
 access, target-visibility, and eclipse windows, emits refreshed candidate
-activities, emits scheduler-facing `contact_intent.v1` rows and
+activities, emits scheduler-facing `contact_intent.v2` rows and
 `resource_summary.v1` rows when supplied, filters candidates with unavailable
 payload, antenna, ground-network resources, or configured fuel/power/storage/
 downlink margin thresholds, and records both stale prior candidates and a
@@ -753,8 +753,8 @@ instead of collapsing duplicate invalidated or replacement rows by ID, and lift
 the key ambiguity fields onto operator-review and scheduler handoff rows.
 Refresh filtering reuses the standalone contact/resource filter modules, so an
 `approval_policy` on the refresh request carries the same row-level policy
-evidence into embedded `contact_filter_report.v1` and
-`resource_filter_report.v1` artifacts.
+evidence into embedded `contact_filter_report.v2` and
+`resource_filter_report.v2` artifacts.
 Refresh requests can also set
 `candidate_limit_policy.max_candidate_activities`; the generated
 `refresh_budget_report.v1` records the deterministic post-filter candidate
@@ -777,7 +777,7 @@ identity collisions. The report also exposes row-derived
 `station_reservation_match_status_counts` so consumers can route reserved-station
 matches and overlaps without scanning every suppressed row. Supplying an
 `approval_policy` classifies suppressed contact rows with
-`approval_requirements`, `approval_rule_matches`, and `policy_decision.v1`
+`approval_requirements`, `approval_rule_matches`, and `policy_decision.v2`
 evidence so scheduler-facing review/import artifacts can distinguish blocked
 station outages from operator-review station reservations or severe capacity
 reductions. Contact allocation also accepts direction-only command/tracking
@@ -808,7 +808,7 @@ remain in `activity_resource_flow` for audit with zero projected resource
 effect, so inactive work cannot create false storage pressure or downlink
 relief. Supplying an `approval_policy`
 classifies projected storage overflow or downlink shortfall rows with
-`policy_decision.v1` evidence and source rows expose the first activity that
+`policy_decision.v2` evidence and source rows expose the first activity that
 creates storage overflow or downlink shortfall pressure so review/import queues
 do not need to unpack nested flow rows to identify the trigger; V1/V2/V3
 embedded projection reports pass their approval policy into that row-level
@@ -821,7 +821,7 @@ so the same pressure evidence reaches scheduler-facing review/import queues.
 It also emits `freshness_report.v1` so downstream repair can see
 accepted-snapshot age, remaining-horizon alignment, and accepted-state quality
 policy status. Candidate-refresh artifacts now include a nested
-`contact_allocation_report.v1` over refreshed contact candidates so
+`contact_allocation_report.v2` over refreshed contact candidates so
 branch-local refreshes preserve allocated/deferred contact semantics for
 review-gated repair and strategy handoff. The checked-in
 `candidate_refresh_v1` manifest also declares `operational_feedback` downlink
@@ -829,10 +829,10 @@ demand, producing required-downlink evidence and a deterministic
 `downlink_completion_value` score term in the refreshed downlink row:
 
 ```bash
-mix orbital_dynamics.study.run --manifest studies/candidate_refresh_v1.json --output study_results/candidate_refresh_v1.json --run-id candidate_refresh_v1-20260514 --generated-at 2026-05-14T00:00:00Z
-mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_v1.json --contract candidate_refresh.v1
+mix orbital_dynamics.study.run --manifest studies/candidate_refresh_v2.json --output study_results/candidate_refresh_v2.json --run-id candidate_refresh_v1-20260514 --generated-at 2026-05-14T00:00:00Z
+mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_v2.json --contract candidate_refresh.v2
 mix orbital_dynamics.study.run --manifest studies/candidate_refresh_orbit_data_v1.json --output study_results/candidate_refresh_orbit_data_v1.json --run-id candidate_refresh_orbit_data_v1-20260514 --generated-at 2026-05-14T00:00:00Z
-mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_orbit_data_v1.json --contract candidate_refresh.v1
+mix orbital_dynamics.schema.lint --input study_results/candidate_refresh_orbit_data_v1.json --contract candidate_refresh.v2
 ```
 
 Simple external Cartesian state-estimate batches can be normalized into the same
@@ -921,7 +921,7 @@ external provider rows must carry a direct or provenance-supplied
 also include `backend_selection_policy`, which keeps scalar Elixir as the
 reference default and labels Nx/EXLA-style batch backends as experimental
 accelerators unless benchmark artifacts justify stronger claims.
-Campaign plan artifacts also carry `contact_contention_report.v1` for
+Campaign plan artifacts also carry `contact_contention_report.v2` for
 same-station overlapping downlink candidates; the report is advisory and does
 not reserve station time or suppress contacts. Conflict groups carry station
 IDs, timing bounds, downlink direction, source-window IDs, required operator
@@ -954,7 +954,7 @@ resource risk without reopening nested projection flow rows.
 Search and what-if ranking comparisons can be promoted to
 `ranking_comparison_report.v1`, which records pairwise rank/value deltas and
 winner-change metadata without claiming solver optimization. Those reports can
-also be normalized into `operator_review_package.v1` ranking-comparison review
+also be normalized into `operator_review_package.v2` ranking-comparison review
 rows for approval/import gates. Study artifact comparisons emit the same ranking
 comparison report when both inputs carry compatible declared rankings.
 Multi-objective alternatives can also be summarized with
@@ -969,7 +969,7 @@ inspect expected score, mission value, resource, feedback, risk, approval-load,
 and schedule-stability terms through the same report shape used by V1/V2.
 Branch score deltas from the recommended branch are also emitted as
 `objective_tradeoff_report.v1` rows with the same branch identity.
-When contention exists, `contact_contention_resolution_report.v1` recommends a
+When contention exists, `contact_contention_resolution_report.v2` recommends a
 preferred contact using deterministic score, priority, and tie-breaker policy
 while leaving the candidate set unchanged for operator review. Each
 recommendation carries the effective selection rule, priority fields, tie
@@ -977,13 +977,13 @@ breakers, and any unsupported requested policy evidence through operator-review
 and scheduler-handoff rows, so review queues can explain the recommendation without
 reopening the report-level policy object. Supplying an `approval_policy`
 classifies both contention groups and resolution recommendations with
-`policy_decision.v1` evidence. `OrbitalDynamics.organization_policy_bundle/3`
+`policy_decision.v2` evidence. `OrbitalDynamics.organization_policy_bundle/3`
 can build schema-valid organization-specific policy bundles with adapter
 provenance; those bundles can be passed inline to the same decision path without
 executing approval workflows.
 `OrbitalDynamics.Communications.LinkCapacity` and
 `OrbitalDynamics.link_capacity_report/3` expose the same fixed-rate
-`link_capacity_report.v1` summary for standalone contact lists, including
+`link_capacity_report.v2` summary for standalone contact lists, including
 station-capacity-adjusted throughput from declared capacity fractions and
 optional declared downlink requirements. Selected capacity now requires a
 selected contact ID to match exactly one candidate row; duplicate candidate IDs
@@ -994,7 +994,7 @@ not contribute available or selected capacity. When `policy.required_downlink_mb
 `policy.required_downlink_mb_by_ground_station` is supplied, the report records
 selected downlink shortfall and requirement status for review/import. Supplying an `approval_policy`
 classifies reduced-capacity station rows with
-`policy_decision.v1` evidence, and V1 campaign plus V2 repair artifacts pass
+`policy_decision.v2` evidence, and V1 campaign plus V2 repair artifacts pass
 their approval policy into embedded link-capacity reports. This is a planning
 artifact, not a link-budget or reservation model.
 `OrbitalDynamics.Communications.ContactAllocation`,
@@ -1007,7 +1007,7 @@ contacts, or mutate schedules. Duplicate contact IDs are blocked as explicit
 operator-review rows before station filtering or contention allocation, keeping
 identity joins deterministic and preventing exported allocation-row ID
 collisions. Supplying an `approval_policy` classifies
-reviewable allocation rows with `policy_decision.v1` evidence, preserving the
+reviewable allocation rows with `policy_decision.v2` evidence, preserving the
 rule matches and escalation metadata behind blocked or operator-review contact
 allocation outcomes. The embedded station-calendar affected-contact rows
 receive that same policy evidence, so outage, reservation, and reduced-capacity
@@ -1022,7 +1022,7 @@ completed-fraction evidence through allocation, review, and import surfaces,
 while the remaining model limit is explicit: no full realized-provider contact
 reconciliation. Supplying `resource_summaries` to allocation runs the same
 planning-grade resource filter before station allocation, embedding a
-`resource_filter_report.v1`
+`resource_filter_report.v2`
 and preserving antenna, spacecraft, power, fuel, storage, payload, and
 downlink-margin suppressions as blocked allocation rows for review/import
 handoff. Allocation rows also preserve station-calendar overlap IDs/counts and
@@ -1031,14 +1031,14 @@ plans and candidate refresh artifacts pass
 their approval policy into embedded allocation reports, and candidate refresh
 keeps raw refreshed contacts visible there as blocked rows even when contact
 filtering suppresses them from the usable candidate set. V1 campaign plans embed the same
-`contact_allocation_report.v1` over campaign contact candidates, and V2 repair
+`contact_allocation_report.v2` over campaign contact candidates, and V2 repair
 artifacts emit it over repaired contact activities so repaired-plan allocation
 rows remain separate from source refresh allocation rows. Allocation reports
-normalize into `operator_review_package.v1`
-`contact_allocation_review` rows and `scheduler_handoff_manifest.v1`
+normalize into `operator_review_package.v2`
+`contact_allocation_review` rows and `scheduler_handoff_manifest.v2`
 `review_contact_allocation` rows for review-gated Cadence adapter handoff.
 When a campaign includes `ground_network` availability or capacity intervals,
-V1 artifacts also emit `station_calendar_report.v1` and annotate affected
+V1 artifacts also emit `station_calendar_report.v2` and annotate affected
 contacts without making provider reservations.
 Campaign manifests declare those intervals under `campaign.ground_network`.
 `OrbitalDynamics.station_calendar_report/3` can build the same artifact-only
@@ -1052,7 +1052,7 @@ Affected-contact row IDs are disambiguated when duplicate contact IDs overlap
 the same calendar entry, preserving every candidate row while preventing
 review/import row ID collisions.
 Supplying an `approval_policy` classifies affected contacts with
-`policy_decision.v1` evidence, so unavailable station time, reserved overlaps,
+`policy_decision.v2` evidence, so unavailable station time, reserved overlaps,
 and severe capacity reductions can be routed through the same review/import
 surface without reserving provider time. V1 campaign and repair-time
 station-calendar reports use that same classification path.
@@ -1074,7 +1074,7 @@ mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaig
 mix orbital_dynamics.schema.lint --all --input-dir study_results
 ```
 
-`approval_requirement.v1` rows include a machine-readable `requirement_type`
+`approval_requirement.v2` rows include a machine-readable `requirement_type`
 such as `contact_schedule_change`, `maneuver_timing_change`, or
 `strategic_addition` so scheduler-facing review queues do not have to infer the
 operator boundary from free-text reasons:
@@ -1094,7 +1094,7 @@ numeric eclipse-overlap fraction, and confidence text that keeps the sampled
 cylindrical-shadow limit explicit.
 Station calendar provider artifacts can mark declared maintenance,
 capacity-reduction, unavailable, or reserved intervals; the resulting
-`station_calendar_report.v1` remains artifact-only and exposes reserved-overlap
+`station_calendar_report.v2` remains artifact-only and exposes reserved-overlap
 contention metadata plus optional approval-policy evidence without reserving
 station time.
 `OrbitalDynamics.Validation.tolerance_policy/0` documents the comparison model,

@@ -15,8 +15,8 @@ defmodule OrbitalDynamics.Validation.ResourceContactFixtureCoverageTest do
     provider_counteroffer_
   )
   @explicit_family_contracts ~w(
-    proposed_contact.v1
-    operational_quality_gate_unavailable_resource_summary.v1
+    proposed_contact.v2
+    operational_quality_gate_unavailable_resource_summary.v2
   )
 
   test "every registered resource/contact artifact contract has a curated reference fixture" do

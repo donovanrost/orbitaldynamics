@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.HandoffManifest.CampaignReviewPackageImport do
     ReviewPackageImport.build(
       review_package,
       Keyword.merge(opts,
-        source_artifact_type: "candidate_refresh.v1",
+        source_artifact_type: "candidate_refresh.v2",
         source_artifact_id: source_id
       )
     )
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.HandoffManifest.CampaignReviewPackageImport do
     ReviewPackageImport.build(
       review_package,
       Keyword.merge(opts,
-        source_artifact_type: "campaign_repair.v2",
+        source_artifact_type: "campaign_repair.v3",
         source_artifact_id: source_id,
         source_repair_id: source_id,
         source_plan_id: artifact["source_plan_id"]

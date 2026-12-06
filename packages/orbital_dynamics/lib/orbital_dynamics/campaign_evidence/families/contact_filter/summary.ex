@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Summary do
   @moduledoc """
-  The summary declaration of the `contact_filter_report.v1` reports of a candidate refresh (see
+  The summary declaration of the `contact_filter_report.v2` reports of a candidate refresh (see
   `Orbital.Lineage.Summary`). `__MODULE__.Report` reads the suppressed candidates of one report.
   """
 
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Summary do
 
     %{
       header: %{
-        contract: {:constant, "contact_filter_report.v1"},
+        contract: {:constant, "contact_filter_report.v2"},
         trust: %{row: [], report: [{:fun, &trust_boundaries/1}]},
         counts: false
       },

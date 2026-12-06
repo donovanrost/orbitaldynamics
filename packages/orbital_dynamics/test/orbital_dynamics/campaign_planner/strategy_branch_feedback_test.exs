@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchFeedbackTest do
              &(&1["id"] == "dl_2")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchFeedbackTest do
                    &1["activity_id"] == "tracking_1")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

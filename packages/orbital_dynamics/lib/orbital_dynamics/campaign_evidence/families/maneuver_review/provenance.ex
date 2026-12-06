@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Provenance do
       key: "maneuver_review_report",
       name: "maneuver_review",
       replay: %{
-        contract: "maneuver_review_report.v1",
+        contract: "maneuver_review_report.v2",
         assumptions: ["maneuver_execution", "candidate_selection", :import_approval],
         steps: [
           {:copy,

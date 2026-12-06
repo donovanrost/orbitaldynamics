@@ -11,11 +11,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "resource filter replay treats preserved suppression maps and invalid IDs as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_resource_filter_report"],
@@ -66,11 +66,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "resource filter replay treats preserved blocking candidate maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_resource_filter_report"],
@@ -101,11 +101,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "resource filter replay treats preserved invalid IDs as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_resource_filter_report"],
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "resource filter replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "resource filter source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "resource_filter_report.v1"},
+      %{"contract" => "resource_filter_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.resource_filter_report"]},
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "resource_filter_report" => partial_summary
@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_resource_filter_contract"] ==
-                 "resource_filter_report.v1"
+                 "resource_filter_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_resource_filter_contract")
       end
@@ -189,11 +189,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "resource filter source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.resource_filter_report"]
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_resource_filter_contract"] ==
-             "resource_filter_report.v1"
+             "resource_filter_report.v2"
 
     assert source_summary["source_report_resource_filter_count"] == 0
     assert source_summary["source_report_resource_filter_row_count"] == 0
@@ -218,12 +218,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
   test "resource filter source summary omits missing identity paths after preserving counts" do
     partial_summaries = [
       %{
-        "contract" => "resource_filter_report.v1",
+        "contract" => "resource_filter_report.v2",
         "count" => 1,
         "row_count" => 2
       },
       %{
-        "contract" => "resource_filter_report.v1",
+        "contract" => "resource_filter_report.v2",
         "count" => 1,
         "row_count" => 2,
         "paths" => nil
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "resource_filter_report" => partial_summary
@@ -244,13 +244,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
       replay_summary = CandidateRefresh.resource_filter_replay_summary(artifact)
 
       assert source_summary["source_report_resource_filter_contract"] ==
-               "resource_filter_report.v1"
+               "resource_filter_report.v2"
 
       assert source_summary["source_report_resource_filter_count"] == 1
       assert source_summary["source_report_resource_filter_row_count"] == 2
       refute Map.has_key?(source_summary, "source_report_resource_filter_paths")
 
-      assert replay_summary["contract"] == "resource_filter_report.v1"
+      assert replay_summary["contract"] == "resource_filter_report.v2"
       assert replay_summary["source_report_count"] == 1
       assert replay_summary["source_report_row_count"] == 2
       assert replay_summary["source_report_paths"] == []
@@ -259,11 +259,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "resource filter replay preserves suppression and resource maps with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 1,
             "suppressed_reason_counts" => %{"payload_unavailable" => 1},
             "candidate_ids_by_suppressed_reason" => %{
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
     replay_summary = CandidateRefresh.resource_filter_replay_summary(artifact)
 
     assert source_summary["source_report_resource_filter_contract"] ==
-             "resource_filter_report.v1"
+             "resource_filter_report.v2"
 
     refute Map.has_key?(source_summary, "source_report_resource_filter_count")
     refute Map.has_key?(source_summary, "source_report_resource_filter_row_count")
@@ -348,7 +348,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
              }
            }
 
-    assert replay_summary["contract"] == "resource_filter_report.v1"
+    assert replay_summary["contract"] == "resource_filter_report.v2"
     assert replay_summary["source_report_count"] == 1
     assert replay_summary["source_report_row_count"] == 0
     assert replay_summary["source_report_paths"] == []
@@ -388,11 +388,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "resource filter source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -404,7 +404,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_resource_filter_contract"] ==
-             "resource_filter_report.v1"
+             "resource_filter_report.v2"
 
     assert source_summary["source_report_resource_filter_count"] == 1
     assert source_summary["source_report_resource_filter_row_count"] == 2
@@ -413,7 +413,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
   test "source report summary replays compact resource filter summaries" do
     resource_filter_report = %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "input_candidate_count" => 2,
       "kept_candidate_count" => 1,
       "suppressed_candidates" => [
@@ -439,7 +439,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
       |> Map.put("provenance", %{"trust_boundary" => "ops_resource_filter_summary"})
 
     assert {:ok, resource_filter_summary_schema} =
-             Schema.json_schema("resource_filter_summary.v1")
+             Schema.json_schema("resource_filter_summary.v2")
 
     assert get_in(resource_filter_summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_resource_filter_summary"
@@ -453,9 +453,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_counts_by_contract" => %{"resource_filter_summary.v1" => 4},
-             "source_report_row_counts_by_contract" => %{"resource_filter_summary.v1" => 8},
-             "source_report_resource_filter_contract" => "resource_filter_summary.v1",
+             "source_report_counts_by_contract" => %{"resource_filter_summary.v2" => 4},
+             "source_report_row_counts_by_contract" => %{"resource_filter_summary.v2" => 8},
+             "source_report_resource_filter_contract" => "resource_filter_summary.v2",
              "source_report_resource_filter_count" => 4,
              "source_report_resource_filter_row_count" => 8,
              "source_report_resource_filter_paths" => [
@@ -500,16 +500,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
                    "source_resource_filter_summary",
                    "source_result_artifact.resource_filter_summary"
                  ],
-                 "contract" => "resource_filter_summary.v1",
+                 "contract" => "resource_filter_summary.v2",
                  "count" => 4,
                  "row_count" => 8,
                  "source_summary_model_counts" => %{
                    "artifact_only_resource_filter_summary" => 4
                  },
                  "source_summary_schema_contract_counts" => %{
-                   "resource_filter_summary.v1" => 4
+                   "resource_filter_summary.v2" => 4
                  },
-                 "source_artifact_type_counts" => %{"resource_filter_report.v1" => 4},
+                 "source_artifact_type_counts" => %{"resource_filter_report.v2" => 4},
                  "suppressed_candidate_count" => 4,
                  "invalid_resource_summary_input_count" => 4,
                  "invalid_resource_summary_input_ids" => ["bad_resource_summary"],
@@ -533,7 +533,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
     replay_summary = CandidateRefresh.resource_filter_replay_summary(refresh)
 
-    assert replay_summary["contract"] == "resource_filter_summary.v1"
+    assert replay_summary["contract"] == "resource_filter_summary.v2"
     assert replay_summary["source_report_count"] == 4
     assert replay_summary["source_report_row_count"] == 8
 
@@ -559,7 +559,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
     assert replay_summary["branch_local_resource_blocking_pressure"]
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -572,7 +572,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
   test "operator review and import lift resource filter summaries from candidate refresh artifacts" do
     resource_filter_summary = fn source, prefix ->
       %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "input_candidate_count" => 2,
         "kept_candidate_count" => 1,
         "suppressed_candidates" => [
@@ -610,14 +610,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
     nested_summary = resource_filter_summary.("unit_test.resource_filter.nested", "nested")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:resource_filter_summary_handoff",
       "source_resource_filter_summary" => [direct_summary],
       "resource_filter_summary" => canonical_summary,
       "source_result_artifact" => [
         wrapped_summary,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "resource_filter_summary" => nested_summary
         }
       ]
@@ -632,7 +632,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
     assert length(suppression_rows) == 8
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:resource_filter_summary_handoff",
              "resource_suppression_count" => 8,
              "review_type_counts" => %{"resource_suppression" => 8}
@@ -668,9 +668,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
                  "suppressed_reason" => "payload_unavailable",
                  "resource_blocking_dimension" => "payload",
                  "source_resource_suppression" => %{
-                   "schema_contract" => "resource_filter_summary.v1",
+                   "schema_contract" => "resource_filter_summary.v2",
                    "source_resource_filter_summary" => %{
-                     "schema_contract" => "resource_filter_summary.v1",
+                     "schema_contract" => "resource_filter_summary.v2",
                      "suppression_review_status" => "review_required"
                    }
                  }
@@ -689,9 +689,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
                  "required_operator_action" => "review_invalid_resource_filter_summary",
                  "invalid_resource_summary_input_reason" => "invalid_power_margin",
                  "source_resource_suppression" => %{
-                   "schema_contract" => "resource_filter_summary.v1",
+                   "schema_contract" => "resource_filter_summary.v2",
                    "source_resource_filter_summary" => %{
-                     "schema_contract" => "resource_filter_summary.v1"
+                     "schema_contract" => "resource_filter_summary.v2"
                    }
                  },
                  "source_resource_summary" => %{"power_margin" => 1.2}
@@ -718,10 +718,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 end

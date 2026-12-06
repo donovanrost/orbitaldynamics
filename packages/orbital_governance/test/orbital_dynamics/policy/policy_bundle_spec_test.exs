@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Policy.PolicyBundleSpecTest do
 
   test "model_limits item enum is the policy known limits" do
     {:ok, _module, %{"spec_module" => module}} =
-      Orbital.Artifact.Catalog.fetch("policy_bundle.v1")
+      Orbital.Artifact.Catalog.fetch("policy_bundle.v2")
 
     schema =
       Orbital.Artifact.Spec.JsonSchema.document(module.__spec__(),

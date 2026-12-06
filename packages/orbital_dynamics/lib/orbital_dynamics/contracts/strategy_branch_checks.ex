@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchSpec.Checks do
   @moduledoc """
-  Cross-field and embedded-artifact checks of `strategy_branch.v1`. Types, required fields,
+  Cross-field and embedded-artifact checks of `strategy_branch.v2`. Types, required fields,
   enums and ranges are derived by `OrbitalDynamics.CampaignPlanner.StrategyBranchSpec`; this
   module runs after them (spec `semantic_checks/2`) and from the strategy hub.
   """

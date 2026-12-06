@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Values read from one `contact_contention_resolution_report.v1`: its
+  # Values read from one `contact_contention_resolution_report.v2`: its
   # recommendations, the selected and deferred contacts they name, their
   # directions and ground stations, and the station capacity those contacts
   # need. Explicit report fields are used when recommendations are absent.

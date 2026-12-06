@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionContractsTest d
     older_artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     for checked <- [artifact, older_artifact] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(checked)
     end
   end
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionContractsTest d
   test "keeps the timeline-transition report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "timeline_transition_application_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 

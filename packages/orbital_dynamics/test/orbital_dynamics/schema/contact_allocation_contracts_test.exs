@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
   alias OrbitalDynamics.Schema
 
   test "validates checked-in contact allocation summary fixture" do
-    summary = read_json!("study_results/contact_allocation_summary_v1.json")
+    summary = read_json!("study_results/contact_allocation_summary_v2.json")
 
     report = contact_allocation_summary_fixture_report("validation.contact_allocation_summary")
 
@@ -13,14 +13,14 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     expected_capability_assumptions =
       contact_allocation_summary_capability_assumptions()
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source" => "validation.contact_allocation_summary",
              "input_contact_count" => 3,
              "allocated_contact_count" => 1,
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
                "execution_boundary" =>
                  "artifact_only_no_provider_reservation_or_schedule_mutation",
                "operator_authority" => "not_granted_by_summary",
-               "source" => "contact_allocation_report.v1"
+               "source" => "contact_allocation_report.v2"
              }
            } = summary
 
@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
     assert Map.take(summary["assumptions"], Map.keys(expected_capability_assumptions)) ==
              expected_capability_assumptions
 
-    assert {:ok, schema} = Schema.json_schema("contact_allocation_summary.v1")
+    assert {:ok, schema} = Schema.json_schema("contact_allocation_summary.v2")
 
     assumptions_schema = get_in(schema, ["properties", "assumptions", "properties"])
 
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
   test "validates checked-in contact allocation station pressure summary fixture" do
     summary =
-      read_json!("study_results/contact_allocation_station_pressure_summary_v1.json")
+      read_json!("study_results/contact_allocation_station_pressure_summary_v2.json")
 
     report =
       contact_allocation_summary_fixture_report(
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_station_pressure_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_station_pressure_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     expected_capability_assumptions =
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
       expected_capability_assumptions["provider_direction_aliases"]
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source" => "validation.contact_allocation_station_pressure_summary",
              "input_contact_count" => 3,
              "station_pressure_contact_count" => 1,
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
                "execution_boundary" =>
                  "artifact_only_no_provider_reservation_or_schedule_mutation",
                "operator_authority" => "not_granted_by_station_pressure_summary",
-               "source" => "contact_allocation_report.v1",
+               "source" => "contact_allocation_report.v2",
                "station_unavailable_aliases" => ^expected_station_unavailable_aliases,
                "station_blocking_availability" => ^expected_station_blocking_availability,
                "station_availability_precedence" => ^expected_station_availability_precedence,
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
              ContactAllocation.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
-    assert {:ok, schema} = Schema.json_schema("contact_allocation_station_pressure_summary.v1")
+    assert {:ok, schema} = Schema.json_schema("contact_allocation_station_pressure_summary.v2")
 
     assert get_in(schema, [
              "properties",
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
   end
 
   test "validates checked-in contact allocation capacity pack summary fixture" do
-    summary = read_json!("study_results/contact_allocation_capacity_pack_summary_v1.json")
+    summary = read_json!("study_results/contact_allocation_capacity_pack_summary_v2.json")
 
     report = contact_allocation_capacity_pack_summary_fixture_report()
 
@@ -218,13 +218,13 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_capacity_pack_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_capacity_pack_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     pack_group_id = "capacity_pack:equator_prime:downlink:100_160"
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source" => "validation.contact_allocation_capacity_pack_summary",
              "input_contact_count" => 3,
              "capacity_pack_contact_count" => 3,
@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
                "execution_boundary" =>
                  "artifact_only_no_provider_reservation_or_schedule_mutation",
                "operator_authority" => "not_granted_by_capacity_pack_summary",
-               "source" => "contact_allocation_report.v1",
+               "source" => "contact_allocation_report.v2",
                "capacity_pack_statuses" => ^expected_capacity_pack_statuses,
                "reduced_capacity_pack_statuses" => ^expected_reduced_capacity_pack_statuses,
                "required_capacity_fraction_source_values" =>
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
              ContactAllocation.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
-    assert {:ok, schema} = Schema.json_schema("contact_allocation_capacity_pack_summary.v1")
+    assert {:ok, schema} = Schema.json_schema("contact_allocation_capacity_pack_summary.v2")
 
     assert get_in(schema, [
              "properties",
@@ -371,7 +371,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
   test "validates checked-in contact allocation reservation conflict summary fixture" do
     summary =
-      read_json!("study_results/contact_allocation_reservation_conflict_summary_v1.json")
+      read_json!("study_results/contact_allocation_reservation_conflict_summary_v2.json")
 
     report = contact_allocation_reservation_conflict_summary_fixture_report()
 
@@ -395,11 +395,11 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source" => "validation.contact_allocation_reservation_conflict_summary",
              "input_contact_count" => 2,
              "station_reservation_contact_count" => 2,
@@ -439,7 +439,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
                "execution_boundary" =>
                  "artifact_only_no_provider_reservation_or_schedule_mutation",
                "operator_authority" => "not_granted_by_reservation_conflict_summary",
-               "source" => "contact_allocation_report.v1",
+               "source" => "contact_allocation_report.v2",
                "station_reservation_match_statuses" =>
                  ^expected_station_reservation_match_statuses,
                "reservation_conflict_match_statuses" =>
@@ -463,7 +463,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
              |> Enum.map(&Atom.to_string/1)
 
     assert {:ok, schema} =
-             Schema.json_schema("contact_allocation_reservation_conflict_summary.v1")
+             Schema.json_schema("contact_allocation_reservation_conflict_summary.v2")
 
     assert get_in(schema, [
              "properties",
@@ -500,7 +500,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
   test "validates checked-in provider reservation request summary fixture" do
     summary =
-      read_json!("study_results/contact_allocation_provider_reservation_request_summary_v1.json")
+      read_json!("study_results/contact_allocation_provider_reservation_request_summary_v2.json")
 
     contacts = [
       %{
@@ -592,11 +592,11 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
     assert generated_summary == summary
 
     assert {:ok,
-            %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v1"}} =
+            %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source" => "validation.provider_reservation_request_summary",
              "input_contact_count" => 4,
              "provider_reservation_candidate_contact_count" => 2,
@@ -640,7 +640,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
              "assumptions" => %{
                "execution_boundary" =>
                  "artifact_only_no_provider_reservation_or_schedule_mutation",
-               "source" => "contact_allocation_report.v1",
+               "source" => "contact_allocation_report.v2",
                "provider_reservation_execution" => "not_performed_by_summary",
                "operator_authority" => "not_granted_by_provider_reservation_request_summary",
                "provider_reservation_request_statuses" =>
@@ -652,7 +652,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
            } = summary
 
     assert {:ok, schema} =
-             Schema.json_schema("contact_allocation_provider_reservation_request_summary.v1")
+             Schema.json_schema("contact_allocation_provider_reservation_request_summary.v2")
 
     assert get_in(schema, [
              "properties",
@@ -687,7 +687,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
   defp contact_allocation_summary_fixture_report(source) do
     %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "source" => source,
       "rows" => [
@@ -773,7 +773,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
     ]
 
     %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "source" => "validation.contact_allocation_capacity_pack_summary",
       "rows" => [
@@ -856,7 +856,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
 
   defp contact_allocation_reservation_conflict_summary_fixture_report do
     %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "source" => "validation.contact_allocation_reservation_conflict_summary",
       "rows" => [

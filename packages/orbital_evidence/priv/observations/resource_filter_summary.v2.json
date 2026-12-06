@@ -1,0 +1,157 @@
+{
+  "contract": "resource_filter_summary.v2",
+  "observations": {
+    "assumption_source": "assumptions.source",
+    "duplicate_suppressed_candidate_id_count": "duplicate_suppressed_candidate_id_count",
+    "duplicate_suppressed_candidate_row_count": "duplicate_suppressed_candidate_row_count",
+    "execution_boundary": "assumptions.execution_boundary",
+    "input_candidate_count": "input_candidate_count",
+    "invalid_candidate_input_count": "invalid_candidate_input_count",
+    "invalid_candidate_input_ids": {
+      "join": [
+        {
+          "list_values": ["$.","invalid_candidate_input_ids"]
+        },
+        "|"
+      ]
+    },
+    "invalid_resource_summary_input_count": "invalid_resource_summary_input_count",
+    "invalid_resource_summary_input_ids": {
+      "join": [
+        {
+          "list_values": ["$.","invalid_resource_summary_input_ids"]
+        },
+        "|"
+      ]
+    },
+    "kept_candidate_count": "kept_candidate_count",
+    "model": "model",
+    "model_limit_count": {
+      "length": ["$model_limits"]
+    },
+    "no_resource_time_propagation": {
+      "member": ["no_resource_time_propagation","$model_limits"]
+    },
+    "no_schedule_mutation": {
+      "member": ["no_schedule_mutation","$model_limits"]
+    },
+    "no_subsystem_simulation": {
+      "member": ["no_subsystem_simulation","$model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "resource_blocking_dimension_counts": {
+      "or": [
+        "$.resource_blocking_dimension_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "resource_state_propagation": "assumptions.resource_state_propagation",
+    "review_row_count": {
+      "length": ["$review_rows"]
+    },
+    "review_row_ids": {
+      "join": [
+        {
+          "reject_nil": [
+            {
+              "pluck": ["$review_rows","id"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source_artifact_type": "source_artifact_type",
+    "suppressed_candidate_count": "suppressed_candidate_count",
+    "suppressed_candidate_ids": {
+      "join": [
+        {
+          "list_values": ["$.","suppressed_candidate_ids"]
+        },
+        "|"
+      ]
+    },
+    "suppressed_candidate_ids_by_reason": {
+      "or": [
+        "$.suppressed_candidate_ids_by_reason",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "suppressed_candidate_ids_by_resource_blocking_dimension": {
+      "or": [
+        "$.suppressed_candidate_ids_by_resource_blocking_dimension",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "suppressed_candidate_ids_by_resource_source_quality": {
+      "or": [
+        "$.suppressed_candidate_ids_by_resource_source_quality",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "suppressed_candidate_ids_by_resource_trust_boundary_status": {
+      "or": [
+        "$.suppressed_candidate_ids_by_resource_trust_boundary_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "suppressed_candidate_ids_by_scenario_id": {
+      "or": [
+        "$.suppressed_candidate_ids_by_scenario_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "suppressed_reason_counts": {
+      "or": [
+        "$.suppressed_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "suppressed_resource_source_quality_counts": {
+      "or": [
+        "$.suppressed_resource_source_quality_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "suppressed_resource_trust_boundary_status_counts": {
+      "or": [
+        "$.suppressed_resource_trust_boundary_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "suppression_review_status": "suppression_review_status"
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","model_limits"]
+      },
+      "name": "model_limits"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","review_rows"]
+      },
+      "name": "review_rows"
+    }
+  ]
+}

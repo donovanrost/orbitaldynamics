@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityContactContractsTest do
   end
 
   test "exports conditional contact-family routing on every V1 activity surface" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     expected =
       Enum.map(@contact_activity_types, fn type ->
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityContactContractsTest do
       |> Map.put("proposed_contacts", [])
       |> Map.put("contact_intents", [])
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

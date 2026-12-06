@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
 
   test "candidate refresh source candidate diff reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_candidate_diff_review:001",
       "source_candidate_diff_report" => [
         %{
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_candidate_diff_review:001",
              "review_count" => 1,
              "candidate_diff_review_count" => 1
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -100,13 +100,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
     report = candidate_diff_report()
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:state_candidate_diff_review:001",
       "accepted_planning_state" => %{"source_candidate_diff_report" => report},
       "mission_state" => %{"candidate_diff_report" => report},
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_candidate_diff_report" => report
         }
       ],
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:state_candidate_diff_review:001",
              "review_count" => 4,
              "candidate_diff_review_count" => 4
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:state_candidate_diff_review:001",
              "row_count" => 4,
              "source_review_type_counts" => %{"candidate_diff_review" => 4}
@@ -160,10 +160,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
              "candidate_refresh.result_artifact[0].invalidated_candidates"
            ]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 

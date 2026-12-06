@@ -82,7 +82,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.realized_state_snapshot.v1": {
+  "fixture.artifact.realized_state_snapshot.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -97,7 +97,7 @@
       "model_limit_count": 4,
       "no_schedule_mutation": true,
       "provider": "cadence",
-      "schema_contract": "realized_state_snapshot.v1",
+      "schema_contract": "realized_state_snapshot.v2",
       "snapshot_id": "realized-state-demo-2026-05-14T00:00:00Z",
       "spacecraft_state_count": 1,
       "status_counts": {
@@ -113,16 +113,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.realized_state_snapshot.v1",
+    "id": "fixture.artifact.realized_state_snapshot.v2",
     "inputs": {
-      "artifact_path": "study_results/realized_state_snapshot_v1.json",
-      "contract": "realized_state_snapshot.v1"
+      "artifact_path": "study_results/realized_state_snapshot_v2.json",
+      "contract": "realized_state_snapshot.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external state reconstruction validation",
       "checks realized snapshot activity counts, feedback status maps, provider metadata, and no-schedule-mutation boundary only"
     ],
-    "model_id": "artifact.realized_state_snapshot.v1",
+    "model_id": "artifact.realized_state_snapshot.v2",
     "reference_case": "checked-in realized state snapshot artifact",
     "tolerances": {
       "activity_count": 0,

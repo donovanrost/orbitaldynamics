@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationSummarySourceTe
 
   test "resolves source, collected, and canonical compact allocation summaries" do
     summary = %{
-      "schema_contract" => "contact_allocation_summary.v1",
+      "schema_contract" => "contact_allocation_summary.v2",
       "review_row_count" => 3
     }
 

@@ -16,8 +16,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedStatusFeedbackSourceTe
           |> Map.put("required_downlink_mb", 120.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "timeline_feedback_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "timeline_feedback_report.v2",
           "review_count" => 1,
           "rows" => [
             %{
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedStatusFeedbackSourceTe
              "required_downlink_mb" => 120.0
            } = List.first(branch(artifact, "derived_downlink_demand_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -85,8 +85,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedStatusFeedbackSourceTe
           }
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "timeline_feedback_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "timeline_feedback_report.v2",
           "review_count" => 3,
           "rows" => [
             %{
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedStatusFeedbackSourceTe
     assert %{"maneuver_success_factor" => 0.5} =
              List.first(branch(artifact, "derived_maneuver_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

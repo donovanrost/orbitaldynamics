@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationHoldImportReadi
       |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     source_summary =
-      read_json!("study_results/station_reservation_hold_import_readiness_summary_v1.json")
+      read_json!("study_results/station_reservation_hold_import_readiness_summary_v2.json")
 
     %{
       artifact:
@@ -25,18 +25,18 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationHoldImportReadi
   test "validates the optional V2 source station hold import-readiness summary", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok,
             %{
-              "schema_contract" => "station_reservation_hold_import_readiness_summary.v1"
+              "schema_contract" => "station_reservation_hold_import_readiness_summary.v2"
             }} =
              artifact
              |> Map.fetch!("source_station_reservation_hold_import_readiness_summary")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_station_reservation_hold_import_readiness_summary")
              |> Schema.validate_artifact()
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationHoldImportReadi
   end
 
   test "exports the source station hold import-readiness property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(
              schema,
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationHoldImportReadi
 
     assert get_in(
              schema,
-             ["$defs", "station_reservation_hold_import_readiness_summary.v1", "type"]
+             ["$defs", "station_reservation_hold_import_readiness_summary.v2", "type"]
            ) == "object"
   end
 

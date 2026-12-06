@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Contracts.ResourceFilterReportContracts do
       "suppressed_candidate_count",
       "suppressed_candidates"
     ])
-    |> expect_equal(path, report, "schema_contract", "resource_filter_report.v1")
+    |> expect_equal(path, report, "schema_contract", "resource_filter_report.v2")
     |> expect_equal(
       path,
       report,

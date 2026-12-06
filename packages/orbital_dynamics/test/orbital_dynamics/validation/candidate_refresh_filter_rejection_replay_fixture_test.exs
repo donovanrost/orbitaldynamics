@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_contact_filter_fixture()
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh candidate rejection replay fixtures" do
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_candidate_rejection_fixture()
@@ -174,6 +174,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 end

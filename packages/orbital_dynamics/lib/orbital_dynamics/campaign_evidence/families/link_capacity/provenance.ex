@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Provenance do
       name: "link_capacity",
       replay: %{
         assumptions: ["contact_allocation", "candidate_selection", :import_approval],
-        contract: "link_capacity_report.v1",
+        contract: "link_capacity_report.v2",
         steps: [{:copy, copy_specs()}],
         flags: flags()
       },

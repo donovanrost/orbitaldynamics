@@ -233,13 +233,13 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.proposed_contact.v1": {
+  "fixture.artifact.proposed_contact.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "scheduler_handoff_contract": "proposed_contact.v1",
+      "scheduler_handoff_contract": "proposed_contact.v2",
       "direction": "downlink",
       "duration_s": 345.1793094813298,
       "estimated_throughput_mb": 690.3586189626596,
@@ -258,16 +258,16 @@
       "type": "downlink"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.proposed_contact.v1",
+    "id": "fixture.artifact.proposed_contact.v2",
     "inputs": {
-      "artifact_path": "study_results/proposed_contact_v1.json",
-      "contract": "proposed_contact.v1"
+      "artifact_path": "study_results/proposed_contact_v2.json",
+      "contract": "proposed_contact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not station-provider validation",
       "checks proposed contact identity, timing, source-window, and artifact-only boundary only"
     ],
-    "model_id": "artifact.proposed_contact.v1",
+    "model_id": "artifact.proposed_contact.v2",
     "reference_case": "checked-in proposed contact artifact",
     "tolerances": {
       "duration_s": 1.0e-9,
@@ -277,7 +277,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.strategy_branch.v1": {
+  "fixture.artifact.strategy_branch.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -301,7 +301,7 @@
       "probability": 1.0,
       "repair_delta_count": 0,
       "risk_count": 1,
-      "schema_contract": "strategy_branch.v1",
+      "schema_contract": "strategy_branch.v2",
       "score": 2835.3981832107565,
       "score_term_count": 4,
       "strategic_addition_count": 0,
@@ -309,16 +309,16 @@
       "warning_count": 1
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.strategy_branch.v1",
+    "id": "fixture.artifact.strategy_branch.v2",
     "inputs": {
-      "artifact_path": "study_results/strategy_branch_v1.json",
-      "contract": "strategy_branch.v1"
+      "artifact_path": "study_results/strategy_branch_v2.json",
+      "contract": "strategy_branch.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external strategy validation",
       "checks standalone branch event/risk/score routing only"
     ],
-    "model_id": "artifact.strategy_branch.v1",
+    "model_id": "artifact.strategy_branch.v2",
     "reference_case": "checked-in standalone V3 strategy branch artifact",
     "tolerances": {
       "approval_requirement_count": 0,
@@ -338,7 +338,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.strategy_recommendation.v1": {
+  "fixture.artifact.strategy_recommendation.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -358,21 +358,21 @@
       "recommended_branch_id": "derived_urgent_target_target_hot",
       "requires_operator_review_count": 1,
       "risk_count": 2,
-      "schema_contract": "strategy_recommendation.v1",
+      "schema_contract": "strategy_recommendation.v2",
       "status": "pass",
       "tradeoff_count": 3
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.strategy_recommendation.v1",
+    "id": "fixture.artifact.strategy_recommendation.v2",
     "inputs": {
-      "artifact_path": "study_results/strategy_recommendation_v1.json",
-      "contract": "strategy_recommendation.v1"
+      "artifact_path": "study_results/strategy_recommendation_v2.json",
+      "contract": "strategy_recommendation.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external strategy validation",
       "checks standalone recommendation ranking/review routing only"
     ],
-    "model_id": "artifact.strategy_recommendation.v1",
+    "model_id": "artifact.strategy_recommendation.v2",
     "reference_case": "checked-in standalone V3 strategy recommendation artifact",
     "tolerances": {
       "approval_requirement_count": 0,

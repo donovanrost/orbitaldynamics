@@ -44,9 +44,9 @@ defmodule OrbitalDynamics.Validation.ReadinessQualityFixtureCoverageTest do
 
   test "family scope includes specialized import readiness without absorbing adjacent contracts" do
     assert family_contract?("provider_counteroffer_import_readiness_summary.v1")
-    assert family_contract?("station_reservation_hold_import_readiness_summary.v1")
+    assert family_contract?("station_reservation_hold_import_readiness_summary.v2")
     refute family_contract?("backend_acceptance_policy.v1")
-    refute family_contract?("resource_projection_report.v1")
+    refute family_contract?("resource_projection_report.v2")
   end
 
   defp family_contract?(contract) do

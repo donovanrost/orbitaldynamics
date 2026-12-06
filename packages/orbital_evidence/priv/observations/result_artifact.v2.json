@@ -1,0 +1,159 @@
+{
+  "contract": "result_artifact.v2",
+  "observations": {
+    "access_window_count": {
+      "count": ["$.","access_windows"]
+    },
+    "campaign_activity_count": {
+      "count": ["$campaign_plan","activities"]
+    },
+    "campaign_candidate_activity_count": {
+      "count": ["$campaign_plan","candidate_activities"]
+    },
+    "campaign_contact_intent_count": {
+      "count": ["$campaign_plan","contact_intents"]
+    },
+    "campaign_proposed_contact_count": {
+      "count": ["$campaign_plan","proposed_contacts"]
+    },
+    "campaign_ranked_timeline_count": {
+      "count": ["$campaign_plan","ranked_timelines"]
+    },
+    "candidate_refresh_candidate_activity_count": {
+      "count": ["$candidate_refresh","candidate_activities"]
+    },
+    "candidate_refresh_contact_intent_count": {
+      "count": ["$candidate_refresh","contact_intents"]
+    },
+    "candidate_refresh_refreshed_window_count": {
+      "count_collection": ["$candidate_refresh","refreshed_windows"]
+    },
+    "candidate_refresh_warning_count": {
+      "count": ["$candidate_refresh","warnings"]
+    },
+    "eclipse_interval_count": {
+      "count": ["$.","eclipse_intervals"]
+    },
+    "error_count": {
+      "count": ["$.","errors"]
+    },
+    "execution_report_declared_scenario_count": "$execution_report.scenario_count",
+    "execution_report_failed_scenario_count": "$execution_report.failed_scenario_count",
+    "execution_report_scenario_count": {
+      "count": ["$execution_report","scenarios"]
+    },
+    "execution_report_status": "$execution_report.status",
+    "ground_track_crossing_count": {
+      "count": ["$.","ground_track_crossings"]
+    },
+    "has_campaign_plan": {
+      "gt": [
+        {
+          "map_size": ["$campaign_plan"]
+        },
+        0
+      ]
+    },
+    "has_candidate_refresh": {
+      "gt": [
+        {
+          "map_size": ["$candidate_refresh"]
+        },
+        0
+      ]
+    },
+    "has_constraint_report": {
+      "gt": [
+        {
+          "map_size": [
+            {
+              "map_field": ["$.","constraint_report"]
+            }
+          ]
+        },
+        0
+      ]
+    },
+    "has_maneuver_review_report": {
+      "gt": [
+        {
+          "map_size": [
+            {
+              "map_field": ["$.","maneuver_review_report"]
+            }
+          ]
+        },
+        0
+      ]
+    },
+    "has_monte_carlo_reproducibility_report": {
+      "gt": [
+        {
+          "map_size": [
+            {
+              "map_field": ["$.","monte_carlo_reproducibility_report"]
+            }
+          ]
+        },
+        0
+      ]
+    },
+    "maneuver_recommendation_count": {
+      "count": ["$.","maneuver_recommendations"]
+    },
+    "payload_metrics_artifact_body_bytes": "$payload_metrics.artifact_body_bytes",
+    "payload_metrics_contract": "$payload_metrics.schema_contract",
+    "payload_metrics_section_count": {
+      "count_collection": ["$payload_metrics","sections"]
+    },
+    "payload_metrics_top_level_key_count": "$payload_metrics.top_level_key_count",
+    "run_event_result_count": "$run.metadata.event_result_count",
+    "run_scenario_count": "$run.metadata.scenario_count",
+    "run_status": "$run.status",
+    "run_study_id": "$run.study_id",
+    "run_trajectory_count": "$run.metadata.trajectory_count",
+    "schema_version": "schema_version",
+    "study_id": "study_id",
+    "target_visibility_window_count": {
+      "count": ["$.","target_visibility_windows"]
+    },
+    "top_level_key_count": {
+      "map_size": ["$."]
+    },
+    "trajectory_count": {
+      "count": ["$.","trajectories"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_field": ["$.","campaign_plan"]
+      },
+      "name": "campaign_plan"
+    },
+    {
+      "expr": {
+        "map_field": ["$.","candidate_refresh"]
+      },
+      "name": "candidate_refresh"
+    },
+    {
+      "expr": {
+        "map_field": ["$.","execution_report"]
+      },
+      "name": "execution_report"
+    },
+    {
+      "expr": {
+        "map_field": ["$.","payload_metrics"]
+      },
+      "name": "payload_metrics"
+    },
+    {
+      "expr": {
+        "map_field": ["$.","run"]
+      },
+      "name": "run"
+    }
+  ]
+}

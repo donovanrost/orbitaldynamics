@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Activity.PlannedActivitySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "planned_activity.v1",
+    contract: "planned_activity.v2",
     family: "planned_activity",
-    version: 1,
+    version: 2,
     nested_contracts: [],
     schema_keywords: [{"anyOf", [%{"required" => ["type"]}, %{"required" => ["activity_type"]}]}]
 

@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
   end
 
   test "validates the checked-in V1 plan identity", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -39,12 +39,12 @@ defmodule OrbitalDynamics.Schema.CampaignPlanIdentityContractsTest do
 
     assert artifact["plan_id"] == "campaign_plan:identity_test:2026-07-20T12:34:56Z"
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "exports generated_at as a date-time string" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     assert get_in(schema, ["properties", "generated_at"]) == %{
              "type" => "string",

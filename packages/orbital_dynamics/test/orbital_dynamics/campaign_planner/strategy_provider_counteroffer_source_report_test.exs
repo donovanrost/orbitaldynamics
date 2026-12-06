@@ -11,9 +11,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferSourceRepo
   test "strategy carries mission-state provider-counteroffer reports into branch refresh requests" do
     counteroffer_report = fn prefix, status, required_action, cost_delta, reviewable? ->
       %{
-        "schema_contract" => "provider_counteroffer_report.v1",
+        "schema_contract" => "provider_counteroffer_report.v2",
         "source" => "campaign_planner_test.#{prefix}.provider_counteroffer_report",
-        "source_artifact_type" => "station_calendar_report.v1",
+        "source_artifact_type" => "station_calendar_report.v2",
         "counteroffer_count" => 1,
         "reviewable_count" => if(reviewable?, do: 1, else: 0),
         "counteroffer_status_counts" => %{"stale_status" => 99},
@@ -81,13 +81,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferSourceRepo
       |> Map.put("source_provider_counteroffer_report", direct_report)
       |> Map.put("provider_counteroffer_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "provider_counteroffer_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_provider_counteroffer_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_provider_counteroffer_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_provider_counteroffer_boundary"}
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferSourceRepo
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -243,15 +243,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferSourceRepo
                  &1["term_key"] == "provider_counteroffer_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy ignores shadow impact rows on provider-counteroffer reports" do
     report = %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "source" => "campaign_planner_test.shadow.provider_counteroffer_report",
-      "source_artifact_type" => "station_calendar_report.v1",
+      "source_artifact_type" => "station_calendar_report.v2",
       "rows" => [],
       "impact_rows" => [
         %{

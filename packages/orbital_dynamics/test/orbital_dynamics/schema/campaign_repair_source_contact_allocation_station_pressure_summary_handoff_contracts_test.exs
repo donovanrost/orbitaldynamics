@@ -14,10 +14,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationStationPre
 
   setup_all do
     source_summary =
-      read_json!("study_results/contact_allocation_station_pressure_summary_v1.json")
+      read_json!("study_results/contact_allocation_station_pressure_summary_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_contact_allocation_station_pressure_summary"],
@@ -63,13 +63,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationStationPre
     assert Enum.all?(import_rows, &(row_source(&1) == @plural_source))
 
     assert Enum.map(review_rows, &summary_schema_contract/1) ==
-             ["contact_allocation_station_pressure_summary.v1"]
+             ["contact_allocation_station_pressure_summary.v2"]
 
     assert Enum.map(import_rows, &summary_schema_contract/1) ==
-             ["contact_allocation_station_pressure_summary.v1"]
+             ["contact_allocation_station_pressure_summary.v2"]
 
     assert Enum.map(import_rows, &nested_summary_schema_contract/1) ==
-             ["contact_allocation_station_pressure_summary.v1"]
+             ["contact_allocation_station_pressure_summary.v2"]
   end
 
   test "validates the singular station-pressure-summary compatibility fallback", %{

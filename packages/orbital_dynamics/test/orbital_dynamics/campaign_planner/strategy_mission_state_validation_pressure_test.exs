@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
     assert "station_reserved" in rejection_reasons
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = rejection_branch["assumptions"]["candidate_source"]
 
@@ -164,16 +164,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
 
     assert_candidate_rejection_pressure_score_terms(rejection_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state provider counteroffer reports" do
     counteroffer_report =
       %{
-        "schema_contract" => "provider_counteroffer_report.v1",
+        "schema_contract" => "provider_counteroffer_report.v2",
         "source" => "station_calendar_report.affected_contacts",
-        "source_artifact_type" => "station_calendar_report.v1",
+        "source_artifact_type" => "station_calendar_report.v2",
         "source_artifact_id" => "station_calendar_report",
         "counteroffer_count" => 1,
         "reviewable_count" => 1,
@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
            )
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = counteroffer_branch["assumptions"]["candidate_source"]
 
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
 
     assert_provider_counteroffer_pressure_score_terms(counteroffer_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
       %{
         "schema_contract" => "schema_validation_report.v1",
         "validation_mode" => "artifact_file",
-        "validated_contract" => "candidate_refresh.v1",
+        "validated_contract" => "candidate_refresh.v2",
         "validated_artifact_family" => "candidate_refresh",
         "status" => "fail",
         "error_count" => 1,
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
             "action" => "Populate this required field"
           }
         ],
-        "artifact_path" => "study_results/candidate_refresh_v1.json",
+        "artifact_path" => "study_results/candidate_refresh_v2.json",
         "provenance" => %{"trust_boundary" => "mission_state_schema_validation_report"}
       }
 
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
              "type" => "schema_validation_pressure",
              "validation_status" => "fail",
              "validation_mode" => "artifact_file",
-             "validated_contract" => "candidate_refresh.v1",
+             "validated_contract" => "candidate_refresh.v2",
              "issue_severity" => "error",
              "issue_path" => "candidate_refresh_targets",
              "issue_message" => "must include at least one target",
@@ -339,13 +339,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
              "feedback_scope" => "schema_validation",
              "trust_boundary" => "mission_state_schema_validation_report",
              "source_schema_validation_report" => %{
-               "validated_contract" => "candidate_refresh.v1",
+               "validated_contract" => "candidate_refresh.v2",
                "status" => "fail"
              }
            } = List.first(schema_branch["events"])
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = schema_branch["assumptions"]["candidate_source"]
 
@@ -356,7 +356,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
 
     assert_validation_refresh_pressure_score_terms(schema_branch, artifact, "schema_validation")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

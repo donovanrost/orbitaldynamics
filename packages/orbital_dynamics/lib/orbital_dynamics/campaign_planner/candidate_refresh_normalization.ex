@@ -20,13 +20,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshNormalization do
       |> normalize_freshness_report()
 
     case Catalog.validate(candidate_refresh,
-           schema_contract: "candidate_refresh.v1"
+           schema_contract: "candidate_refresh.v2"
          ) do
       {:ok, _report} ->
         candidate_refresh
 
       {:error, report} ->
-        raise ArgumentError, "invalid candidate_refresh.v1 artifact: #{inspect(report)}"
+        raise ArgumentError, "invalid candidate_refresh.v2 artifact: #{inspect(report)}"
     end
   end
 

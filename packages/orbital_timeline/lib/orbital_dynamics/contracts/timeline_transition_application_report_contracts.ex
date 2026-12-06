@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationReportContracts
       path,
       report,
       "schema_contract",
-      "timeline_transition_application_report.v1"
+      "timeline_transition_application_report.v2"
     )
     |> expect_equal(
       path,

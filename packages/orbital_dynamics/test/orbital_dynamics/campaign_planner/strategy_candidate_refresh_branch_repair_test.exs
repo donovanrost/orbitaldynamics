@@ -76,18 +76,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRefreshBranchRepairTe
 
     assert branch(artifact, "outage")["repair_result"]["assumptions"]["candidate_source"][
              "type"
-           ] == "candidate_refresh.v1"
+           ] == "candidate_refresh.v2"
 
     assert branch(artifact, "outage")["repair_result"]["source_contact_filter_report"][
              "schema_contract"
-           ] == "contact_filter_report.v1"
+           ] == "contact_filter_report.v2"
 
     assert branch(artifact, "outage")["repair_result"]["source_resource_filter_report"][
              "schema_contract"
-           ] == "resource_filter_report.v1"
+           ] == "resource_filter_report.v2"
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "model" => "thin_strategy_branch_activity_resource_projection",
              "resource_source_quality_counts" => %{"unknown" => 1},
              "resource_trust_boundary_status_counts" => %{"missing" => 1},
@@ -245,13 +245,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRefreshBranchRepairTe
     assert branch(artifact, "outage")["approval_status"] == "blocked_by_policy"
     assert get_in(branch(artifact, "outage"), ["policy_decision", "risk_count"]) >= 2
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(branch(artifact, "outage")["resource_projection_report"])
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1"}} =
              Schema.validate_artifact(artifact["branch_comparison_report"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(artifact)
 
     outage_row_index =
@@ -567,11 +567,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRefreshBranchRepairTe
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",
@@ -652,7 +652,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRefreshBranchRepairTe
 
   defp contact_filter_report do
     %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "model" => "thin_ground_network_availability_filter",
       "input_candidate_count" => 2,
       "kept_candidate_count" => 1,
@@ -672,7 +672,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRefreshBranchRepairTe
 
   defp resource_filter_report do
     %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "model" => "resource_summary_availability_and_margin_filter",
       "input_candidate_count" => 2,
       "kept_candidate_count" => 1,

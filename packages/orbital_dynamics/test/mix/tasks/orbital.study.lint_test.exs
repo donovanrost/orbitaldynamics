@@ -74,11 +74,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.LintTest do
 
     assert %{
              "schema_contract" => "study_manifest_lint.v1",
-             "manifest_schema_contract" => "study_manifest.v1",
+             "manifest_schema_contract" => "study_manifest.v2",
              "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs",
              "lint_task" => "mix orbital.study.lint --manifest PATH",
              "schema_export_command" =>
-               "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json",
+               "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
              "supported" => %{
                "outputs" => supported_outputs,
                "propagators" => supported_propagators
@@ -121,7 +121,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.LintTest do
 
     assert %{
              "schema_contract" => "study_manifest_lint.v1",
-             "manifest_schema_contract" => "study_manifest.v1",
+             "manifest_schema_contract" => "study_manifest.v2",
              "status" => "pass",
              "study_id" => "manifest_lint",
              "manifest" => %{"path" => ^manifest_path},

@@ -4,13 +4,13 @@ defmodule OrbitalDynamics.Schema.PolicyContractsTest do
   alias OrbitalDynamics.{Policy, Schema}
 
   test "validates checked-in operational policy examples" do
-    policy_bundle = read_json!("study_results/policy_bundle_v1.json")
-    policy_decision = read_json!("study_results/policy_decision_v1.json")
+    policy_bundle = read_json!("study_results/policy_bundle_v2.json")
+    policy_decision = read_json!("study_results/policy_decision_v2.json")
 
-    assert {:ok, %{"schema_contract" => "policy_bundle.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_bundle.v2"}} =
              Schema.validate_artifact(policy_bundle)
 
-    assert {:ok, policy_bundle_schema} = Schema.json_schema("policy_bundle.v1")
+    assert {:ok, policy_bundle_schema} = Schema.json_schema("policy_bundle.v2")
 
     assert get_in(policy_bundle_schema, ["properties", "model_limits", "items", "enum"]) ==
              policy_model_limits()
@@ -52,10 +52,10 @@ defmodule OrbitalDynamics.Schema.PolicyContractsTest do
                  &1["escalation_level"] == "flight_director")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(policy_decision)
 
-    assert {:ok, policy_decision_schema} = Schema.json_schema("policy_decision.v1")
+    assert {:ok, policy_decision_schema} = Schema.json_schema("policy_decision.v2")
 
     assert get_in(policy_decision_schema, ["properties", "assumptions", "type"]) == "object"
 

@@ -1212,7 +1212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
       required: true,
       const: "artifact_only_station_reservation_hold_import_readiness_summary"
 
-    field :source_artifact_type, enum(["station_reservation_report.v1"]), required: true
+    field :source_artifact_type, enum(["station_reservation_report.v2"]), required: true
     field :source, :string, required: true
     field :reservation_hold_count, :integer, required: true, min: 0
     field :import_readiness_status, enum(["clear", "review_required"]), required: true

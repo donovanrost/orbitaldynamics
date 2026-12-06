@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalTimelineHandoffC
   @row_source @source <> ".rows"
 
   setup_all do
-    report = read_json!("study_results/operational_timeline_report_v1.json")
+    report = read_json!("study_results/operational_timeline_report_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

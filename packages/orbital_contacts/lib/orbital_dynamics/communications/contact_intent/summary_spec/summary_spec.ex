@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "contact_intent_summary.v1",
+    contract: "contact_intent_summary.v2",
     family: "contact_intent_summary",
-    version: 1,
-    nested_contracts: ["contact_intent.v1"]
+    version: 2,
+    nested_contracts: ["contact_intent.v2"]
 
   alias OrbitalDynamics.Communications.ContactIntent
 
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
 
   schema_contract_field()
   field(:model, :string, required: true, const: "artifact_only_contact_intent_summary")
-  field(:source_artifact_type, :string, required: true, const: "contact_intent.v1")
+  field(:source_artifact_type, :string, required: true, const: "contact_intent.v2")
   field(:contact_intent_count, :integer, required: true, min: 0)
   field(:capacity_pack_required_contact_count, :integer, required: true, min: 0)
 
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.SummarySpec do
       const_message: "must match ContactIntent required capacity value paths"
     )
 
-    field(:source_artifact_type, :string, const: "contact_intent.v1")
+    field(:source_artifact_type, :string, const: "contact_intent.v2")
 
     field(
       :station_capacity_value_paths,

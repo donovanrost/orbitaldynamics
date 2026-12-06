@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
   test "strategy carries mission-state resource-filter summaries into branch refresh requests" do
     resource_filter_summary = fn prefix, trust_boundary ->
       %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "input_candidate_count" => 2,
         "kept_candidate_count" => 1,
         "suppressed_candidates" => [
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
       |> Map.put("source_resource_filter_summary", direct_source_summary)
       |> Map.put("resource_filter_summary", direct_canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "resource_filter_summary" => Map.delete(source_wrapped_summary, "provenance"),
         "provenance" => %{
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
         }
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "resource_filter_summary" => Map.delete(result_wrapped_summary, "provenance"),
         "provenance" => %{
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "resource_filter_summary.v1",
+             "contract" => "resource_filter_summary.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 8,
              "source_report_paths" => replay_source_paths,
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
       assert source_path in replay_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

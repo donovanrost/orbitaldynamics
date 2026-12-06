@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalQualityGateSummarySou
 
   test "resolves source, collected, and canonical operational quality-gate summaries" do
     summary = %{
-      "schema_contract" => "operational_quality_gate_summary.v1",
+      "schema_contract" => "operational_quality_gate_summary.v2",
       "gate_count" => 6,
       "non_passed_gate_count" => 3
     }

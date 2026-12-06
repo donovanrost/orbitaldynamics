@@ -6,8 +6,8 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateReport do
   alias OrbitalDynamics.OperationalReadiness.QualityGateRow
   alias OrbitalDynamics.CampaignEvidence.SourceIdentity
 
-  @schema_contract "quality_gate_report.v1"
-  @schema_version 1
+  @schema_contract "quality_gate_report.v2"
+  @schema_version 2
 
   def build(readiness_report) do
     gates = Map.get(readiness_report, "gates", []) |> Enum.filter(&is_map/1)
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateReport do
       "rows" => rows,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "operational_readiness_report.v1",
+        "source" => "operational_readiness_report.v2",
         "operator_authority" => "not_granted_by_quality_gate_report"
       },
       "model_limits" => [

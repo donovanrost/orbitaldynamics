@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "provider_counteroffer_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
              "source_artifact_id" => "cadence_supported_source_fixture",
              "review_count" => 1,
              "provider_counteroffer_review_count" => 1,
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
              }
            } = row
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =

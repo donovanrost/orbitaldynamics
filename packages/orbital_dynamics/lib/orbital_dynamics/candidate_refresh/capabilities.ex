@@ -99,8 +99,8 @@ defmodule OrbitalDynamics.CandidateRefresh.Capabilities do
 
   def capabilities(metadata) when is_map(metadata) do
     %{
-      artifact_contract: "candidate_refresh.v1",
-      planner: "candidate_refresh.v1",
+      artifact_contract: "candidate_refresh.v2",
+      planner: "candidate_refresh.v2",
       model: :accepted_planning_state_to_sampled_windows_v1,
       validation_level: :artifact_contract,
       executable_refresh: %{

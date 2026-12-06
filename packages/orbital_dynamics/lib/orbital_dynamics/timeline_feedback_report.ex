@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.TimelineFeedbackReport do
   @moduledoc """
-  Builds the complete `timeline_feedback_report.v1` artifact.
+  Builds the complete `timeline_feedback_report.v2` artifact.
 
   `OrbitalDynamics.TimelineFeedback.reconciliation/3` matches planned and
   realized activities. The report hands its rows on to operator review and

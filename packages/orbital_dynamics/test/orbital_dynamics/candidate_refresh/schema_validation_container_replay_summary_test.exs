@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummar
                "count" => 1,
                "row_count" => 1,
                "status_counts" => %{"fail" => 1},
-               "validated_contract_counts" => %{"campaign_plan.v1" => 1},
+               "validated_contract_counts" => %{"campaign_plan.v2" => 1},
                "validation_mode_counts" => %{"artifact_file" => 1},
                "error_count" => 1,
                "warning_count" => 0,
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummar
                  "schema_validation_report"
                ])
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummar
       "schema_contract" => "schema_validation_report.v1",
       "model" => "executable_artifact_contract_validation",
       "validation_mode" => "artifact_file",
-      "validated_contract" => "campaign_plan.v1",
+      "validated_contract" => "campaign_plan.v2",
       "validated_artifact_family" => "campaign_plan",
       "validated_schema_version" => 1,
       "status" => "fail",

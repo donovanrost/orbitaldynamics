@@ -19,7 +19,7 @@
 
 ## Run-input provenance and source maps
 
-- Manifest metadata and emitted `candidate_refresh.v1` provenance now record
+- Manifest metadata and emitted `candidate_refresh.v2` provenance now record
   `run_input_sources` for accepted planning state, target geometry, and
   ground-station geometry. This lets scheduler-facing review/import tooling
   distinguish explicit refresh inputs from orbit-data adapters and
@@ -55,7 +55,7 @@
   until a selector is truly singular, while retaining full normalized plural
   sets such as `collection_ids`, `product_ids`, `payload_ids`, and
   `instrument_ids`.
-- `strategy_branch.v1` / nested `campaign_strategy.v3` event validation and
+- `strategy_branch.v2` / nested `campaign_strategy.v4` event validation and
   exported JSON Schema provide coverage for those plural stable-ID arrays.
 
 ### Window cardinality evidence
@@ -67,7 +67,7 @@
 ## V3 branch refresh overrides
 
 - V3 branches can override the shared refresh input with schema-valid
-  branch-specific `candidate_refresh.v1` artifacts, or run branch-local
+  branch-specific `candidate_refresh.v2` artifacts, or run branch-local
   `candidate_refresh_request` manifests.
 - The checked-in V3 strategy request is regression-tested as JSON input, so
   embedded branch refresh windows cannot drift behind the current
@@ -148,7 +148,7 @@ catalogs, V3 can:
 - V3 branch-generated refreshes now carry mission-state
   `source_timeline_feedback_report` / `timeline_feedback_report` and
   `source_operational_timeline_report` / `operational_timeline_report` payloads
-  into generated `candidate_refresh.v1` requests as typed top-level source
+  into generated `candidate_refresh.v2` requests as typed top-level source
   reports. Refresh provenance therefore records report paths, row counts, and
   trust evidence instead of only flattened `operational_feedback`.
 - Low branch-local feedback events for station throughput, contact success,

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Collect do
   @moduledoc """
-  Candidate rejection reports (`candidate_rejection_report.v1`).
+  Candidate rejection reports (`candidate_rejection_report.v2`).
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Collect d
       refresh: %{
         direct: keys,
         artifact_fields: [:artifact | keys],
-        rules: [{:report, [{:rows, [nil, "candidate_rejection_report.v1"]}]}]
+        rules: [{:report, [{:rows, [nil, "candidate_rejection_report.v2"]}]}]
       },
       planner: %{keys: keys, order: :key_major, fallback: [hd(keys)]}
     }

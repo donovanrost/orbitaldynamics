@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
 
   test "builds review package from standalone resource projection report rows" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "model" => "thin_campaign_selected_activity_resource_projection",
       "input_resource_summary_count" => 1,
       "activity_count" => 2,
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
           "antenna_available" => true,
           "approval_requirements" => [
             %{
-              "schema_contract" => "approval_requirement.v1",
+              "schema_contract" => "approval_requirement.v2",
               "id" => "approval:resource_projection:leo_1:storage_overflow",
               "activity_id" => "resource_projection:leo_1",
               "activity_type" => "resource_projection",
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "blocked_by_policy",
             "policy_bundle_id" => "resource_projection_authority_v1",
             "approval_requirement_count" => 1,
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "resource_projection_report.v1",
+             "source_artifact_type" => "resource_projection_report.v2",
              "source_artifact_id" => "campaign.resource_summaries",
              "review_count" => 1,
              "resource_projection_review_count" => 1
@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
              "escalation_role" => "resource_planner",
              "sla_s" => 1200,
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "policy_bundle_id" => "resource_projection_authority_v1"
              },
              "source_policy_escalation" => %{
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
     assert first_row["storage_limited_downlinked_mb"] == 0.0
     assert first_row["unused_downlink_capacity_mb"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid =
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
     assert OrbitalDynamics.operator_review_package(flow_summary) == package
 
     assert %{
-             "source_artifact_type" => "resource_projection_flow_summary.v1",
+             "source_artifact_type" => "resource_projection_flow_summary.v2",
              "source_artifact_id" => "flow_handoff",
              "review_count" => 1,
              "resource_projection_review_count" => 1
@@ -304,7 +304,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
              "first_resource_pressure_activity_type" => "observe",
              "first_resource_pressure_kind" => "storage_overflow",
              "source_resource_projection_flow_summary" => %{
-               "schema_contract" => "resource_projection_flow_summary.v1",
+               "schema_contract" => "resource_projection_flow_summary.v2",
                "resource_flow_status" => "review_required",
                "resource_pressure_types" => ["downlink_shortfall", "storage_overflow"],
                "total_downlink_shortfall_mb" => 5.0
@@ -312,7 +312,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
              "source_resource_projection" => %{
                "spacecraft_id" => "leo_1",
                "source_resource_projection_flow_summary" => %{
-                 "schema_contract" => "resource_projection_flow_summary.v1"
+                 "schema_contract" => "resource_projection_flow_summary.v2"
                }
              }
            } = first_row
@@ -327,7 +327,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
     assert flow_context["total_projected_downlink_remaining_mb"] == 0.0
     assert flow_context["minimum_projected_downlink_remaining_mb"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_summary =
@@ -404,7 +404,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
 
   test "preserves source-row first resource pressure fields without nested flow rows" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "model" => "thin_selected_activity_resource_projection",
       "input_resource_summary_count" => 1,
       "activity_count" => 1,
@@ -437,7 +437,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
       "assumptions" => %{"source" => "flattened.resource_projection"}
     }
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     package = OperatorReview.from_resource_projection_report(report)
@@ -458,7 +458,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

@@ -1,0 +1,108 @@
+{
+  "contract": "candidate_rejection_report.v2",
+  "observations": {
+    "candidate_count": "candidate_count",
+    "contact_too_short_count": "$reason_counts.contact_too_short",
+    "declared_rejection_candidate_ids": {
+      "join": [
+        {
+          "list_values": ["$candidate_ids_by_reason","declared_rejection"]
+        },
+        "|"
+      ]
+    },
+    "invalid_candidate_input_count": "invalid_candidate_input_count",
+    "invalid_candidate_input_id_order": {
+      "join": [
+        {
+          "list_values": ["$.","invalid_candidate_input_ids"]
+        },
+        "|"
+      ]
+    },
+    "invalid_candidate_input_reason_count": "$reason_counts.invalid_candidate_input",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "no_target_visibility_candidate_ids": {
+      "join": [
+        {
+          "list_values": ["$candidate_ids_by_reason","no_target_visibility_window"]
+        },
+        "|"
+      ]
+    },
+    "not_rejected_count": "not_rejected_count",
+    "quality_gate_failed_count": "$reason_counts.quality_gate_failed",
+    "rejected_candidate_id_order": {
+      "join": [
+        {
+          "list_values": ["$.","rejected_candidate_ids"]
+        },
+        "|"
+      ]
+    },
+    "rejected_count": "rejected_count",
+    "rejection_reason_family_count": {
+      "map_size": ["$reason_counts"]
+    },
+    "required_operator_review_count": "$required_operator_action_counts.review_candidate_rejection",
+    "reviewable_candidate_id_order": {
+      "join": [
+        {
+          "list_values": ["$.","reviewable_candidate_ids"]
+        },
+        "|"
+      ]
+    },
+    "reviewable_count": "reviewable_count",
+    "row_count": "row_count",
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "station_reserved_candidate_ids": {
+      "join": [
+        {
+          "list_values": ["$candidate_ids_by_reason","station_reserved"]
+        },
+        "|"
+      ]
+    },
+    "station_reserved_count": "$reason_counts.station_reserved"
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.rejection_reason_counts",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "reason_counts"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.candidate_id_sets_by_rejection_reason",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "candidate_ids_by_reason"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.required_operator_action_counts",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "required_operator_action_counts"
+    }
+  ]
+}

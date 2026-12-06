@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRowRoutingReplaySummaryTes
 
   test "quality gate replay derives raw provenance row routing from status maps" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.quality_gate_report"],
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRowRoutingReplaySummaryTes
   test "source report summary derives direct compact quality-gate summary row routing from status maps" do
     refresh = %{
       "source_operational_quality_gate_summary" => %{
-        "schema_contract" => "operational_quality_gate_summary.v1",
+        "schema_contract" => "operational_quality_gate_summary.v2",
         "model" => "artifact_only_quality_gate_summary",
         "rows" => [],
         "quality_gate_row_ids_by_status" => %{
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRowRoutingReplaySummaryTes
            } = source_summary = CandidateRefresh.source_report_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -112,11 +112,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRowRoutingReplaySummaryTes
 
   test "quality gate replay lets empty status maps block stale row routing arrays" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.quality_gate_report"],
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRowRoutingReplaySummaryTes
   test "source report summary lets direct compact summary empty status maps block stale row routing arrays" do
     refresh = %{
       "source_operational_quality_gate_summary" => %{
-        "schema_contract" => "operational_quality_gate_summary.v1",
+        "schema_contract" => "operational_quality_gate_summary.v2",
         "model" => "artifact_only_quality_gate_summary",
         "rows" => [],
         "quality_gate_row_ids_by_status" => %{},

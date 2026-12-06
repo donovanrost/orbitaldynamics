@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalImportEligibilit
   @source "campaign_repair.source_operational_import_eligibility_summary"
 
   setup_all do
-    summary = read_json!("study_results/operational_import_eligibility_summary_v1.json")
+    summary = read_json!("study_results/operational_import_eligibility_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

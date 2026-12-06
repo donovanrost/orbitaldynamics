@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanWarningContractsTest do
   end
 
   test "validates checked-in V1 warnings", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -40,12 +40,12 @@ defmodule OrbitalDynamics.Schema.CampaignPlanWarningContractsTest do
     assert artifact["warnings"] == Enum.uniq(artifact["warnings"])
     assert Enum.all?(artifact["warnings"], &(String.trim(&1) != ""))
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "exports non-empty unique warning strings" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
     warnings = get_in(schema, ["properties", "warnings"])
 
     assert warnings["type"] == "array"

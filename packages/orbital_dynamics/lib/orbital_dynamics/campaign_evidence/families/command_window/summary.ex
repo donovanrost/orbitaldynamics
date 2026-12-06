@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Summary do
   @moduledoc """
-  The summary declaration of the `command_window_report.v1` reports of a candidate refresh (see
+  The summary declaration of the `command_window_report.v2` reports of a candidate refresh (see
   `Orbital.Lineage.Summary`). `__MODULE__.Report` reads one report; the `maneuver_review` family
   shares it.
   """
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Summary do
   def declaration do
     %{
       header: %{
-        contract: {:constant, "command_window_report.v1"},
+        contract: {:constant, "command_window_report.v2"},
         trust: %{
           row: [],
           report: [{:fun, &TrustBoundaries.report_boundaries(&1, :command_window)}]

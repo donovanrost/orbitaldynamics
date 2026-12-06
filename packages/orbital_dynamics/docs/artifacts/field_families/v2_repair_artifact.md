@@ -1,6 +1,6 @@
 # V2 Repair Artifact
 
-`campaign_repair.v2` preserves the source plan boundary while showing the
+`campaign_repair.v3` preserves the source plan boundary while showing the
 operator what changed.
 
 ## Top-level fields
@@ -13,7 +13,7 @@ operator what changed.
   and timeline-protection summaries
 
 All fields emitted by the checked V2 repair artifacts are represented in the
-generated `campaign_repair.v2` property surface. The additive `study_id`,
+generated `campaign_repair.v3` property surface. The additive `study_id`,
 `source_planner`, `change_summary`, `preserved_activities`, and
 `approval_rule_matches` fields remain optional for older repairs, but populated
 values are executable-validated. Change counts must equal the delta
@@ -145,7 +145,7 @@ remain valid.
 ### `source_realized_state_snapshot`
 
 When repair consumes CandidateRefresh evidence, V2 preserves the distinct
-upstream `realized_state_snapshot.v1` exactly at
+upstream `realized_state_snapshot.v2` exactly at
 `source_realized_state_snapshot`. Its realized activities, spacecraft states,
 provider/trust-boundary metadata, row-derived counts, and model limits receive
 full executable validation. Existing realized-feedback conversion routes each
@@ -270,15 +270,15 @@ With review-gated schedule/import adapter rows for repaired plan deltas.
 These are present when those inputs are present, with refresh provenance,
 freshness, contact/resource preservation, and station calendar reports.
 
-- **Source freshness reports** from `candidate_refresh.v1`, preserving stale or
+- **Source freshness reports** from `candidate_refresh.v2`, preserving stale or
   unknown accepted-state freshness gates in top-level repair review/import
   queues.
 - **Mission-state source freshness reports**, preserving stale or unknown
   accepted-state freshness pressure in branch-local refresh derivation.
-- **Source candidate-diff reports** from `candidate_refresh.v1`, preserving
+- **Source candidate-diff reports** from `candidate_refresh.v2`, preserving
   invalidated, semantically changed, and ambiguous candidate rows in top-level
   repair review/import queues.
-- **Source refreshed windows** from `candidate_refresh.v1`, preserving the exact
+- **Source refreshed windows** from `candidate_refresh.v2`, preserving the exact
   pre-filter access, target-visibility, and eclipse opportunity collections at
   `source_refreshed_windows`. Window identity, timing, sample coverage,
   geometry, and boundary assumptions remain audit-only; empty typed collections
@@ -318,14 +318,14 @@ freshness, contact/resource preservation, and station calendar reports.
   and an empty list. Source attribution remains distinct from the sorted,
   deduplicated operative Repair V2 warning list; no operator-review or Cadence
   rows are synthesized.
-- **Source-window lineage** from `candidate_refresh.v1`, preserving every
+- **Source-window lineage** from `candidate_refresh.v2`, preserving every
   `source_window_lineage.v1` row in its original stable order. The exact
   candidate/window identity, source-window payload, and scoped planning context
   enrich invalidated and replacement candidate-diff review/Cadence rows without
   changing candidate matching, ranking, selection, or schedule state.
 - **Mission-state source candidate-diff reports**, preserving concrete
   replacement rows as branch-local validated replacement candidates.
-- **Source refresh budget reports** from `candidate_refresh.v1`, preserving
+- **Source refresh budget reports** from `candidate_refresh.v2`, preserving
   post-filter kept/dropped candidate counts and IDs when refresh cost controls
   were applied before repair, plus top-level `refresh_budget_review` and
   `review_refresh_budget` rows for repair import queues.
@@ -334,26 +334,26 @@ freshness, contact/resource preservation, and station calendar reports.
 - **Source resource projection reports** over repaired activities and source
   resource summaries, preserving storage/downlink pressure rows in top-level
   repair `resource_projection_review` and `review_resource_projection` queues.
-- **Source resource-projection-flow summaries** from `candidate_refresh.v1`,
-  preserving the exact aggregate `resource_projection_flow_summary.v1` plus
+- **Source resource-projection-flow summaries** from `candidate_refresh.v2`,
+  preserving the exact aggregate `resource_projection_flow_summary.v2` plus
   spacecraft projection, activity resource-flow, pressure, latency,
   source-quality, trust, and policy context in review-gated Cadence rows without
   affecting the repair's recomputed resource projection or score.
-- **Source resource-filter summaries** from `candidate_refresh.v1`, preserving
-  the exact aggregate `resource_filter_summary.v1` plus suppression review rows,
+- **Source resource-filter summaries** from `candidate_refresh.v2`, preserving
+  the exact aggregate `resource_filter_summary.v2` plus suppression review rows,
   invalid-summary inputs, kept/suppressed counts and IDs, reason/resource/trust
   routing maps, source quality, and model limits in review-gated Cadence rows.
   The source summary does not filter, score, select, or mutate repair candidates.
-- **Source contact-intent summaries** from `candidate_refresh.v1`, preserving
-  the exact aggregate `contact_intent_summary.v1` plus direction/station routing,
+- **Source contact-intent summaries** from `candidate_refresh.v2`, preserving
+  the exact aggregate `contact_intent_summary.v2` plus direction/station routing,
   contact identities, capacity-pack membership, required capacity fractions,
   provenance, and boundary assumptions in review-gated Cadence rows without
   allocating or reserving provider capacity or mutating the schedule.
-- **Source contact allocation reports** from `candidate_refresh.v1`, preserving
+- **Source contact allocation reports** from `candidate_refresh.v2`, preserving
   allocated/deferred/blocked contact rows for repair review without station
   reservations.
 - **Source compact contact-allocation summaries** — V2 preserves every
-  CandidateRefresh `contact_allocation_summary.v1` at the ordered
+  CandidateRefresh `contact_allocation_summary.v2` at the ordered
   `source_contact_allocation_summaries` path. Direct source maps precede
   canonical maps without deduplication or first-map loss; the legacy singular
   `source_contact_allocation_summary` remains an exact element-zero
@@ -363,7 +363,7 @@ freshness, contact/resource preservation, and station calendar reports.
   resource, station, capacity, and provenance aggregates. The compact boundary
   remains review-only and can be supplied independently of the full report.
 - **Source contact-allocation station-pressure summaries** — V2 preserves the
-  ordered CandidateRefresh `contact_allocation_station_pressure_summary.v1`
+  ordered CandidateRefresh `contact_allocation_station_pressure_summary.v2`
   collection at `source_contact_allocation_station_pressure_summaries`. Direct
   source maps precede canonical maps without deduplication or first-map loss;
   the legacy singular `source_contact_allocation_station_pressure_summary`
@@ -375,7 +375,7 @@ freshness, contact/resource preservation, and station calendar reports.
   imports.
 - **Source contact-allocation reservation-conflict summaries** — V2 preserves
   every CandidateRefresh
-  `contact_allocation_reservation_conflict_summary.v1` at the ordered
+  `contact_allocation_reservation_conflict_summary.v2` at the ordered
   `source_contact_allocation_reservation_conflict_summaries` path. Direct source
   maps precede canonical maps without deduplication or first-map loss; the
   legacy singular `source_contact_allocation_reservation_conflict_summary`
@@ -386,7 +386,7 @@ freshness, contact/resource preservation, and station calendar reports.
   routes. The adapter creates review evidence only and performs no provider or
   Cadence write.
 - **Source contact-allocation capacity-pack summaries** — V2 preserves
-  every CandidateRefresh `contact_allocation_capacity_pack_summary.v1` at the
+  every CandidateRefresh `contact_allocation_capacity_pack_summary.v2` at the
   ordered `source_contact_allocation_capacity_pack_summaries` path. Direct
   source maps precede canonical maps without deduplication or first-map loss;
   the legacy singular `source_contact_allocation_capacity_pack_summary` remains
@@ -399,7 +399,7 @@ freshness, contact/resource preservation, and station calendar reports.
   mutate provider or scheduler state.
 - **Source contact-allocation provider-reservation request summaries** — V2
   preserves every CandidateRefresh
-  `contact_allocation_provider_reservation_request_summary.v1` at the ordered
+  `contact_allocation_provider_reservation_request_summary.v2` at the ordered
   `source_contact_allocation_provider_reservation_request_summaries` path.
   Direct source maps precede canonical maps without deduplication or first-map
   loss; the legacy singular
@@ -549,7 +549,7 @@ downlink/station/time normalization.
 
 Its exported JSON Schema includes nested repaired-activity, source-candidate,
 plan-delta, approval-requirement, score-term, objective-tradeoff, and
-link-capacity rows. `plan_delta.v1` is also checked as a standalone fixture for
+link-capacity rows. `plan_delta.v2` is also checked as a standalone fixture for
 focused repair-action regressions.
 
 ### Plan deltas
@@ -572,7 +572,7 @@ focused repair-action regressions.
   count-map values are executable integers matching the exported JSON Schema
   instead of accepting float-shaped counts.
 
-### `scheduler_handoff_manifest.v1`
+### `scheduler_handoff_manifest.v2`
 
 - Sourced from the full repair operator-review package, so plan-delta, approval,
   contact-allocation, suppression, timeline-protection, and warning rows become
@@ -587,7 +587,7 @@ focused repair-action regressions.
   contacts, embedded operational-timeline review rows, and station-contention
   resolution recommendations, with contacts ordered by start time and review
   rows preserving source review order.
-- **V1 and V2 embedded `operator_review_package.v1` artifacts** also lift
+- **V1 and V2 embedded `operator_review_package.v2` artifacts** also lift
   operational-timeline rows that require operator action before the
   contact-allocation or repair-delta review rows.
 - Those operational-timeline review and scheduler-handoff rows now lift product,
@@ -603,7 +603,7 @@ focused repair-action regressions.
 
 ### Standalone fixtures and scheduler handoff trust
 
-- **Standalone `planned_activity.v1` and `proposed_contact.v1` fixtures** now
+- **Standalone `planned_activity.v2` and `proposed_contact.v2` fixtures** now
   lint the same direction, source-window, timeline-identity, resource evidence,
   product, latency, throughput context, dependency/exclusivity IDs, and the scheduler
   import metadata outside the full campaign artifact while preserving the
@@ -695,12 +695,12 @@ focused repair-action regressions.
   ignored/unmatched/ambiguous selected contact, duplicate-contact, and
   model-limit summary fields from the checked-in fixture.
 - **Source link-capacity report** — V2 preserves CandidateRefresh's upstream
-  `link_capacity_report.v1` independently from the repaired-plan report,
+  `link_capacity_report.v2` independently from the repaired-plan report,
   validates it at `source_link_capacity_report`, and routes its existing exact
   review fields into review-gated scheduler handoff without scoring the evidence a
   second time.
 - **Source compact link-capacity summary** — V2 preserves the separately
-  versioned `link_capacity_summary.v1` at `source_link_capacity_summary`.
+  versioned `link_capacity_summary.v2` at `source_link_capacity_summary`.
   Existing adapters synthesize one review-gated station row with exact
   selected/actual/required contact identity, throughput, shortfall,
   reservation, station-calendar provider, trust, and provenance evidence; the
@@ -712,28 +712,28 @@ focused repair-action regressions.
   scheduling a relay, delivering custody acknowledgement, reserving a provider,
   mutating a schedule, or granting operator authority.
 - **Source station-reservation report** — V2 preserves CandidateRefresh's
-  upstream `station_reservation_report.v1` independently from the repair-time
+  upstream `station_reservation_report.v2` independently from the repair-time
   station calendar, validates the nested contract, and routes affected-contact
   and provider-contention rows into review-gated scheduler handoff without any
   provider reservation write or acceptance.
 - **Source station-reservation hold import-readiness summary** — V2 preserves
-  `station_reservation_hold_import_readiness_summary.v1` at
+  `station_reservation_hold_import_readiness_summary.v2` at
   `source_station_reservation_hold_import_readiness_summary`, including exact
   hold/provider/expiration evidence and review actions without accepting,
   renewing, reserving, importing, or writing a hold.
 - **Source station-reservation hold summary** — V2 preserves
-  `station_reservation_hold_summary.v1` at
+  `station_reservation_hold_summary.v2` at
   `source_station_reservation_hold_summary`, including aggregate hold counts,
   earliest expiration, provider ownership, and complete review rows without
   creating, accepting, renewing, expiring, or mutating a reservation.
 - **Source station-reservation review summary** — V2 preserves
-  `station_reservation_review_summary.v1` at
+  `station_reservation_review_summary.v2` at
   `source_station_reservation_review_summary`, including row-derived
   reservation counts, expiration routing, provider ownership, and complete
   review rows without creating, accepting, renewing, expiring, or mutating a
   reservation.
 - **Source station-calendar precedence summary** — V2 preserves
-  `station_calendar_precedence_summary.v1` at
+  `station_calendar_precedence_summary.v2` at
   `source_station_calendar_precedence_summary`, including applied/overlap
   availability, affected contacts, and reserved-under-higher-precedence
   ownership/status routing without provider reservation or schedule mutation.
@@ -765,46 +765,46 @@ focused repair-action regressions.
   activity counts plus resource quality/trust maps, with row-derived validation
   for projected resource summaries.
 - **Source operational import eligibility** — V2 preserves CandidateRefresh's
-  `operational_import_eligibility_summary.v1` at
+  `operational_import_eligibility_summary.v2` at
   `source_operational_import_eligibility_summary`, including exact eligibility,
   classification, readiness status, gate counts, source identity, assumptions,
   and no-approval/no-import model limits. The Cadence manifest is an artifact
   handoff only and performs no write.
 - **Source operational-readiness gate summary** — V2 preserves the normalized
-  `operational_readiness_gate_summary.v1` at
+  `operational_readiness_gate_summary.v2` at
   `source_operational_readiness_gate_summary`, including exact gate rows,
   status/classification routing maps, non-passed gate IDs, source lineage,
   assumptions, and summary-only model limits without changing readiness or
   approving an import.
 - **Source operational execution-boundary summary** — V2 preserves the compact
-  `operational_execution_boundary_summary.v1` at
+  `operational_execution_boundary_summary.v2` at
   `source_operational_execution_boundary_summary`, including the exact
   handoff-only flag, execution/write/operator-authority denials, classified
   execution boundary, operational-mode gate, assumptions, and artifact-only
   model limits without executing a command or performing an import.
 - **Source operational quality-gate summary** — V2 preserves the normalized
-  `operational_quality_gate_summary.v1` at
+  `operational_quality_gate_summary.v2` at
   `source_operational_quality_gate_summary`, including exact gate rows,
   status/classification routing maps, non-passed gate and row IDs, non-passed
   rows, source report identity, assumptions, and model limits without
   recalculating a gate or approving an import.
 - **Source unavailable-resource quality-gate summary** — V2 preserves
-  `operational_quality_gate_unavailable_resource_summary.v1` at
+  `operational_quality_gate_unavailable_resource_summary.v2` at
   `source_operational_quality_gate_unavailable_resource_summary`, including
   resource pressure reasons and blocked contact IDs grouped by dimension,
   spacecraft, and status without changing allocation or reserving a station.
 - **Source operator-training quality-gate summary** — V2 preserves
-  `operational_quality_gate_operator_training_summary.v1` at
+  `operational_quality_gate_operator_training_summary.v2` at
   `source_operational_quality_gate_operator_training_summary`, including typed
   requirement counts and stable role, training, certification, and qualification
   IDs without granting certification, approval, or operator authority.
 - **Source schema-validation quality-gate summary** — V2 preserves
-  `operational_quality_gate_schema_validation_summary.v1` at
+  `operational_quality_gate_schema_validation_summary.v2` at
   `source_operational_quality_gate_schema_validation_summary`, including exact
   validation counts and blocked/review row IDs without treating validation
   evidence as approval or performing an import.
 - **Source import-readiness quality-gate summary** — V2 preserves
-  `operational_quality_gate_import_readiness_summary.v1` at
+  `operational_quality_gate_import_readiness_summary.v2` at
   `source_operational_quality_gate_import_readiness_summary`, including exact
   freshness, preparation, blocked/missing/invalid-import counts, row IDs, and
   publication lineage without approving or performing an import.
@@ -827,7 +827,7 @@ focused repair-action regressions.
   validates it at `source_score_term_report`, and routes exact term/value rows
   into review-gated scheduler handoff without changing repair scores or ranking.
 - **Source timeline-diff report** — V2 preserves CandidateRefresh's upstream
-  `timeline_diff_report.v1` independently from derived repair deltas, validates
+  `timeline_diff_report.v2` independently from derived repair deltas, validates
   it at `source_timeline_diff_report`, and routes exact review-required timeline
   rows into review-gated scheduler handoff without applying source transitions.
 - **Source timeline-diff summary** — V2 preserves CandidateRefresh's upstream
@@ -837,12 +837,12 @@ focused repair-action regressions.
   review-gated scheduler handoff without applying source transitions or mutating
   the repaired timeline.
 - **Source timeline-integrity report** — V2 preserves CandidateRefresh's
-  upstream `timeline_integrity_report.v1` independently from repaired timeline
+  upstream `timeline_integrity_report.v2` independently from repaired timeline
   state, validates it at `source_timeline_integrity_report`, and routes exact
   dependency, exclusivity, invalid-input, and stable timeline identity evidence
   into review-gated scheduler handoff without mutating the repaired schedule.
 - **Source timeline-dependency-impact summary** — V2 preserves
-  CandidateRefresh's upstream `timeline_dependency_impact_summary.v1` at
+  CandidateRefresh's upstream `timeline_dependency_impact_summary.v2` at
   `source_timeline_dependency_impact_summary`, validates exact changed and
   dependent counts, identity lists, and impact rows, and routes
   source/replacement dependency and exclusivity edges into review-gated Cadence
@@ -862,7 +862,7 @@ focused repair-action regressions.
   provenance into review-gated scheduler handoff without changing repair scoring,
   mutating a schedule, commanding activity, or granting operator authority.
 - **Source timeline-activity-lifecycle states** — V2 preserves every
-  CandidateRefresh `timeline_activity_lifecycle_state.v1` at the explicitly
+  CandidateRefresh `timeline_activity_lifecycle_state.v2` at the explicitly
   plural `source_timeline_activity_lifecycle_states` path. Direct source states
   precede canonical states, with no first-map collapse or deduplication. Each
   indexed state is validated and routes its exact planned/realized status,
@@ -870,7 +870,7 @@ focused repair-action regressions.
   review-gated scheduler handoff without applying transitions, changing repair
   decisions, mutating a schedule, or granting authority.
 - **Source timeline-activity states** — V2 preserves CandidateRefresh's
-  heterogeneous `timeline_activity_state.v1`,
+  heterogeneous `timeline_activity_state.v2`,
   `timeline_activity_status_state.v1`, and
   `timeline_activity_approval_state.v1` evidence at the explicitly plural
   `source_timeline_activity_states` path. Each family retains source before
@@ -888,7 +888,7 @@ focused repair-action regressions.
   review-gated scheduler handoff without changing derived preservation decisions,
   mutating a schedule, or granting authority.
 - **Source timeline-publication summaries** — V2 preserves every
-  CandidateRefresh `timeline_publication_summary.v1` at the explicitly plural
+  CandidateRefresh `timeline_publication_summary.v2` at the explicitly plural
   `source_timeline_publication_summaries` path. Direct source summaries precede
   canonical summaries, with no first-map collapse or deduplication. Each
   indexed summary routes exact sequence, lineage, downstream invalidation,
@@ -901,32 +901,32 @@ focused repair-action regressions.
   and routes exact preserve/review decisions, protection reasons, locks,
   lifecycle status, and invalid-input evidence without mutating the schedule.
 - **Source timeline-transition-application report** — V2 preserves
-  CandidateRefresh's upstream `timeline_transition_application_report.v1`
+  CandidateRefresh's upstream `timeline_transition_application_report.v2`
   independently from repair-time `timeline_transition_application_report`,
   validates it at `source_timeline_transition_application_report`, and routes
   exact withheld changes, selected source, transition decisions, integrity
   evidence, and required operator actions without applying the source timeline.
 - **Source timeline-transition-application summary** — V2 separately preserves
-  CandidateRefresh's aggregate `timeline_transition_application_summary.v1` at
+  CandidateRefresh's aggregate `timeline_transition_application_summary.v2` at
   `source_timeline_transition_application_summary`, validates exact application,
   selection, review, transition, integrity, and operator-action counts and
   identity collections, and routes its complete review applications with the
   aggregate source context into review-gated scheduler handoff without applying a
   transition, mutating the schedule, or granting operator authority.
 - **Source operational-timeline report** — V2 preserves CandidateRefresh's
-  upstream `operational_timeline_report.v1` independently from repair-time
+  upstream `operational_timeline_report.v2` independently from repair-time
   `operational_timeline_report`, validates it at
   `source_operational_timeline_report`, and routes exact activity/timeline
   identity, operational context, integrity/precondition evidence, provider
   results, Cadence readiness, and operator actions without commanding activity.
 - **Source command-window report** — V2 preserves CandidateRefresh's upstream
-  `command_window_report.v1` independently from repair-time
+  `command_window_report.v2` independently from repair-time
   `command_window_report`, validates it at `source_command_window_report`, and
   routes exact command/contact direction, station/timing context, policy and
   integrity evidence, provider results, Cadence readiness, and operator actions
   without mutating the schedule or executing a command.
 - **Source maneuver-review report** — V2 preserves CandidateRefresh's upstream
-  `maneuver_review_report.v1` at `source_maneuver_review_report`, validates its
+  `maneuver_review_report.v2` at `source_maneuver_review_report`, validates its
   exact maneuver counts and rows, and routes scenario/maneuver identity,
   timing, frame, delta-v, model, execution-uncertainty, approval, escalation,
   and operator-action evidence into review-gated scheduler handoff without
@@ -948,12 +948,12 @@ focused repair-action regressions.
   blocked rows for operator review. Model-acceptance review remains excluded
   from scheduler handoff and does not certify a model or change planning.
 - **Source validation safety case** — V2 preserves CandidateRefresh's upstream
-  `validation_safety_case_summary.v1`, validates it at
+  `validation_safety_case_summary.v2`, validates it at
   `source_validation_safety_case_summary`, and exposes exact review-required
   and blocked evidence for operator review. Safety-case review remains excluded
   from scheduler handoff and does not grant certification or execution authority.
 - **Source provider-counteroffer report** — V2 preserves CandidateRefresh's
-  upstream `provider_counteroffer_report.v1`, validates it at
+  upstream `provider_counteroffer_report.v2`, validates it at
   `source_provider_counteroffer_report`, and routes exact reviewable offers into
   review-gated scheduler handoff without requesting, accepting, reserving, or
   executing a provider offer.
@@ -982,13 +982,13 @@ focused repair-action regressions.
 - **Planned command activities** also expose optional command-success feedback
   factors so standalone command rows retain the same confidence evidence used by
   operational timeline and command-window handoffs.
-- **Standalone `approval_requirement.v1` fixtures** also lint activity-context,
+- **Standalone `approval_requirement.v2` fixtures** also lint activity-context,
   policy-classification, and rule-match evidence outside a full repair or policy
   decision artifact.
-- **Standalone `contact_contention_report.v1` and
-  `contact_contention_resolution_report.v1` artifacts** can be normalized into
+- **Standalone `contact_contention_report.v2` and
+  `contact_contention_resolution_report.v2` artifacts** can be normalized into
   the same manifest contract for review-only station-conflict handoff. Prior
-  `contact_contention_resolution_report.v1` recommendations embedded in
+  `contact_contention_resolution_report.v2` recommendations embedded in
   `source_result_artifact` / `result_artifact` wrappers can also replay as
   branch-local downlink-completion pressure with wrapper trust provenance.
 - **Contentious provider-shaped contacts** now preserve station-calendar
@@ -1000,7 +1000,7 @@ focused repair-action regressions.
 ## Command-window and station-calendar overlays
 
 - **Command-window reports** can consume declared station-calendar overlays
-  directly, embed the nested `station_calendar_report.v1`, and promote
+  directly, embed the nested `station_calendar_report.v2`, and promote
   otherwise monitor-only command, tracking, uplink, or health-check windows to
   `review_command_window_station_calendar` when unavailable, maintenance,
   reserved, or reduced-capacity station time affects the window.
@@ -1023,7 +1023,7 @@ focused repair-action regressions.
   review rows into review-gated scheduler handoff without applying group evidence
   to candidate eligibility or schedules.
 - **V2 compact contention-resolution summaries** preserve the separately
-  versioned `contact_contention_resolution_summary.v1` at
+  versioned `contact_contention_resolution_summary.v2` at
   `source_contact_contention_resolution_summary`. Existing adapters synthesize
   one review-gated recommendation per group with exact selected, deferred, and
   review contact identity, resource scope, selection reason, action, and
@@ -1034,9 +1034,9 @@ focused repair-action regressions.
   priority-override metadata, source-window lineage, required downlink demand,
   and trust-boundary evidence preserved.
 - **Replay sources** — the same recommendation payload can be replayed from
-  `operator_review_package.v1` `source_recommendation` rows, flattened
+  `operator_review_package.v2` `source_recommendation` rows, flattened
   operator-review recommendation rows, or top-level
-  `scheduler_handoff_manifest.v1` `source_recommendation` / flattened
+  `scheduler_handoff_manifest.v2` `source_recommendation` / flattened
   recommendation rows, so review/import queues remain artifact-only but still
   provide branch-local refresh pressure without reopening the original
   contention-resolution artifact.
@@ -1065,13 +1065,13 @@ focused repair-action regressions.
   adapter handoff, including station-calendar trust/source evidence when it
   changed between source and replacement activity context. Those transition
   fields preserve the same operator-review recommendation metadata emitted by
-  `timeline_diff_report.v1`; source and replacement protection decisions
+  `timeline_diff_report.v2`; source and replacement protection decisions
   preserve the same typed nested activity/timeline ID, lock/approval,
   timeline-identity, decision, category, and reason fields.
 - **Timeline-protection rows** normalize into typed `review_timeline_protection`
   manifest rows with protection category, decision, and source protection
   summary so repair preservation decisions remain visible to adapter queues.
-- **Remaining generic `operator_review_package.v1` row families** preserve the
+- **Remaining generic `operator_review_package.v2` row families** preserve the
   source review row under `source_review_row` while keeping the adapter handoff
   separate from operator approval and the scheduler writes.
 - **Package-level provenance** — the package-level provenance object also has a

@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionPressureEdgeReplayS
 
   test "resource projection replay treats activity routing maps as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_projection_report" => %{
-            "contract" => "resource_projection_report.v1",
+            "contract" => "resource_projection_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_resource_projection_report"],
@@ -59,11 +59,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionPressureEdgeReplayS
 
   test "resource projection replay treats preserved activity ID pressure maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_projection_report" => %{
-            "contract" => "resource_projection_report.v1",
+            "contract" => "resource_projection_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_resource_projection_report"],
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionPressureEdgeReplayS
   test "resource projection source summary preserves invalid IDs as pressure" do
     refresh = %{
       "source_resource_projection_report" => %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "projected_resources" => [],
         "projected_resource_count" => 0,
         "invalid_activity_input_count" => 0,
@@ -181,11 +181,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionPressureEdgeReplayS
 
   test "resource projection replay treats preserved routing maps and invalid IDs as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_projection_report" => %{
-            "contract" => "resource_projection_report.v1",
+            "contract" => "resource_projection_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.resource_projection_report"],
@@ -285,11 +285,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionPressureEdgeReplayS
 
   test "resource projection replay treats preserved provider ID routing maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_projection_report" => %{
-            "contract" => "resource_projection_report.v1",
+            "contract" => "resource_projection_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.resource_projection_report"],

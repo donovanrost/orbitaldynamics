@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
       |> Map.delete("provenance")
       |> Map.put("provenance", %{"trust_boundary" => "canonical_transition_summary_boundary"})
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
     mission_state =
@@ -77,13 +77,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
       |> Map.put("source_timeline_transition_application_summary", direct_summary)
       |> Map.put("timeline_transition_application_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_transition_application_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "wrapped_transition_summary_artifact_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_transition_application_summary" => result_wrapped_summary,
         "provenance" => %{
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "timeline_transition_application_summary.v1",
+             "contract" => "timeline_transition_application_summary.v2",
              "source_report_count" => 4,
              "source_application_count" => 12,
              "source_report_paths" => transition_source_paths,
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
       assert source_path in transition_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
           |> Map.merge(row_overrides)
 
         %{
-          "schema_contract" => "timeline_transition_application_report.v1",
+          "schema_contract" => "timeline_transition_application_report.v2",
           "model" => "artifact_only_timeline_transition_application",
           "source" => "campaign_planner_test.#{prefix}.timeline_transition_application_report",
           "applications" => [application],
@@ -272,14 +272,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
       |> Map.put("source_timeline_transition_application_report", direct_report)
       |> Map.put("timeline_transition_application_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_transition_application_report" =>
           Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_transition_application_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_timeline_transition_application_report" =>
           Map.delete(result_wrapped_report, "provenance"),
@@ -301,7 +301,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -360,7 +360,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
     assert %{
              "source" =>
                "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_transition_application_report",
-             "contract" => "timeline_transition_application_report.v1",
+             "contract" => "timeline_transition_application_report.v2",
              "source_report_count" => 4,
              "source_application_count" => 4,
              "source_report_paths" => transition_source_paths,
@@ -471,13 +471,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
                  &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy scores derived timeline transition-application pressure separately" do
     transition_application_report = %{
-      "schema_contract" => "timeline_transition_application_report.v1",
+      "schema_contract" => "timeline_transition_application_report.v2",
       "model" => "artifact_only_timeline_transition_application",
       "source" => "campaign_planner_test.transition_application_pressure",
       "applications" => [
@@ -560,7 +560,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
                  &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

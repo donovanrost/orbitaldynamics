@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary.Report do
   @moduledoc false
-  # Values read from one `operational_timeline_report.v1` input: its activity rows,
+  # Values read from one `operational_timeline_report.v2` input: its activity rows,
   # the operational feedback they carry and their timeline integrity issues.
 
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineIntegritySourceTest do
 
   test "resolves source, collected, and canonical timeline-integrity reports" do
     report = %{
-      "schema_contract" => "timeline_integrity_report.v1",
+      "schema_contract" => "timeline_integrity_report.v2",
       "timeline_integrity_status" => "review_required"
     }
 

@@ -1,6 +1,6 @@
 defmodule Orbital.Studies.ResultArtifact.Spec do
   @moduledoc """
-  Contract of `result_artifact.v1` (`Orbital.Studies.ResultArtifact`): the artifact of one
+  Contract of `result_artifact.v2` (`Orbital.Studies.ResultArtifact`): the artifact of one
   study run.
 
   Shapes are derived; the nested execution report is validated through its own contract
@@ -10,13 +10,13 @@ defmodule Orbital.Studies.ResultArtifact.Spec do
   """
 
   use Orbital.Artifact.Spec,
-    contract: "result_artifact.v1",
+    contract: "result_artifact.v2",
     family: "result_artifact",
-    version: 1,
+    version: 2,
     nested_contracts: [
       "execution_report.v1",
       "maneuver_recommendation.v1",
-      "maneuver_review_report.v1",
+      "maneuver_review_report.v2",
       "monte_carlo_reproducibility_report.v1",
       "constraint_report.v1"
     ]

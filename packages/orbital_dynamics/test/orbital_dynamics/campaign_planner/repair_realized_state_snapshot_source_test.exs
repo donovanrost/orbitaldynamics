@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedStateSnapshotSourceTest 
 
   test "resolves source, collected, and canonical realized-state snapshots" do
     snapshot = %{
-      "schema_contract" => "realized_state_snapshot.v1",
+      "schema_contract" => "realized_state_snapshot.v2",
       "activities" => []
     }
 

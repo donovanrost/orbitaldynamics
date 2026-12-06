@@ -21,13 +21,13 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "operational_timeline_report.v1", source_artifact_id, provenance)
+    build_package(rows, "operational_timeline_report.v2", source_artifact_id, provenance)
   end
 
   def planned_activity_package(activity) do
     {rows, source_artifact_id, provenance} = planned_activity_package_input(activity)
 
-    build_package(rows, "planned_activity.v1", source_artifact_id, provenance)
+    build_package(rows, "planned_activity.v2", source_artifact_id, provenance)
   end
 
   def report_package_input(report) do
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
     report =
       OrbitalDynamics.Timeline.operational_report([activity],
         source: "planned_activity",
-        source_assumption: "standalone planned_activity.v1 row"
+        source_assumption: "standalone planned_activity.v2 row"
       )
 
     {
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
   @walk %{
     stringify: true,
     direct: [["source_operational_timeline_report"], ["operational_timeline_report"]],
-    result_contract: "operational_timeline_report.v1",
+    result_contract: "operational_timeline_report.v2",
     result_keys: [["source_operational_timeline_report"], ["operational_timeline_report"]]
   }
 

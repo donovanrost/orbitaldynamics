@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Contracts.RealizedStateValidation do
     do: validate(issues, path, artifact, "realized_activity.v1")
 
   def validate_snapshot(issues, path, artifact),
-    do: validate(issues, path, artifact, "realized_state_snapshot.v1")
+    do: validate(issues, path, artifact, "realized_state_snapshot.v2")
 
   def validate_optional_snapshot(issues, _path, nil), do: issues
 
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.Contracts.RealizedStateValidation do
     do:
       OrbitalDynamics.CampaignPlanner.RealizedActivitySpec.Checks.validate(issues, path, artifact)
 
-  defp validate_artifact(issues, path, artifact, "realized_state_snapshot.v1"),
+  defp validate_artifact(issues, path, artifact, "realized_state_snapshot.v2"),
     do:
       OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec.Checks.validate(
         issues,
@@ -42,11 +42,11 @@ defmodule OrbitalDynamics.Contracts.RealizedStateValidation do
         "realized_activity.v1"
       )
 
-  defp required_fields("realized_state_snapshot.v1"),
+  defp required_fields("realized_state_snapshot.v2"),
     do:
       required_fields(
         OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec,
-        "realized_state_snapshot.v1"
+        "realized_state_snapshot.v2"
       )
 
   defp required_fields(spec, contract_name) do

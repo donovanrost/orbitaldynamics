@@ -26,15 +26,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContentionSourceContractsTest do
   end
 
   test "validates the optional V2 contention-resolution source report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              artifact
              |> Map.fetch!("source_contact_contention_resolution_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_contact_contention_resolution_report")
              |> Schema.validate_artifact()
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContentionSourceContractsTest do
   end
 
   test "exports the nested contention-resolution source contract" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, [
              "properties",
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContentionSourceContractsTest do
 
     assert get_in(schema, [
              "$defs",
-             "contact_contention_resolution_report.v1",
+             "contact_contention_resolution_report.v2",
              "type"
            ]) == "object"
   end

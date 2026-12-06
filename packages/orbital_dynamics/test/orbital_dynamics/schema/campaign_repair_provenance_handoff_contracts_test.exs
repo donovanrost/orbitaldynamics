@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProvenanceHandoffContractsTest do
 
   test "validates checked Repair provenance handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProvenanceHandoffContractsTest do
         &Map.drop(&1, ["source_artifact_type", "source_plan_id"])
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProvenanceHandoffContractsTest do
        put_in(
          repair,
          ["operator_review_package", "source_artifact_type"],
-         "campaign_plan.v1"
+         "campaign_plan.v2"
        )},
       {"$.operator_review_package.provenance.source_plan_generated_at",
        put_in(
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProvenanceHandoffContractsTest do
        put_in(
          repair,
          ["scheduler_handoff_manifest", "provenance", "source_artifact_type"],
-         "campaign_plan.v1"
+         "campaign_plan.v2"
        )},
       {"$.scheduler_handoff_manifest.provenance.source_plan_id",
        put_in(

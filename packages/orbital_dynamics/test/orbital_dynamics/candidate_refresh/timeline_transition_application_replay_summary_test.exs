@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
       "mission_state" => %{"source_timeline_transition_application_summary" => replay_summary},
       "source_timeline_transition_application_summary" => replay_summary,
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "provenance" => %{"trust_boundary" => "wrapped_transition_summary"},
         "timeline_transition_application_summary" => Map.delete(replay_summary, "provenance")
       }
@@ -118,13 +118,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
              "source_report_count" => 4,
              "source_report_row_count" => 12,
              "source_report_counts_by_contract" => %{
-               "timeline_transition_application_summary.v1" => 4
+               "timeline_transition_application_summary.v2" => 4
              },
              "source_report_row_counts_by_contract" => %{
-               "timeline_transition_application_summary.v1" => 12
+               "timeline_transition_application_summary.v2" => 12
              },
              "source_report_timeline_transition_application_contract" =>
-               "timeline_transition_application_summary.v1",
+               "timeline_transition_application_summary.v2",
              "source_report_timeline_transition_application_count" => 4,
              "source_report_timeline_transition_application_row_count" => 12,
              "source_report_timeline_transition_application_paths" => [
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
              },
              "source_reports" => %{
                "timeline_transition_application_report" => %{
-                 "contract" => "timeline_transition_application_summary.v1",
+                 "contract" => "timeline_transition_application_summary.v2",
                  "count" => 4,
                  "row_count" => 12,
                  "paths" => [
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
     replay = CandidateRefresh.timeline_transition_application_replay_summary(refresh)
 
     assert %{
-             "contract" => "timeline_transition_application_summary.v1",
+             "contract" => "timeline_transition_application_summary.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 12,
              "source_application_count" => 12,
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
            ) == replay
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -302,7 +302,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
       |> Timeline.transition_application_report(replacement, source: "exact_transition_source")
       |> Timeline.transition_application_summary()
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     source_summary =
@@ -321,13 +321,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
              "source_report_count" => 2,
              "source_report_row_count" => 6,
              "source_report_counts_by_contract" => %{
-               "timeline_transition_application_summary.v1" => 2
+               "timeline_transition_application_summary.v2" => 2
              },
              "source_report_row_counts_by_contract" => %{
-               "timeline_transition_application_summary.v1" => 6
+               "timeline_transition_application_summary.v2" => 6
              },
              "source_report_timeline_transition_application_contract" =>
-               "timeline_transition_application_summary.v1",
+               "timeline_transition_application_summary.v2",
              "source_report_timeline_transition_application_count" => 2,
              "source_report_timeline_transition_application_row_count" => 6,
              "source_report_timeline_transition_application_paths" => [
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
              "source_report_timeline_transition_application_withheld_review_count" => 4,
              "source_reports" => %{
                "timeline_transition_application_report" => %{
-                 "contract" => "timeline_transition_application_summary.v1",
+                 "contract" => "timeline_transition_application_summary.v2",
                  "count" => 2,
                  "row_count" => 6,
                  "paths" => ["source_result_artifact", "result_artifact"],
@@ -374,7 +374,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
            } = CandidateRefresh.source_report_summary(refresh)
 
     assert %{
-             "contract" => "timeline_transition_application_summary.v1",
+             "contract" => "timeline_transition_application_summary.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 6,
              "source_application_count" => 6,
@@ -403,11 +403,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
   test "timeline transition application replay treats selected activity evidence as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_transition_application_report" => %{
-            "contract" => "timeline_transition_application_report.v1",
+            "contract" => "timeline_transition_application_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_timeline_transition_application_report"],
@@ -442,7 +442,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
   test "timeline transition application replay treats review preservation and duplicate evidence as family pressure" do
     base_summary = %{
-      "contract" => "timeline_transition_application_report.v1",
+      "contract" => "timeline_transition_application_report.v2",
       "count" => 1,
       "row_count" => 0,
       "paths" => ["source_timeline_transition_application_report"],
@@ -471,7 +471,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
     for {label, evidence, expected_pressure} <- cases do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "timeline_transition_application_report" => Map.merge(base_summary, evidence)
@@ -495,7 +495,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
   test "timeline transition application replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -516,7 +516,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
   test "timeline transition application source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "timeline_transition_application_report.v1"},
+      %{"contract" => "timeline_transition_application_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.timeline_transition_application_report"]},
@@ -530,7 +530,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "timeline_transition_application_report" => partial_summary
@@ -542,7 +542,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_timeline_transition_application_contract"] ==
-                 "timeline_transition_application_report.v1"
+                 "timeline_transition_application_report.v2"
       else
         refute Map.has_key?(
                  source_summary,
@@ -563,11 +563,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
   test "timeline transition application source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_transition_application_report" => %{
-            "contract" => "timeline_transition_application_report.v1",
+            "contract" => "timeline_transition_application_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.timeline_transition_application_report"]
@@ -579,7 +579,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_transition_application_contract"] ==
-             "timeline_transition_application_report.v1"
+             "timeline_transition_application_report.v2"
 
     assert source_summary["source_report_timeline_transition_application_count"] == 0
     assert source_summary["source_report_timeline_transition_application_row_count"] == 0
@@ -591,11 +591,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
   test "timeline transition application source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_transition_application_report" => %{
-            "contract" => "timeline_transition_application_report.v1",
+            "contract" => "timeline_transition_application_report.v2",
             "count" => 1,
             "row_count" => 2
           }
@@ -606,7 +606,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_transition_application_contract"] ==
-             "timeline_transition_application_report.v1"
+             "timeline_transition_application_report.v2"
 
     assert source_summary["source_report_timeline_transition_application_count"] == 1
     assert source_summary["source_report_timeline_transition_application_row_count"] == 2
@@ -615,11 +615,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
 
   test "timeline transition application source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_transition_application_report" => %{
-            "contract" => "timeline_transition_application_report.v1",
+            "contract" => "timeline_transition_application_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -631,7 +631,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_transition_application_contract"] ==
-             "timeline_transition_application_report.v1"
+             "timeline_transition_application_report.v2"
 
     assert source_summary["source_report_timeline_transition_application_count"] == 1
     assert source_summary["source_report_timeline_transition_application_row_count"] == 2

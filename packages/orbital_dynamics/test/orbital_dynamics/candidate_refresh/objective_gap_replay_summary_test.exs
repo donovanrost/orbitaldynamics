@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
@@ -358,7 +358,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
   test "objective gap replay treats objective status maps as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "objective_satisfaction_report" => %{
@@ -414,7 +414,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "objective_satisfaction_report" =>
@@ -440,7 +440,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
   test "objective gap source summary preserves non-identity rollups with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "objective_satisfaction_report" => %{
@@ -471,7 +471,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
   test "objective gap source summary aggregates identity from complete families only" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "objective_satisfaction_report" => %{
@@ -518,7 +518,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
   test "objective gap source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "score_term_report" => %{
@@ -544,7 +544,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
   test "objective gap source summary omits missing aggregate paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "objective_tradeoff_report" => %{
@@ -568,7 +568,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
   test "objective gap source summary omits nil aggregate paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "objective_tradeoff_report" => %{
@@ -593,7 +593,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
   test "objective gap source summary preserves empty aggregate paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "objective_tradeoff_report" => %{
@@ -618,7 +618,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
   test "objective gap replay preserves routing pressure with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "objective_satisfaction_report" => %{

@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
 
   test "contact allocation replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "contact_allocation_report" => %{
-              "contract" => "contact_allocation_report.v1",
+              "contract" => "contact_allocation_report.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_contact_allocation_report"],
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.contact_allocation_report"
 
-    assert summary["contract"] == "contact_allocation_report.v1"
+    assert summary["contract"] == "contact_allocation_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "paths" => [
               "candidate_source.candidate_refresh_request.source_contact_allocation_report"
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
 
   test "contact allocation replay falls back when branch summary is empty" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_contact_allocation_report"],
@@ -250,7 +250,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
 
   test "contact allocation replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_contact_allocation_report"],

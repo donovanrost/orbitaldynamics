@@ -71,10 +71,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
         source: "campaign_planner_test.review_operational_timeline"
       )
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              Schema.validate_artifact(blocked_timeline_report)
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              Schema.validate_artifact(review_timeline_report)
 
     blocked_artifact =
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
     assert blocked_branch["approval_status"] == "blocked_by_policy"
 
     assert %{
-             "schema_contract" => "policy_decision.v1",
+             "schema_contract" => "policy_decision.v2",
              "classification" => "blocked_by_policy",
              "fallback_policy" => %{"blocked_risk_types" => blocked_risk_types}
            } = blocked_branch["policy_decision"]
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
                  &1["approval_status_counts"] == %{"blocked_by_policy" => 1})
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineRecommendat
                  &1["approval_status_counts"] == %{"operator_review_required" => 1})
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 end

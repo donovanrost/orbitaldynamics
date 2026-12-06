@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreservationSourceRepo
       |> Map.put("source_timeline_preservation_report", direct_report)
       |> Map.put("timeline_preservation_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_preservation_status" => wrapped_status,
         "provenance" => %{"trust_boundary" => "wrapped_preservation_artifact_boundary"}
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreservationSourceRepo
              "missing_activity_type"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreservationSourceRepo
     assert review_row["branch_timeline_preservation_statuses"] == ["review_required"]
     assert review_row["branch_timeline_preservation_protection_decisions"] == ["review_change"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

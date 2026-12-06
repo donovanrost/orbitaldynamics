@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
 
   test "resource filter replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "resource_filter_report" => %{
-              "contract" => "resource_filter_report.v1",
+              "contract" => "resource_filter_report.v2",
               "count" => 1,
               "row_count" => 3,
               "paths" => [
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_resource_filter_report"],
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 1,
             "paths" => [
               "candidate_source.candidate_refresh_request.source_resource_filter_report"
@@ -169,13 +169,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
 
   test "resource filter replay falls back when branch summary is empty" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "resource_filter_report" => %{},
             "resource_projection_report" => %{
-              "contract" => "resource_projection_report.v1",
+              "contract" => "resource_projection_report.v2",
               "count" => 1
             }
           }
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_resource_filter_report"],
@@ -217,12 +217,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
 
   test "resource filter replay falls back when branch family is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "resource_projection_report" => %{
-              "contract" => "resource_projection_report.v1",
+              "contract" => "resource_projection_report.v2",
               "count" => 1
             }
           }
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 1,
             "paths" => ["source_resource_filter_report"],
             "candidate_ids_by_resource" => %{
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
 
   test "resource filter replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterCandidateSourceReplaySu
       "provenance" => %{
         "source_reports" => %{
           "resource_filter_report" => %{
-            "contract" => "resource_filter_report.v1",
+            "contract" => "resource_filter_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_resource_filter_report"],

@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.ResourceFilterRe
   field :schema_contract, :string,
     required: true,
     description: "Stable executable contract identifier",
-    const: "resource_filter_report.v1"
+    const: "resource_filter_report.v2"
 
   field :model, :string, required: true, const: "resource_summary_availability_and_margin_filter"
   field :input_candidate_count, :integer, required: true, min: 0

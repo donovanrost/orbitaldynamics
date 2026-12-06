@@ -4,10 +4,10 @@ defmodule OrbitalDynamics.Contracts.ContactIntentValidation do
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate_intent(issues, path, artifact),
-    do: validate(issues, path, artifact, "contact_intent.v1")
+    do: validate(issues, path, artifact, "contact_intent.v2")
 
   def validate_summary(issues, path, artifact),
-    do: validate(issues, path, artifact, "contact_intent_summary.v1")
+    do: validate(issues, path, artifact, "contact_intent_summary.v2")
 
   def validate_optional_summary(issues, _path, nil), do: issues
 

@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            "then" => %{
              "properties" => %{
                "scheduler_handoff" => %{
-                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v1"}},
+                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v2"}},
                  "required" => ["schema_contract"]
                }
              }
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            "then" => %{
              "properties" => %{
                "scheduler_handoff" => %{
-                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v1"}},
+                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v2"}},
                  "required" => ["schema_contract"]
                }
              }
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            "then" => %{
              "properties" => %{
                "scheduler_handoff" => %{
-                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v1"}},
+                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v2"}},
                  "required" => ["schema_contract"]
                }
              }
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            "then" => %{
              "properties" => %{
                "scheduler_handoff" => %{
-                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v1"}},
+                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v2"}},
                  "required" => ["schema_contract"]
                }
              }
@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
   field :required_downlink_mb, :number, min: 0
   field :required_observations, :number, min: 0
   field :schedule_conflict_status, :string
-  field :schema_contract, :string, const: "candidate_activity.v1"
+  field :schema_contract, :string, const: "candidate_activity.v2"
   field :source_target, :map, schema: %{"additionalProperties" => true}
   field :source_target_id, :stable_id
   field :spacecraft_id, :stable_id

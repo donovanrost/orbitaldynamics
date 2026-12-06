@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
 
     assert downlink["score_terms"]["downlink_completion_value"] == 25.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "branch_local_collection_latency_gap_pressure" => true
            } = CandidateRefresh.objective_gap_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "objective_satisfaction:target_coverage:target_a:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "objective_satisfaction:target_commitment:target_a:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
 
     assert downlink["score_terms"]["downlink_completion_value"] == 42.857142857142854
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "score_term:target_revisit:target_a:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "score_term:collection_latency:score:collection_latency_gap:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "ground_station_counts" => %{"equator_prime" => 1}
            } = get_in(artifact, ["provenance", "source_reports", "objective_tradeoff_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -434,7 +434,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "objective_tradeoff:target_revisit:target_a:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -488,7 +488,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "objective_tradeoff:collection_latency:tradeoff:collection_latency_gap:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

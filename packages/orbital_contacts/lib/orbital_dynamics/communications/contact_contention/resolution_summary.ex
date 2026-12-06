@@ -4,8 +4,8 @@ defmodule OrbitalDynamics.Communications.ContactContention.ResolutionSummary do
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.ContactContention.{CapacityDemand, ResolutionSummaryValues}
 
-  @resolution_contract "contact_contention_resolution_report.v1"
-  @resolution_summary_contract "contact_contention_resolution_summary.v1"
+  @resolution_contract "contact_contention_resolution_report.v2"
+  @resolution_summary_contract "contact_contention_resolution_summary.v2"
 
   def build(report, model_limits) do
     report = Encoding.stringify_keys(report)
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.ResolutionSummary do
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
         "candidate_mutation" => "none",
         "operator_authority" => "not_granted_by_summary",
-        "source" => "contact_contention_resolution_report.v1"
+        "source" => "contact_contention_resolution_report.v2"
       }
     }
     |> Encoding.compact_map()

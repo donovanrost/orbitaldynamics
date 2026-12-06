@@ -5,17 +5,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineActivityLifecycleStatesS
 
   test "preserves every source and canonical activity-lifecycle state in source order" do
     source_a = %{
-      schema_contract: "timeline_activity_lifecycle_state.v1",
+      schema_contract: "timeline_activity_lifecycle_state.v2",
       activity_id: "cmd_source_a"
     }
 
     source_b = %{
-      "schema_contract" => "timeline_activity_lifecycle_state.v1",
+      "schema_contract" => "timeline_activity_lifecycle_state.v2",
       "activity_id" => "cmd_source_b"
     }
 
     canonical = %{
-      "schema_contract" => "timeline_activity_lifecycle_state.v1",
+      "schema_contract" => "timeline_activity_lifecycle_state.v2",
       "activity_id" => "cmd_canonical"
     }
 
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineActivityLifecycleStatesS
              timeline_activity_lifecycle_state: canonical
            }) == [
              %{
-               "schema_contract" => "timeline_activity_lifecycle_state.v1",
+               "schema_contract" => "timeline_activity_lifecycle_state.v2",
                "activity_id" => "cmd_source_a"
              },
              source_b,

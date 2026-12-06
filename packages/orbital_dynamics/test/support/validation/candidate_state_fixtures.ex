@@ -2,12 +2,12 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtures do
   alias Orbital.Evidence
 
   def candidate_rejection_report_fixture_observations do
-    "candidate_rejection_report.v1"
+    "candidate_rejection_report.v2"
     |> Evidence.artifact_observations(candidate_rejection_report_fixture())
   end
 
   def candidate_rejection_report_fixture do
-    read_json!("study_results/candidate_rejection_report_v1.json")
+    read_json!("study_results/candidate_rejection_report_v2.json")
   end
 
   def candidate_diff_row_fixture_observations do

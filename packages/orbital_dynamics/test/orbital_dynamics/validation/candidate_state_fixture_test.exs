@@ -20,11 +20,11 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
     ]
 
   test "verifies curated candidate rejection report reference fixtures" do
-    fixture_id = "fixture.artifact.candidate_rejection_report.v1"
+    fixture_id = "fixture.artifact.candidate_rejection_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_rejection_report.v1"
+    assert fixture["model_id"] == "artifact.candidate_rejection_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = candidate_rejection_report_fixture()
@@ -52,16 +52,16 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
              &(&1["field"] == "required_operator_review_count" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "candidate_rejection_report.v1"
+               schema_contract: "candidate_rejection_report.v2"
              )
 
     stale_rejected_count = Map.put(report, "rejected_count", 2)
 
     assert {:error, stale_rejected_count_report} =
              Schema.validate_artifact(stale_rejected_count,
-               schema_contract: "candidate_rejection_report.v1"
+               schema_contract: "candidate_rejection_report.v2"
              )
 
     assert Enum.any?(
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
 
     assert {:error, stale_rejection_reason_counts_report} =
              Schema.validate_artifact(stale_rejection_reason_counts,
-               schema_contract: "candidate_rejection_report.v1"
+               schema_contract: "candidate_rejection_report.v2"
              )
 
     assert Enum.any?(
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
 
     assert {:error, stale_candidate_id_sets_report} =
              Schema.validate_artifact(stale_candidate_id_sets,
-               schema_contract: "candidate_rejection_report.v1"
+               schema_contract: "candidate_rejection_report.v2"
              )
 
     assert Enum.any?(
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
 
     assert {:error, stale_required_operator_action_counts_report} =
              Schema.validate_artifact(stale_required_operator_action_counts,
-               schema_contract: "candidate_rejection_report.v1"
+               schema_contract: "candidate_rejection_report.v2"
              )
 
     assert Enum.any?(
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.Validation.CandidateStateFixtureTest do
 
     assert {:error, stale_reviewable_candidate_ids_report} =
              Schema.validate_artifact(stale_reviewable_candidate_ids,
-               schema_contract: "candidate_rejection_report.v1"
+               schema_contract: "candidate_rejection_report.v2"
              )
 
     assert Enum.any?(

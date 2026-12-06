@@ -22,15 +22,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshOperationalFeedba
   test "validates populated and empty source feedback and keeps the field optional", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.put(@source_field, %{})
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshOperationalFeedba
   end
 
   test "exports the detailed optional CandidateRefresh feedback schema" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     feedback = get_in(schema, ["properties", @source_field])
 
     assert feedback["type"] == "object"

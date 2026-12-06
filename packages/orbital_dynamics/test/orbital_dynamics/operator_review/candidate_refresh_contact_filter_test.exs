@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactFilterTest do
 
   test "candidate refresh source contact filter reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:contact_filter_review:001",
       "source_contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "id" => "source_contact_filter:mission_state",
         "model" => "thin_ground_network_availability_filter",
         "suppressed_candidates" => [
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactFilterTest do
               %{"rule_id" => "unavailable_station_contact_block"}
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "policy_bundle_id" => "ground_network_allocation_v1",
               "escalations" => [
                 %{
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactFilterTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:contact_filter_review:001",
              "review_count" => 1,
              "contact_suppression_count" => 1
@@ -116,18 +116,18 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactFilterTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact contact filter reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_contact_filter_review:001",
       "result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "source_contact_filter_report" => %{
-          "schema_contract" => "contact_filter_report.v1",
+          "schema_contract" => "contact_filter_report.v2",
           "suppressed_candidates" => [
             %{
               "id" => "dl_wrapped_suppressed",
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactFilterTest do
                 }
               ],
               "policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "policy_bundle_id" => "ground_network_allocation_v1"
               },
               "suppressed_reason" => "ground_station_unavailable",
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactFilterTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_contact_filter_review:001",
              "review_count" => 1,
              "contact_suppression_count" => 1
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactFilterTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

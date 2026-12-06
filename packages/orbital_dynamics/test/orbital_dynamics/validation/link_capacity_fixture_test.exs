@@ -16,11 +16,11 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated link capacity report reference fixtures" do
-    fixture_id = "fixture.artifact.link_capacity_report.v1"
+    fixture_id = "fixture.artifact.link_capacity_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.link_capacity_report.v1"
+    assert fixture["model_id"] == "artifact.link_capacity_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = link_capacity_report_fixture()
@@ -62,16 +62,16 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
              &(&1["field"] == "row_derived_contact_count" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "link_capacity_report.v1"
+               schema_contract: "link_capacity_report.v2"
              )
 
     stale_contact_count = Map.put(report, "contact_count", 2)
 
     assert {:error, stale_contact_count_report} =
              Schema.validate_artifact(stale_contact_count,
-               schema_contract: "link_capacity_report.v1"
+               schema_contract: "link_capacity_report.v2"
              )
 
     assert Enum.any?(
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
 
     assert {:error, stale_selected_count_report} =
              Schema.validate_artifact(stale_selected_count,
-               schema_contract: "link_capacity_report.v1"
+               schema_contract: "link_capacity_report.v2"
              )
 
     assert Enum.any?(
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
 
     assert {:error, stale_throughput_report} =
              Schema.validate_artifact(stale_throughput,
-               schema_contract: "link_capacity_report.v1"
+               schema_contract: "link_capacity_report.v2"
              )
 
     assert Enum.any?(
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
 
     assert {:error, stale_ignored_ids_report} =
              Schema.validate_artifact(stale_ignored_ids,
-               schema_contract: "link_capacity_report.v1"
+               schema_contract: "link_capacity_report.v2"
              )
 
     assert Enum.any?(
@@ -117,11 +117,11 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
   end
 
   test "verifies curated link capacity summary reference fixtures" do
-    fixture_id = "fixture.artifact.link_capacity_summary.v1"
+    fixture_id = "fixture.artifact.link_capacity_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.link_capacity_summary.v1"
+    assert fixture["model_id"] == "artifact.link_capacity_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = link_capacity_summary_fixture()
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
                "equator_prime" => ["science_downlink"]
              },
              "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-             "assumption_source" => "link_capacity_report.v1",
+             "assumption_source" => "link_capacity_report.v2",
              "operator_authority" => "not_granted_by_summary",
              "no_provider_reservation" => true,
              "no_schedule_mutation" => true,
@@ -199,8 +199,8 @@ defmodule OrbitalDynamics.Validation.LinkCapacityFixtureTest do
              &(&1["field"] == "execution_boundary" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "link_capacity_summary.v1"}} =
-             Schema.validate_artifact(report, schema_contract: "link_capacity_summary.v1")
+    assert {:ok, %{"schema_contract" => "link_capacity_summary.v2"}} =
+             Schema.validate_artifact(report, schema_contract: "link_capacity_summary.v2")
   end
 
   test "verifies curated relay data-path summary reference fixtures" do

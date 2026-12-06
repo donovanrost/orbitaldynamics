@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateDiffSemanticMatchTest d
              }
            ] = artifact["deltas"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     stale_candidate_diff =
@@ -185,11 +185,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateDiffSemanticMatchTest d
     candidate_diff_report = Keyword.get(opts, :candidate_diff_report)
 
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

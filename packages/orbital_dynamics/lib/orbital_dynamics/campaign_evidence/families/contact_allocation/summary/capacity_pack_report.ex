@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.CapacityPackReport do
   @moduledoc false
-  # Values read from one `contact_allocation_report.v1` about reduced station capacity
+  # Values read from one `contact_allocation_report.v2` about reduced station capacity
   # packing: the rows a capacity pack selected or deferred, the capacity fraction they
   # required, and the reduced capacity pack groups. Explicit report fields are used
   # when the report has no rows (or groups) to derive a value from.

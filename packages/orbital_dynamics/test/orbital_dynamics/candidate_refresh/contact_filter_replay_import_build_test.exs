@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
 
   test "replays contact filter reserved station suppressions from scheduler handoff manifests" do
     report = %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "suppressed_candidates" => [
         %{
           "id" => "prior_reserved_contact",
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
 
     assert %{
              "paths" => ["source_scheduler_handoff_manifest.rows.source_contact_suppression"],
-             "contract" => "contact_filter_report.v1",
+             "contract" => "contact_filter_report.v2",
              "count" => 1,
              "row_count" => 1,
              "suppressed_candidate_count" => 1,
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
              "trust_boundaries" => ["ground_partner_api"]
            } = get_in(artifact, ["provenance", "source_reports", "contact_filter_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
 
     assert %{
              "paths" => ["source_scheduler_handoff_manifest.rows.source_contact_suppression"],
-             "contract" => "contact_filter_report.v1",
+             "contract" => "contact_filter_report.v2",
              "count" => 1,
              "row_count" => 1,
              "suppressed_candidate_count" => 1,
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

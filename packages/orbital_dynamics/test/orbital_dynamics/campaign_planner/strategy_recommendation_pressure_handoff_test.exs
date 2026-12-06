@@ -240,7 +240,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       ],
       "branch_timeline_publication_source_artifact_ids" => ["timeline:selected_plan:v2"],
       "branch_timeline_publication_source_artifact_types" => [
-        "operational_timeline_report.v1"
+        "operational_timeline_report.v2"
       ],
       "branch_timeline_publication_downstream_invalidation_statuses" => ["invalidated"],
       "branch_timeline_publication_invalidated_downstream_product_ids" => [
@@ -1009,7 +1009,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
              "branch_station_reservation_expiration_statuses"
            ] == ["active"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     urgent_row_index =
@@ -1376,7 +1376,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
                    "must match the enclosing branch feedback_adjustments.image_quality_score_source")
            )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Schema.validate_artifact(review_import)
 
     recommendation_review_index =
@@ -3122,7 +3122,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     {"source-artifact identity", "timeline_publication_source_artifact_ids", "source_artifact_id",
      ["timeline:selected_plan:v2"], ["timeline:stale_plan"]},
     {"source-artifact type", "timeline_publication_source_artifact_types", "source_artifact_type",
-     ["operational_timeline_report.v1"], ["stale_timeline_report.v1"]},
+     ["operational_timeline_report.v2"], ["stale_timeline_report.v1"]},
     {"authority", "timeline_publication_authorities", "publication_authority",
      ["mission_operations"], ["stale_authority"]},
     {"superseded artifact identities", "timeline_publication_supersedes_artifact_ids",
@@ -5605,7 +5605,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       [
         %{
           "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-          "source_artifact_type" => "station_reservation_report.v1",
+          "source_artifact_type" => "station_reservation_report.v2",
           "source" => "station_calendar_report.reservation_evidence",
           "reservation_hold_count" => 2,
           "import_readiness_status" => "review_required",
@@ -5615,7 +5615,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       [
         %{
           "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-          "source_artifact_type" => "station_reservation_report.v1",
+          "source_artifact_type" => "station_reservation_report.v2",
           "source" => "stale_station_calendar_report.reservation_evidence",
           "reservation_hold_count" => 2,
           "import_readiness_status" => "review_required",
@@ -5653,7 +5653,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       "station_reservation_hold_import_readiness_source_artifact_types",
       {"contact_id", "dl_hold_import_review"},
       "station_reservation_hold_import_readiness_source_artifact_type",
-      ["station_reservation_report.v1"],
+      ["station_reservation_report.v2"],
       ["stale_station_reservation_report.v1"]
     )
   end

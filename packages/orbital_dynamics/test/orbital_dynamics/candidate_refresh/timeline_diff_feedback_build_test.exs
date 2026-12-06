@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackBuildTest do
              "source_timeline_diff_required_operator_action_counts"
            ]) == %{"review_removed_activity" => 1}
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackBuildTest do
              "source_timeline_diff_changed_downlink_shortfall_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackBuildTest do
              "source_timeline_diff_changed_contact_feedback_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

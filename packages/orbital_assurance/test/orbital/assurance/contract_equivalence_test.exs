@@ -19,7 +19,7 @@ defmodule Orbital.Assurance.ContractEquivalenceTest do
         {"validation_record.v1", Orbital.Assurance.ModelValidation.RecordSpec},
         {"validation_tolerance_policy.v1", Orbital.Assurance.ModelValidation.TolerancePolicySpec},
         {"model_acceptance_report.v1", Orbital.Assurance.Validation.ModelAcceptanceReportSpec},
-        {"validation_safety_case_summary.v1", Orbital.Assurance.Validation.SafetyCaseSummarySpec}
+        {"validation_safety_case_summary.v2", Orbital.Assurance.Validation.SafetyCaseSummarySpec}
       ] do
     test "#{name}: validator agrees with the recorded old validator" do
       name = unquote(name)

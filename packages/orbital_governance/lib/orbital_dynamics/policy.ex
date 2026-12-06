@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Policy do
   """
   def capabilities do
     %{
-      artifact_contract: "policy_decision.v1",
+      artifact_contract: "policy_decision.v2",
       model: :artifact_only_approval_policy_classification,
       validation_level: :artifact_contract,
       classifications: @classifications,
@@ -302,7 +302,7 @@ defmodule OrbitalDynamics.Policy do
     provenance = Map.get(opts, "provenance", %{})
 
     %{
-      "schema_contract" => "policy_bundle.v1",
+      "schema_contract" => "policy_bundle.v2",
       "id" => to_string(id),
       "description" =>
         Map.get(

@@ -15,8 +15,8 @@
       "resource_projection_battery_handoff_count": 1,
       "review_required_count": 1,
       "row_count": 1,
-      "schema_contract": "scheduler_handoff_manifest.v1",
-      "source_artifact_type": "resource_projection_report.v1",
+      "schema_contract": "scheduler_handoff_manifest.v2",
+      "source_artifact_type": "resource_projection_report.v2",
       "source_review_battery_handoff_count": 1,
       "source_review_type_counts": {
         "resource_projection_review": 1
@@ -28,14 +28,14 @@
     "id": "fixture.artifact.scheduler_handoff_manifest.resource_projection_battery_handoff_v1",
     "inputs": {
       "artifact_path": "study_results/scheduler_handoff_resource_projection_battery_handoff_v1.json",
-      "contract": "scheduler_handoff_manifest.v1",
-      "source_contract": "resource_projection_report.v1"
+      "contract": "scheduler_handoff_manifest.v2",
+      "source_contract": "resource_projection_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external scheduler API validation",
       "checks resource-projection battery handoff routing and no-write boundary only"
     ],
-    "model_id": "artifact.scheduler_handoff_manifest.v1",
+    "model_id": "artifact.scheduler_handoff_manifest.v2",
     "reference_case": "checked-in scheduler handoff resource-projection battery handoff artifact",
     "tolerances": {
       "model_limit_count": 0,
@@ -62,7 +62,7 @@
       "resource_projection_battery_handoff_count": 1,
       "resource_projection_review_count": 1,
       "review_count": 1,
-      "schema_contract": "operator_review_package.v1",
+      "schema_contract": "operator_review_package.v2",
       "total_resource_projection_battery_energy_consumed_wh": 23.0,
       "total_resource_projection_battery_energy_generated_wh": 8.0
     },
@@ -70,14 +70,14 @@
     "id": "fixture.artifact.operator_review_package.resource_projection_battery_handoff_v1",
     "inputs": {
       "artifact_path": "study_results/operator_review_resource_projection_battery_handoff_v1.json",
-      "contract": "operator_review_package.v1",
-      "source_contract": "resource_projection_report.v1"
+      "contract": "operator_review_package.v2",
+      "source_contract": "resource_projection_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks resource-projection battery handoff row aggregation only"
     ],
-    "model_id": "artifact.operator_review_package.v1",
+    "model_id": "artifact.operator_review_package.v2",
     "reference_case": "checked-in operator-review resource-projection battery handoff artifact",
     "tolerances": {
       "net_resource_projection_battery_energy_delta_wh": 0.0,
@@ -104,7 +104,7 @@
       "kept_candidate_count": 1,
       "model": "resource_summary_availability_and_margin_filter",
       "model_limit_count": 5,
-      "schema_contract": "resource_filter_report.v1",
+      "schema_contract": "resource_filter_report.v2",
       "stale_battery_state_of_charge_count": 1,
       "stale_storage_margin_count": 1,
       "suppressed_candidate_count": 0,
@@ -114,14 +114,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.resource_filter_report.stale_resource_summary_margins",
     "inputs": {
-      "contract": "resource_filter_report.v1",
+      "contract": "resource_filter_report.v2",
       "source": "generated_resource_filter_stale_derived_margin_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not subsystem simulation validation",
       "checks stale explicit battery and storage derived-margin evidence does not suppress candidates"
     ],
-    "model_id": "artifact.resource_filter_report.v1",
+    "model_id": "artifact.resource_filter_report.v2",
     "reference_case": "generated stale derived-margin resource filter challenge",
     "tolerances": {
       "input_candidate_count": 0,
@@ -151,7 +151,7 @@
       "net_battery_energy_delta_wh": 15.0,
       "peak_battery_overuse_wh": 4.0,
       "projected_resource_count": 1,
-      "schema_contract": "resource_projection_report.v1",
+      "schema_contract": "resource_projection_report.v2",
       "storage_overflow_row_count": 1,
       "total_battery_energy_consumed_wh": 23.0,
       "total_battery_energy_generated_wh": 8.0
@@ -160,13 +160,13 @@
     "id": "fixture.artifact.resource_projection_report.battery_handoff_v1",
     "inputs": {
       "artifact_path": "study_results/resource_projection_battery_handoff_v1.json",
-      "contract": "resource_projection_report.v1"
+      "contract": "resource_projection_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external resource-model validation",
       "checks battery flow aggregation source values for review/import handoff fixtures only"
     ],
-    "model_id": "artifact.resource_projection_report.v1",
+    "model_id": "artifact.resource_projection_report.v2",
     "reference_case": "checked-in resource projection battery handoff source artifact",
     "tolerances": {
       "activity_count": 0,
@@ -198,7 +198,7 @@
       "model": "thin_stale_derived_margin_resource_projection_fixture",
       "model_limit_count": 9,
       "projected_resource_count": 1,
-      "schema_contract": "resource_projection_report.v1",
+      "schema_contract": "resource_projection_report.v2",
       "stale_battery_state_of_charge_count": 1,
       "stale_storage_margin_count": 1,
       "valid_resource_summary_count": 1
@@ -206,14 +206,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.resource_projection_report.stale_resource_summary_margins",
     "inputs": {
-      "contract": "resource_projection_report.v1",
+      "contract": "resource_projection_report.v2",
       "source": "generated_resource_projection_stale_derived_margin_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not external resource-model validation",
       "checks stale explicit battery and storage derived-margin evidence is preserved for review"
     ],
-    "model_id": "artifact.resource_projection_report.v1",
+    "model_id": "artifact.resource_projection_report.v2",
     "reference_case": "generated stale derived-margin resource projection challenge",
     "tolerances": {
       "activity_count": 0,

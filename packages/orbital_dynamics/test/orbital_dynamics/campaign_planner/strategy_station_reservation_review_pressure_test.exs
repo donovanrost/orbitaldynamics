@@ -16,9 +16,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
       provider_group_id = "#{prefix}_provider_contention"
 
       %{
-        "schema_contract" => "station_reservation_review_summary.v1",
+        "schema_contract" => "station_reservation_review_summary.v2",
         "model" => "artifact_only_station_reservation_review_summary",
-        "source_artifact_type" => "station_reservation_report.v1",
+        "source_artifact_type" => "station_reservation_report.v2",
         "source" => "station_calendar_report.reservation_evidence",
         "reservation_count" => 2,
         "affected_contact_reservation_count" => 1,
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
         ],
         "assumptions" => %{
           "execution_boundary" => "artifact_only_no_provider_reservation",
-          "source" => "station_reservation_report.v1",
+          "source" => "station_reservation_report.v2",
           "operator_authority" => "not_granted_by_summary"
         },
         "provenance" => %{"trust_boundary" => "#{prefix}_reservation_review_boundary"}
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
       |> Map.put("source_station_reservation_review_summary", direct_summary)
       |> Map.put("station_reservation_review_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_station_reservation_review_summary" => Map.delete(wrapped_summary, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_reservation_review_boundary"}
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
              "trust_boundary" => "direct_reservation_review_provider_boundary"
            } = List.first(direct_provider_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = direct_branch["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
     end
 
     assert %{
-             "contract" => "station_reservation_report.v1",
+             "contract" => "station_reservation_report.v2",
              "source_report_count" => 3,
              "source_report_row_count" => 6,
              "source_report_paths" => replay_source_paths,
@@ -213,15 +213,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
 
     assert Enum.all?(reservation_pressure_rows, &("ground_station_reserved" in &1["risk_types"]))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy ignores stale station-reservation review summary aggregates when deriving pressure" do
     summary = %{
-      "schema_contract" => "station_reservation_review_summary.v1",
+      "schema_contract" => "station_reservation_review_summary.v2",
       "model" => "artifact_only_station_reservation_review_summary",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "reservation_count" => 99,
       "affected_contact_reservation_count" => 99,
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
       "reservation_ids_by_reserved_by" => %{"stale_owner" => ["stale_reservation"]},
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation",
-        "source" => "station_reservation_report.v1",
+        "source" => "station_reservation_report.v2",
         "operator_authority" => "not_granted_by_summary"
       },
       "provenance" => %{"trust_boundary" => "stale_reservation_review_summary_boundary"}
@@ -439,15 +439,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
 
     assert_station_reservation_expiration_pressure_score_terms(reserved_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy ignores station-reservation rows with undeclared row types" do
     summary = %{
-      "schema_contract" => "station_reservation_review_summary.v1",
+      "schema_contract" => "station_reservation_review_summary.v2",
       "model" => "artifact_only_station_reservation_review_summary",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "review_rows" => [
         %{
@@ -485,7 +485,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationReviewPressu
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

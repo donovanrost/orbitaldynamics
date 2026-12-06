@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
       },
       "source_station_calendar_precedence_summary" => precedence_summary,
       "source_result_artifact" => %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "station_calendar_precedence_summary" => precedence_summary,
         "provenance" => %{"trust_boundary" => "artifact_boundary"}
       }
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
     assert %{
              "source_report_station_calendar_contract" =>
-               "station_calendar_precedence_summary.v1",
+               "station_calendar_precedence_summary.v2",
              "source_report_station_calendar_count" => 4,
              "source_report_station_calendar_row_count" => 4,
              "source_report_station_calendar_paths" => [
@@ -84,10 +84,10 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
                "artifact_only_station_calendar_precedence_summary" => 4
              },
              "source_report_station_calendar_source_summary_schema_contract_counts" => %{
-               "station_calendar_precedence_summary.v1" => 4
+               "station_calendar_precedence_summary.v2" => 4
              },
              "source_report_station_calendar_source_artifact_type_counts" => %{
-               "station_calendar_report.v1" => 4
+               "station_calendar_report.v2" => 4
              },
              "source_report_station_calendar_affected_contact_ids" => ["dl_1"],
              "source_report_station_calendar_contact_ids_by_status" => %{
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
              }
            } = CandidateRefresh.source_report_summary(refresh)
 
-    assert station_summary["contract"] == "station_calendar_precedence_summary.v1"
+    assert station_summary["contract"] == "station_calendar_precedence_summary.v2"
     assert station_summary["count"] == 4
     assert station_summary["row_count"] == 4
 
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
     replay_summary = CandidateRefresh.station_calendar_replay_summary(refresh)
 
-    assert replay_summary["contract"] == "station_calendar_precedence_summary.v1"
+    assert replay_summary["contract"] == "station_calendar_precedence_summary.v2"
     assert replay_summary["source_report_paths"] == station_summary["paths"]
     assert replay_summary["source_report_count"] == 4
     assert replay_summary["source_report_row_count"] == 4
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
   test "source report summary tolerates provider contention without direction evidence" do
     refresh = %{
       "source_station_calendar_report" => %{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "provider_calendar_contention_groups" => [
           %{
             "id" => "station_calendar_provider_contention:no_direction",
@@ -309,7 +309,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
   test "station calendar replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -329,7 +329,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
   test "station calendar source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "station_calendar_report.v1"},
+      %{"contract" => "station_calendar_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.station_calendar_report"]},
@@ -343,7 +343,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "station_calendar_report" => partial_summary
@@ -355,7 +355,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_station_calendar_contract"] ==
-                 "station_calendar_report.v1"
+                 "station_calendar_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_station_calendar_contract")
       end
@@ -368,11 +368,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
   test "station calendar source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "station_calendar_report" => %{
-            "contract" => "station_calendar_report.v1",
+            "contract" => "station_calendar_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.station_calendar_report"]
@@ -384,7 +384,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_station_calendar_contract"] ==
-             "station_calendar_report.v1"
+             "station_calendar_report.v2"
 
     assert source_summary["source_report_station_calendar_count"] == 0
     assert source_summary["source_report_station_calendar_row_count"] == 0
@@ -396,11 +396,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
   test "station calendar source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "station_calendar_report" => %{
-            "contract" => "station_calendar_report.v1",
+            "contract" => "station_calendar_report.v2",
             "count" => 1,
             "row_count" => 2
           }
@@ -411,7 +411,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_station_calendar_contract"] ==
-             "station_calendar_report.v1"
+             "station_calendar_report.v2"
 
     assert source_summary["source_report_station_calendar_count"] == 1
     assert source_summary["source_report_station_calendar_row_count"] == 2
@@ -420,11 +420,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
   test "station calendar source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "station_calendar_report" => %{
-            "contract" => "station_calendar_report.v1",
+            "contract" => "station_calendar_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -436,7 +436,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_station_calendar_contract"] ==
-             "station_calendar_report.v1"
+             "station_calendar_report.v2"
 
     assert source_summary["source_report_station_calendar_count"] == 1
     assert source_summary["source_report_station_calendar_row_count"] == 2
@@ -445,11 +445,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
   test "station calendar replay treats preserved capacity and routing maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "station_calendar_report" => %{
-            "contract" => "station_calendar_report.v1",
+            "contract" => "station_calendar_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_station_calendar_report"],
@@ -541,12 +541,12 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
 
   test "station calendar replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "station_calendar_report" => %{
-              "contract" => "station_calendar_report.v1",
+              "contract" => "station_calendar_report.v2",
               "count" => 1,
               "row_count" => 0,
               "paths" => [
@@ -587,7 +587,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
       "provenance" => %{
         "source_reports" => %{
           "station_calendar_report" => %{
-            "contract" => "station_calendar_report.v1",
+            "contract" => "station_calendar_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["source_station_calendar_report"],

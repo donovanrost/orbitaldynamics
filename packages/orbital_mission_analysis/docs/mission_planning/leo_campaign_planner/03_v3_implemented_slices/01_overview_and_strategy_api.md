@@ -11,8 +11,8 @@ turns the strategy layer into a more useful mission-orchestration slice. It can
 derive default branches from mission state, feed mission-state spacecraft
 degradations into V2 repair, score thin resource and operational-feedback
 models, classify approvals through `OrbitalDynamics.Policy`, emit
-`policy_decision.v1` records for each branch, accept branch-specific
-`candidate_refresh.v1` artifacts or executable `candidate_refresh_request`
+`policy_decision.v2` records for each branch, accept branch-specific
+`candidate_refresh.v2` artifacts or executable `candidate_refresh_request`
 manifests when different futures need different candidate sets,
 feasibility-check urgent target additions against candidate windows, and
 explain recommendations in operator-facing terms.
@@ -32,14 +32,14 @@ with:
 - `branches`: optional explicit what-if branches. A baseline branch plus useful
   mission-state-derived branches can be generated when branch derivation is
   enabled.
-- branch-level `candidate_refresh`: optional `candidate_refresh.v1` artifact.
+- branch-level `candidate_refresh`: optional `candidate_refresh.v2` artifact.
   When present, it overrides the shared strategy refresh input for that branch
   and is recorded in branch assumptions/provenance as `scope: "branch"`.
 - branch-level `candidate_refresh_request`: optional executable refresh manifest
   or candidate-refresh request map. The request may carry either
   `accepted_planning_state` or simple `orbit_data` state estimates. When
   present, V3 runs it through the same study pipeline that backs
-  `candidate_refresh.v1`, then feeds the generated refresh artifact into branch
+  `candidate_refresh.v2`, then feeds the generated refresh artifact into branch
   repair and records `scope: "branch_generated"`. Orbit-data inputs can also be
   bridged through the narrow CCSDS OPM KVN import/export adapter when a
   compatibility test needs a real flight-dynamics interchange shape.
@@ -80,7 +80,7 @@ non-overlapping validated candidate windows first and uses an
   commitments can derive refresh-backed branches even when they are not
   explicitly marked urgent. When a strategic addition carries that diff context,
   V3 includes it in recommendation explanation rows and
-  `operator_review_package.v1` approval rows, preserving ambiguity metadata
+  `operator_review_package.v2` approval rows, preserving ambiguity metadata
   when multiple diff rows point at the same replacement candidate.
   `branch_generation_policy.combine_derived_branches` can also add one
   aggregate `derived_combined_mission_state` branch that combines the individual
@@ -105,7 +105,7 @@ non-overlapping validated candidate windows first and uses an
   success, observation success, target priority, and command success are also
   folded into generated branch refresh requests, which lets a hand-authored
   what-if branch affect refreshed candidates without supplying a prebuilt
-  `candidate_refresh.v1` artifact. Branch feedback score and risk evidence use
+  `candidate_refresh.v2` artifact. Branch feedback score and risk evidence use
   the same branch-local feedback merge, so branch-comparison rows expose the
   confidence factors and source labels used by the generated candidates.
   Objective-tradeoff latency rows can also derive branch-local downlink-refresh
@@ -155,8 +155,8 @@ non-overlapping validated candidate windows first and uses an
   row-derived `branch_event_trust_boundary_status_counts` whose keys are
   limited to `declared` / `missing` and whose values must add up to
   `branch_event_count`.
-  Standalone `proposed_contact.v1`, `realized_activity.v1`, and
-  `realized_state_snapshot.v1` activity rows now join planned-activity and
+  Standalone `proposed_contact.v2`, `realized_activity.v1`, and
+  `realized_state_snapshot.v2` activity rows now join planned-activity and
   operational-timeline rows as direct V3 replay inputs for branch-local
   contact-success, station-throughput, observation, command, and maneuver
   pressure, so the scheduler contact and execution-feedback exports can drive refresh

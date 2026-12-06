@@ -181,7 +181,7 @@
         "review_activity_approval"
       ],
       "review_required": true,
-      "schema_contract": "timeline_activity_lifecycle_state.v1",
+      "schema_contract": "timeline_activity_lifecycle_state.v2",
       "status_transition": {
         "field": "status",
         "from": "executing",
@@ -380,7 +380,7 @@
         "review_activity_approval"
       ],
       "review_required": true,
-      "schema_contract": "timeline_activity_lifecycle_state.v1",
+      "schema_contract": "timeline_activity_lifecycle_state.v2",
       "status_transition": {
         "field": "status",
         "from": "executing",
@@ -494,7 +494,7 @@
         "none"
       ],
       "review_required": false,
-      "schema_contract": "timeline_activity_lifecycle_state.v1",
+      "schema_contract": "timeline_activity_lifecycle_state.v2",
       "status_transition_decision": "none",
       "timeline_id": "timeline:done_keep",
       "transition_decision": "none",
@@ -625,7 +625,7 @@
         "record_timeline_change"
       ],
       "review_required": false,
-      "schema_contract": "timeline_activity_lifecycle_state.v1",
+      "schema_contract": "timeline_activity_lifecycle_state.v2",
       "status_transition": {
         "field": "status",
         "from": "planned",

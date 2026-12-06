@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.HandoffManifest.ValidationReadinessImport do
       report,
       opts,
       &OperatorReview.from_operational_readiness_report/1,
-      "operational_readiness_report.v1",
+      "operational_readiness_report.v2",
       &(&1["report_id"] || "operational_readiness_report")
     )
   end
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.HandoffManifest.ValidationReadinessImport do
       report,
       opts,
       &OperatorReview.from_quality_gate_report/1,
-      "quality_gate_report.v1",
+      "quality_gate_report.v2",
       &(&1["report_id"] || "quality_gate_report")
     )
   end

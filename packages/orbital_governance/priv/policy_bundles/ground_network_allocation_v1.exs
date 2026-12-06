@@ -179,5 +179,5 @@
   },
   "description" => "Classify station availability, reservation, reduced-capacity, and priority-evidence contact allocation boundaries.",
   "id" => "ground_network_allocation_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

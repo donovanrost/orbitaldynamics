@@ -6,8 +6,8 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
 
   test "declares contact intent capabilities" do
     assert %{
-             artifact_contract: "contact_intent.v1",
-             summary_artifact_contract: "contact_intent_summary.v1",
+             artifact_contract: "contact_intent.v2",
+             summary_artifact_contract: "contact_intent_summary.v2",
              validation_level: :artifact_contract,
              directions: directions,
              source_activity_types: [
@@ -299,7 +299,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
         }
       ])
 
-    assert intent["schema_contract"] == "contact_intent.v1"
+    assert intent["schema_contract"] == "contact_intent.v2"
     assert intent["direction"] == "downlink"
     assert intent["estimated_throughput_mb"] == 120.0
     assert intent["schedule_conflict_status"] == "not_evaluated"
@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert "no_provider_reservation" in intent["model_limits"]
     assert "no_schedule_mutation" in intent["model_limits"]
 
-    assert {:ok, schema} = Schema.json_schema("contact_intent.v1")
+    assert {:ok, schema} = Schema.json_schema("contact_intent.v2")
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
              expected_model_limits
@@ -396,7 +396,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            } = intent
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
     fractional_count = Map.put(intent, "timeline_integrity_issue_count", 1.5)
@@ -459,7 +459,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     [command, uplink] = intents
 
     assert %{
-             "schema_contract" => "contact_intent.v1",
+             "schema_contract" => "contact_intent.v2",
              "id" => "missing_activity_id:1",
              "activity_id" => "missing_activity_id:1",
              "activity_type" => "command",
@@ -550,16 +550,16 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(command)
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(uplink)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -656,7 +656,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
 
     assert Enum.all?(intents, fn intent ->
              match?(
-               {:ok, %{"schema_contract" => "contact_intent.v1"}},
+               {:ok, %{"schema_contract" => "contact_intent.v2"}},
                Schema.validate_artifact(intent)
              )
            end)
@@ -678,7 +678,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "source_activity" => %{"id" => "bad direct id"}
            } = direct
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(direct)
   end
 
@@ -744,13 +744,13 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert Map.take(import_row["import_activity_context"], reservation_keys) ==
              reservation_context
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -864,13 +864,13 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "capacity_fraction_max" => 0.8
            }
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -939,13 +939,13 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
            ) ==
              reservation_expiration_context
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1027,13 +1027,13 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "capacity_fraction_max" => 0.75
            }
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1134,13 +1134,13 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
       capabilities.required_capacity_fraction_source_values
 
     assert summary == %{
-             "schema_contract" => "contact_intent_summary.v1",
+             "schema_contract" => "contact_intent_summary.v2",
              "model" => "artifact_only_contact_intent_summary",
              "model_limits" =>
                ContactIntent.capabilities().known_limits
                |> Enum.map(&Atom.to_string/1)
                |> Enum.sort(),
-             "source_artifact_type" => "contact_intent.v1",
+             "source_artifact_type" => "contact_intent.v2",
              "contact_intent_count" => 3,
              "capacity_pack_required_contact_count" => 3,
              "capacity_pack_required_capacity_fraction" => 0.95,
@@ -1260,7 +1260,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
                  required_capacity_fraction_source_values,
                "required_capacity_value_paths" => required_capacity_value_paths,
                "station_capacity_value_paths" => station_capacity_value_paths,
-               "source_artifact_type" => "contact_intent.v1"
+               "source_artifact_type" => "contact_intent.v2"
              }
            }
 
@@ -1268,15 +1268,15 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
 
     assert OrbitalDynamics.contact_intent_summary(stale_rows) == summary
     assert OrbitalDynamics.contact_intent_summary(activities, opts) == summary
-    assert read_json!("study_results/contact_intent_summary_v1.json") == summary
+    assert read_json!("study_results/contact_intent_summary_v2.json") == summary
 
-    assert {:ok, %{"schema_contract" => "contact_intent_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     non_capacity_summary =
       ContactIntent.summary([
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "command_without_capacity",
           "activity_id" => "command_without_capacity",
           "ground_station_id" => "dss_43",
@@ -1290,7 +1290,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "capacity_pack_contact_ids"
            ]) == []
 
-    assert {:ok, %{"schema_contract" => "contact_intent_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent_summary.v2"}} =
              Schema.validate_artifact(non_capacity_summary)
 
     empty_summary = ContactIntent.summary([])
@@ -1309,7 +1309,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "directions" => []
            }
 
-    assert {:ok, %{"schema_contract" => "contact_intent_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent_summary.v2"}} =
              Schema.validate_artifact(empty_summary)
 
     stale_empty_direction_counts =
@@ -1324,13 +1324,13 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
                  &1["message"] == "must equal contact_ids_by_direction counts")
            )
 
-    assert {:ok, summary_schema} = Schema.json_schema("contact_intent_summary.v1")
+    assert {:ok, summary_schema} = Schema.json_schema("contact_intent_summary.v2")
 
     assert get_in(summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_contact_intent_summary"
 
     assert get_in(summary_schema, ["properties", "source_artifact_type", "const"]) ==
-             "contact_intent.v1"
+             "contact_intent.v2"
 
     assert get_in(summary_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -1394,7 +1394,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert Enum.any?(
              stale_source_summary_validation["errors"],
              &(&1["path"] == "$.source_artifact_type" and
-                 &1["message"] == "must equal \"contact_intent.v1\"")
+                 &1["message"] == "must equal \"contact_intent.v2\"")
            )
 
     stale_required_capacity_paths =
@@ -1501,7 +1501,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert OrbitalDynamics.contact_intent_summary(atom_keyed_summary) == summary
 
     assert Enum.all?(intents, fn intent ->
-             {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+             {:ok, %{"schema_contract" => "contact_intent.v2"}} =
                Schema.validate_artifact(intent)
            end)
   end
@@ -1610,16 +1610,16 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(direct)
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(nested)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1687,13 +1687,13 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1764,7 +1764,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "station_calendar_directions" => ["command"]
            } = provider_command
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(command)
   end
 
@@ -1808,7 +1808,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     [typed_health, provider_health] = intents
 
     assert %{
-             "schema_contract" => "contact_intent.v1",
+             "schema_contract" => "contact_intent.v2",
              "activity_type" => "health_check",
              "direction" => "health_check",
              "spacecraft_id" => "sat_1",
@@ -1898,16 +1898,16 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "source_contact_intent" => %{"id" => "health_1", "direction" => "health_check"}
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(typed_health)
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(provider_health)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1931,7 +1931,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
       )
 
     assert %{
-             "schema_contract" => "contact_intent.v1",
+             "schema_contract" => "contact_intent.v2",
              "id" => "provider_contact",
              "activity_type" => "contact",
              "ground_station_id" => "equator_prime",
@@ -1955,7 +1955,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              ]
            } = intent
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
   end
 
@@ -2016,7 +2016,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert [%{"spacecraft_id" => "sat_1"}] = import_manifest["rows"]
 
     assert Enum.all?(intents, fn intent ->
-             {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+             {:ok, %{"schema_contract" => "contact_intent.v2"}} =
                Schema.validate_artifact(intent)
            end)
   end
@@ -2036,7 +2036,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
       ])
 
     assert %{
-             "schema_contract" => "contact_intent.v1",
+             "schema_contract" => "contact_intent.v2",
              "id" => "provider_contact",
              "activity_type" => "downlink",
              "ground_station_id" => "equator_prime",
@@ -2052,7 +2052,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            } = intent
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
   end
 
@@ -2075,7 +2075,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
       ])
 
     assert %{
-             "schema_contract" => "contact_intent.v1",
+             "schema_contract" => "contact_intent.v2",
              "id" => "provider_numeric_string_contact",
              "activity_type" => "downlink",
              "ground_station_id" => "equator_prime",
@@ -2093,7 +2093,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            } = intent
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
   end
 
@@ -2126,7 +2126,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "station_calendar_reservation_ids" => ["reservation_1"]
            } = intent
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
     stale_overlap_count = Map.put(intent, "station_calendar_overlap_count", 1)
@@ -2232,15 +2232,15 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
            ] = uplink["approval_rule_matches"]
 
     assert %{
-             "schema_contract" => "policy_decision.v1",
+             "schema_contract" => "policy_decision.v2",
              "classification" => "operator_review_required",
              "policy_bundle_id" => "contact_command_review_v1"
            } = command["policy_decision"]
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(command)
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(uplink)
   end
 
@@ -2299,7 +2299,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
                  &1["required_authority"] == "contact_schedule_authority")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
     review_package = OperatorReview.from_contact_intent(intent)
@@ -2312,7 +2312,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            ] = review_package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
     import_manifest = HandoffManifest.from_contact_intent(intent)
@@ -2325,7 +2325,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            ] = import_manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -2366,7 +2366,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              ]
            } = intent
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
 
     review_package = OperatorReview.from_contact_intent(intent)
@@ -2379,7 +2379,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            ] = review_package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
 
     import_manifest = HandoffManifest.from_contact_intent(intent)
@@ -2392,7 +2392,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            ] = import_manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -2481,16 +2481,16 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
                  &1["invalid_activity_input_reason"] == "invalid_contact_success_factor")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(command)
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(downlink)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(command_review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(downlink_import)
   end
 
@@ -2519,10 +2519,10 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
 
     [intent] = OrbitalDynamics.contact_intents_from_activities(activities)
 
-    assert intent["schema_contract"] == "contact_intent.v1"
+    assert intent["schema_contract"] == "contact_intent.v2"
     assert intent["ground_station_id"] == "equator_prime"
     assert intent["timeline_id"] == "timeline:leo_1:contact:equator_prime:provider_window"
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} = Schema.validate_artifact(intent)
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} = Schema.validate_artifact(intent)
   end
 
   test "public facade builds one contact intent row" do
@@ -2562,7 +2562,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
 
     assert get_in(intent, ["timeline_identity", "activity_type"]) == "command"
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(intent)
   end
 

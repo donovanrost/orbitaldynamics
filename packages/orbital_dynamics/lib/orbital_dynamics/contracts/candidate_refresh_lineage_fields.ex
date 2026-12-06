@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshLineageFields do
   @moduledoc """
   Field-name lists for the publication-lineage and resource-availability source-report fields
-  of `candidate_refresh.v1`, shared by its validator.
+  of `candidate_refresh.v2`, shared by its validator.
   """
 
   @publication_lineage_id_array_fields [

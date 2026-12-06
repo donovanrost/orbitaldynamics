@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summaries do
 
   alias Orbital.Artifact.Encoding
 
-  # quality_gate_report.v1 reports rebuilt from artifact-only operational
+  # quality_gate_report.v2 reports rebuilt from artifact-only operational
   # quality gate summaries: the general summary and its unavailable resource,
   # operator training, schema validation and import readiness variants. Gate
   # status fields come from the summary's quality gate row ids by status when it
@@ -15,14 +15,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summaries do
     only: [compact_map: 1, merge_count_maps: 1, numeric_report_count: 2, sorted_string_values: 1]
 
   @summaries [
-    {:quality_gate, "operational_quality_gate_summary.v1", "artifact_only_quality_gate_summary"},
-    {:unavailable_resource, "operational_quality_gate_unavailable_resource_summary.v1",
+    {:quality_gate, "operational_quality_gate_summary.v2", "artifact_only_quality_gate_summary"},
+    {:unavailable_resource, "operational_quality_gate_unavailable_resource_summary.v2",
      "artifact_only_quality_gate_unavailable_resource_summary"},
-    {:operator_training, "operational_quality_gate_operator_training_summary.v1",
+    {:operator_training, "operational_quality_gate_operator_training_summary.v2",
      "artifact_only_quality_gate_operator_training_summary"},
-    {:schema_validation, "operational_quality_gate_schema_validation_summary.v1",
+    {:schema_validation, "operational_quality_gate_schema_validation_summary.v2",
      "artifact_only_quality_gate_schema_validation_summary"},
-    {:import_readiness, "operational_quality_gate_import_readiness_summary.v1",
+    {:import_readiness, "operational_quality_gate_import_readiness_summary.v2",
      "artifact_only_quality_gate_import_readiness_summary"}
   ]
 
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summaries do
 
   defp source_fields(summary, model) do
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => model,
       "source" => summary["source"],
       "source_summary_model" => summary["model"],

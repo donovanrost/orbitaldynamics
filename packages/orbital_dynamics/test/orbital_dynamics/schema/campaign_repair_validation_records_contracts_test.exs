@@ -13,10 +13,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairValidationRecordsContractsTest do
   end
 
   test "validates every optional V2 source validation record", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairValidationRecordsContractsTest do
     legacy_record =
       update_in(artifact, [@source_field, Access.at(0)], &Map.delete(&1, "schema_contract"))
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(legacy_record)
   end
 
@@ -69,8 +69,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairValidationRecordsContractsTest do
   end
 
   test "reuses the CandidateRefresh validation-record collection schema" do
-    assert {:ok, repair_schema} = Schema.json_schema("campaign_repair.v2")
-    assert {:ok, refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, repair_schema} = Schema.json_schema("campaign_repair.v3")
+    assert {:ok, refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     assert repair_schema["properties"][@source_field] ==
              refresh_schema["properties"]["validation_records"]

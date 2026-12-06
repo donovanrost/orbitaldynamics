@@ -16,8 +16,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
           |> Map.put("estimated_throughput_mb", 100.0)
         ],
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "provenance" => %{"trust_boundary" => "cadence_manifest_feedback_archive"},
           "rows" => [
             %{
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.scheduler_handoff_manifest.rows.source_review_row" and
-                 &1["source_report_contract"] == "scheduler_handoff_manifest.v1" and
+                 &1["source_report_contract"] == "scheduler_handoff_manifest.v2" and
                  &1["source_report_row_count"] == 1 and
                  &1["source_review_type_counts"] == %{"realized_feedback" => 1} and
                  &1["source_review_action_counts"] == %{"review_realized_feedback" => 1} and
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
              "feedback_source" => "operational_feedback.contact_success_rate"
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -97,8 +97,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
           maneuver("burn_cadence_top_level", 220.0)
         ],
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "timeline_feedback_report.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "timeline_feedback_report.v2",
           "rows" => [
             %{
               "id" => "scheduler_handoff:realized_feedback:dl_cadence_top_level",
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.scheduler_handoff_manifest.rows.source_review_row" and
-                 &1["source_report_contract"] == "scheduler_handoff_manifest.v1" and
+                 &1["source_report_contract"] == "scheduler_handoff_manifest.v2" and
                  &1["source_report_row_count"] == 2 and
                  &1["source_review_type_counts"] == %{"realized_feedback" => 2} and
                  &1["source_review_action_counts"] == %{"review_realized_feedback" => 2} and
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
                  &1["derivation_reasons"] == ["realized_maneuver_uncertainty"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -226,8 +226,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
           maneuver("burn_cadence_timeline_review", 220.0)
         ],
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "provenance" => %{"trust_boundary" => "cadence_manifest_feedback_archive"},
           "rows" => [
             %{
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
              }
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -359,8 +359,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
         "planning_horizon" => %{"duration_s" => 2_000.0},
         "activities" => [downlink("dl_cadence_feedback", 100.0, 160.0)],
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "provenance" => %{"trust_boundary" => "cadence_manifest_feedback_archive"},
           "rows" => [
             %{
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
 
     assert %{
              "source" => "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback",
-             "source_report_contract" => "scheduler_handoff_manifest.v1",
+             "source_report_contract" => "scheduler_handoff_manifest.v2",
              "source_report_row_count" => 1,
              "source_import_action_counts" => %{"import_strategy_recommendation" => 1},
              "source_review_type_counts" => %{"strategy_branch_comparison" => 1},
@@ -426,7 +426,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
              "contact_success_factor" => 0.42
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -446,8 +446,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
         "planning_horizon" => %{"duration_s" => 2_000.0},
         "activities" => [downlink("dl_nested_cadence_feedback", 100.0, 160.0)],
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "provenance" => %{"trust_boundary" => "cadence_manifest_feedback_archive"},
           "rows" => [
             %{
@@ -510,7 +510,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
       )
 
     assert %{
-             "source_report_contract" => "scheduler_handoff_manifest.v1",
+             "source_report_contract" => "scheduler_handoff_manifest.v2",
              "source_report_row_count" => 2,
              "source_import_action_counts" => %{
                "review_strategy_recommendation" => 1,
@@ -545,7 +545,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchedulerHandoffFeedbackSource
              "contact_success_factor" => 0.47
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -13,14 +13,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanConstraintContractsTest do
   end
 
   test "validates the checked-in V1 constraint report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the constraint report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "constraint_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

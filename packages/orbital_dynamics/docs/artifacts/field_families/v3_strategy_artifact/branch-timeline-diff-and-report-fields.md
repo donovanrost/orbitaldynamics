@@ -2,7 +2,7 @@
 
 ## Timeline-diff replay into branch-local refresh events
 
-Prior `source_timeline_diff_report` or `timeline_diff_report` rows, plus `timeline_diff_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, feed branch-local refresh derivation.
+Prior `source_timeline_diff_report` or `timeline_diff_report` rows, plus `timeline_diff_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, feed branch-local refresh derivation.
 
 Before becoming target-revisit refresh events, they normalize removed-observation:
 
@@ -30,7 +30,7 @@ Each preserves: timeline ID, source activity, required operator action, removed 
 
 ### Transition application rows
 
-Timeline transition application rows that carry duplicate timeline-identity collision evidence also feed `candidate_refresh.v1` source-report duplicate counts and V3 branch event fields from their top-level application rows. Branch-local replay therefore does not have to reopen nested `source_timeline_diff` rows to route duplicate-identity review pressure.
+Timeline transition application rows that carry duplicate timeline-identity collision evidence also feed `candidate_refresh.v2` source-report duplicate counts and V3 branch event fields from their top-level application rows. Branch-local replay therefore does not have to reopen nested `source_timeline_diff` rows to route duplicate-identity review pressure.
 
 Operator-review packages and scheduler handoff manifests that carry `source_timeline_application` or `source_timeline_transition_application` rows now replay those same transition applications into branch-local timeline-diff feedback, with source paths naming the reviewed/imported application handoff.
 
@@ -134,13 +134,13 @@ Both preserve: source/replacement activity IDs, timing, changed fields, provider
 
 ## Transition application reports
 
-Prior `source_timeline_transition_application_report` or `timeline_transition_application_report` applications, plus `timeline_transition_application_report.v1` applications embedded in prior `source_result_artifact` / `result_artifact` wrappers — including the adapter-facing `source_timeline_transition_application_report` wrapper key — feed the same timeline-diff branch-local refresh derivation. They preserve `application_status`, selected-activity context, source application evidence, and report or wrapper trust-boundary provenance.
+Prior `source_timeline_transition_application_report` or `timeline_transition_application_report` applications, plus `timeline_transition_application_report.v2` applications embedded in prior `source_result_artifact` / `result_artifact` wrappers — including the adapter-facing `source_timeline_transition_application_report` wrapper key — feed the same timeline-diff branch-local refresh derivation. They preserve `application_status`, selected-activity context, source application evidence, and report or wrapper trust-boundary provenance.
 
-Operator-review and scheduler-handoff rows may preserve either `source_timeline_application` or the explicit `source_timeline_transition_application` alias; both replay into the same timeline-diff branch path with distinct source-path provenance. They also contribute synthesized `timeline_transition_application_report.v1` summaries under `candidate_refresh.v1` source-report provenance, including duplicate timeline-identity collision counts and scope counts.
+Operator-review and scheduler-handoff rows may preserve either `source_timeline_application` or the explicit `source_timeline_transition_application` alias; both replay into the same timeline-diff branch path with distinct source-path provenance. They also contribute synthesized `timeline_transition_application_report.v2` summaries under `candidate_refresh.v2` source-report provenance, including duplicate timeline-identity collision counts and scope counts.
 
 ## scheduler handoff manifests
 
-Prior `scheduler_handoff_manifest.v1` rows that preserve source review rows can also feed the same branch-local refresh derivation as operator-review packages. This includes:
+Prior `scheduler_handoff_manifest.v2` rows that preserve source review rows can also feed the same branch-local refresh derivation as operator-review packages. This includes:
 
 - timeline-diff, including nested or flattened timeline-diff rows
 - timeline-transition-application
@@ -187,7 +187,7 @@ When these replay rows come from single or list-valued review/import artifacts, 
 
 ## Operator-review package replay
 
-Prior `operator_review_package.v1` rows that preserve source objective-satisfaction, objective-tradeoff, constraint (including nested or flattened constraint rows), timeline-diff, timeline-transition-application, nested or flattened resource-projection rows, nested or flattened link-capacity rows, nested or flattened contact-contention recommendation, nested or flattened objective-satisfaction/objective-tradeoff rows, nested or flattened score-term rows, or nested or flattened contact-allocation rows feed the same branch-local refresh derivation without requiring the original source report to be resubmitted.
+Prior `operator_review_package.v2` rows that preserve source objective-satisfaction, objective-tradeoff, constraint (including nested or flattened constraint rows), timeline-diff, timeline-transition-application, nested or flattened resource-projection rows, nested or flattened link-capacity rows, nested or flattened contact-contention recommendation, nested or flattened objective-satisfaction/objective-tradeoff rows, nested or flattened score-term rows, or nested or flattened contact-allocation rows feed the same branch-local refresh derivation without requiring the original source report to be resubmitted.
 
 ## Repair and capacity rationale
 

@@ -52,14 +52,14 @@ defmodule OrbitalDynamics.HandoffManifest.CampaignArtifactImport do
       rows ++ review_rows,
       %{
         "source" => "scheduler_handoff.from_campaign_artifact",
-        "source_artifact_type" => "campaign_plan.v1",
+        "source_artifact_type" => "campaign_plan.v2",
         "source_artifact_id" => source_id,
         "source_plan_id" => artifact["plan_id"],
         "source_proposed_contact_count" => length(Map.get(artifact, "proposed_contacts", []))
       }
       |> Map.merge(summary_context),
       %{
-        "source_artifact_type" => "campaign_plan.v1",
+        "source_artifact_type" => "campaign_plan.v2",
         "source_artifact_id" => source_id,
         "row_source" => row_source(artifact),
         "deterministic_ordering" =>

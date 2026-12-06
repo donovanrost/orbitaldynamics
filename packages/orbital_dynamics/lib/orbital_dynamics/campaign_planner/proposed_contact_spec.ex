@@ -1,13 +1,13 @@
 defmodule OrbitalDynamics.CampaignPlanner.ProposedContactSpec do
   @moduledoc false
 
-  # `proposed_contact.v1`: a downlink contact candidate produced by
+  # `proposed_contact.v2`: a downlink contact candidate produced by
   # `OrbitalDynamics.CampaignPlanner.ActivityCandidate` and imported by the scheduler handoffer.
 
   use Orbital.Artifact.Spec,
-    contract: "proposed_contact.v1",
+    contract: "proposed_contact.v2",
     family: "proposed_contact",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   import Orbital.Artifact.PrimitiveValidation,
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ProposedContactSpec do
   field :scheduler_handoff, :object, required: true do
     field :external_id, :stable_id, required: true
     field :activity_type, :string, required: true
-    field :schema_contract, :string, const: "proposed_contact.v1"
+    field :schema_contract, :string, const: "proposed_contact.v2"
   end
 
   field :model_limits, list_of(enum(@model_limits)),

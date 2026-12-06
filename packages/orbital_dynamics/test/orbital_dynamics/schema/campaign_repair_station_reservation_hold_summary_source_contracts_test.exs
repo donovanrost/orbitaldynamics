@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationHoldSummarySour
       |> read_json!()
       |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
-    source_summary = read_json!("study_results/station_reservation_hold_summary_v1.json")
+    source_summary = read_json!("study_results/station_reservation_hold_summary_v2.json")
 
     %{
       artifact: Map.put(artifact, "source_station_reservation_hold_summary", source_summary)
@@ -19,15 +19,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationHoldSummarySour
   test "validates the optional V2 source station reservation hold summary", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "station_reservation_hold_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_hold_summary.v2"}} =
              artifact
              |> Map.fetch!("source_station_reservation_hold_summary")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_station_reservation_hold_summary")
              |> Schema.validate_artifact()
@@ -62,14 +62,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationHoldSummarySour
   end
 
   test "exports the source station reservation hold property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(
              schema,
              ["properties", "source_station_reservation_hold_summary", "type"]
            ) == "object"
 
-    assert get_in(schema, ["$defs", "station_reservation_hold_summary.v1", "type"]) ==
+    assert get_in(schema, ["$defs", "station_reservation_hold_summary.v2", "type"]) ==
              "object"
   end
 

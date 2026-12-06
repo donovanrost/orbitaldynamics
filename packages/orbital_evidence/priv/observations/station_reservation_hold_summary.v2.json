@@ -1,0 +1,108 @@
+{
+  "contract": "station_reservation_hold_summary.v2",
+  "observations": {
+    "affected_contact_reservation_hold_count": "affected_contact_reservation_hold_count",
+    "earliest_reservation_hold_expires_at_s": "earliest_reservation_hold_expires_at_s",
+    "execution_boundary": "assumptions.execution_boundary",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "provider_calendar_contention_hold_count": "provider_calendar_contention_hold_count",
+    "reservation_hold_contact_ids_by_expiration_status": {
+      "or": [
+        "$.reservation_hold_contact_ids_by_expiration_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "reservation_hold_count": "reservation_hold_count",
+    "reservation_hold_expiration_status_counts": {
+      "or": [
+        "$.reservation_hold_expiration_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "reservation_hold_id_keys": {
+      "stable_id_keys": [
+        {
+          "list_values": ["$.","reservation_hold_ids"]
+        }
+      ]
+    },
+    "reservation_hold_ids_by_reserved_by": {
+      "or": [
+        "$.reservation_hold_ids_by_reserved_by",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "reservation_hold_ids_by_row_type": {
+      "or": [
+        "$.reservation_hold_ids_by_row_type",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "reservation_hold_review_status": "reservation_hold_review_status",
+    "reservation_hold_status_counts": {
+      "or": [
+        "$.reservation_hold_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "row_derived_reservation_hold_contact_ids_by_expiration_status": {
+      "sort_grouped_values": [
+        {
+          "reject_empty_grouped_values": [
+            {
+              "group_row_ids_by_present_value": ["$rows","station_reservation_expiration_status","contact_id"]
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_reservation_hold_expiration_status_counts": {
+      "count_rows_by_value": ["$rows","station_reservation_expiration_status"]
+    },
+    "row_derived_reservation_hold_id_keys": {
+      "stable_id_keys": [
+        {
+          "flat_list_values": ["$rows","reservation_ids"]
+        }
+      ]
+    },
+    "row_derived_reservation_hold_ids_by_reserved_by": {
+      "group_row_list_ids_by_list_value": ["$rows","reserved_by","reservation_ids"]
+    },
+    "row_derived_reservation_hold_ids_by_row_type": {
+      "group_row_list_ids_by_value": ["$rows","reservation_review_row_type","reservation_ids"]
+    },
+    "row_derived_reservation_hold_status_counts": {
+      "list_value_counts": [
+        {
+          "flat_list_values": ["$rows","reservation_statuses"]
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_type": "source_artifact_type"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","review_rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

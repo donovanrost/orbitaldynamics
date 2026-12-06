@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedbackTest do
 
   test "builds review package from realized timeline feedback rows" do
     report = %{
-      schema_contract: "timeline_feedback_report.v1",
+      schema_contract: "timeline_feedback_report.v2",
       rows: [
         %{
           activity_id: "obs_1",
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedbackTest do
     assert OrbitalDynamics.operator_review_package(string_key_report) == package
 
     assert %{
-             "source_artifact_type" => "timeline_feedback_report.v1",
+             "source_artifact_type" => "timeline_feedback_report.v2",
              "source_artifact_id" => "timeline_feedback_report",
              "review_count" => 4,
              "realized_feedback_count" => 4
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedbackTest do
              "required_operator_action" => "review_unplanned_realization"
            } = Enum.find(package["rows"], &(&1["activity_id"] == "unplanned_1"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

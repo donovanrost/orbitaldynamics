@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
     older_artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     for checked <- [artifact, older_artifact] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(checked)
     end
   end
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
   test "keeps the repair scheduler handoff manifest optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "scheduler_handoff_manifest")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
        put_in(
          artifact,
          ["scheduler_handoff_manifest", "source_artifact_type"],
-         "campaign_plan.v1"
+         "campaign_plan.v2"
        )},
       {"$.scheduler_handoff_manifest.source_artifact_id",
        put_in(artifact, ["scheduler_handoff_manifest", "source_artifact_id"], "another_repair")},
@@ -105,14 +105,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
   end
 
   test "exports the nested repair scheduler handoff contract" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "scheduler_handoff_manifest", "type"]) == "object"
-    assert get_in(schema, ["$defs", "scheduler_handoff_manifest.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "scheduler_handoff_manifest.v2", "type"]) == "object"
 
     assert get_in(schema, [
              "$defs",
-             "scheduler_handoff_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "model",
              "const"

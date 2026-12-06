@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CandidateRefresh.PriorCandidateReviewTest do
                &(&1["activity_id"] == "invalid_prior_candidate:missing_candidate_id:1")
              )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.CandidateRefresh.PriorCandidateReviewTest do
              }
            } = Enum.find(manifest["rows"], &(&1["activity_id"] == "bad_source_window"))
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
       },
       "approval_requirements" => [
         %{
-          "schema_contract" => "approval_requirement.v1",
+          "schema_contract" => "approval_requirement.v2",
           "activity_id" => "dl_2",
           "activity_type" => "downlink",
           "action" => "approve_moved_contact",
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
         }
       ],
       "policy_decision" => %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "classification" => "operator_review_required",
         "policy_bundle_id" => "mission_ops_escalation_v1",
         "approval_requirement_count" => 1,
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
       },
       "deltas" => [
         %{
-          "schema_contract" => "plan_delta.v1",
+          "schema_contract" => "plan_delta.v2",
           "activity_id" => "dl_1",
           "activity_type" => "downlink",
           "status" => "missed",
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
             "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "dl_1",
-              "schema_contract" => "proposed_contact.v1"
+              "schema_contract" => "proposed_contact.v2"
             },
             "timeline_identity" => %{
               "timeline_id" => "timeline:dl_1",
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
             "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "dl_2",
-              "schema_contract" => "proposed_contact.v1"
+              "schema_contract" => "proposed_contact.v2"
             },
             "timeline_identity" => %{
               "timeline_id" => "timeline:dl_2",
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
         }
       ],
       "operational_timeline_report" => %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "rows" => [
           %{
             "id" => "timeline_row:1:cmd_repair",
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
         ]
       },
       "source_resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "model" => "resource_summary_availability_and_margin_filter",
         "input_candidate_count" => 2,
         "kept_candidate_count" => 1,
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
         ]
       },
       "source_contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "model" => "ground_station_availability_filter",
         "input_contact_count" => 2,
         "kept_candidate_count" => 1,
@@ -176,8 +176,8 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
     assert OrbitalDynamics.operator_review_package(artifact) == package
 
     assert %{
-             "schema_contract" => "operator_review_package.v1",
-             "source_artifact_type" => "campaign_repair.v2",
+             "schema_contract" => "operator_review_package.v2",
+             "source_artifact_type" => "campaign_repair.v3",
              "source_artifact_id" => "repair:1",
              "review_count" => 8,
              "approval_requirement_count" => 1,
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
              "review_type" => "approval_requirement",
              "subject_id" => "dl_2",
              "required_operator_action" => "approve_moved_contact",
-             "source_requirement" => %{"schema_contract" => "approval_requirement.v1"}
+             "source_requirement" => %{"schema_contract" => "approval_requirement.v2"}
            } = Enum.find(package["rows"], &(&1["review_type"] == "approval_requirement"))
 
     assert %{
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
              "policy_bundle_id" => "mission_ops_escalation_v1",
              "required_authority" => "contact_schedule_authority",
              "sla_s" => 1800,
-             "source_policy_decision" => %{"schema_contract" => "policy_decision.v1"},
+             "source_policy_decision" => %{"schema_contract" => "policy_decision.v2"},
              "source_policy_escalation" => %{"rule_id" => "contact_execution_coordination"}
            } = Enum.find(package["rows"], &(&1["review_type"] == "policy_escalation"))
 
@@ -239,14 +239,14 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
              "source_scheduler_handoff_status" => "present",
              "source_scheduler_handoff_type" => "contact",
              "source_scheduler_handoff_id" => "dl_1",
-             "source_scheduler_handoff_contract" => "proposed_contact.v1",
+             "source_scheduler_handoff_contract" => "proposed_contact.v2",
              "source_has_scheduler_handoff" => true,
              "replacement_scheduler_handoff_status" => "present",
              "replacement_scheduler_handoff_type" => "contact",
              "replacement_scheduler_handoff_id" => "dl_2",
-             "replacement_scheduler_handoff_contract" => "proposed_contact.v1",
+             "replacement_scheduler_handoff_contract" => "proposed_contact.v2",
              "replacement_has_scheduler_handoff" => true,
-             "source_delta" => %{"schema_contract" => "plan_delta.v1"}
+             "source_delta" => %{"schema_contract" => "plan_delta.v2"}
            } = Enum.find(package["rows"], &(&1["review_type"] == "plan_delta_review"))
 
     assert %{
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
              "reason" => "missed downlink repaired"
            } = Enum.find(package["rows"], &(&1["review_type"] == "warning"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_delta =
@@ -328,11 +328,11 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
 
   test "preserves malformed plan-delta scheduler handoff contexts for review" do
     artifact = %{
-      "schema_contract" => "campaign_repair.v2",
+      "schema_contract" => "campaign_repair.v3",
       "repair_metadata" => %{"repair_id" => "repair_bad_delta_import"},
       "deltas" => [
         %{
-          "schema_contract" => "plan_delta.v1",
+          "schema_contract" => "plan_delta.v2",
           "activity_id" => "dl_1",
           "activity_type" => "downlink",
           "repair_action" => "moved",
@@ -404,10 +404,10 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 end

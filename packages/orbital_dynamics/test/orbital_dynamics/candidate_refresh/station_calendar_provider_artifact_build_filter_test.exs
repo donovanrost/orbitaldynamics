@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderArtifactBuildF
              ]
            } = artifact["contact_allocation_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderArtifactBuildF
     assert Enum.any?(overlaps, &(&1["id"] == "equator_declared_capacity"))
     assert Enum.any?(overlaps, &(&1["id"] == "partner_reserved_downlink"))
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderArtifactBuildF
 
     assert artifact["contact_filter_report"]["suppressed_candidate_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

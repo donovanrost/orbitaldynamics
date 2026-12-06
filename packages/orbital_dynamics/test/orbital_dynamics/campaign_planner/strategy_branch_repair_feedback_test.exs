@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchRepairFeedbackTest do
     missed_contact = branch(artifact, "missed_contact")
 
     assert %{
-             "schema_contract" => "timeline_feedback_report.v1",
+             "schema_contract" => "timeline_feedback_report.v2",
              "status_counts" => %{"matched" => 1},
              "rows" => [
                %{
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchRepairFeedbackTest do
                &(&1["source_review_type"] == "realized_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

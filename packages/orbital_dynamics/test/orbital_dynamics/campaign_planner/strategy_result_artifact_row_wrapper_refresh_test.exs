@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
 
   alias OrbitalDynamics.Schema
 
-  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
   test "strategy derives branch-local refresh from mission-state result artifact row wrappers" do
     prior_plan =
@@ -26,11 +26,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
       })
 
     source_result_artifact = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "study_id" => "live_row_result_artifact",
       "metadata" => %{"trust_boundary" => "live_row_result_review"},
       "source_planned_activity" => %{
-        "schema_contract" => "planned_activity.v1",
+        "schema_contract" => "planned_activity.v2",
         "id" => "cmd_result_planned",
         "type" => "command",
         "scenario_id" => "leo_1",
@@ -42,8 +42,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
         "command_result" => ["accepted", "timed_out"]
       },
       "source_operator_review_package" => %{
-        "schema_contract" => "operator_review_package.v1",
-        "source_artifact_type" => "campaign_strategy.v3",
+        "schema_contract" => "operator_review_package.v2",
+        "source_artifact_type" => "campaign_strategy.v4",
         "rows" => [
           %{
             "id" => "operator_review:command_window:cmd_result_review_package",
@@ -64,8 +64,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
         ]
       },
       "source_scheduler_handoff_manifest" => %{
-        "schema_contract" => "scheduler_handoff_manifest.v1",
-        "source_artifact_type" => "operator_review_package.v1",
+        "schema_contract" => "scheduler_handoff_manifest.v2",
+        "source_artifact_type" => "operator_review_package.v2",
         "rows" => [
           %{
             "id" => "scheduler_handoff:command_window:cmd_result_import_manifest",
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
         ]
       },
       "source_proposed_contact" => %{
-        "schema_contract" => "proposed_contact.v1",
+        "schema_contract" => "proposed_contact.v2",
         "id" => "dl_result_proposed",
         "type" => "downlink",
         "scenario_id" => "leo_1",
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
         "required_downlink_mb" => 80.0
       },
       "source_contact_intent" => %{
-        "schema_contract" => "contact_intent.v1",
+        "schema_contract" => "contact_intent.v2",
         "id" => "contact_intent:result_blocked",
         "activity_id" => "dl_result_intent",
         "activity_type" => "downlink",
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
         "required_downlink_mb" => 80.0
       },
       "source_realized_state_snapshot" => %{
-        "schema_contract" => "realized_state_snapshot.v1",
+        "schema_contract" => "realized_state_snapshot.v2",
         "snapshot_id" => "realized_snapshot:result_wrapper",
         "activities" => [
           %{
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
              "source_report_paths"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

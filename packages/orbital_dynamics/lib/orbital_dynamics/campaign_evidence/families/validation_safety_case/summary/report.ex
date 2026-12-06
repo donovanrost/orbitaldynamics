@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ValidationSafetyCase.Summary.Report do
   @moduledoc false
-  # Values read from one `validation_safety_case_summary.v1` and its evidence rows:
+  # Values read from one `validation_safety_case_summary.v2` and its evidence rows:
   # evidence statuses, input contracts and refs, and the per-field counts the rows
   # carry. Summaries without evidence rows fall back to their own aggregate fields.
 

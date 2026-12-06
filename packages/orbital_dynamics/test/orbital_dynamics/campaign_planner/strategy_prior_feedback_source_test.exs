@@ -36,18 +36,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
           refreshed_downlink("candidate_source_feedback_wrapper", 500.0, 560.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "source_operational_feedback_result_artifact",
           "metadata" => %{"trust_boundary" => "ops_source_operational_feedback_artifact"},
           "source_timeline_feedback_report" => %{
-            "schema_contract" => "timeline_feedback_report.v1",
+            "schema_contract" => "timeline_feedback_report.v2",
             "operational_feedback" => %{
               "station_throughput_factor" => %{"equator_prime" => 0.45}
             },
             "rows" => []
           },
           "source_operational_timeline_report" => %{
-            "schema_contract" => "operational_timeline_report.v1",
+            "schema_contract" => "operational_timeline_report.v2",
             "source" => "adapter.source_operational_timeline",
             "rows" => [
               %{
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
             ]
           },
           "source_command_window_report" => %{
-            "schema_contract" => "command_window_report.v1",
+            "schema_contract" => "command_window_report.v2",
             "model" => "artifact_only_command_window_report",
             "health_check_count" => 1,
             "review_required_count" => 1,
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
             ]
           },
           "source_maneuver_review_report" => %{
-            "schema_contract" => "maneuver_review_report.v1",
+            "schema_contract" => "maneuver_review_report.v2",
             "model" => "artifact_only_maneuver_review_report",
             "maneuver_count" => 1,
             "review_required_count" => 1,
@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
              "trust_boundary" => "ops_source_operational_feedback_artifact"
            } = List.first(branch(artifact, "derived_maneuver_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -231,8 +231,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
           }
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "review_count" => 2,
           "rows" => [
             %{
@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.operator_review_package.rows" and
-                 &1["source_report_contract"] == "operator_review_package.v1" and
+                 &1["source_report_contract"] == "operator_review_package.v2" and
                  &1["source_report_row_count"] == 2 and
                  &1["source_review_type_counts"] == %{
                    "command_window_review" => 1,
@@ -355,7 +355,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
              "execution_uncertainty_source" => "review_queue_covariance"
            } = List.first(uncertainty_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -367,11 +367,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
           health_check("cmd_result_review", "leo_1", 100.0, 130.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_operator_review_result_artifact"},
           "operator_review_package" => %{
-            "schema_contract" => "operator_review_package.v1",
-            "source_artifact_type" => "campaign_strategy.v3",
+            "schema_contract" => "operator_review_package.v2",
+            "source_artifact_type" => "campaign_strategy.v4",
             "review_count" => 1,
             "rows" => [
               %{
@@ -415,7 +415,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.operator_review_package.rows" and
-                 &1["source_report_contract"] == "operator_review_package.v1" and
+                 &1["source_report_contract"] == "operator_review_package.v2" and
                  &1["source_report_count"] == 1 and
                  &1["source_report_row_count"] == 1 and
                  &1["source_review_type_counts"] == %{"command_window_review" => 1} and
@@ -445,7 +445,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
              "trust_boundary" => "ops_operator_review_result_artifact"
            } = List.first(feedback_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -457,11 +457,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
           health_check("cmd_result_import", "leo_1", 100.0, 130.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_scheduler_handoff_result_artifact"},
           "scheduler_handoff_manifest" => %{
-            "schema_contract" => "scheduler_handoff_manifest.v1",
-            "source_artifact_type" => "operator_review_package.v1",
+            "schema_contract" => "scheduler_handoff_manifest.v2",
+            "source_artifact_type" => "operator_review_package.v2",
             "row_count" => 1,
             "review_required_count" => 1,
             "rows" => [
@@ -507,7 +507,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.scheduler_handoff_manifest.rows.source_review_row" and
-                 &1["source_report_contract"] == "scheduler_handoff_manifest.v1" and
+                 &1["source_report_contract"] == "scheduler_handoff_manifest.v2" and
                  &1["source_report_count"] == 1 and
                  &1["source_report_row_count"] == 1 and
                  &1["source_review_type_counts"] == %{"command_window_review" => 1} and
@@ -537,7 +537,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
              "trust_boundary" => "ops_scheduler_handoff_result_artifact"
            } = List.first(feedback_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

@@ -13,14 +13,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanOptimizerContractsTest do
   end
 
   test "validates the checked-in V1 optimizer handoff", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the optimizer contract optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "optimizer_contract")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

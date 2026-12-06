@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRefreshBudgetHandoffContrac
 
   setup_all do
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> Map.fetch!("candidate_refresh")
 

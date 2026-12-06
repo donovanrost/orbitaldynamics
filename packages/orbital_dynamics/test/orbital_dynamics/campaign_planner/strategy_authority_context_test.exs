@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert schema["properties"]["evaluation_time"]["format"] == "date-time"
     assert schema["properties"]["evaluation_time"]["pattern"] == "Z$"
 
-    assert {:ok, decision_schema} = Schema.json_schema("policy_decision.v1")
+    assert {:ok, decision_schema} = Schema.json_schema("policy_decision.v2")
 
     assert decision_schema["properties"]["authority_context"]["required"] ==
              AuthorityContext.required_fields()
@@ -189,19 +189,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert manifest["authority_context_evaluation"] == evaluation
     assert selected_manifest_row["authority_context_evaluation"] == evaluation
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2", "status" => "pass"}} =
              Schema.validate_artifact(decision)
 
-    assert {:ok, %{"schema_contract" => "strategy_recommendation.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "strategy_recommendation.v2", "status" => "pass"}} =
              Schema.validate_artifact(recommendation)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2", "status" => "pass"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Schema.validate_artifact(manifest)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(left)
 
     replacement = AuthorityContext.new!(authority_attrs("authority-revision-18"))
@@ -942,7 +942,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
                  |> Schema.validate_artifact()
       end
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -1536,7 +1536,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
   defp canonical_hash_term(value), do: value
 
-  defp strip_snapshot_model_limits(%{"schema_contract" => "realized_state_snapshot.v1"} = value) do
+  defp strip_snapshot_model_limits(%{"schema_contract" => "realized_state_snapshot.v2"} = value) do
     value
     |> Map.delete("model_limits")
     |> Map.new(fn {key, nested_value} -> {key, strip_snapshot_model_limits(nested_value)} end)

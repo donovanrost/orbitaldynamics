@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
     assert get_in(downlink, ["throughput_model", "required_downlink_mb"]) == 180.0
     assert get_in(downlink, ["activity_context", "required_downlink_mb"]) == 180.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
     assert [downlink] = Enum.filter(artifact["candidate_activities"], &(&1["type"] == "downlink"))
     assert downlink["required_downlink_mb"] == 180.0
 
-    assert {:ok, schema} = Schema.json_schema("candidate_activity.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_activity.v2")
 
     assert get_in(schema, [
              "properties",
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
              "minimum"
            ]) == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
       assert downlink["downlink_completion_source"] ==
                "candidate_refresh.objectives.collection_latency"
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end)
   end
@@ -225,7 +225,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
              "candidate_refresh.objectives.downlink_completion"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

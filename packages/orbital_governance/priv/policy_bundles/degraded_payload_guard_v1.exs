@@ -62,5 +62,5 @@
   },
   "description" => "Block degraded-spacecraft payload activity while preserving command and health-review exemptions.",
   "id" => "degraded_payload_guard_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

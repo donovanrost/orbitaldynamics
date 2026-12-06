@@ -358,7 +358,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
              adapter_contract: "cadence_consumer_dry_run_adapter.v1",
              operations: ["dry_run"],
              writes: false,
-             supported_sources: ["campaign_strategy.v3", "scheduler_handoff_manifest.v1"],
+             supported_sources: ["campaign_strategy.v4", "scheduler_handoff_manifest.v2"],
              result_type: "cadence_consumer_conformance.v1",
              idempotency: :deterministic_semantic_request_identity,
              max_adapter_options: 2_048,
@@ -401,7 +401,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert direct_result == result
 
     assert request["source_identity"] == %{
-             "source_artifact_type" => "campaign_strategy.v3",
+             "source_artifact_type" => "campaign_strategy.v4",
              "source_artifact_id" => get_in(strategy, ["strategy_metadata", "strategy_id"]),
              "manifest_id" => manifest["manifest_id"]
            }
@@ -428,11 +428,11 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
 
     source_type_rebound =
       manifest
-      |> Map.put("source_artifact_type", "campaign_repair.v2")
-      |> put_in(["provenance", "source_artifact_type"], "campaign_repair.v2")
+      |> Map.put("source_artifact_type", "campaign_repair.v3")
+      |> put_in(["provenance", "source_artifact_type"], "campaign_repair.v3")
 
     for rebound_manifest <- [source_id_rebound, source_type_rebound] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(rebound_manifest)
 
       rebound_strategy = Map.put(strategy, "scheduler_handoff_manifest", rebound_manifest)
@@ -537,7 +537,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
              Cadence.dry_run(at_limit, InMemoryFakeAdapter)
 
     assert_receive {:cadence_consumer_dry_run,
-                    %{"manifest" => %{"schema_contract" => "scheduler_handoff_manifest.v1"}}, %{}}
+                    %{"manifest" => %{"schema_contract" => "scheduler_handoff_manifest.v2"}}, %{}}
 
     over_limit = Map.put(strategy, "unknown_outer_addition", List.duplicate(0, 2_049))
 
@@ -564,7 +564,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert {:error, ^top_error} = OuterAdmission.validate(over_top_level_limit)
 
     at_row_limit = %{
-      "schema_contract" => "scheduler_handoff_manifest.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
       "rows" => List.duplicate(%{}, limits["max_manifest_rows"])
     }
 
@@ -609,10 +609,10 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     oversized_top_level =
       1..64
       |> Map.new(fn index -> {"unknown_field_#{index}", shared_payload} end)
-      |> Map.put("schema_contract", "campaign_strategy.v3")
+      |> Map.put("schema_contract", "campaign_strategy.v4")
 
     oversized_branches = %{
-      "schema_contract" => "campaign_strategy.v3",
+      "schema_contract" => "campaign_strategy.v4",
       "branches" => List.duplicate(%{"padding" => shared_payload}, 65)
     }
 
@@ -653,8 +653,8 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     for {input, expected_code} <- [
           {self(), "invalid_outer_input"},
           {%URI{scheme: "cadence"}, "invalid_outer_input"},
-          {%{"schema_contract" => "campaign_plan.v1"}, "unsupported_input"},
-          {%{"schema_contract" => "scheduler_handoff_manifest.v1"}, "invalid_artifact"}
+          {%{"schema_contract" => "campaign_plan.v2"}, "unsupported_input"},
+          {%{"schema_contract" => "scheduler_handoff_manifest.v2"}, "invalid_artifact"}
         ] do
       assert {:error,
               %{
@@ -1482,11 +1482,11 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     source_id = "strategy:consumer-conformance"
 
     manifest = %{
-      "schema_contract" => "scheduler_handoff_manifest.v1",
-      "schema_version" => 1,
+      "schema_contract" => "scheduler_handoff_manifest.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_scheduler_handoff_manifest",
       "manifest_id" => "scheduler_handoff_manifest:#{source_id}",
-      "source_artifact_type" => "campaign_strategy.v3",
+      "source_artifact_type" => "campaign_strategy.v4",
       "source_artifact_id" => source_id,
       "eligibility_status" => "eligible",
       "authority_context" => context,
@@ -1499,7 +1499,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       "rows" => [],
       "provenance" => %{
         "source" => "CadenceConsumerConformanceTest",
-        "source_artifact_type" => "campaign_strategy.v3",
+        "source_artifact_type" => "campaign_strategy.v4",
         "source_artifact_id" => source_id
       },
       "assumptions" => %{
@@ -1511,7 +1511,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       "model_limits" => HandoffManifest.capability().known_limits |> Enum.map(&Atom.to_string/1)
     }
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     manifest
@@ -1524,7 +1524,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       end)
 
     %{
-      "schema_contract" => "campaign_strategy.v3",
+      "schema_contract" => "campaign_strategy.v4",
       "branches" => List.duplicate(%{"repair_result" => repair_result}, 64),
       "scheduler_handoff_manifest" => %{"rows" => List.duplicate(%{}, manifest_row_count)},
       "padding" => :null
@@ -1535,7 +1535,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     branch_count = 16
 
     base = %{
-      "schema_contract" => "campaign_strategy.v3",
+      "schema_contract" => "campaign_strategy.v4",
       "branches" => List.duplicate(%{"padding" => <<>>}, branch_count)
     }
 

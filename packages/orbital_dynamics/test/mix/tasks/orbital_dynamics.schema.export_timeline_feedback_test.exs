@@ -22,7 +22,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
     capture_io(fn ->
       Mix.Task.run("orbital_dynamics.schema.export", [
         "--contract",
-        "timeline_feedback_report.v1",
+        "timeline_feedback_report.v2",
         "--output",
         output_path
       ])
@@ -31,13 +31,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
     schema = output_path |> File.read!() |> :json.decode()
 
     assert get_in(schema, ["x-orbital-dynamics", "schema_contract"]) ==
-             "timeline_feedback_report.v1"
+             "timeline_feedback_report.v2"
 
-    schemas = %{"timeline_feedback_report.v1" => schema}
+    schemas = %{"timeline_feedback_report.v2" => schema}
 
-    assert Map.has_key?(schemas, "timeline_feedback_report.v1")
+    assert Map.has_key?(schemas, "timeline_feedback_report.v2")
 
-    feedback_schema = schemas["timeline_feedback_report.v1"]
+    feedback_schema = schemas["timeline_feedback_report.v2"]
 
     assert get_in(feedback_schema, ["properties", "model", "const"]) ==
              "planned_vs_realized_activity_reconciliation"
@@ -46,7 +46,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
              timeline_feedback_report_model_limits()
 
     assert get_in(schemas, [
-             "timeline_feedback_report.v1",
+             "timeline_feedback_report.v2",
              "properties",
              "rows",
              "items",
@@ -56,7 +56,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
            ]) == ["matched", "planned_only", "realized_only"]
 
     assert get_in(schemas, [
-             "timeline_feedback_report.v1",
+             "timeline_feedback_report.v2",
              "properties",
              "rows",
              "items",
@@ -66,7 +66,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "timeline_feedback_report.v1",
+             "timeline_feedback_report.v2",
              "properties",
              "rows",
              "items",
@@ -78,7 +78,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
            ]) == ["number", "string"]
 
     assert get_in(schemas, [
-             "timeline_feedback_report.v1",
+             "timeline_feedback_report.v2",
              "properties",
              "rows",
              "items",
@@ -88,7 +88,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "timeline_feedback_report.v1",
+             "timeline_feedback_report.v2",
              "properties",
              "rows",
              "items",
@@ -98,7 +98,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "timeline_feedback_report.v1",
+             "timeline_feedback_report.v2",
              "properties",
              "rows",
              "items",
@@ -108,7 +108,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "timeline_feedback_report.v1",
+             "timeline_feedback_report.v2",
              "properties",
              "rows",
              "items",
@@ -120,7 +120,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTimelineFeedbackTest do
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "timeline_feedback_report.v1",
+             "timeline_feedback_report.v2",
              "properties",
              "rows",
              "items",

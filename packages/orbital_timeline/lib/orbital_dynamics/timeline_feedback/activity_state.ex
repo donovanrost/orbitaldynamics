@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ActivityState do
 
   alias OrbitalDynamics.TimelineFeedback.ArtifactValue
 
-  @schema_contract "timeline_activity_state.v1"
+  @schema_contract "timeline_activity_state.v2"
 
   def build(rows, lifecycle_state, model_limits)
       when is_list(rows) and is_map(lifecycle_state) and is_list(model_limits) do

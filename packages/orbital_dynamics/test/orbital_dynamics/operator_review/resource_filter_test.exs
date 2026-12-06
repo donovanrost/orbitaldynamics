@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
 
   test "builds review package from standalone resource filter report suppressions" do
     report = %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "id" => "resource_filter:mission_state",
       "model" => "resource_summary_availability_and_margin_filter",
       "input_candidate_count" => 2,
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
             %{"rule_id" => "payload_unavailable_observation_block"}
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "policy_bundle_id" => "degraded_payload_guard_v1",
             "escalations" => [
               %{"rule_id" => "unmatched_resource_rule", "escalation_queue" => "ignore_queue"},
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "resource_filter_report.v1",
+             "source_artifact_type" => "resource_filter_report.v2",
              "source_artifact_id" => "resource_filter:mission_state",
              "review_count" => 1,
              "resource_suppression_count" => 1
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
              "source_resource_suppression" => %{"suppressed_reason" => "payload_unavailable"}
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_package =
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
 
   test "routes planned-contact downlink resource suppressions through contact review actions" do
     report = %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "id" => "resource_filter:planned_contacts",
       "model" => "resource_summary_availability_and_margin_filter",
       "input_candidate_count" => 1,
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceFilterTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

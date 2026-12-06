@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.Summary do
   @moduledoc """
-  The summary declaration of the `contact_contention_resolution_report.v1` reports of a candidate
+  The summary declaration of the `contact_contention_resolution_report.v2` reports of a candidate
   refresh (see `Orbital.Lineage.Summary`). `__MODULE__.Report` reads one report; the contact id
   maps are kept only for the groups, counts and contact ids the report's lineage vouches for.
   """
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
   def declaration do
     %{
       header: %{
-        contract: {:derived, "contact_contention_resolution_report.v1"},
+        contract: {:derived, "contact_contention_resolution_report.v2"},
         trust: {:report, [{:fun, &recommendation_trust_boundaries/1}]}
       },
       steps: [
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
     }
   end
 
-  @doc "Turns a preserved `contact_contention_resolution_summary.v1` back into a report."
+  @doc "Turns a preserved `contact_contention_resolution_summary.v2` back into a report."
   def report_from_summary(%{} = summary) do
     summary = EncodedValue.stringify_keys_with_keyword_maps(summary)
 

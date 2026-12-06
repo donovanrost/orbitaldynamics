@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
            ) == direct_manifest
 
     assert %{
-             "source_artifact_type" => "timeline_transition_application_report.v1",
+             "source_artifact_type" => "timeline_transition_application_report.v2",
              "source_artifact_id" => "timeline_transition_application_report",
              "row_count" => 3,
              "review_required_count" => 3
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
                }
              ],
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "classification" => "operator_review_required"
              },
              "source_timeline_application" => %{
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
              }
            } = Enum.find(manifest["rows"], &(&1["timeline_id"] == "timeline:obs_self_dependency"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -187,7 +187,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
       |> Map.new()
 
     assert %{
-             "source_artifact_type" => "timeline_transition_application_summary.v1",
+             "source_artifact_type" => "timeline_transition_application_summary.v2",
              "source_artifact_id" => "transition_summary_source",
              "row_count" => 3,
              "review_required_count" => 3,
@@ -259,7 +259,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
            ) ==
              manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_summary_count =
@@ -374,7 +374,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
            ) ==
              manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_summary_count =

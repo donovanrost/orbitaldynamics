@@ -9,9 +9,9 @@
       "candidate_count": 0,
       "contact_intent_count": 0,
       "eclipse_interval_count": 0,
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_candidate_rejection_branch_local_invalid_input_pressure": true,
       "source_candidate_rejection_branch_local_rejection_pressure": true,
       "source_candidate_rejection_branch_local_review_pressure": true,
@@ -44,14 +44,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.candidate_refresh.candidate_rejection_replay",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_candidate_rejection_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not candidate selection validation",
       "checks candidate-refresh replay of candidate-rejection provenance without candidate selection, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "generated candidate refresh replay of candidate-rejection source-report provenance",
     "tolerances": {
       "access_window_count": 0,
@@ -80,9 +80,9 @@
       "candidate_count": 0,
       "contact_intent_count": 0,
       "eclipse_interval_count": 0,
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_contact_filter_branch_local_candidate_suppression_pressure": true,
       "source_contact_filter_branch_local_contact_filter_pressure": true,
       "source_contact_filter_branch_local_invalid_contact_input_pressure": true,
@@ -131,14 +131,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.candidate_refresh.contact_filter_replay",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_contact_filter_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not contact filtering validation",
       "checks candidate-refresh replay of contact-filter provenance without contact allocation, candidate selection, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "generated candidate refresh replay of contact-filter source-report provenance",
     "tolerances": {
       "access_window_count": 0,

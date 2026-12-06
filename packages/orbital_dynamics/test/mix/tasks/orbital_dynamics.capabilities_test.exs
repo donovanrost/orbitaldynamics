@@ -62,9 +62,9 @@ defmodule Mix.Tasks.OrbitalDynamics.CapabilitiesTest do
            } = artifact = output |> String.trim() |> :json.decode()
 
     assert Map.has_key?(propagators, "two_body")
-    assert "campaign_plan.v1" in artifact_contracts
-    assert "campaign_plan.v1" in supported_sources
-    assert "operator_review_package.v1" in supported_sources
+    assert "campaign_plan.v2" in artifact_contracts
+    assert "campaign_plan.v2" in supported_sources
+    assert "operator_review_package.v2" in supported_sources
     assert "schema_validation_report.v1" in artifact_contracts
     assert "execution_review" in review_types
     assert activity_direction_aliases["track_ing"] == "tracking"

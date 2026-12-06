@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.CandidateRefresh.EclipseConstraintBuildTest do
     assert observe["duration_s"] == 120.0
     assert observe["eclipse_overlap_s"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -9,11 +9,11 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
     review_preservation = Enum.at(report["rows"], 1)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_preservation_report_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_preservation_report" => report
         }
       ]
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_preservation_report_import",
              "row_count" => 2,
              "ready_count" => 1,
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -97,11 +97,11 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
     dependency_integrity = Enum.at(report["rows"], 1)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_integrity_report_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_integrity_report" => report
         }
       ]
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_integrity_report_import",
              "row_count" => 2,
              "ready_count" => 0,
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 

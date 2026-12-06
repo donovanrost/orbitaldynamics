@@ -9,8 +9,8 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
   test "station reservation replay accepts hold summaries" do
     summary = %{
       "model" => "artifact_only_station_reservation_hold_summary",
-      "schema_contract" => "station_reservation_hold_summary.v1",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_hold_summary.v2",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "reservation_hold_count" => 2,
       "affected_contact_reservation_hold_count" => 1,
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
       ],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation",
-        "source" => "station_reservation_report.v1",
+        "source" => "station_reservation_report.v2",
         "operator_authority" => "not_granted_by_summary",
         "deadline_evaluation" => "evaluated_from_now_s",
         "now_s" => 300.0
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
              "source_report_family_count" => 1,
              "source_report_count" => 1,
              "source_report_row_count" => 2,
-             "source_report_station_reservation_contract" => "station_reservation_report.v1",
+             "source_report_station_reservation_contract" => "station_reservation_report.v2",
              "source_report_station_reservation_count" => 1,
              "source_report_station_reservation_row_count" => 2,
              "source_report_station_reservation_paths" => [
@@ -112,10 +112,10 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
                "artifact_only_station_reservation_hold_summary" => 1
              },
              "source_report_station_reservation_source_summary_schema_contract_counts" => %{
-               "station_reservation_hold_summary.v1" => 1
+               "station_reservation_hold_summary.v2" => 1
              },
              "source_report_station_reservation_source_artifact_type_counts" => %{
-               "station_reservation_report.v1" => 1
+               "station_reservation_report.v2" => 1
              },
              "source_report_station_reservation_hold_ids" => [
                "reservation_expired",
@@ -153,17 +153,17 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
              "source_reports" => %{
                "station_reservation_report" => %{
                  "paths" => ["source_station_reservation_hold_summary"],
-                 "contract" => "station_reservation_report.v1",
+                 "contract" => "station_reservation_report.v2",
                  "count" => 1,
                  "row_count" => 2,
                  "source_summary_model_counts" => %{
                    "artifact_only_station_reservation_hold_summary" => 1
                  },
                  "source_summary_schema_contract_counts" => %{
-                   "station_reservation_hold_summary.v1" => 1
+                   "station_reservation_hold_summary.v2" => 1
                  },
                  "source_artifact_type_counts" => %{
-                   "station_reservation_report.v1" => 1
+                   "station_reservation_report.v2" => 1
                  },
                  "affected_contact_count" => 1,
                  "provider_calendar_contention_group_count" => 1,
@@ -211,9 +211,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
                "artifact_only_station_reservation_hold_summary" => 1
              },
              "source_summary_schema_contract_counts" => %{
-               "station_reservation_hold_summary.v1" => 1
+               "station_reservation_hold_summary.v2" => 1
              },
-             "source_artifact_type_counts" => %{"station_reservation_report.v1" => 1},
+             "source_artifact_type_counts" => %{"station_reservation_report.v2" => 1},
              "reservation_hold_count" => 2,
              "affected_contact_reservation_hold_count" => 1,
              "provider_calendar_contention_hold_count" => 1,
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
            } = replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -276,8 +276,8 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
   test "station reservation replay accepts wrapped hold summaries" do
     summary = %{
       "model" => "artifact_only_station_reservation_hold_summary",
-      "schema_contract" => "station_reservation_hold_summary.v1",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_hold_summary.v2",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "reservation_hold_count" => 1,
       "affected_contact_reservation_hold_count" => 1,
@@ -314,13 +314,13 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
       ],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation",
-        "source" => "station_reservation_report.v1",
+        "source" => "station_reservation_report.v2",
         "operator_authority" => "not_granted_by_summary"
       }
     }
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "ground_partner_api"},
       "source_station_reservation_hold_summary" => summary
     }
@@ -338,16 +338,16 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
              "paths" => [
                "source_result_artifact[0].source_station_reservation_hold_summary"
              ],
-             "contract" => "station_reservation_report.v1",
+             "contract" => "station_reservation_report.v2",
              "count" => 1,
              "row_count" => 1,
              "source_summary_model_counts" => %{
                "artifact_only_station_reservation_hold_summary" => 1
              },
              "source_summary_schema_contract_counts" => %{
-               "station_reservation_hold_summary.v1" => 1
+               "station_reservation_hold_summary.v2" => 1
              },
-             "source_artifact_type_counts" => %{"station_reservation_report.v1" => 1},
+             "source_artifact_type_counts" => %{"station_reservation_report.v2" => 1},
              "reservation_hold_count" => 1,
              "reservation_hold_review_status_counts" => %{"review_required" => 1},
              "reservation_hold_expiration_count" => 1,
@@ -367,7 +367,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
                "artifact_only_station_reservation_hold_summary" => 1
              },
              "source_summary_schema_contract_counts" => %{
-               "station_reservation_hold_summary.v1" => 1
+               "station_reservation_hold_summary.v2" => 1
              },
              "reservation_hold_count" => 1,
              "reservation_hold_review_status_counts" => %{"review_required" => 1},
@@ -382,7 +382,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldSummaryReplaySu
              }
            } = CandidateRefresh.station_reservation_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

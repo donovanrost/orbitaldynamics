@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "operational_timeline_report.v1",
+             "source_artifact_type" => "operational_timeline_report.v2",
              "source_artifact_id" => "mission_plan.activities",
              "review_count" => 2,
              "operational_timeline_count" => 2,
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
 
     refute Enum.any?(package["rows"], &(&1["activity_id"] == "obs_1"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_operational_timeline =
@@ -387,13 +387,13 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
              }
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "preserves malformed operational activity-context scheduler handoff for review" do
     report = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "source" => "bad_context",
       "rows" => [
         %{
@@ -435,16 +435,16 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
              "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_context"}
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "normalizes unsupported operational scheduler handoff statuses for review" do
     report = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "source" => "custom_import_status",
       "rows" => [
         %{
@@ -482,7 +482,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
     assert package["source_scheduler_handoff_status_counts"] == %{"invalid" => 1}
     assert package["replacement_scheduler_handoff_status_counts"] == %{"invalid" => 1}
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

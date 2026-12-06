@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionFlowSummarySou
 
   test "resolves source, collected, and canonical resource-flow summaries" do
     summary = %{
-      "schema_contract" => "resource_projection_flow_summary.v1",
+      "schema_contract" => "resource_projection_flow_summary.v2",
       "projected_resources" => [%{"spacecraft_id" => "leo_1"}]
     }
 

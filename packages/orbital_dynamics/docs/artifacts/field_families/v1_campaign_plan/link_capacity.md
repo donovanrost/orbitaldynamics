@@ -1,6 +1,6 @@
 # Link Capacity Report
 
-`link_capacity_report.v1` is available through
+`link_capacity_report.v2` is available through
 `OrbitalDynamics.Communications.LinkCapacity` and the public
 `OrbitalDynamics.link_capacity_report/3` facade for standalone atom- or
 string-keyed contact inputs. It groups native `downlink` rows and
@@ -30,7 +30,7 @@ policy, review, or import evidence. Malformed non-map candidate or selected
 handoffs are retained as `invalid_contact_shape` rows with raw input evidence on
 the same review path. When an approval policy is supplied, invalid
 link-capacity contact inputs also carry `approval_requirements`,
-`approval_rule_matches`, and `policy_decision.v1` evidence through
+`approval_rule_matches`, and `policy_decision.v2` evidence through
 operator-review and scheduler-handoff rows. Optional `policy.required_downlink_mb` and
 `policy.required_downlink_mb_by_ground_station` inputs compare selected
 capacity-adjusted throughput against declared downlink demand. Station-scoped
@@ -123,7 +123,7 @@ metadata-supplied JSON-style booleans and numeric-string factors, and applied
 row, and scheduler-handoff row. Provider reservation IDs, owners, statuses, and
 match statuses are likewise aggregated into those link-capacity handoffs and
 row-derived top-level routing summaries as identity evidence. Compact
-`link_capacity_summary.v1` handoffs also preserve station-calendar provider and
+`link_capacity_summary.v2` handoffs also preserve station-calendar provider and
 provider-entry ID maps by ground station, and schema validation cross-checks the
 top-level provider ID lists against those maps before downstream replay trusts
 the compact handoff. None of this treats feedback, station-calendar capacity

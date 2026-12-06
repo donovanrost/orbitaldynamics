@@ -4,21 +4,21 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtures do
   alias Orbital.Evidence
 
   def contact_intent_fixture_observations do
-    "contact_intent.v1"
+    "contact_intent.v2"
     |> Evidence.artifact_observations(contact_intent_fixture())
   end
 
   def contact_intent_fixture do
-    read_json!("study_results/contact_intent_v1.json")
+    read_json!("study_results/contact_intent_v2.json")
   end
 
   def contact_intent_summary_fixture_observations do
-    "contact_intent_summary.v1"
+    "contact_intent_summary.v2"
     |> Evidence.artifact_observations(contact_intent_summary_fixture())
   end
 
   def contact_intent_summary_fixture do
-    read_json!("study_results/contact_intent_summary_v1.json")
+    read_json!("study_results/contact_intent_summary_v2.json")
   end
 
   def refreshed_window_fixture_observations do

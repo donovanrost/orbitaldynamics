@@ -55,5 +55,5 @@
   },
   "description" => "Require maneuver authority review for maneuver timing, invalid recommendations, and impulsive-burn approval boundaries.",
   "id" => "maneuver_authority_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

@@ -18,7 +18,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 ## Result payload metrics
 
 - Result artifacts emit `result_payload_metrics.v1` byte and row-count summaries by top-level section.
-- Executable validation recomputes artifact-body, top-level-key, and per-section byte/row-count evidence against the actual submitted `result_artifact.v1` body.
+- Executable validation recomputes artifact-body, top-level-key, and per-section byte/row-count evidence against the actual submitted `result_artifact.v2` body.
 
 ## Execution report (`execution_report.v1`)
 
@@ -62,7 +62,7 @@ A checked-in standalone `execution_report.v1` fixture now demonstrates a distrib
 
 - Study run assumptions and metadata include `backend_selection_policy`, which labels scalar Elixir as the reference default and Nx/EXLA-style batch backends as experimental accelerators.
 - It embeds the selected implementation's backend-acceptance evidence, including reference-match and benchmark-artifact gates before speedup claims.
-- `result_artifact.v1` and `execution_report.v1` JSON Schemas expose those nested evidence fields under `assumptions`, including execution failure-isolation purpose/source/resumability fields and backend acceptance-tier descriptions from the checked-in execution fixture.
+- `result_artifact.v2` and `execution_report.v1` JSON Schemas expose those nested evidence fields under `assumptions`, including execution failure-isolation purpose/source/resumability fields and backend acceptance-tier descriptions from the checked-in execution fixture.
 - Each study-benchmark summary group carries backend-acceptance evidence from `backend_acceptance_policy.v1` so accelerator speedup claims remain tied to reference-output matches and benchmark artifacts.
 
 ## Operational scale (`OperationalScale`)

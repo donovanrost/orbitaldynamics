@@ -1,6 +1,6 @@
 # Contact Allocation Report
 
-`contact_allocation_report.v1` is available through
+`contact_allocation_report.v2` is available through
 `OrbitalDynamics.Communications.ContactAllocation` and the public
 `OrbitalDynamics.allocate_contacts/3` plus
 `OrbitalDynamics.contact_allocation_report/3` facades. It composes declared
@@ -220,7 +220,7 @@ ground-network queue while leaving ordinary same-station contention on the
 normal review rule, and the mission-ops escalation bundle applies the same
 priority routing alongside its generic contact-execution coordination rule.
 When `resource_summaries` are supplied to allocation, the same artifact embeds
-the resulting `resource_filter_report.v1` and converts resource-suppressed
+the resulting `resource_filter_report.v2` and converts resource-suppressed
 contacts into blocked allocation rows. Those rows preserve
 `resource_blocking_dimension`, source quality, trust-boundary status, margins,
 battery capacity, battery energy used, battery state of charge, spacecraft mode,
@@ -359,15 +359,15 @@ contacts. Status-blocked realized contacts preserve actual-throughput and
 completed-fraction evidence through allocation rows, review rows, and import
 rows, while `model_limits` still declare that allocation is not full provider
 contact reconciliation. Executable validation checks that
-`contact_allocation_report.v1` `model_limits` match
+`contact_allocation_report.v2` `model_limits` match
 `ContactAllocation.capabilities/0`, so stale capability-limit breadcrumbs fail
 schema lint instead of drifting through saved artifacts. When `approval_policy`
 is supplied, reviewable allocation rows also carry `approval_status`,
 `approval_requirements`, `approval_rule_matches`, and
-an embedded `policy_decision.v1` so the scheduler can distinguish policy-blocked
+an embedded `policy_decision.v2` so the scheduler can distinguish policy-blocked
 contacts from operator-review allocation exceptions. Exported allocation,
 contact-filter, and resource-filter schemas reuse the canonical
-`policy_decision.v1` shape for direct row-level policy decisions and put the
+`policy_decision.v2` shape for direct row-level policy decisions and put the
 stable-ID pattern on their top-level invalid/blocked contact and candidate ID
 arrays, matching executable lint before those reports are imported. The returned
 allocated-contact list excludes rows classified
@@ -411,14 +411,14 @@ contact-direction and station-calendar direction selectors, including command,
 tracking, and health-check forms, plus clean numeric-string contact timing
 aliases before review/import handoff;
 malformed numeric strings remain missing or invalid provider evidence.
-The nested `station_calendar_report.v1` inside an allocation report receives
+The nested `station_calendar_report.v2` inside an allocation report receives
 the same approval policy, so reserved overlaps, outages, and severe capacity
 reductions retain policy-rule evidence before allocation rows are flattened for
 review. Allocation rows also carry provider-normalized
 `station_calendar_provider_id` and `station_calendar_provider_entry_id` values
 at the top level so review and import adapters do not need to reopen nested
 station-calendar source rows for provider provenance. The embedded
-`contact_filter_report.v1` also receives that approval
+`contact_filter_report.v2` also receives that approval
 policy, so downlink suppressions caused by unavailable, reserved, or zero-
 capacity station time keep their source policy evidence inside the allocation
 artifact before they become blocked allocation rows. Station-calendar,
@@ -470,5 +470,5 @@ report rows. They also expose row-derived
 with executable validation, so scheduler-facing queues can route allocated,
 deferred, blocked, policy-blocked, matched-reservation, and
 reservation-overlap contacts without recounting report rows. The
-standalone `contact_allocation_report_v1.json` fixture exercises that policy
+standalone `contact_allocation_report_v2.json` fixture exercises that policy
 path for a reserved station overlap.

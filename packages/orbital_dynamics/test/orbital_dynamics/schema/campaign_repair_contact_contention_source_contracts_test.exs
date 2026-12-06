@@ -19,15 +19,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactContentionSourceContractsT
   end
 
   test "validates the optional V2 contact-contention source report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              artifact
              |> Map.fetch!("source_contact_contention_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_contact_contention_report")
              |> Schema.validate_artifact()
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactContentionSourceContractsT
   end
 
   test "exports the nested contact-contention source contract" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, [
              "properties",
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactContentionSourceContractsT
              "type"
            ]) == "object"
 
-    assert get_in(schema, ["$defs", "contact_contention_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "contact_contention_report.v2", "type"]) == "object"
   end
 
   defp read_json!(path) do

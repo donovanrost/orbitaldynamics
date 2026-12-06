@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
       |> Map.new()
 
     assert %{
-             "source_artifact_type" => "timeline_integrity_report.v1",
+             "source_artifact_type" => "timeline_integrity_report.v2",
              "source_artifact_id" => "selected_activities",
              "review_count" => 2,
              "timeline_integrity_review_count" => 2,
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
     assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_report, :schema_contract)) ==
              package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_integrity =
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
       |> Map.put("source", "accepted_state.timeline_integrity_report")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:accepted_timeline_integrity_handoff",
       "accepted_planning_state" => %{
         "timeline_integrity_report" => report
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:accepted_timeline_integrity_handoff",
              "review_count" => 2,
              "timeline_integrity_review_count" => 2,
@@ -215,10 +215,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
              }
            } = Enum.find(import["rows"], &(&1["activity_id"] == "cmd_main"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
       |> Map.put("source", "mission_state.timeline_integrity_report")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:mission_timeline_integrity_handoff",
       "mission_state" => %{
         "source_timeline_integrity_report" => report
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:mission_timeline_integrity_handoff",
              "review_count" => 2,
              "timeline_integrity_review_count" => 2
@@ -286,10 +286,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrityTest do
              }
            } = Enum.find(import["rows"], &(&1["activity_id"] == "dl_conflict"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 

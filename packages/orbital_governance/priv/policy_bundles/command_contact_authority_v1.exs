@@ -183,5 +183,5 @@
   },
   "description" => "Classify command, uplink, tracking, and downlink contact authority boundaries by direction.",
   "id" => "command_contact_authority_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

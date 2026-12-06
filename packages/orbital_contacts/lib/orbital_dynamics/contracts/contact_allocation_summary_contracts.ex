@@ -34,10 +34,10 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationSummaryContracts do
   def validate_summary(issues, path, summary, row_validator, group_validator)
       when is_function(row_validator, 3) and is_function(group_validator, 3) do
     issues
-    |> expect_equal(path, summary, "schema_contract", "contact_allocation_summary.v1")
+    |> expect_equal(path, summary, "schema_contract", "contact_allocation_summary.v2")
     |> expect_equal(path, summary, "model", "artifact_only_contact_allocation_summary")
     |> expect_one_of(path, summary, "source_artifact_type", [
-      "contact_allocation_report.v1"
+      "contact_allocation_report.v2"
     ])
     |> expect_optional_type(path, summary, "source", :binary)
     |> expect_optional_type(path, summary, "model_limits", :list)
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationSummaryContracts do
           path <> ".assumptions",
           assumptions,
           "source",
-          "contact_allocation_report.v1"
+          "contact_allocation_report.v2"
         )
         |> expect_equal(
           path <> ".assumptions",

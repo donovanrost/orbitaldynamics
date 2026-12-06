@@ -155,11 +155,11 @@ Direct candidate-refresh resource summaries normalize trimmed case-insensitive `
 
 The same branch-local refresh route as planning-grade projected resource pressure (with report or wrapper trust provenance) can be driven by:
 
-- Prior source and canonical repair or plan `resource_projection_report.v1` pressure rows.
-- `resource_projection_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, or mission-state `source_result_artifact` / `result_artifact` wrappers.
+- Prior source and canonical repair or plan `resource_projection_report.v2` pressure rows.
+- `resource_projection_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, or mission-state `source_result_artifact` / `result_artifact` wrappers.
 - Resource-projection rows preserved in operator-review packages or scheduler-handoff manifests.
 
-Prior source, canonical, and result-artifact-embedded `station_calendar_report.v1` affected-contact and provider-contention rows can likewise drive branch-local station outage, reservation, and reduced-capacity refreshes without re-entering the provider calendar interval by hand.
+Prior source, canonical, and result-artifact-embedded `station_calendar_report.v2` affected-contact and provider-contention rows can likewise drive branch-local station outage, reservation, and reduced-capacity refreshes without re-entering the provider calendar interval by hand.
 
 `operational_feedback.resource_availability_overrides` can drive branch-local payload/antenna availability refreshes through the resource filter. Spacecraft-level degraded/unavailable feedback can derive a `degraded_spacecraft` branch event that suppresses incompatible generated candidates while lowering branch-comparison spacecraft, payload, and antenna availability according to the event's incompatible activity types.
 
@@ -230,9 +230,9 @@ Branch-comparison, operator-review, and scheduler-handoff rows also expose row-d
 
 Command feedback still requires selected command or health-check activities to scope the event.
 
-## `strategy_recommendation.v1` exports
+## `strategy_recommendation.v2` exports
 
-`strategy_recommendation.v1` exports nested ranked branch ID arrays, tradeoff rows, risk rows, explanation rows, feedback factor activity-source provenance, and approval-requirement rows, so downstream review tooling can inspect recommendation rationale and approval boundaries without treating those fields as free-form lists.
+`strategy_recommendation.v2` exports nested ranked branch ID arrays, tradeoff rows, risk rows, explanation rows, feedback factor activity-source provenance, and approval-requirement rows, so downstream review tooling can inspect recommendation rationale and approval boundaries without treating those fields as free-form lists.
 
 `branch_event_summary` explanation rows expose, with executable type checks:
 
@@ -249,13 +249,13 @@ Resource-pressure explanation rows preserve first-pressure activity, direction, 
 
 ## Policy surfaces and approval enums
 
-`campaign_strategy.v3.recommendation` exports the same nested recommendation shape. Recommendation `approval_status` is constrained to the policy classification enum. `campaign_strategy.v3.strategy_policy` exports string-keyed numeric scoring-weight fields instead of an opaque object.
+`campaign_strategy.v4.recommendation` exports the same nested recommendation shape. Recommendation `approval_status` is constrained to the policy classification enum. `campaign_strategy.v4.strategy_policy` exports string-keyed numeric scoring-weight fields instead of an opaque object.
 
-The embedded `campaign_strategy.v3.approval_policy` exports the same typed approval-rule surface as `policy_bundle.v1`, including schema-constrained policy-classification selectors. `campaign_repair.v2.approval_policy` uses the same nested approval-policy schema, so repair-time approval rules are checked before scheduler-facing review or import.
+The embedded `campaign_strategy.v4.approval_policy` exports the same typed approval-rule surface as `policy_bundle.v2`, including schema-constrained policy-classification selectors. `campaign_repair.v3.approval_policy` uses the same nested approval-policy schema, so repair-time approval rules are checked before scheduler-facing review or import.
 
 ### Policy-decision shape
 
-Embedded V2 repair and V3 branch `policy_decision` objects also export the same policy-decision classification, rule-match, escalation, and model-limit shape as standalone `policy_decision.v1`. Direct row-level policy decisions use that same canonical policy-decision shape instead of opaque objects in these schemas:
+Embedded V2 repair and V3 branch `policy_decision` objects also export the same policy-decision classification, rule-match, escalation, and model-limit shape as standalone `policy_decision.v2`. Direct row-level policy decisions use that same canonical policy-decision shape instead of opaque objects in these schemas:
 
 - link-capacity
 - contact-allocation
@@ -277,9 +277,9 @@ Their `source_policy_escalation` snapshots likewise expose schema-constrained cl
 
 ## Standalone fixtures and wrappers
 
-The standalone `strategy_recommendation_v1.json` fixture keeps that scheduler-facing import surface lintable without requiring consumers to load a full V3 strategy artifact.
+The standalone `strategy_recommendation_v2.json` fixture keeps that scheduler-facing import surface lintable without requiring consumers to load a full V3 strategy artifact.
 
-`strategy_branch.v1` is also exported as a standalone wrapper around the V3 branch row shape, preserving:
+`strategy_branch.v2` is also exported as a standalone wrapper around the V3 branch row shape, preserving:
 
 - Branch probability.
 - Numeric score terms.

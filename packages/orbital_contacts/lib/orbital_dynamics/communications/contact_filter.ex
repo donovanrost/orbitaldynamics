@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   mutate schedules, or simulate station operations.
   """
 
-  @schema_contract "contact_filter_report.v1"
+  @schema_contract "contact_filter_report.v2"
   @suppressed_directions ~w(downlink tracking health_check)
   @unavailable_aliases ["outage", "down", "offline"]
   @station_availability_severity %{
@@ -255,7 +255,7 @@ defmodule OrbitalDynamics.Communications.ContactFilter do
   defp station_calendar_provider_artifact?(_entry), do: false
 
   @doc """
-  Builds only the `contact_filter_report.v1`, discarding kept candidates.
+  Builds only the `contact_filter_report.v2`, discarding kept candidates.
   """
   def report(contact_filter_report)
 

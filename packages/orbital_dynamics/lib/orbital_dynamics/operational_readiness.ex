@@ -21,17 +21,17 @@ defmodule OrbitalDynamics.OperationalReadiness do
   alias OrbitalDynamics.OperationalReadiness.ReadinessEvidence
   alias OrbitalDynamics.OperationalReadiness.ReadinessReport
 
-  @schema_contract "operational_readiness_report.v1"
-  @gate_summary_schema_contract "operational_readiness_gate_summary.v1"
-  @execution_boundary_summary_schema_contract "operational_execution_boundary_summary.v1"
-  @quality_gate_schema_contract "quality_gate_report.v1"
+  @schema_contract "operational_readiness_report.v2"
+  @gate_summary_schema_contract "operational_readiness_gate_summary.v2"
+  @execution_boundary_summary_schema_contract "operational_execution_boundary_summary.v2"
+  @quality_gate_schema_contract "quality_gate_report.v2"
   @doc """
   Declares the operational-readiness report model and known limits.
   """
   def capabilities, do: Capability.build()
 
   @doc """
-  Builds an `operational_readiness_report.v1` from an artifact, review package,
+  Builds an `operational_readiness_report.v2` from an artifact, review package,
   or scheduler handoff manifest.
   """
   def report(artifact, opts \\ [])
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
   @doc """
   Builds a compact row-derived summary from quality-gate rows.
 
-  This helper accepts a `quality_gate_report.v1` directly or derives one from
+  This helper accepts a `quality_gate_report.v2` directly or derives one from
   readiness evidence. It summarizes gate status/classification routing only; it
   does not write to the scheduler, approve operator actions, or execute commands.
   """
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
   @doc """
   Builds a compact unavailable-resource routing summary from quality-gate rows.
 
-  This helper accepts a `quality_gate_report.v1` directly or derives one from
+  This helper accepts a `quality_gate_report.v2` directly or derives one from
   readiness evidence. It only summarizes artifact rows for review/import
   routing; it does not write to the scheduler, approve operator actions, or execute
   commands.
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
   @doc """
   Builds a compact operator-training routing summary from quality-gate rows.
 
-  This helper accepts a `quality_gate_report.v1` directly or derives one from
+  This helper accepts a `quality_gate_report.v2` directly or derives one from
   readiness evidence. It summarizes existing operator-training quality-gate
   role, training, certification, and qualification fields for review/import
   routing only; it does not write to the scheduler, approve operator actions, or
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
   @doc """
   Builds a compact schema-validation routing summary from quality-gate rows.
 
-  This helper accepts a `quality_gate_report.v1` directly or derives one from
+  This helper accepts a `quality_gate_report.v2` directly or derives one from
   readiness evidence. It summarizes existing scheduler-handoff quality-gate
   schema-validation fields for review/import routing only; it does not write to
   the scheduler, approve operator actions, or execute commands.
@@ -255,7 +255,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
   @doc """
   Builds a compact import-readiness routing summary from quality-gate rows.
 
-  This helper accepts a `quality_gate_report.v1` directly or derives one from
+  This helper accepts a `quality_gate_report.v2` directly or derives one from
   readiness evidence. It summarizes existing scheduler-handoff quality-gate
   freshness and import-status fields for review/import routing only; it does not
   write to the scheduler, approve operator actions, or execute commands.
@@ -299,16 +299,16 @@ defmodule OrbitalDynamics.OperationalReadiness do
   defp quality_gate_import_readiness_summary_from_report(%{} = quality_gate_report),
     do: QualityGateImportReadinessSummary.build(quality_gate_report)
 
-  defp review_package_for(%{"schema_contract" => "operator_review_package.v1"} = package),
+  defp review_package_for(%{"schema_contract" => "operator_review_package.v2"} = package),
     do: package
 
-  defp review_package_for(%{"schema_contract" => "scheduler_handoff_manifest.v1"}), do: nil
+  defp review_package_for(%{"schema_contract" => "scheduler_handoff_manifest.v2"}), do: nil
 
   defp review_package_for(%{} = artifact),
     do: OrbitalDynamics.OperatorReview.from_artifact(artifact)
 
   defp import_manifest_for(
-         %{"schema_contract" => "scheduler_handoff_manifest.v1"} = manifest,
+         %{"schema_contract" => "scheduler_handoff_manifest.v2"} = manifest,
          _package
        ),
        do: manifest

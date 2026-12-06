@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackImageQualityBuildT
     assert observe["cloud_cover_fraction"] == 0.73
     assert observe["blur_score"] == 0.2
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackImageQualityBuildT
     assert observe["blur_score"] == 0.2
     refute Map.has_key?(observe, "image_quality_score")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackImageQualityBuildT
     refute Map.has_key?(observe, "cloud_cover_fraction")
     refute Map.has_key?(observe, "blur_score")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackImageQualityBuildT
     assert observe["blur_score"] == 0.1
     assert_in_delta observe["target_priority"], 0.6, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

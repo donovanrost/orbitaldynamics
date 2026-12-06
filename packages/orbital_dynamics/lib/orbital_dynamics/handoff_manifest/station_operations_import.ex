@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.HandoffManifest.StationOperationsImport do
       opts,
       &(Map.get(&1, "operator_review_package") ||
           OperatorReview.from_command_window_report(&1)),
-      "command_window_report.v1",
+      "command_window_report.v2",
       &(&1["id"] || &1["source"]),
       "command_window_report"
     )
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.HandoffManifest.StationOperationsImport do
       opts,
       &(Map.get(&1, "operator_review_package") ||
           OperatorReview.from_station_calendar_report(&1)),
-      "station_calendar_report.v1",
+      "station_calendar_report.v2",
       &(&1["id"] || get_in(&1, ["assumptions", "source"])),
       "station_calendar_report"
     )
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.HandoffManifest.StationOperationsImport do
       report,
       opts,
       &OperatorReview.from_station_reservation_report/1,
-      "station_reservation_report.v1",
+      "station_reservation_report.v2",
       &(&1["id"] || &1["source"]),
       "station_reservation_report"
     )

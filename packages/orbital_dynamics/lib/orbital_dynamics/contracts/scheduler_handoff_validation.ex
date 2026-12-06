@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
 
   alias Orbital.Artifact.{PrimitiveValidation, StableIdValidation}
 
-  @scheduler_handoff_manifest "scheduler_handoff_manifest.v1"
+  @scheduler_handoff_manifest "scheduler_handoff_manifest.v2"
 
   def validate_manifest_artifact(issues, path, manifest) do
     {issues, manifest} =
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffValidation do
   end
 
   @doc """
-  The checks of `scheduler_handoff_manifest.v1` that `HandoffManifest.ManifestSpec` does not derive
+  The checks of `scheduler_handoff_manifest.v2` that `HandoffManifest.ManifestSpec` does not derive
   (required fields and the field types are declared by the spec).
   """
   def validate_manifest_semantics(issues, path, manifest) do

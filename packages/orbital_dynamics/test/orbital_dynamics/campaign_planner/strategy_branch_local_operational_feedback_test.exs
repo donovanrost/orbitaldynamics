@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
     alias_branch = branch(artifact, "branch_resource_aliases")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = alias_branch["assumptions"]["candidate_source"]
 
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
     assert "payload_availability_low" in alias_row["resource_risk_types"]
     assert "antenna_availability_low" in alias_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -301,7 +301,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
                  &1["feedback_score_adjustment"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -363,7 +363,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
                  &1["value"] == 0.25)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -561,7 +561,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
                    "branch branch_feedback downlink_demand_feedback ignored invalid required_downlink_mb -50.0")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -662,7 +662,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              "operator_sample_weight"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -752,7 +752,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              "invalid_operational_feedback_sections"
            ]) == invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -777,7 +777,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              "feedback_source" => "operational_feedback.contact_success_rate"
            } = List.first(contact_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              contact_branch["assumptions"]["candidate_source"]
 
     downlink =
@@ -798,11 +798,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              &(&1["type"] == "contact_success_rate_low" and &1["value"] == 0.4)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
   test "strategy derives branch-local refresh from review package command maneuver and realized feedback rows" do
     prior_plan =
@@ -820,8 +820,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
           |> Map.put("estimated_throughput_mb", 100.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "review_count" => 4,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -922,8 +922,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 4,
           "review_required_count" => 4,
           "provenance" => %{"trust_boundary" => "cadence_review_queue"},
@@ -1062,7 +1062,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              "unmatched_overlap"
            ]
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              command_branch["assumptions"]["candidate_source"]
 
     command_row =
@@ -1270,7 +1270,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
 
     assert cadence_observation_success_factor == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     command_row_index =

@@ -8,17 +8,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineFeedbackSourceContractsTe
   end
 
   test "validates the checked V2 timeline feedback source", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
              Schema.validate_artifact(artifact["source_timeline_feedback_report"])
   end
 
   test "keeps timeline feedback source evidence optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "source_timeline_feedback_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -61,12 +61,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineFeedbackSourceContractsTe
   end
 
   test "exports the nested timeline feedback source contract" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "source_timeline_feedback_report", "type"]) ==
              "object"
 
-    assert get_in(schema, ["$defs", "timeline_feedback_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "timeline_feedback_report.v2", "type"]) == "object"
   end
 
   defp read_json!(path) do

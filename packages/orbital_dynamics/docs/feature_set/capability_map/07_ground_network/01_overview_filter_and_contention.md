@@ -13,9 +13,9 @@ Status: **implemented**.
 - V2 contact repair.
 - V3 ground-station outage, reserved-station, and reduced-capacity branch events.
 
-## `contact_intent.v1` rows
+## `contact_intent.v2` rows
 
-`contact_intent.v1` rows cover:
+`contact_intent.v2` rows cover:
 
 - V1 campaign proposed contacts.
 - Refreshed downlink/contact candidates.
@@ -33,11 +33,11 @@ Status: **implemented**.
 - Activity stable-identity fields.
 - Station-calendar ID-list fields used by invalid-input review.
 
-## `command_window_report.v1`
+## `command_window_report.v2`
 
-Standalone `command_window_report.v1` required window/classification/review/source-lineage counters export and validate as non-negative integers.
+Standalone `command_window_report.v2` required window/classification/review/source-lineage counters export and validate as non-negative integers.
 
-Existing `command_window_report.v1` artifacts are also accepted by
+Existing `command_window_report.v2` artifacts are also accepted by
 `CommandWindow.report/1` and `OrbitalDynamics.command_window_report/1` as
 idempotent handoff inputs before any raw-activity command-window rows are
 derived.
@@ -50,9 +50,9 @@ pressure remains visible without reopening full command-window rows.
 
 ## Contact filter
 
-### `contact_filter_report.v1` rows
+### `contact_filter_report.v2` rows
 
-V1 campaign artifacts and refreshed-candidate artifacts include `contact_filter_report.v1` rows that:
+V1 campaign artifacts and refreshed-candidate artifacts include `contact_filter_report.v2` rows that:
 
 - Apply V1 station-calendar/contact-filter suppression before contact contention,
   contact allocation, link-capacity accounting, ranked timelines, contact
@@ -66,18 +66,18 @@ V1 campaign artifacts and refreshed-candidate artifacts include `contact_filter_
 
 Standalone filter reports preserve malformed non-map handoffs as `invalid_contact_shape` evidence (instead of crashing).
 
-Existing `contact_filter_report.v1` artifacts are also accepted by
+Existing `contact_filter_report.v2` artifacts are also accepted by
 `ContactFilter.report/1` and `OrbitalDynamics.contact_filter_report/1` as
 idempotent handoff inputs before any raw-candidate filtering is derived.
 
-`campaign_plan.v1` declares its optional embedded contact-filter report as a
+`campaign_plan.v2` declares its optional embedded contact-filter report as a
 direct nested contract, so the exported plan schema exposes the same report
 whose standalone validator already runs during campaign validation.
 
 Resource-filter triage uses the same artifact-only boundary:
 `ResourceFilter.summary/1`/`2`/`3` and
 `OrbitalDynamics.resource_filter_summary/1`/`2`/`3` publish the validated
-`resource_filter_summary.v1` contract over suppressed-candidate review rows,
+`resource_filter_summary.v2` contract over suppressed-candidate review rows,
 invalid resource-summary inputs, reason/blocking-dimension/source-quality/trust
 boundary count maps, grouped candidate ID routing, and no-schedule-mutation
 assumptions. The summary validates its aggregates from embedded review evidence
@@ -117,19 +117,19 @@ Standalone filter reports also infer downlink filtering for provider-shaped stat
 
 ## Contact contention
 
-### `contact_contention_report.v1` rows
+### `contact_contention_report.v2` rows
 
-V1 campaign artifacts also include `contact_contention_report.v1` rows for same-station overlapping contacts and same-spacecraft overlaps across multiple stations, including:
+V1 campaign artifacts also include `contact_contention_report.v2` rows for same-station overlapping contacts and same-spacecraft overlaps across multiple stations, including:
 
 - Direction-only command/uplink/tracking/health-check/downlink station rows.
 - Typed health-check contacts.
 - Provider-shaped station/time rows without explicit type or direction.
 
-Existing `contact_contention_report.v1` artifacts are accepted by
+Existing `contact_contention_report.v2` artifacts are accepted by
 `ContactContention.report/1` and
 `OrbitalDynamics.contact_contention_report/1` as idempotent handoff inputs
 before any raw-contact contention groups are derived. Existing
-`contact_contention_resolution_report.v1` artifacts are accepted by
+`contact_contention_resolution_report.v2` artifacts are accepted by
 `ContactContention.resolution_report/1` and
 `OrbitalDynamics.contact_contention_resolution_report/1` before any advisory
 recommendations are derived from contacts plus a contention report.
@@ -143,7 +143,7 @@ stays visible without regenerating contention groups.
 
 ### Resolution recommendations and review routing
 
-- Advisory `contact_contention_resolution_report.v1` recommendations.
+- Advisory `contact_contention_resolution_report.v2` recommendations.
 - CandidateRefresh source and replay summaries preserve recommendation
   required-action counts from row evidence before stale aggregate fields, so
   contention-resolution action pressure remains visible without reopening full
@@ -179,7 +179,7 @@ Contention reports:
 ### Resolution summaries
 
 Contention resolution summaries publish the validated
-`contact_contention_resolution_summary.v1` contract, deriving group and
+`contact_contention_resolution_summary.v2` contract, deriving group and
 recommendation counts from recommendation rows before exposing:
 
 - Selected, deferred, review, and ambiguous duplicate contact ID sets.
@@ -200,7 +200,7 @@ source-count/contact-ID maps from the compact summary fields so review/import
 handoffs do not trust stale top-level aggregates. Generated summaries also carry
 the exact `ContactContention.capabilities/0` `model_limits`, pinned by
 executable validation and JSON Schema export. Existing
-`contact_contention_resolution_summary.v1` artifacts are accepted as idempotent
+`contact_contention_resolution_summary.v2` artifacts are accepted as idempotent
 compact handoff inputs when adapters already hold the summary. This is done
 **without candidate suppression, provider reservation, or schedule mutation**.
 
@@ -224,7 +224,7 @@ Contention groups and deterministic resolution recommendations can optionally ca
 
 - `approval_requirements`.
 - Approval-rule matches.
-- `policy_decision.v1` evidence.
+- `policy_decision.v2` evidence.
 
 They also:
 

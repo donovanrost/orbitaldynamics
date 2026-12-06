@@ -218,12 +218,12 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.SummaryRev
 
   defp result_artifact_contact_allocation_summary?(%{"schema_contract" => schema_contract})
        when schema_contract in [
-              "contact_allocation_report.v1",
-              "contact_allocation_summary.v1",
-              "contact_allocation_station_pressure_summary.v1",
-              "contact_allocation_reservation_conflict_summary.v1",
-              "contact_allocation_capacity_pack_summary.v1",
-              "contact_allocation_provider_reservation_request_summary.v1"
+              "contact_allocation_report.v2",
+              "contact_allocation_summary.v2",
+              "contact_allocation_station_pressure_summary.v2",
+              "contact_allocation_reservation_conflict_summary.v2",
+              "contact_allocation_capacity_pack_summary.v2",
+              "contact_allocation_provider_reservation_request_summary.v2"
             ],
        do: true
 

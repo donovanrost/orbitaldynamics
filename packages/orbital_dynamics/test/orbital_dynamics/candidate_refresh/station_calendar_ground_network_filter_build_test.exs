@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
     assert artifact["contact_intents"] == []
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "input_candidate_count" => 2,
              "kept_candidate_count" => 1,
              "suppressed_candidate_count" => 1,
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
     assert artifact["contact_intents"] == []
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "input_candidate_count" => 2,
              "kept_candidate_count" => 1,
              "suppressed_candidate_count" => 1,
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
            } = artifact["contact_filter_report"]
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "input_contact_count" => 1,
              "allocated_contact_count" => 0,
              "blocked_contact_count" => 1,
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
                  "station_reservation_match_status" => "overlap",
                  "approval_status" => "operator_review_required",
                  "policy_decision" => %{
-                   "schema_contract" => "policy_decision.v1",
+                   "schema_contract" => "policy_decision.v2",
                    "policy_bundle_id" => "ground_network_allocation_v1",
                    "classification" => "operator_review_required"
                  },
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
                  &1["station_reservation_status"] == "reserved")
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
              ]
            } = artifact["contact_allocation_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkFilterBui
              ]
            } = artifact["contact_allocation_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

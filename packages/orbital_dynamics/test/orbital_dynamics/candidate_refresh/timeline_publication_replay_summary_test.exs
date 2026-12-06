@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
 
     publication_summary =
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:v2"
       }
       |> Timeline.publication_summary(
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
     source_report_summary = CandidateRefresh.source_report_summary(refresh)
 
     assert %{
-             "source_report_timeline_publication_contract" => "timeline_publication_summary.v1",
+             "source_report_timeline_publication_contract" => "timeline_publication_summary.v2",
              "source_report_timeline_publication_count" => 1,
              "source_report_timeline_publication_row_count" => 1,
              "source_report_timeline_publication_paths" => [
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "model" => "artifact_only_candidate_refresh_timeline_publication_replay_summary",
              "source" =>
                "candidate_refresh.source_report_provenance.timeline_publication_summary",
-             "contract" => "timeline_publication_summary.v1",
+             "contract" => "timeline_publication_summary.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => ["source_timeline_publication_summary"],
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              },
              "dependency_impact_status_counts" => %{"review_required" => 1},
              "publication_authority_counts" => %{"mission_operations" => 1},
-             "source_artifact_type_counts" => %{"operational_timeline_report.v1" => 1},
+             "source_artifact_type_counts" => %{"operational_timeline_report.v2" => 1},
              "publication_ids" => [
                "timeline_publication:7:timeline:published_plan:v2:timeline:published_plan:v1"
              ],
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
 
   test "timeline publication replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
 
     publication_summary =
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:v2"
       }
       |> Timeline.publication_summary(
@@ -412,7 +412,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
     summary =
       Timeline.publication_summary(
         %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "id" => "timeline:handoff_plan:v1"
         },
         publication_sequence: 3,
@@ -430,7 +430,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
     manifest = HandoffManifest.from_timeline_publication_summary(summary)
 
     stale_embedded_summary = %{
-      "schema_contract" => "timeline_publication_summary.v1",
+      "schema_contract" => "timeline_publication_summary.v2",
       "model" => "artifact_only_timeline_publication_summary",
       "publication_id" => "timeline_publication:stale_embedded",
       "publication_status" => "review_required",
@@ -460,7 +460,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
           |> Map.merge(%{
             "publication_id" => "timeline_publication:sparse_row",
             "source_artifact_id" => "timeline:sparse_row",
-            "source_artifact_type" => "operational_timeline_report.v1",
+            "source_artifact_type" => "operational_timeline_report.v2",
             "source_timeline_publication_summary" => summary
           })
         end)

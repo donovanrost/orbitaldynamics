@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
   alias OrbitalDynamics.Schema
 
   test "exports nested campaign plan activity, contact, and ranked timeline schemas" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     assert get_in(schema, ["properties", "warnings", "items", "type"]) == "string"
 
@@ -28,46 +28,46 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
     assert get_in(schema, ["$defs", "constraint_report.v1", "type"]) == "object"
 
     assert get_in(schema, ["properties", "contact_allocation_report", "type"]) == "object"
-    assert get_in(schema, ["$defs", "contact_allocation_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "contact_allocation_report.v2", "type"]) == "object"
 
     assert get_in(schema, ["properties", "scheduler_handoff_manifest", "type"]) == "object"
-    assert get_in(schema, ["$defs", "scheduler_handoff_manifest.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "scheduler_handoff_manifest.v2", "type"]) == "object"
 
     assert get_in(schema, ["properties", "command_window_report", "type"]) == "object"
-    assert get_in(schema, ["$defs", "command_window_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "command_window_report.v2", "type"]) == "object"
 
     assert get_in(schema, ["properties", "contact_filter_report", "type"]) == "object"
-    assert get_in(schema, ["$defs", "contact_filter_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "contact_filter_report.v2", "type"]) == "object"
 
     assert get_in(schema, ["properties", "station_calendar_report", "type"]) == "object"
-    assert get_in(schema, ["$defs", "station_calendar_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "station_calendar_report.v2", "type"]) == "object"
 
     assert "constraint_report.v1" in get_in(schema, [
              "x-orbital-dynamics",
              "nested_contracts"
            ])
 
-    assert "contact_allocation_report.v1" in get_in(schema, [
+    assert "contact_allocation_report.v2" in get_in(schema, [
              "x-orbital-dynamics",
              "nested_contracts"
            ])
 
-    assert "scheduler_handoff_manifest.v1" in get_in(schema, [
+    assert "scheduler_handoff_manifest.v2" in get_in(schema, [
              "x-orbital-dynamics",
              "nested_contracts"
            ])
 
-    assert "command_window_report.v1" in get_in(schema, [
+    assert "command_window_report.v2" in get_in(schema, [
              "x-orbital-dynamics",
              "nested_contracts"
            ])
 
-    assert "contact_filter_report.v1" in get_in(schema, [
+    assert "contact_filter_report.v2" in get_in(schema, [
              "x-orbital-dynamics",
              "nested_contracts"
            ])
 
-    assert "station_calendar_report.v1" in get_in(schema, [
+    assert "station_calendar_report.v2" in get_in(schema, [
              "x-orbital-dynamics",
              "nested_contracts"
            ])
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
              "properties",
              "schema_contract",
              "const"
-           ]) == "proposed_contact.v1"
+           ]) == "proposed_contact.v2"
 
     intent_schema = get_in(schema, ["properties", "contact_intents", "items"])
 
@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
            ]
 
     assert get_in(intent_schema, ["properties", "schema_contract", "const"]) ==
-             "contact_intent.v1"
+             "contact_intent.v2"
 
     assert get_in(intent_schema, [
              "properties",
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
   end
 
   test "exports nested campaign repair activity, delta, and approval schemas" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "warnings", "items", "type"]) == "string"
 
@@ -323,7 +323,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
              "repair_action"
            ]
 
-    assert get_in(delta_schema, ["properties", "schema_contract", "const"]) == "plan_delta.v1"
+    assert get_in(delta_schema, ["properties", "schema_contract", "const"]) == "plan_delta.v2"
 
     assert get_in(delta_schema, ["properties", "activity_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -337,7 +337,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
            ]) ==
              "object"
 
-    assert {:ok, standalone_delta_schema} = Schema.json_schema("plan_delta.v1")
+    assert {:ok, standalone_delta_schema} = Schema.json_schema("plan_delta.v2")
 
     assert get_in(standalone_delta_schema, ["properties", "source_timeline_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
     assert requirement_schema["required"] == ["activity_id", "activity_type", "action", "reason"]
 
     assert get_in(requirement_schema, ["properties", "schema_contract", "const"]) ==
-             "approval_requirement.v1"
+             "approval_requirement.v2"
 
     assert get_in(requirement_schema, ["properties", "requirement_type", "enum"]) ==
              [
@@ -419,6 +419,6 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
            ])
 
     assert "score_term_report.v1" in get_in(schema, ["x-orbital-dynamics", "nested_contracts"])
-    assert "link_capacity_report.v1" in get_in(schema, ["x-orbital-dynamics", "nested_contracts"])
+    assert "link_capacity_report.v2" in get_in(schema, ["x-orbital-dynamics", "nested_contracts"])
   end
 end

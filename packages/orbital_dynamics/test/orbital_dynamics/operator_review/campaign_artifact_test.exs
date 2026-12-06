@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
     assert OrbitalDynamics.operator_review_package(artifact) == package
 
     assert %{
-             "source_artifact_type" => "campaign_plan.v1",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => "campaign_plan:test",
              "review_count" => 1,
              "contention_recommendation_count" => 1,
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
     assert "no_schedule_mutation" in model_limits
     assert "no_command_execution" in model_limits
 
-    assert {:ok, schema} = Schema.json_schema("operator_review_package.v1")
+    assert {:ok, schema} = Schema.json_schema("operator_review_package.v2")
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
              expected_model_limits
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
              "required_operator_action" => "recommend_preferred_contact_for_operator_review"
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_package = Map.put(package, "review_type_counts", %{"contact_contention_review" => 1})
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
       "schema_version" => 1,
       "plan_id" => "campaign_plan:timeline_review",
       "operational_timeline_report" => %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "rows" => [
           %{
             "id" => "timeline_row:1:cmd_1",
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
               }
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "classification" => "operator_review_required",
               "policy_bundle_id" => "contact_command_review_v1",
               "escalations" => [
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
     package = OperatorReview.from_campaign_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "campaign_plan.v1",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => "campaign_plan:timeline_review",
              "review_count" => 1,
              "operational_timeline_count" => 1
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
              }
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

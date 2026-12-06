@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportContracts do
       when is_list(timeline_feedback_report_model_limits) and
              is_function(optional_operator_review_package_validator, 2) do
     issues
-    |> expect_equal(path, report, "schema_contract", "timeline_feedback_report.v1")
+    |> expect_equal(path, report, "schema_contract", "timeline_feedback_report.v2")
     |> expect_equal(
       path,
       report,

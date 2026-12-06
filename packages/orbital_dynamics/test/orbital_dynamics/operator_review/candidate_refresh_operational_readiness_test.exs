@@ -10,10 +10,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
       |> Map.put("source_artifact_id", "candidate_refresh:wrapped_operational_readiness:001")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_operational_readiness:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "operational_readiness_report" => report
       }
     }
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_operational_readiness:001",
              "review_count" => 2,
              "operational_readiness_review_count" => 2
@@ -52,26 +52,26 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              "resource_availability_pressure_count" => 3
            } = Enum.find(package["rows"], &(&1["readiness_gate_id"] == "resource_availability"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh operational readiness summaries become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:operational_readiness_summaries:001",
       "source_operational_import_eligibility_summary" =>
-        study_result_fixture("operational_import_eligibility_summary_v1.json"),
+        study_result_fixture("operational_import_eligibility_summary_v2.json"),
       "source_operational_readiness_gate_summary" =>
-        study_result_fixture("operational_readiness_gate_summary_v1.json"),
+        study_result_fixture("operational_readiness_gate_summary_v2.json"),
       "source_operational_execution_boundary_summary" =>
-        study_result_fixture("operational_execution_boundary_summary_v1.json")
+        study_result_fixture("operational_execution_boundary_summary_v2.json")
     }
 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:operational_readiness_summaries:001",
              "review_count" => 3,
              "operational_readiness_review_count" => 3
@@ -84,8 +84,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              "required_operator_action" => "record_operational_readiness_importable",
              "scheduler_handoff_status" => "present",
              "source_operational_readiness_report" => %{
-               "schema_contract" => "operational_import_eligibility_summary.v1",
-               "source_summary_schema_contract" => "operational_import_eligibility_summary.v1",
+               "schema_contract" => "operational_import_eligibility_summary.v2",
+               "source_summary_schema_contract" => "operational_import_eligibility_summary.v2",
                "source_summary_model" => "artifact_only_import_eligibility_summary"
              }
            } =
@@ -100,8 +100,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              "gate_count" => 5,
              "passed_gate_count" => 5,
              "source_operational_readiness_report" => %{
-               "schema_contract" => "operational_readiness_gate_summary.v1",
-               "source_summary_schema_contract" => "operational_readiness_gate_summary.v1",
+               "schema_contract" => "operational_readiness_gate_summary.v2",
+               "source_summary_schema_contract" => "operational_readiness_gate_summary.v2",
                "gates" => [%{"id" => "source_contract"} | _]
              }
            } =
@@ -114,8 +114,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              "review_type" => "operational_readiness_review",
              "source" => "candidate_refresh.source_operational_execution_boundary_summary",
              "source_operational_readiness_report" => %{
-               "schema_contract" => "operational_execution_boundary_summary.v1",
-               "source_summary_schema_contract" => "operational_execution_boundary_summary.v1",
+               "schema_contract" => "operational_execution_boundary_summary.v2",
+               "source_summary_schema_contract" => "operational_execution_boundary_summary.v2",
                "assumptions" => %{
                  "command_execution" => "not_performed_by_summary"
                }
@@ -127,21 +127,21 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
                    "candidate_refresh.source_operational_execution_boundary_summary")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact operational readiness summaries become review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_operational_readiness_summaries:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_readiness_gate_summary" =>
-            study_result_fixture("operational_readiness_gate_summary_v1.json"),
+            study_result_fixture("operational_readiness_gate_summary_v2.json"),
           "operational_execution_boundary_summary" =>
-            study_result_fixture("operational_execution_boundary_summary_v1.json")
+            study_result_fixture("operational_execution_boundary_summary_v2.json")
         }
       ]
     }
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_operational_readiness_summaries:001",
              "review_count" => 2,
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              "source" =>
                "candidate_refresh.source_result_artifact[0].source_operational_readiness_gate_summary",
              "source_operational_readiness_report" => %{
-               "source_summary_schema_contract" => "operational_readiness_gate_summary.v1"
+               "source_summary_schema_contract" => "operational_readiness_gate_summary.v2"
              }
            } =
              Enum.find(
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              "source" =>
                "candidate_refresh.source_result_artifact[0].operational_execution_boundary_summary",
              "source_operational_readiness_report" => %{
-               "source_summary_schema_contract" => "operational_execution_boundary_summary.v1"
+               "source_summary_schema_contract" => "operational_execution_boundary_summary.v2"
              }
            } =
              Enum.find(
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
                    "candidate_refresh.source_result_artifact[0].operational_execution_boundary_summary")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -197,11 +197,11 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
 
   defp operational_readiness_resource_report do
     %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
       "report_id" => "operational_readiness:resource_pressure",
-      "source_artifact_type" => "planned_activity.v1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_resource_pressure",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",

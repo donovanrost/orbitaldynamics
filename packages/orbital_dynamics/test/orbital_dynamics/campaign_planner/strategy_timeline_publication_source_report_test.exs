@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
     direct_summary =
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:v2"
       }
       |> Timeline.publication_summary(
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
     wrapped_summary = Map.delete(direct_summary, "provenance")
 
-    assert {:ok, %{"schema_contract" => "timeline_publication_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_publication_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
     prior_plan =
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
     mission_state =
       mission_state_with_refresh_inputs()
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_publication_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "mission_publication_artifact_boundary"}
@@ -254,12 +254,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
              "trust_boundary" => "mission_publication_artifact_boundary"
            } = List.first(mission_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     clean_summary =
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:v3"
       }
       |> Timeline.publication_summary(
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
     publication_summary =
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:replay"
       }
       |> Timeline.publication_summary(
@@ -321,7 +321,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
       )
       |> Map.put("provenance", %{"trust_boundary" => "replay_publication_boundary"})
 
-    assert {:ok, %{"schema_contract" => "timeline_publication_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_publication_summary.v2"}} =
              Schema.validate_artifact(publication_summary)
 
     mission_state =
@@ -351,7 +351,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     assert "source_timeline_publication_summary[0]" in candidate_source[
@@ -402,7 +402,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
              "timeline:health_check:5.0"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -440,11 +440,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePublicationSourceRepor
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

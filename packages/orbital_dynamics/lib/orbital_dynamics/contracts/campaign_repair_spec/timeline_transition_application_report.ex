@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.TimelineTransitionA
   field :schema_contract, :string,
     required: true,
     description: "Stable executable contract identifier",
-    const: "timeline_transition_application_report.v1"
+    const: "timeline_transition_application_report.v2"
 
   field :model, :string, required: true, const: "artifact_only_timeline_transition_application"
   field :source, :string, required: true

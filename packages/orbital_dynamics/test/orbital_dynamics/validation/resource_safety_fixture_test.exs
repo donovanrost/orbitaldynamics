@@ -23,19 +23,19 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
     fixtures = [
       {
         "fixture.artifact.resource_projection_report.battery_handoff_v1",
-        "resource_projection_report.v1",
+        "resource_projection_report.v2",
         resource_projection_battery_handoff_fixture(),
         resource_projection_battery_handoff_fixture_observations()
       },
       {
         "fixture.artifact.operator_review_package.resource_projection_battery_handoff_v1",
-        "operator_review_package.v1",
+        "operator_review_package.v2",
         operator_review_resource_projection_battery_handoff_fixture(),
         operator_review_resource_projection_battery_handoff_fixture_observations()
       },
       {
         "fixture.artifact.scheduler_handoff_manifest.resource_projection_battery_handoff_v1",
-        "scheduler_handoff_manifest.v1",
+        "scheduler_handoff_manifest.v2",
         scheduler_handoff_resource_projection_battery_handoff_fixture(),
         scheduler_handoff_resource_projection_battery_handoff_fixture_observations()
       }
@@ -78,13 +78,13 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
     fixtures = [
       {
         "fixture.artifact.resource_projection_report.stale_resource_summary_margins",
-        "resource_projection_report.v1",
+        "resource_projection_report.v2",
         resource_projection_stale_margin_fixture(),
         resource_projection_stale_margin_fixture_observations()
       },
       {
         "fixture.artifact.resource_filter_report.stale_resource_summary_margins",
-        "resource_filter_report.v1",
+        "resource_filter_report.v2",
         resource_filter_stale_margin_fixture(),
         resource_filter_stale_margin_fixture_observations()
       }
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
 
     assert {:error, stale_projection_count_report} =
              Schema.validate_artifact(stale_projection_count,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
 
     assert {:error, stale_projection_ids_report} =
              Schema.validate_artifact(stale_projection_ids,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
 
     assert {:error, stale_filter_count_report} =
              Schema.validate_artifact(stale_filter_count,
-               schema_contract: "resource_filter_report.v1"
+               schema_contract: "resource_filter_report.v2"
              )
 
     assert Enum.any?(

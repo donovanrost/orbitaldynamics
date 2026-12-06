@@ -83,11 +83,11 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
   end
 
   test "verifies curated timeline activity state reference fixtures" do
-    fixture_id = "fixture.artifact.timeline_activity_state.v1"
+    fixture_id = "fixture.artifact.timeline_activity_state.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_activity_state.v1"
+    assert fixture["model_id"] == "artifact.timeline_activity_state.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = timeline_activity_state_fixture()
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "timeline_activity_state.v1")
+             Schema.validate_artifact(report, schema_contract: "timeline_activity_state.v2")
   end
 
   test "verifies curated timeline activity approval state reference fixtures" do
@@ -266,11 +266,11 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
   end
 
   test "verifies curated timeline activity lifecycle state reference fixtures" do
-    fixture_id = "fixture.artifact.timeline_activity_lifecycle_state.v1"
+    fixture_id = "fixture.artifact.timeline_activity_lifecycle_state.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_activity_lifecycle_state.v1"
+    assert fixture["model_id"] == "artifact.timeline_activity_lifecycle_state.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = timeline_activity_lifecycle_state_fixture()
@@ -323,7 +323,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(report,
-               schema_contract: "timeline_activity_lifecycle_state.v1"
+               schema_contract: "timeline_activity_lifecycle_state.v2"
              )
   end
 

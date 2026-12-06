@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferImportR
     source_summary = source_summary()
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_provider_counteroffer_import_readiness_summary"],

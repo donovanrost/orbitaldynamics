@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRev
     contract: "provider_counteroffer_review_summary.v1",
     family: "provider_counteroffer_review_summary",
     version: 1,
-    nested_contracts: ["provider_counteroffer_report.v1"]
+    nested_contracts: ["provider_counteroffer_report.v2"]
 
   import OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferDerivations
 
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRev
     const: "artifact_only_provider_counteroffer_review_summary"
   )
 
-  field(:source_artifact_type, enum(["provider_counteroffer_report.v1"]), required: true)
+  field(:source_artifact_type, enum(["provider_counteroffer_report.v2"]), required: true)
   field(:counteroffer_count, :integer, required: true, min: 0)
   field(:reviewable_count, :integer, required: true, min: 0)
   field(:counteroffer_review_status, enum(@review_statuses), required: true)
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRev
 
   field(
     :source_counteroffer_artifact_type,
-    enum(["station_calendar_provider.v1", "station_calendar_report.v1"])
+    enum(["station_calendar_provider.v1", "station_calendar_report.v2"])
   )
 
   field(:source_artifact_id, :stable_id)

@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
   test "storage downlink pressure replay summary treats capacity-adjusted throughput as downlink pressure" do
     refresh = %{
       "source_link_capacity_report" => %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "rows" => [
           %{
             "ground_station_id" => "equator_prime",
@@ -42,11 +42,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay ignores stale capacity-pack count with empty maps" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "capacity_pack_contact_count" => 99,
@@ -69,11 +69,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay summary treats provider ID routing maps as downlink pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_projection_report" => %{
-            "contract" => "resource_projection_report.v1",
+            "contract" => "resource_projection_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_resource_projection_report"],
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
   test "storage downlink pressure replay summary treats actual throughput as downlink pressure" do
     refresh = %{
       "source_link_capacity_report" => %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "rows" => [
           %{
             "ground_station_id" => "equator_prime",
@@ -131,11 +131,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay summary treats actual throughput ID lists as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_link_capacity_report"],
@@ -187,11 +187,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
       ],
       fn {field, ids} ->
         artifact = %{
-          "schema_contract" => "candidate_refresh.v1",
+          "schema_contract" => "candidate_refresh.v2",
           "provenance" => %{
             "source_reports" => %{
               "link_capacity_report" => %{
-                "contract" => "link_capacity_report.v1",
+                "contract" => "link_capacity_report.v2",
                 "count" => 1,
                 "row_count" => 0,
                 "paths" => ["source_link_capacity_report"],
@@ -222,11 +222,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay summary treats selected contact counts as downlink pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_link_capacity_report"],
@@ -253,11 +253,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay summary treats capacity-pack direction maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_contact_allocation_report"],
@@ -324,11 +324,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay summary treats resource activity routing as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "resource_projection_report" => %{
-            "contract" => "resource_projection_report.v1",
+            "contract" => "resource_projection_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_resource_projection_report"],
@@ -364,25 +364,25 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay summary preserves explicit zero family identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => [],
             "trust_boundary_status" => "declared"
           },
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => [],
             "trust_boundary_status" => "declared"
           },
           "resource_projection_report" => %{
-            "contract" => "resource_projection_report.v1",
+            "contract" => "resource_projection_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => [],
@@ -417,17 +417,17 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay summary omits missing family identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "paths" => ["source_contact_allocation_report"],
             "trust_boundary_status" => "declared",
             "capacity_pack_contact_ids_by_direction" => %{"downlink" => ["contact_only"]}
           },
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => nil,
             "row_count" => nil,
             "paths" => nil,
@@ -459,7 +459,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureEdgeReplaySumm
 
   test "storage downlink pressure replay summary is clear when pressure provenance is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 

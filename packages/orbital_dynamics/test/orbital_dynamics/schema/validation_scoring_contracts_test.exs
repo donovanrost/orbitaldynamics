@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
              "schema_contract" => "schema_validation_report.v1",
              "model" => "executable_artifact_contract_validation",
              "validation_mode" => "artifact_map",
-             "validated_contract" => "campaign_plan.v1",
+             "validated_contract" => "campaign_plan.v2",
              "validated_artifact_family" => "campaign_plan",
              "validated_schema_version" => 1,
              "status" => "pass",
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
                %{
                  "path" => "$.plan_id",
                  "category" => "missing_required_field",
-                 "action" => "Populate this required field for campaign_plan.v1",
+                 "action" => "Populate this required field for campaign_plan.v2",
                  "source_message" => "is required"
                }
              ],
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
     constant_mismatch =
       artifact
       |> Map.put("schema_version", 2)
-      |> Schema.validation_report(schema_contract: "campaign_plan.v1")
+      |> Schema.validation_report(schema_contract: "campaign_plan.v2")
 
     assert %{
              "status" => "fail",

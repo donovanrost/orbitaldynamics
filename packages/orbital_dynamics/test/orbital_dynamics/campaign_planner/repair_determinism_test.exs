@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
              }
            ]
 
-    assert left["realized_state_snapshot"]["schema_contract"] == "realized_state_snapshot.v1"
+    assert left["realized_state_snapshot"]["schema_contract"] == "realized_state_snapshot.v2"
 
     assert left["realized_state_snapshot"]["model_limits"] == [
              "provider_feedback_snapshot_only",
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
     assert [%{"activity_id" => "obs_degraded", "repair_action" => "suppressed"}] =
              Enum.filter(artifact["deltas"], &(&1["activity_id"] == "obs_degraded"))
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -2,15 +2,15 @@
 
 ## Operator Review Package
 
-`operator_review_package.v1` exports a nested row schema for artifact-only
+`operator_review_package.v2` exports a nested row schema for artifact-only
 review/import rows. Rows can identify timeline-protection decisions for locked,
 approved, or executed activities that repair preserved or changed, including the
 protection category and preserved/changed decision. Repair and strategy review
 packages can also expose `policy_escalation` rows copied from
-`policy_decision.v1` escalation summaries, including required authority, queue,
+`policy_decision.v2` escalation summaries, including required authority, queue,
 role, SLA, source policy decision, and flattened policy-bundle provenance fields
 for provenance source, adapter, organization, and policy-source routing. Standalone
-`policy_decision.v1` artifacts can be normalized into the same
+`policy_decision.v2` artifacts can be normalized into the same
 `policy_escalation` review rows for authority-boundary import queues, preserving
 the source policy decision's model-limit boundary inside the review row for
 downstream import gates.
@@ -45,7 +45,7 @@ policy rows as typed `review_policy_escalation` gates with queue, role,
 required-authority, SLA, source-escalation, and source-decision fields for
 downstream routing, plus the same flattened policy-bundle provenance source,
 adapter, organization, and policy-source fields. Standalone
-`approval_requirement.v1` rows now export and validate policy/routing evidence
+`approval_requirement.v2` rows now export and validate policy/routing evidence
 directly, including activity context, rule IDs, policy bundle IDs,
 classification, required authority, approval-rule matches, and embedded
 policy-decision evidence. They can also be normalized into single-row approval
@@ -70,7 +70,7 @@ Contention resolution reports can be normalized directly into
 recommendation, resource scope, multi-station/spacecraft context, candidate
 count, selection reason, direction evidence, and source recommendation. When contention
 artifacts were built with an approval policy, those rows preserve approval
-requirements, rule matches, the source `policy_decision.v1`, and matched
+requirements, rule matches, the source `policy_decision.v2`, and matched
 policy-escalation authority, rule, queue, role, level, and SLA metadata so
 scheduler handoff gates can route contention reviews without unpacking nested
 policy decisions.
@@ -118,8 +118,8 @@ direction-`downlink` `planned_contact` rows normalize to
 `review_suppressed_contact` actions for both contact- and resource-suppression
 review rows, keeping planned downlink handoffs on the contact schedule review
 path. Standalone
-`contact_filter_report.v1` and
-`resource_filter_report.v1` artifacts can be normalized into the same review
+`contact_filter_report.v2` and
+`resource_filter_report.v2` artifacts can be normalized into the same review
 row types without requiring a campaign wrapper. scheduler handoff manifests now
 preserve those rows as typed `review_contact_suppression` and
 `review_resource_suppression` adapter gates with the source suppression row,
@@ -141,7 +141,7 @@ priority-commitment required/planned/missing observation counts plus ratio are
 promoted onto those rows so downstream import queues can route objective-gap,
 low-confidence command/contact/station-throughput, and resource-pressure review
 without unpacking the source branch-comparison payload.
-Direct strategy-branch import rows produced from a full `campaign_strategy.v3`
+Direct strategy-branch import rows produced from a full `campaign_strategy.v4`
 artifact expose the same promoted branch evidence before the full source branch
 comparison row is attached. Strategy recommendation rows from standalone
 operator-review packages are likewise typed `review_strategy_recommendation`

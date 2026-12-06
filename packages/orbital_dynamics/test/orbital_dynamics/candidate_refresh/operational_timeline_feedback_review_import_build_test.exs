@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackReviewImpo
              "source_operational_timeline_trust_boundaries"
            ]) == ["timeline_review_queue"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackReviewImpo
              "source_operational_timeline_observation_feedback_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

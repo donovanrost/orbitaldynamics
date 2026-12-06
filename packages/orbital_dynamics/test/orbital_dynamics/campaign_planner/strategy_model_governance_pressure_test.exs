@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
            } = List.first(model_branch["events"])
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = model_branch["assumptions"]["candidate_source"]
 
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
 
     assert_validation_refresh_pressure_score_terms(model_branch, artifact, "model_acceptance")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     model_branch_index =
@@ -201,7 +201,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     assert %{
@@ -254,15 +254,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "model_acceptance")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state validation safety-case summaries" do
     safety_case_summary =
       %{
-        "schema_contract" => "validation_safety_case_summary.v1",
-        "schema_version" => 1,
+        "schema_contract" => "validation_safety_case_summary.v2",
+        "schema_version" => 2,
         "model" => "artifact_only_validation_safety_case_summary",
         "report_id" => "validation_safety_case:live_ops",
         "status" => "blocked",
@@ -275,15 +275,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
         "model_blocked_count" => 1,
         "quality_gate_review_count" => 1,
         "quality_gate_blocked_count" => 1,
-        "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v1"],
+        "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v2"],
         "evidence_status_counts" => %{"blocked" => 1, "review_required" => 1},
         "evidence_refs_by_status" => %{
           "blocked" => ["model_acceptance_report.v1:model.blocked"],
-          "review_required" => ["quality_gate_report.v1:gate.review"]
+          "review_required" => ["quality_gate_report.v2:gate.review"]
         },
         "evidence_refs_by_contract" => %{
           "model_acceptance_report.v1" => ["model_acceptance_report.v1:model.blocked"],
-          "quality_gate_report.v1" => ["quality_gate_report.v1:gate.review"]
+          "quality_gate_report.v2" => ["quality_gate_report.v2:gate.review"]
         },
         "evidence" => [
           %{
@@ -298,8 +298,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
           },
           %{
             "id" => "gate.review",
-            "ref" => "quality_gate_report.v1:gate.review",
-            "input_contract" => "quality_gate_report.v1",
+            "ref" => "quality_gate_report.v2:gate.review",
+            "input_contract" => "quality_gate_report.v2",
             "status" => "review_required",
             "quality_gate_review_count" => 1,
             "quality_gate_blocked_count" => 1,
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
              "validation_safety_case_status" => "blocked",
              "evidence_status" => "blocked",
              "input_contract" => "model_acceptance_report.v1",
-             "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v1"],
+             "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v2"],
              "evidence_ref" => "model_acceptance_report.v1:model.blocked",
              "evidence_count" => 2,
              "blocked_evidence_count" => 1,
@@ -347,7 +347,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
              "evidence_status_counts" => %{"blocked" => 1, "review_required" => 1},
              "evidence_refs_by_status" => %{
                "blocked" => ["model_acceptance_report.v1:model.blocked"],
-               "review_required" => ["quality_gate_report.v1:gate.review"]
+               "review_required" => ["quality_gate_report.v2:gate.review"]
              },
              "required_operator_action" => "review_blocked_validation_safety_case",
              "feedback_source" => "mission_state.source_validation_safety_case_summary.evidence",
@@ -362,7 +362,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
            } = List.first(safety_case_branch["events"])
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = candidate_source = safety_case_branch["assumptions"]["candidate_source"]
 
@@ -384,7 +384,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
       CandidateRefresh.validation_safety_case_replay_summary(candidate_source)
 
     assert %{
-             "contract" => "validation_safety_case_summary.v1",
+             "contract" => "validation_safety_case_summary.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 2,
              "source_report_paths" => validation_safety_case_source_paths,
@@ -392,15 +392,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
              "evidence_status_counts" => %{"blocked" => 1, "review_required" => 1},
              "input_contract_counts" => %{
                "model_acceptance_report.v1" => 1,
-               "quality_gate_report.v1" => 1
+               "quality_gate_report.v2" => 1
              },
              "evidence_refs_by_status" => %{
                "blocked" => ["model_acceptance_report.v1:model.blocked"],
-               "review_required" => ["quality_gate_report.v1:gate.review"]
+               "review_required" => ["quality_gate_report.v2:gate.review"]
              },
              "evidence_refs_by_contract" => %{
                "model_acceptance_report.v1" => ["model_acceptance_report.v1:model.blocked"],
-               "quality_gate_report.v1" => ["quality_gate_report.v1:gate.review"]
+               "quality_gate_report.v2" => ["quality_gate_report.v2:gate.review"]
              },
              "accepted_evidence_count" => 0,
              "review_required_evidence_count" => 1,
@@ -426,7 +426,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
       "validation_safety_case"
     )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     safety_case_branch_index =
@@ -463,8 +463,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
   test "strategy carries wrapped validation safety-case summaries into branch refresh requests" do
     direct_summary =
       %{
-        "schema_contract" => "validation_safety_case_summary.v1",
-        "schema_version" => 1,
+        "schema_contract" => "validation_safety_case_summary.v2",
+        "schema_version" => 2,
         "model" => "artifact_only_validation_safety_case_summary",
         "report_id" => "validation_safety_case:direct",
         "status" => "blocked",
@@ -502,8 +502,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
 
     canonical_summary =
       %{
-        "schema_contract" => "validation_safety_case_summary.v1",
-        "schema_version" => 1,
+        "schema_contract" => "validation_safety_case_summary.v2",
+        "schema_version" => 2,
         "model" => "artifact_only_validation_safety_case_summary",
         "report_id" => "validation_safety_case:canonical",
         "status" => "review_required",
@@ -516,19 +516,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
         "model_blocked_count" => 0,
         "quality_gate_review_count" => 1,
         "quality_gate_blocked_count" => 0,
-        "input_contracts" => ["quality_gate_report.v1"],
+        "input_contracts" => ["quality_gate_report.v2"],
         "evidence_status_counts" => %{"review_required" => 1},
         "evidence_refs_by_status" => %{
-          "review_required" => ["quality_gate_report.v1:canonical.review"]
+          "review_required" => ["quality_gate_report.v2:canonical.review"]
         },
         "evidence_refs_by_contract" => %{
-          "quality_gate_report.v1" => ["quality_gate_report.v1:canonical.review"]
+          "quality_gate_report.v2" => ["quality_gate_report.v2:canonical.review"]
         },
         "evidence" => [
           %{
             "id" => "canonical.review",
-            "ref" => "quality_gate_report.v1:canonical.review",
-            "input_contract" => "quality_gate_report.v1",
+            "ref" => "quality_gate_report.v2:canonical.review",
+            "input_contract" => "quality_gate_report.v2",
             "status" => "review_required",
             "quality_gate_review_count" => 1
           }
@@ -540,8 +540,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
 
     wrapped_summary =
       %{
-        "schema_contract" => "validation_safety_case_summary.v1",
-        "schema_version" => 1,
+        "schema_contract" => "validation_safety_case_summary.v2",
+        "schema_version" => 2,
         "model" => "artifact_only_validation_safety_case_summary",
         "report_id" => "validation_safety_case:wrapped",
         "status" => "review_required",
@@ -554,19 +554,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
         "model_blocked_count" => 0,
         "quality_gate_review_count" => 1,
         "quality_gate_blocked_count" => 0,
-        "input_contracts" => ["quality_gate_report.v1"],
+        "input_contracts" => ["quality_gate_report.v2"],
         "evidence_status_counts" => %{"review_required" => 1},
         "evidence_refs_by_status" => %{
-          "review_required" => ["quality_gate_report.v1:wrapped.review"]
+          "review_required" => ["quality_gate_report.v2:wrapped.review"]
         },
         "evidence_refs_by_contract" => %{
-          "quality_gate_report.v1" => ["quality_gate_report.v1:wrapped.review"]
+          "quality_gate_report.v2" => ["quality_gate_report.v2:wrapped.review"]
         },
         "evidence" => [
           %{
             "id" => "wrapped.review",
-            "ref" => "quality_gate_report.v1:wrapped.review",
-            "input_contract" => "quality_gate_report.v1",
+            "ref" => "quality_gate_report.v2:wrapped.review",
+            "input_contract" => "quality_gate_report.v2",
             "status" => "review_required",
             "quality_gate_review_count" => 1
           }
@@ -580,7 +580,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
       |> Map.put(:source_validation_safety_case_summary, direct_summary)
       |> Map.put(:validation_safety_case_summary, canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "validation_safety_case_summary" => wrapped_summary,
         "provenance" => %{
@@ -603,7 +603,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
       )
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = candidate_source = safety_case_branch["assumptions"]["candidate_source"]
 
@@ -643,7 +643,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
              },
              "source_report_validation_safety_case_input_contract_counts" => %{
                "model_acceptance_report.v1" => 1,
-               "quality_gate_report.v1" => 2
+               "quality_gate_report.v2" => 2
              },
              "source_report_validation_safety_case_review_required_evidence_count" => 2,
              "source_report_validation_safety_case_blocked_evidence_count" => 1,
@@ -653,7 +653,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "validation_safety_case_summary.v1",
+             "contract" => "validation_safety_case_summary.v2",
              "source_report_count" => 3,
              "source_report_row_count" => 3,
              "source_report_paths" => replay_source_paths,
@@ -661,7 +661,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
              "evidence_status_counts" => %{"blocked" => 1, "review_required" => 2},
              "input_contract_counts" => %{
                "model_acceptance_report.v1" => 1,
-               "quality_gate_report.v1" => 2
+               "quality_gate_report.v2" => 2
              },
              "review_required_evidence_count" => 2,
              "blocked_evidence_count" => 1,
@@ -725,12 +725,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
                  &1["input_contract"] == "model_acceptance_report.v1" and
                  &1["input_contracts"] == [
                    "model_acceptance_report.v1",
-                   "quality_gate_report.v1"
+                   "quality_gate_report.v2"
                  ] and
                  &1["evidence_refs"] == [
                    "model_acceptance_report.v1:direct.blocked",
-                   "quality_gate_report.v1:canonical.review",
-                   "quality_gate_report.v1:wrapped.review"
+                   "quality_gate_report.v2:canonical.review",
+                   "quality_gate_report.v2:wrapped.review"
                  ] and
                  &1["status_counts"] == %{"blocked" => 1, "review_required" => 2} and
                  &1["evidence_status_counts"] == %{
@@ -739,7 +739,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
                  } and
                  &1["input_contract_counts"] == %{
                    "model_acceptance_report.v1" => 1,
-                   "quality_gate_report.v1" => 2
+                   "quality_gate_report.v2" => 2
                  } and
                  &1["review_required_evidence_count"] == 2 and
                  &1["blocked_evidence_count"] == 1 and
@@ -757,18 +757,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
       "validation_safety_case"
     )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(replay_artifact)
   end
 
   test "strategy challenge scores validation safety-case replay from rows when top-level fields are stale" do
     stale_summary =
       %{
-        "schema_contract" => "validation_safety_case_summary.v1",
-        "schema_version" => 1,
+        "schema_contract" => "validation_safety_case_summary.v2",
+        "schema_version" => 2,
         "model" => "artifact_only_validation_safety_case_summary",
         "report_id" => "validation_safety_case:stale_top_level",
         "status" => "accepted",
@@ -781,7 +781,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
         "model_blocked_count" => 0,
         "quality_gate_review_count" => 0,
         "quality_gate_blocked_count" => 0,
-        "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v1"],
+        "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v2"],
         "evidence_status_counts" => %{"accepted" => 1},
         "evidence_refs_by_status" => %{
           "accepted" => ["model_acceptance_report.v1:stale.accepted"]
@@ -800,8 +800,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
           },
           %{
             "id" => "row.review",
-            "ref" => "quality_gate_report.v1:row.review",
-            "input_contract" => "quality_gate_report.v1",
+            "ref" => "quality_gate_report.v2:row.review",
+            "input_contract" => "quality_gate_report.v2",
             "status" => "review_required",
             "quality_gate_review_count" => 1
           }
@@ -828,7 +828,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     assert %{
@@ -836,7 +836,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
              "evidence_status_counts" => %{"blocked" => 1, "review_required" => 1},
              "input_contract_counts" => %{
                "model_acceptance_report.v1" => 1,
-               "quality_gate_report.v1" => 1
+               "quality_gate_report.v2" => 1
              },
              "review_required_evidence_count" => 1,
              "blocked_evidence_count" => 1,
@@ -860,7 +860,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
                  } and
                  &1["evidence_refs"] == [
                    "model_acceptance_report.v1:row.blocked",
-                   "quality_gate_report.v1:row.review"
+                   "quality_gate_report.v2:row.review"
                  ] and
                  &1["blocked_evidence_count"] == 1 and
                  &1["review_required_evidence_count"] == 1 and
@@ -871,7 +871,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "validation_safety_case")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -949,7 +949,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
 
     assert_validation_refresh_pressure_score_terms(budget_branch, artifact, "refresh_budget")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -987,7 +987,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
         max_candidate_activities: 1
       })
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "study_id" => "live_refresh_governance",
         "provenance" => %{"trust_boundary" => "mission_state_refresh_governance_wrapper"},
@@ -1064,7 +1064,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelGovernancePressureTest do
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

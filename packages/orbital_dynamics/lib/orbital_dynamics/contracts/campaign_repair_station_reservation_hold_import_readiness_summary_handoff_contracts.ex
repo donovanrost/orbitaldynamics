@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationReservationHoldImportRe
   defp source_rows(%{
          "source_station_reservation_hold_import_readiness_summary" =>
            %{
-             "schema_contract" => "station_reservation_hold_import_readiness_summary.v1"
+             "schema_contract" => "station_reservation_hold_import_readiness_summary.v2"
            } = summary
        }) do
     StationReservation.source_report_rows(summary, @source)

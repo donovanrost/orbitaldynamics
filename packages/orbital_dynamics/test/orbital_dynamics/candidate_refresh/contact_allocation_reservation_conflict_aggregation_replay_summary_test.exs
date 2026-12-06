@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictA
   test "source report summary aggregates contact allocation reservation conflicts" do
     refresh = %{
       "source_contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => [
           %{
             "contact_id" => "reservation_conflict_contact",
@@ -374,7 +374,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictA
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 

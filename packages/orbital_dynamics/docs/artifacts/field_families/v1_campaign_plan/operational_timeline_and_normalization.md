@@ -1,14 +1,14 @@
 # Operational Timeline and Normalization
 
 `OrbitalDynamics.operational_timeline_report/2` can build the same
-`operational_timeline_report.v1` shape for planned activity lists outside the
+`operational_timeline_report.v2` shape for planned activity lists outside the
 campaign planner. `OrbitalDynamics.operator_review_package/1` and
 `OrbitalDynamics.scheduler_handoff_manifest/2` can now normalize standalone
 operational-timeline rows that require command review, approval review,
 conflict resolution, terminal-exception review, or missing scheduler handoff
 preparation into deterministic artifact-only review/import queues.
-When standalone `planned_activity.v1`, `realized_activity.v1`,
-`realized_state_snapshot.v1` activity rows, or operational-timeline rows appear
+When standalone `planned_activity.v2`, `realized_activity.v1`,
+`realized_state_snapshot.v2` activity rows, or operational-timeline rows appear
 directly in a prior plan, or return through an operator-review package, their
 source contact, throughput, observation, command, maneuver, and image-quality
 evidence feeds the same strategy `operational_feedback` handoff used by
@@ -19,13 +19,13 @@ such as `contact_result`, `command_result`, `observation_result`, and
 `maneuver_result` to deterministic comma-joined strings before exporting
 schema-typed review rows; scheduler handoff builders apply the same normalization
 to schema-typed import rows and activity-context handoffs.
-Executable validation checks `operational_timeline_report.v1` report-level
+Executable validation checks `operational_timeline_report.v2` report-level
 `model_limits` against `OrbitalDynamics.Timeline.model_limits/0`, keeping the
 no-mutation and no-command-execution boundary machine-checkable.
-Executable validation checks `operator_review_package.v1` package-level
+Executable validation checks `operator_review_package.v2` package-level
 `model_limits` against `OrbitalDynamics.OperatorReview.capabilities/0`, so
 review packages cannot drift from the artifact-only no-mutation boundary while
-still passing schema lint. `scheduler_handoff_manifest.v1` performs the same
+still passing schema lint. `scheduler_handoff_manifest.v2` performs the same
 capability-exact check against `OrbitalDynamics.HandoffManifest.capability/0`, so
 adapter handoff artifacts cannot overstate write, approval, or conflict
 resolution authority. scheduler handoff also advertises the supported
@@ -56,7 +56,7 @@ rows can round-trip without being rewritten to `type` first.
 Provider direction aliases such as `cmd`, `commanding`, `Track-ing`, and
 `healthcheck` are normalized before operational kind classification and
 operator-action routing, matching typed activity and contact-allocation ingress.
-The standalone `planned_activity.v1` contract now exposes and validates command
+The standalone `planned_activity.v2` contract now exposes and validates command
 and maneuver success factors as unit-interval confidence values, accepts
 top-level `activity_type` as the type alias already used by operational timeline
 ingress, preserves their source labels, preserves provider data-volume
@@ -119,7 +119,7 @@ executable integer counts, matching the exported JSON Schema instead of
 accepting float-shaped count values.
 Operator-review packages now advertise their supported
 `source_artifact_type` contracts through `OperatorReview.capabilities/0`, and
-the exported `operator_review_package.v1` schema plus executable validation
+the exported `operator_review_package.v2` schema plus executable validation
 reject unsupported source artifact types instead of treating arbitrary provider
 labels as valid review provenance. The public
 `OrbitalDynamics.operator_review_package/1` facade now also accepts already-built
@@ -132,14 +132,14 @@ manifest capability now advertises import-status and scheduler-handoff-status
 vocabularies, and executable/schema validation constrains row-level
 `scheduler_handoff_status`, source, and replacement status fields to
 present/missing/invalid/not-applicable values. The exported
-`scheduler_handoff_manifest.v1` schema also constrains top-level
+`scheduler_handoff_manifest.v2` schema also constrains top-level
 `source_artifact_type` to the capability-advertised supported source contracts,
 and executable validation rejects unsupported manifest source artifact types.
 The public scheduler handoff manifest builder rejects non-map inputs and maps with
 unsupported `schema_contract` values with explicit `ArgumentError` messages that
 list the supported artifact contracts, preserving the adapter/import boundary
 instead of exposing function-clause failures to callers. Already-built
-`scheduler_handoff_manifest.v1` artifacts pass through the public manifest facade,
+`scheduler_handoff_manifest.v2` artifacts pass through the public manifest facade,
 with atom-key maps normalized to string-key JSON shape.
 Rows with duplicate derived or persistent timeline identities are counted and
 marked `review_duplicate_timeline_identity`, preserving the colliding activity
@@ -206,7 +206,7 @@ slew angles, pointing error/status/model/source/confidence, explicit attitude
 mode/target, roll/pitch/yaw, attitude error/status/model/source/confidence, and
 planned-versus-realized pointing target/mode/delta fields flow through
 timeline-feedback, operator-review, and scheduler-handoff rows without claiming an
-attitude propagator. `Activity` and `study_manifest.v1` now accept
+attitude propagator. `Activity` and `study_manifest.v2` now accept
 declared product data-volume, required downlink, collection/delivery latency,
 planned/actual throughput, resource source/trust/provenance, margin, battery,
 availability/degraded mode, incompatible/suppressed activity type, pointing,
@@ -276,7 +276,7 @@ ground-station throughput rollups, selected-contact IDs, unused adjusted
 capacity, selection-utilization status, policy evidence, matched
 policy-escalation routing fields, and the original
 `source_link_capacity` row. V1 campaign artifacts route embedded
-`link_capacity_report.v1` rows through those same operator-review and the scheduler
+`link_capacity_report.v2` rows through those same operator-review and the scheduler
 import gates with `campaign_plan.link_capacity_report` provenance.
 Operational timeline rows now carry station-calendar entry, overlap,
 ambiguous-entry, reservation identity, reservation owner/status, and
@@ -301,7 +301,7 @@ reports, execution reports, Monte Carlo reproducibility reports, study
 benchmarks, timeline reports, scheduler handoff manifests, and planner explanation
 reports follow the same export rule where their executable contracts already
 check exact model-limit values.
-`contact_filter_report.v1` also emits top-level `model_limits` copied from
+`contact_filter_report.v2` also emits top-level `model_limits` copied from
 `OrbitalDynamics.Communications.ContactFilter.capabilities/0`, making its
 externally supplied ground-network, no-provider-reservation,
 no-schedule-mutation, and no-link-budget boundaries visible to import gates;
@@ -404,7 +404,7 @@ silent safe selection.
 semantics across a source and replacement timeline, returning deterministic
 application rows, selected safe activities, withheld-review counts, and the
 source diff evidence for each row without mutating any schedule. The report is
-now an executable `timeline_transition_application_report.v1` contract with a
+now an executable `timeline_transition_application_report.v2` contract with a
 checked-in fixture and JSON Schema export. Report-level status and transition
 decision count maps are validated against the emitted application rows, selected
 activities expose their normalized operational payload fields in the schema and
@@ -430,7 +430,7 @@ activity evidence, transition metadata, and the source transition-application
 row for adapters. When supplied, approval-policy rules can classify those
 standalone transition-application review rows by transition decision,
 application status, required operator action, protection category, or timeline
-integrity context; the resulting rule matches and `policy_decision.v1` evidence
+integrity context; the resulting rule matches and `policy_decision.v2` evidence
 are preserved through the import row. The top-level
 `OrbitalDynamics.operator_review_package/2` and
 `OrbitalDynamics.scheduler_handoff_manifest/2` facades dispatch the same contract.

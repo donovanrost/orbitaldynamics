@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "exports scheduler handoff resource projection evidence row schemas" do
-    assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
+    assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
 
     row_properties = get_in(schema, ["properties", "rows", "items", "properties"])
 
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
                "schema_contract",
                "const"
              ]) ==
-               "approval_requirement.v1"
+               "approval_requirement.v2"
 
       assert get_in(properties, [
                "approval_rule_matches",
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
 
   test "exports scheduler handoff resource pressure readiness row schemas" do
     capabilities = OrbitalDynamics.OperationalReadiness.capabilities()
-    assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
+    assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
 
     row_properties = get_in(schema, ["properties", "rows", "items", "properties"])
 
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
              ]
            } = Enum.at(package["rows"], review_index)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_package =
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
              "source_review_row" => %{"default_required_capacity_fraction" => 0.25}
            } = Enum.at(manifest["rows"], import_index)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_manifest =
@@ -390,9 +390,9 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   end
 
   test "validates scheduler handoff source-window handoff rows" do
-    manifest = read_json!("study_results/scheduler_handoff_manifest_v1.json")
+    manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_import_generated_energy =
@@ -713,7 +713,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
             "scheduler_handoff" => %{
               "activity_type" => "observation",
               "external_id" => "cadence_obs_resource_variance_schema",
-              "schema_contract" => "planned_activity.v1"
+              "schema_contract" => "planned_activity.v2"
             }
           }
         ],
@@ -837,7 +837,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
              &(&1["path"] == "$.station_pressure_contact_ids[0]")
            )
 
-    cadence_schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    cadence_schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
 
     assert get_in(cadence_schema, [
              "properties",
@@ -1569,7 +1569,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   end
 
   test "validates scheduler handoff lineage and resource handoff rows" do
-    manifest = read_json!("study_results/scheduler_handoff_manifest_v1.json")
+    manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     invalid_scalar_count = Map.put(manifest, "ready_count", -1)
 
@@ -1634,7 +1634,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
 
     invalid_source_policy_decision =
       put_in(manifest, ["rows", Access.at(0), "source_policy_decision"], %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "classification" => "maybe"
       })
 
@@ -1875,10 +1875,10 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   end
 
   test "validates scheduler handoff embedded source-report handoff rows" do
-    manifest = read_json!("study_results/scheduler_handoff_manifest_v1.json")
+    manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     source_timeline_diff_row =
-      read_json!("study_results/operator_review_package_v1.json")
+      read_json!("study_results/operator_review_package_v2.json")
       |> Map.fetch!("rows")
       |> Enum.find(&(&1["review_type"] == "timeline_diff_review"))
       |> Map.fetch!("source_timeline_diff")
@@ -1886,7 +1886,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     manifest_with_timeline_diff_source =
       put_in(manifest, ["rows", Access.at(0), "source_timeline_diff"], source_timeline_diff_row)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest_with_timeline_diff_source)
 
     invalid_source_timeline_diff =
@@ -1905,14 +1905,14 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
            )
 
     command_window_row =
-      read_json!("study_results/command_window_report_v1.json")
+      read_json!("study_results/command_window_report_v2.json")
       |> Map.fetch!("rows")
       |> List.first()
 
     manifest_with_command_window_source =
       put_in(manifest, ["rows", Access.at(0), "source_command_window"], command_window_row)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest_with_command_window_source)
 
     invalid_source_command_window =
@@ -1931,14 +1931,14 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
            )
 
     maneuver_review_row =
-      read_json!("study_results/maneuver_review_report_v1.json")
+      read_json!("study_results/maneuver_review_report_v2.json")
       |> Map.fetch!("rows")
       |> List.first()
 
     manifest_with_maneuver_review_source =
       put_in(manifest, ["rows", Access.at(0), "source_maneuver_review"], maneuver_review_row)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest_with_maneuver_review_source)
 
     invalid_source_maneuver_review =
@@ -1968,7 +1968,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         ranking_comparison_row
       )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest_with_ranking_comparison_source)
 
     invalid_source_ranking_comparison =
@@ -1987,14 +1987,14 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
            )
 
     contention_group =
-      read_json!("study_results/contact_contention_report_v1.json")
+      read_json!("study_results/contact_contention_report_v2.json")
       |> Map.fetch!("conflict_groups")
       |> List.first()
 
     manifest_with_contention_group_source =
       put_in(manifest, ["rows", Access.at(0), "source_contention_group"], contention_group)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest_with_contention_group_source)
 
     invalid_source_contention_group =
@@ -2013,7 +2013,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
            )
 
     station_calendar_contact =
-      read_json!("study_results/station_calendar_report_v1.json")
+      read_json!("study_results/station_calendar_report_v2.json")
       |> Map.fetch!("affected_contacts")
       |> List.first()
 
@@ -2024,7 +2024,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
         station_calendar_contact
       )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest_with_station_calendar_source)
 
     invalid_source_station_calendar_review =
@@ -2043,7 +2043,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
            )
 
     source_feedback_row =
-      read_json!("study_results/operator_review_package_v1.json")
+      read_json!("study_results/operator_review_package_v2.json")
       |> Map.fetch!("rows")
       |> Enum.find(&(&1["review_type"] == "realized_feedback"))
       |> Map.fetch!("source_feedback")
@@ -2051,7 +2051,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     manifest_with_feedback_source =
       put_in(manifest, ["rows", Access.at(0), "source_feedback"], source_feedback_row)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest_with_feedback_source)
 
     invalid_source_feedback =
@@ -2237,21 +2237,21 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   end
 
   test "validates scheduler handoff nested review-copy handoff rows" do
-    manifest = read_json!("study_results/scheduler_handoff_manifest_v1.json")
+    manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     source_timeline_diff_row =
-      read_json!("study_results/operator_review_package_v1.json")
+      read_json!("study_results/operator_review_package_v2.json")
       |> Map.fetch!("rows")
       |> Enum.find(&(&1["review_type"] == "timeline_diff_review"))
       |> Map.fetch!("source_timeline_diff")
 
     command_window_row =
-      read_json!("study_results/command_window_report_v1.json")
+      read_json!("study_results/command_window_report_v2.json")
       |> Map.fetch!("rows")
       |> List.first()
 
     maneuver_review_row =
-      read_json!("study_results/maneuver_review_report_v1.json")
+      read_json!("study_results/maneuver_review_report_v2.json")
       |> Map.fetch!("rows")
       |> List.first()
 
@@ -2261,17 +2261,17 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
       |> List.first()
 
     contention_group =
-      read_json!("study_results/contact_contention_report_v1.json")
+      read_json!("study_results/contact_contention_report_v2.json")
       |> Map.fetch!("conflict_groups")
       |> List.first()
 
     station_calendar_contact =
-      read_json!("study_results/station_calendar_report_v1.json")
+      read_json!("study_results/station_calendar_report_v2.json")
       |> Map.fetch!("affected_contacts")
       |> List.first()
 
     source_feedback_row =
-      read_json!("study_results/operator_review_package_v1.json")
+      read_json!("study_results/operator_review_package_v2.json")
       |> Map.fetch!("rows")
       |> Enum.find(&(&1["review_type"] == "realized_feedback"))
       |> Map.fetch!("source_feedback")
@@ -2335,7 +2335,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     invalid_review_copy_policy_decision =
       put_in(manifest, ["rows", Access.at(0), "source_review_row"], %{
         "source_policy_decision" => %{
-          "schema_contract" => "policy_decision.v1",
+          "schema_contract" => "policy_decision.v2",
           "classification" => "maybe"
         }
       })
@@ -2597,11 +2597,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
 
     assert get_in(schema, ["properties", "capacity_pack_group_ids", "uniqueItems"]) == true
 
@@ -2692,11 +2692,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     fields = ["capacity_pack_status_counts", "capacity_pack_contact_ids_by_status"]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
     status = "deferred_by_reduced_station_capacity_pack"
 
     assert get_in(schema, [
@@ -2765,11 +2765,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
     status = "overlap"
 
     assert get_in(schema, [
@@ -2836,11 +2836,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(["station_reservation_ids" | route_fields])
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
 
     assert get_in(schema, ["properties", "station_reservation_ids", "uniqueItems"]) == true
 
@@ -2908,14 +2908,14 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(
         ["station_reserved_bys", "station_reservation_statuses"] ++
           owner_evidence_fields ++ status_evidence_fields
       )
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
     assert get_in(schema, ["properties", "station_reserved_bys", "uniqueItems"]) == true
 
     assert get_in(schema, ["properties", "station_reservation_statuses", "uniqueItems"]) ==
@@ -2965,14 +2965,14 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
 
   test "correlates station-reservation expiration values and earliest summary" do
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop([
         "station_reservation_expires_at_s",
         "earliest_station_reservation_expires_at_s"
       ])
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
 
     assert get_in(schema, ["properties", "station_reservation_expires_at_s"]) == %{
              "type" => "array",
@@ -3022,11 +3022,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
 
     for field <- fields do
       assert get_in(schema, ["properties", field, "additionalProperties", "uniqueItems"]) ==
@@ -3080,11 +3080,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
     owner = "mission_ops"
 
     assert get_in(schema, [
@@ -3148,11 +3148,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
     status = "confirmed"
 
     assert get_in(schema, [
@@ -3219,11 +3219,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
     status = "missing"
 
     assert get_in(schema, [
@@ -3304,11 +3304,11 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
     ]
 
     manifest =
-      "study_results/scheduler_handoff_manifest_v1.json"
+      "study_results/scheduler_handoff_manifest_v2.json"
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v1.schema.json")
+    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
     source = "capacity_model"
 
     assert get_in(schema, [
@@ -3366,7 +3366,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   end
 
   test "correlates provider-reservation contact and reservation match-status routes" do
-    manifest = read_json!("study_results/scheduler_handoff_manifest_v1.json")
+    manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     review_contact_only =
       Map.put(manifest, "provider_reservation_review_contact_ids_by_match_status", %{
@@ -3453,7 +3453,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   end
 
   test "correlates provider-reservation status observations with contact evidence" do
-    manifest = read_json!("study_results/scheduler_handoff_manifest_v1.json")
+    manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     for {status, contact_count_field} <- [
           {"request_ready", "provider_reservation_request_contact_count"},
@@ -3485,7 +3485,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   end
 
   test "preserves partial branch windows on strategy source-review handoffs" do
-    manifest = read_json!("study_results/scheduler_handoff_manifest_v1.json")
+    manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     recommendation_window_bounds = [
       %{"source_window_id" => "window_a", "earliest_starts_at_s" => 100.0},

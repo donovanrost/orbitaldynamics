@@ -42,8 +42,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
     assert Policy.bundle_artifact!("operator_review_queue_authority_v1") ==
              output_path |> File.read!() |> :json.decode()
 
-    assert {:ok, %{"schema_contract" => "policy_bundle.v1"}} =
-             Schema.lint_file(output_path, schema_contract: "policy_bundle.v1")
+    assert {:ok, %{"schema_contract" => "policy_bundle.v2"}} =
+             Schema.lint_file(output_path, schema_contract: "policy_bundle.v2")
   end
 
   test "replaces an existing single policy bundle artifact" do
@@ -127,7 +127,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
       Mix.Task.run("orbital_dynamics.policy.export", ["--all", "--directory", output_dir])
     end)
 
-    assert File.exists?(Path.join(output_dir, "policy_bundle_v1.json"))
+    assert File.exists?(Path.join(output_dir, "policy_bundle_v2.json"))
 
     assert File.exists?(
              Path.join(output_dir, "policy_bundle_operator_review_queue_authority_v1.json")

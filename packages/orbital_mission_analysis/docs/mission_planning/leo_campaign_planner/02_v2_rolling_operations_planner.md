@@ -46,7 +46,7 @@ This is the point where the planner becomes operational instead of only
 analytical.
 
 When the repair request carries a mission-state downlink-completion objective
-with `required_downlink_mb`, the repaired plan's `link_capacity_report.v1`
+with `required_downlink_mb`, the repaired plan's `link_capacity_report.v2`
 compares selected repaired downlink capacity against the aggregate requirement
 across all mission-state downlink-completion objectives unless the repair
 scoring/link-capacity policy declares an explicit override. The report remains
@@ -85,7 +85,7 @@ operational disruption while protecting mission value.
 
 The first V2 implementation is intentionally a repair layer over V1 artifacts,
 not a new optimizer. It uses the prior plan's selected activities plus either
-the prior candidate windows or a `candidate_refresh.v1` artifact as the
+the prior candidate windows or a `candidate_refresh.v2` artifact as the
 reproducible planning substrate, then applies realized operations state to
 produce a repaired remaining-horizon plan. Provider-shaped prior-plan contact
 rows that carry station/time fields but omit explicit type or direction are
@@ -103,12 +103,12 @@ a map or `%OrbitalDynamics.CampaignPlanner.ReplanRequest{}` with:
 - `remaining_horizon`: optional `starts_at_s` and `ends_at_s` bounds.
 - `constraints`, `scoring_policy`, `repair_policy`, and `approval_policy`:
   optional overrides.
-- `candidate_refresh`: optional `candidate_refresh.v1` artifact. When present,
+- `candidate_refresh`: optional `candidate_refresh.v2` artifact. When present,
   its refreshed `candidate_activities` replace the prior plan candidates for
   repair while the prior selected activities remain the plan being repaired.
 - `candidate_refresh_request`: optional executable refresh manifest. When no
   prebuilt `candidate_refresh` is supplied, V2 repair runs the request through
-  the study pipeline and uses the generated `candidate_refresh.v1` artifact as
+  the study pipeline and uses the generated `candidate_refresh.v2` artifact as
   the repair candidate source. If the repair request supplies an explicit
   approval policy and the refresh request does not override it, the generated
   refresh inherits that policy for contact intents, filters, and allocation
@@ -164,14 +164,14 @@ so review/import adapters can route lifecycle changes without reopening raw
 activities, with nested timeline identity stable IDs validated at the same
 handoff boundary. Timeline-link and timeline-protection summary handoffs also
 schema-type their stable IDs, invalid-input flags, and protected/change counts.
-- `operational_timeline_report.v1` over the repaired activity list, using the
+- `operational_timeline_report.v2` over the repaired activity list, using the
   same report-only timeline summary contract as V1 campaign artifacts, including
   deterministic dependency/exclusivity stable-ID arrays when planned activities
   carry those relationships. Standalone operational timeline reports can also
   normalize command/contact review for command- and uplink-directed planned
   contacts, activity approval review, conflict resolution, and missing Cadence
   import preparation rows into
-  `operator_review_package.v1` and `scheduler_handoff_manifest.v1` without
+  `operator_review_package.v2` and `scheduler_handoff_manifest.v2` without
   executing approvals or schedule writes. scheduler handoff rows preserve the
   original timeline row as `source_operational_timeline` so adapters can read
   schedule, approval, dependency, exclusivity, and import-presence context
@@ -185,7 +185,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
 - `source_candidate_activities` so later V3 strategy branches can reuse the
   eligible repair search space. This is either the prior plan candidate set or
   the refreshed candidates that remain after the supplied or repair-generated
-  `candidate_refresh.v1` contact, allocation, budget, and resource filters.
+  `candidate_refresh.v2` contact, allocation, budget, and resource filters.
 - `source_suppressed_candidate_activities` when CandidateRefresh filtering
   excludes candidates before repair ranking. These are the exact source
   candidate maps in source order, so audit consumers can correlate their IDs,
@@ -264,13 +264,13 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   selection, schedule state, commanding, or autonomous execution.
 - `source_contact_intents`, `source_contact_intent_summary`,
   `source_realized_state_snapshot`, and `source_resource_summaries` when repair
-  consumes a `candidate_refresh.v1`,
+  consumes a `candidate_refresh.v2`,
   preserving scheduler-facing contact rows, exact aggregate direction/station
   capacity demand, and thin resource summaries alongside the refreshed
   candidate set. Repair-generated
   refreshes inherit the repair approval policy unless the nested refresh request
   declares its own policy, so contact-intent evidence remains tied to the repair
-  authority bundle. Standalone `candidate_refresh.v1` artifacts can now be
+  authority bundle. Standalone `candidate_refresh.v2` artifacts can now be
   converted directly into operator-review packages and scheduler handoff manifests
   for refresh-time contact-intent, allocation, candidate-diff, suppression, and
   warning review; candidate-diff review/import rows preserve source-target
@@ -313,7 +313,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   time and expose storage/downlink roll-forward, intermediate margins, overflow,
   and shortfall without claiming subsystem simulation.
   Rows with projected storage overflow or downlink shortfall can carry
-  `policy_decision.v1` evidence when an approval policy is supplied, and the
+  `policy_decision.v2` evidence when an approval policy is supplied, and the
   embedded V1/V2/V3 projection reports pass planner approval policy into that
   classification. V2's generic `resource_projection_pressure_penalty` applies
   one normalized `risk_weight` unit to every emitted selected-plan projection
@@ -370,7 +370,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   pair must carry both operands on every pressured row. The final report is
   recomputed after all repairs and remains authoritative rather than claiming
   global contact optimization.
-- `link_capacity_report.v1` over repaired downlink activities, preserving the
+- `link_capacity_report.v2` over repaired downlink activities, preserving the
   same fixed-rate throughput summary shape used by V1 campaign artifacts.
 - `source_contact_filter_report`, `source_contact_allocation_report`,
   `source_contact_allocation_summary`,
@@ -526,12 +526,12 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   contact, while smaller weights can still select the pressured contact and
   preserve its score, review, and import evidence; the calendar remains
   annotation-only and does not mutate schedules.
-- V1 `contact_contention_report.v1` on campaign plans, marking same-station
+- V1 `contact_contention_report.v2` on campaign plans, marking same-station
   and same-spacecraft cross-station overlapping contacts without scheduling or
   suppressing them. Generated campaign and refresh contact rows use
   planner-native `scenario_id` as spacecraft scope when no explicit
   `spacecraft_id` is declared.
-- V1 `contact_contention_resolution_report.v1` recommendations for overlapping
+- V1 `contact_contention_resolution_report.v2` recommendations for overlapping
   contacts, preserving operator review and avoiding station reservations.
 - Standalone `ContactContention` APIs and `OrbitalDynamics` facades for
   generating the same contact-contention reports and advisory recommendations
@@ -556,7 +556,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   approval, or schedule mutation. Contact-like rows missing identity, station,
   or timing fields are preserved as blocked invalid-input review rows instead of
   being dropped before allocation. When supplied an approval policy, reviewable
-  allocation rows carry `policy_decision.v1` rule-match and escalation evidence
+  allocation rows carry `policy_decision.v2` rule-match and escalation evidence
   for blocked or operator-review allocation boundaries, and the nested
   station-calendar affected-contact rows retain the same policy evidence for
   outages, reservations, and severe capacity reductions. Allocation rows
@@ -569,8 +569,8 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   candidates for allocation while adding contact-filtered station suppressions
   back into the allocation report as blocked review rows. V1 campaign plans now
   embed the same report over campaign contact candidates. Those reports can be normalized into
-  `operator_review_package.v1` `contact_allocation_review` rows and
-  `scheduler_handoff_manifest.v1` typed `review_contact_allocation` rows for
+  `operator_review_package.v2` `contact_allocation_review` rows and
+  `scheduler_handoff_manifest.v2` typed `review_contact_allocation` rows for
   review-gated Cadence handoff, preserving `source_contact_allocation`,
   suppression, contention, and policy context.
 - Timeline-diff review rows normalize into typed `review_timeline_diff`
@@ -579,7 +579,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
 - Timeline-protection review rows normalize into typed
   `review_timeline_protection` scheduler handoff rows with protection category,
   decision, and source protection summary context.
-- V1 `station_calendar_report.v1` on campaign plans when `ground_network`
+- V1 `station_calendar_report.v2` on campaign plans when `ground_network`
   availability or capacity intervals affect generated contacts.
 - `source_candidate_diff_report`, `source_freshness_report`, and
   `source_refresh_budget_report` when present on the refresh artifact,
@@ -650,15 +650,15 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   carry it. The evidence does not copy candidate payloads or claim global
   optimization.
 - `source_contact_intents` and `source_resource_summaries` are optional typed
-  source arrays backed by direct `contact_intent.v1` and `resource_summary.v1`
+  source arrays backed by direct `contact_intent.v2` and `resource_summary.v1`
   definitions. Their existing standalone row validators run before V2 uses the
   inputs for scoring, replacement ranking, and strategy handoff.
 - `source_contact_intent_summary` is an optional direct
-  `contact_intent_summary.v1` contract. Its standalone validator pins exact
+  `contact_intent_summary.v2` contract. Its standalone validator pins exact
   aggregate direction/station capacity routing before existing adapters emit
   review-gated rows; V2 does not allocate or reserve contacts from the summary.
 - `source_realized_state_snapshot` is an optional direct
-  `realized_state_snapshot.v1` contract, separate from the repair request's
+  `realized_state_snapshot.v2` contract, separate from the repair request's
   operative snapshot. Its standalone validator pins exact realized activities,
   spacecraft states, provider/trust-boundary metadata, and row-derived counts
   before source-aware adapters emit review-gated realized-feedback rows; it does
@@ -674,7 +674,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   projected-resource pressure tied to typed rows, counts, activity flow, trust
   context, and exact thin-model limits.
 - `source_timeline_feedback_report` is an optional direct nested
-  `timeline_feedback_report.v1` contract. V2 validates its row-derived counts,
+  `timeline_feedback_report.v2` contract. V2 validates its row-derived counts,
   exact model limits, operational feedback, and nested operator-review package
   before accepting realized-feedback provenance at the repair boundary.
 - `source_schema_validation_report` and
@@ -692,7 +692,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   typed `review_approval_requirement` gates with the source requirement and
   activity context attached.
 - `approval_policy`, `approval_status`, `approval_rule_matches`, and
-  `policy_decision.v1` so repair artifacts carry the same explicit authority
+  `policy_decision.v2` so repair artifacts carry the same explicit authority
   classification as V3 branches.
 - `score_terms.activity_score`, `score_terms.schedule_churn_penalty`, and
   `score_terms.schedule_move_penalty`, plus conditional pressure terms such as

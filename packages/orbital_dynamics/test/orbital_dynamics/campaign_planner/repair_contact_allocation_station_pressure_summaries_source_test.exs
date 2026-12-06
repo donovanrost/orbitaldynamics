@@ -5,17 +5,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationStationPressure
 
   test "preserves every source and canonical station-pressure summary in source order" do
     source_a = %{
-      schema_contract: "contact_allocation_station_pressure_summary.v1",
+      schema_contract: "contact_allocation_station_pressure_summary.v2",
       source: "station_pressure:source_a"
     }
 
     source_b = %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "source" => "station_pressure:source_b"
     }
 
     canonical = %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "source" => "station_pressure:canonical"
     }
 
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationStationPressure
     assert RepairSourceReports.contact_allocation_station_pressure_summaries(candidate_refresh) ==
              [
                %{
-                 "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+                 "schema_contract" => "contact_allocation_station_pressure_summary.v2",
                  "source" => "station_pressure:source_a"
                },
                source_b,
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationStationPressure
 
     assert RepairSourceReports.contact_allocation_station_pressure_summary(candidate_refresh) ==
              %{
-               "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+               "schema_contract" => "contact_allocation_station_pressure_summary.v2",
                "source" => "station_pressure:source_a"
              }
   end

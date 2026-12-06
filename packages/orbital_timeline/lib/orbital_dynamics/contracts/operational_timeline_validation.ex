@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Contracts.OperationalTimelineValidation do
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
-  @operational_timeline_report "operational_timeline_report.v1"
+  @operational_timeline_report "operational_timeline_report.v2"
 
   def validate_report(issues, path, report) do
     issues

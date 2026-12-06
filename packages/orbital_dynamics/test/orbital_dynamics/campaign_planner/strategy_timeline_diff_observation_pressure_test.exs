@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           |> Map.put("estimated_throughput_mb", 60.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
                  get_in(&1, ["feasibility", "source_timeline_id"]) == "timeline:obs_latency")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     prior_plan =
       base_plan(%{
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
 
     refute branch(artifact, "derived_timeline_diff_changed_obs_latency_ok_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -185,8 +185,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "timeline_diff_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "timeline_diff_report.v2",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_timeline_review_queue"},
           "rows" => [
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
              &(&1["type"] == "contact_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           observe("obs_changed_recovery", "leo_1", "target_a", 600.0, 660.0, 12.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -365,7 +365,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
                  &1["source_activity_ids"] == ["obs_changed", "obs_source"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           observe("obs_quality_recovery", "leo_1", "target_a", 600.0, 660.0, 12.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -484,7 +484,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
       "observation_success_rate_low"
     )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -495,7 +495,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           observe("obs_pointing_recovery", "leo_1", "target_a", 600.0, 660.0, 12.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -605,7 +605,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
                  &1["attitude_status"] == "out_of_tolerance")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -616,7 +616,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           observe("obs_target_recovery", "leo_1", "target_a", 600.0, 660.0, 12.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -711,7 +711,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
                  &1["planned_target_id"] == "target_a" and &1["realized_target_id"] == "target_b")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -722,7 +722,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           observe("obs_product_recovery", "leo_1", "target_a", 600.0, 660.0, 12.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -868,7 +868,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -876,7 +876,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     prior_plan =
       base_plan(%{
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -920,7 +920,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
 
     refute branch(artifact, "derived_timeline_diff_changed_obs_pointing_nominal_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -931,7 +931,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           observe("obs_lighting_recovery", "leo_1", "target_a", 600.0, 660.0, 12.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -1042,7 +1042,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
                  &1["eclipse_overlap_fraction"] == 0.35)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1050,7 +1050,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     prior_plan =
       base_plan(%{
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -1094,7 +1094,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
 
     refute branch(artifact, "derived_timeline_diff_changed_obs_lighting_nominal_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1105,7 +1105,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           observe("obs_priority_recovery", "leo_1", "target_a", 600.0, 660.0, 12.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -1198,7 +1198,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
                  &1["value"] == 12.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1206,7 +1206,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     prior_plan =
       base_plan(%{
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -1243,7 +1243,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
 
     refute branch(artifact, "derived_timeline_diff_changed_obs_priority_low_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1251,7 +1251,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
     prior_plan =
       base_plan(%{
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -1289,7 +1289,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
 
     refute branch(artifact, "derived_timeline_diff_changed_obs_success_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1300,8 +1300,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
           observe("obs_review_changed_recovery", "leo_1", "target_a", 600.0, 660.0, 12.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "timeline_diff_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "timeline_diff_report.v2",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_timeline_review_queue"},
           "rows" => [
@@ -1381,7 +1381,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffObservationPressur
              }
            ] = branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
 
   test "replays contact allocation pressure from result artifact wrappers" do
     report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "rows" => [
         %{
           "contact_id" => "dl_prior_blocked",
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     }
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "contact_allocation_report" => report,
       "provenance" => %{"trust_boundary" => "mission_planning"}
     }
@@ -44,13 +44,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays contact allocation pressure from operator review packages" do
     report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "rows" => [
         %{
           "contact_id" => "dl_prior_deferred",
@@ -78,13 +78,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays contact allocation pressure from scheduler handoff manifests" do
     report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "rows" => [
         %{
           "contact_id" => "dl_prior_policy_blocked",
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -204,16 +204,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
                      &1["subject_id"] == blocked_contact_id)
                )
 
-        assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+        assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
                  Schema.validate_artifact(rejection_report)
 
-        assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+        assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                  Schema.validate_artifact(handoff_review)
 
-        assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+        assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                  Schema.validate_artifact(handoff_import)
 
-        assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+        assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
                  Schema.validate_artifact(artifact)
       end
     )
@@ -239,13 +239,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
 
     assert cross_spacecraft_artifact["candidate_rejection_report"]["rejected_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(operator_review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(scheduler_handoff)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(cross_spacecraft_manifest)
   end
 

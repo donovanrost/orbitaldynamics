@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
     pressure_branch =
       branch(artifact, "derived_objective_satisfaction_objective:downlink_completion")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
     assert %{
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              &(&1["type"] == "downlink_completion_gap" and &1["reason"] =~ "120.0 MB")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
                  get_in(&1, ["throughput_model", "required_downlink_mb"]) == 120.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              &(&1["type"] == "observe" and &1["target_id"] == "target_missed")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -327,7 +327,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
           ]
         },
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
+          "schema_contract" => "operator_review_package.v2",
           "source_artifact_type" => "constraint_report.v1",
           "provenance" => %{"trust_boundary" => "ops_constraint_review_queue"},
           "rows" => [
@@ -350,7 +350,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
           "source_artifact_type" => "constraint_report.v1",
           "provenance" => %{"trust_boundary" => "cadence_constraint_import_queue"},
           "rows" => [
@@ -439,7 +439,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              "trust_boundary" => "ops_constraint_review_queue"
            } = List.first(review_constraint_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              constraint_branch["assumptions"]["candidate_source"]
 
     refute branch(
@@ -471,7 +471,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              "trust_boundary" => "ops_constraint_review"
            } = List.first(thermal_constraint_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              thermal_constraint_branch["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -541,7 +541,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              "trust_boundary" => "cadence_constraint_import_queue"
            } = List.first(flat_cadence_constraint_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -660,7 +660,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
 
     assert_candidate_source_report_path(downlink_branch, "mission_state.source_constraint_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -672,7 +672,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
           |> Map.put("estimated_storage_mb", 20.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "constraint_result_artifact",
           "provenance" => %{"trust_boundary" => "ops_result_artifact"},
           "constraint_report" => %{
@@ -727,10 +727,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              "trust_boundary" => "ops_result_artifact"
            } = List.first(constraint_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              constraint_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -822,7 +822,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              )
            ) == MapSet.new([0.25, 0.1])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -940,12 +940,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

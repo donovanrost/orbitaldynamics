@@ -238,10 +238,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
                &(&1["term_key"] == "link_capacity_pressure_penalty")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(satisfying_artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(shortfall_artifact)
 
     legacy_artifact =
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
         end
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(legacy_artifact)
 
     invalid_mixed_generation =
@@ -422,7 +422,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
                &(&1["term_key"] == "link_capacity_pressure_penalty")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -463,7 +463,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
              "score_term_keys"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -501,7 +501,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
              "downlink_requirement_status" => "shortfall"
            } = artifact["link_capacity_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -536,7 +536,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacityRequirementsTest do
              "downlink_requirement_status" => "shortfall"
            } = artifact["link_capacity_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

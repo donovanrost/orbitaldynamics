@@ -17,11 +17,11 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated command window report reference fixtures" do
-    fixture_id = "fixture.artifact.command_window_report.v1"
+    fixture_id = "fixture.artifact.command_window_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.command_window_report.v1"
+    assert fixture["model_id"] == "artifact.command_window_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = command_window_report_fixture()
@@ -64,16 +64,16 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "command_window_report.v1"
+               schema_contract: "command_window_report.v2"
              )
 
     stale_window_count = Map.put(report, "window_count", 3)
 
     assert {:error, stale_window_count_report} =
              Schema.validate_artifact(stale_window_count,
-               schema_contract: "command_window_report.v1"
+               schema_contract: "command_window_report.v2"
              )
 
     assert Enum.any?(
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
 
     assert {:error, stale_command_count_report} =
              Schema.validate_artifact(stale_command_count,
-               schema_contract: "command_window_report.v1"
+               schema_contract: "command_window_report.v2"
              )
 
     assert Enum.any?(
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
 
     assert {:error, stale_review_required_count_report} =
              Schema.validate_artifact(stale_review_required_count,
-               schema_contract: "command_window_report.v1"
+               schema_contract: "command_window_report.v2"
              )
 
     assert Enum.any?(
@@ -109,7 +109,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
 
     assert {:error, stale_source_window_lineage_count_report} =
              Schema.validate_artifact(stale_source_window_lineage_count,
-               schema_contract: "command_window_report.v1"
+               schema_contract: "command_window_report.v2"
              )
 
     assert Enum.any?(
@@ -220,11 +220,11 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
   end
 
   test "verifies curated operational timeline report reference fixtures" do
-    fixture_id = "fixture.artifact.operational_timeline_report.v1"
+    fixture_id = "fixture.artifact.operational_timeline_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.operational_timeline_report.v1"
+    assert fixture["model_id"] == "artifact.operational_timeline_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_timeline_report_fixture()
@@ -269,16 +269,16 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_timeline_report.v1"
+               schema_contract: "operational_timeline_report.v2"
              )
 
     stale_row_count = Map.put(report, "row_count", 2)
 
     assert {:error, stale_row_count_report} =
              Schema.validate_artifact(stale_row_count,
-               schema_contract: "operational_timeline_report.v1"
+               schema_contract: "operational_timeline_report.v2"
              )
 
     assert Enum.any?(
@@ -290,7 +290,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
 
     assert {:error, stale_activity_status_counts_report} =
              Schema.validate_artifact(stale_activity_status_counts,
-               schema_contract: "operational_timeline_report.v1"
+               schema_contract: "operational_timeline_report.v2"
              )
 
     assert Enum.any?(
@@ -303,7 +303,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
 
     assert {:error, stale_required_operator_action_counts_report} =
              Schema.validate_artifact(stale_required_operator_action_counts,
-               schema_contract: "operational_timeline_report.v1"
+               schema_contract: "operational_timeline_report.v2"
              )
 
     assert Enum.any?(
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
 
     assert {:error, stale_scheduler_handoff_status_counts_report} =
              Schema.validate_artifact(stale_scheduler_handoff_status_counts,
-               schema_contract: "operational_timeline_report.v1"
+               schema_contract: "operational_timeline_report.v2"
              )
 
     assert Enum.any?(
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
 
     assert {:error, stale_timeline_integrity_issue_count_report} =
              Schema.validate_artifact(stale_timeline_integrity_issue_count,
-               schema_contract: "operational_timeline_report.v1"
+               schema_contract: "operational_timeline_report.v2"
              )
 
     assert Enum.any?(

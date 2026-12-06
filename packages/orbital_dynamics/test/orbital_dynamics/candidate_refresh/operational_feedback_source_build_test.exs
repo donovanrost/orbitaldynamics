@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackSourceBuildTest do
     assert [downlink] = Enum.filter(artifact["candidate_activities"], &(&1["type"] == "downlink"))
     assert downlink["contact_success_factor"] == 0.4
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackSourceBuildTest do
     assert [downlink] = Enum.filter(artifact["candidate_activities"], &(&1["type"] == "downlink"))
     assert downlink["contact_success_factor"] == 0.25
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackSourceBuildTest do
     assert [downlink] = Enum.filter(artifact["candidate_activities"], &(&1["type"] == "downlink"))
     assert downlink["contact_success_factor"] == 0.75
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackSourceBuildTest do
     assert get_in(downlink, ["throughput_model", "station_throughput_factor_source"]) ==
              "operational_feedback.station_throughput_factor.station"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

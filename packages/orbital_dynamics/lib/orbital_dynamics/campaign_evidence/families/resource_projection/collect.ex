@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Collect do
   @moduledoc """
-  Resource projection reports (`resource_projection_report.v1`) and the resource projection flow
+  Resource projection reports (`resource_projection_report.v2`) and the resource projection flow
   summaries that are preserved as reports.
   """
 
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Collect d
              {:all,
               [
                 {:list, ["projected_resources"]},
-                {:contract, [nil, "resource_projection_report.v1"]}
+                {:contract, [nil, "resource_projection_report.v2"]}
               ]}
            ]},
           {:fun, &from_flow_summary/1}
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Collect d
               ),
           report: %{
             fields: %{
-              "schema_contract" => "resource_projection_report.v1",
+              "schema_contract" => "resource_projection_report.v2",
               "model" => "preserved_resource_projection_rows"
             },
             rows: nil,
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Collect d
 
   defp from_flow_summary(%{"projected_resources" => resources} = summary)
        when is_list(resources) do
-    if summary["schema_contract"] == "resource_projection_flow_summary.v1",
+    if summary["schema_contract"] == "resource_projection_flow_summary.v2",
       do: report_from_flow_summary(summary)
   end
 
@@ -127,8 +127,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Collect d
     invalid_summaries = Map.get(summary, "invalid_resource_summary_inputs", [])
 
     %{
-      "schema_contract" => "resource_projection_report.v1",
-      "source_artifact_type" => "resource_projection_flow_summary.v1",
+      "schema_contract" => "resource_projection_report.v2",
+      "source_artifact_type" => "resource_projection_flow_summary.v2",
       "source_flow_summary_model" => Map.get(summary, "model"),
       "projected_resources" => projected,
       "invalid_activity_inputs" => invalid_activities,

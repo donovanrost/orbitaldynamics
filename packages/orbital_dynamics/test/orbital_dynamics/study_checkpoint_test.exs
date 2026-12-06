@@ -264,12 +264,12 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     assert resumed_artifact.execution_report.assumptions.checkpoint_resume == true
     assert resumed_artifact.execution_report.assumptions.checkpoint_results_reused == true
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
+    assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              resumed_artifact
              |> :json.encode()
              |> IO.iodata_to_binary()
              |> :json.decode()
-             |> OrbitalDynamics.Schema.validate_artifact(contract: "result_artifact.v1")
+             |> OrbitalDynamics.Schema.validate_artifact(contract: "result_artifact.v2")
 
     stale_manifest_opts =
       Keyword.put(opts, :manifest, %{

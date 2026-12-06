@@ -5,7 +5,7 @@ Supported what-if event types in the current V3 slice:
 - `ground_station_outage`: marks affected selected downlinks missed and removes
   outage-overlapping downlink candidates before V2 repair. When V3 derives a
   branch refresh from mission-state inputs, the outage is also overlaid into the
-  generated refresh `ground_network` so `contact_filter_report.v1` records the
+  generated refresh `ground_network` so `contact_filter_report.v2` records the
   suppressed downlink opportunities, including station-calendar provider ID,
   provider entry ID, direction scope, status, and trust-boundary provenance when
   the outage came from a `station_calendar_provider.v1` input.
@@ -19,12 +19,12 @@ Supported what-if event types in the current V3 slice:
 - `degraded_spacecraft`: injects degraded spacecraft state so V2 suppresses
   incompatible payload activities. When V3 derives a branch refresh, the same
   event overlays a thin `resource_summary.v1` row so
-  `resource_filter_report.v1` records suppressed observation or contact
+  `resource_filter_report.v2` records suppressed observation or contact
   opportunities using availability and margin-threshold policy checks.
 - `resource_margin_pressure`: carries a deterministic low-resource branch
   assumption, currently for low `fuel_margin`, `power_margin`,
   `storage_margin`, or `downlink_margin`. When V3 derives a branch refresh, the
-  event overlays `resource_summary.v1` so the same `resource_filter_report.v1`
+  event overlays `resource_summary.v1` so the same `resource_filter_report.v2`
   policy can suppress candidates without claiming a calibrated fuel, power,
   storage, or link-budget simulation.
   The same thin filtering behavior is available through

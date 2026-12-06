@@ -1,0 +1,106 @@
+{
+  "contract": "timeline_feedback_report.v2",
+  "observations": {
+    "activity_ids_by_feedback_kind": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","feedback_kind","activity_id"]
+        }
+      ]
+    },
+    "activity_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","activity_id"]
+        }
+      ]
+    },
+    "ambiguous_timeline_feedback_count": "ambiguous_timeline_feedback_count",
+    "ambiguous_timeline_match_count": "ambiguous_timeline_match_count",
+    "boundary": "assumptions.boundary",
+    "scheduler_handoff_manifest_row_count": "scheduler_handoff_manifest.row_count",
+    "scheduler_handoff_status_counts": "scheduler_handoff_status_counts",
+    "duplicate_realized_feedback_count": "duplicate_realized_feedback_count",
+    "duplicate_realized_match_count": "duplicate_realized_match_count",
+    "execution_uncertainty_declared_count": "execution_uncertainty_declared_count",
+    "execution_uncertainty_missing_count": "execution_uncertainty_missing_count",
+    "feedback_kind_counts": "feedback_kind_counts",
+    "match_strategy_counts": "match_strategy_counts",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "operational_feedback_count": {
+      "count_collection": ["$.","operational_feedback"]
+    },
+    "operational_feedback_excluded_count": "operational_feedback_excluded_count",
+    "operator_review_count": "operator_review_package.review_count",
+    "planned_count": "planned_count",
+    "planned_protection_decision_counts": "planned_protection_decision_counts",
+    "realized_count": "realized_count",
+    "realized_status_counts": {
+      "count_rows_by_value": ["$rows","realized_status"]
+    },
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_activity_ids_by_feedback_kind": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","feedback_kind","activity_id"]
+        }
+      ]
+    },
+    "row_derived_activity_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","activity_id"]
+        }
+      ]
+    },
+    "row_derived_scheduler_handoff_status_counts": {
+      "count_rows_by_value": ["$rows","scheduler_handoff_status"]
+    },
+    "row_derived_feedback_kind_counts": {
+      "count_rows_by_value": ["$rows","feedback_kind"]
+    },
+    "row_derived_match_strategy_counts": {
+      "count_rows_by_value": ["$rows","match_strategy"]
+    },
+    "row_derived_planned_protection_decision_counts": {
+      "count_rows_by_value": ["$rows","planned_protection_decision"]
+    },
+    "row_derived_realized_status_counts": {
+      "count_rows_by_value": ["$rows","realized_status"]
+    },
+    "row_derived_status_counts": {
+      "count_rows_by_value": ["$rows","status"]
+    },
+    "row_derived_status_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$rows",
+        ["status_transition","transition_category"]
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "status_counts": "status_counts",
+    "status_transition_category_counts": {
+      "list_value_counts": [
+        {
+          "pluck_path": [
+            "$rows",
+            ["status_transition","transition_category"]
+          ]
+        }
+      ]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

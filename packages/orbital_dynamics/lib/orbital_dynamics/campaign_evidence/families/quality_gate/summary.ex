@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summary do
   @moduledoc """
-  The summary declaration of the `quality_gate_report.v1` reports of a candidate refresh (see
+  The summary declaration of the `quality_gate_report.v2` reports of a candidate refresh (see
   `Orbital.Lineage.Summary`). `__MODULE__.Report` reads the values of one report: from its rows
   when it has any, else from its own aggregate fields.
   """
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summary do
   @doc "The summary declaration."
   def declaration do
     %{
-      header: %{contract: {:constant, "quality_gate_report.v1"}, trust: :report, counts: false},
+      header: %{contract: {:constant, "quality_gate_report.v2"}, trust: :report, counts: false},
       steps: [
         {:fields,
          [

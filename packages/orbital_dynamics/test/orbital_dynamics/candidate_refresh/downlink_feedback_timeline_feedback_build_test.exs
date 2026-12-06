@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackTimelineFeedbackBuild
              "downlink_completion_sources"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackTimelineFeedbackBuild
              "provenance",
              "operational_feedback",
              "source_timeline_feedback_report_contract"
-           ]) == "timeline_feedback_report.v1"
+           ]) == "timeline_feedback_report.v2"
 
     assert get_in(artifact, [
              "provenance",
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackTimelineFeedbackBuild
              "source_scheduler_handoff_status_counts"
            ]) == %{"missing" => 1}
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

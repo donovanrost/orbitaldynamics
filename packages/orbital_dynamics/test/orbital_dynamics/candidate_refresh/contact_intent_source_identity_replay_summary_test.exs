@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
   test "contact intent replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
   test "contact intent source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "contact_intent.v1"},
+      %{"contract" => "contact_intent.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.contact_intent"]},
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "contact_intent" => partial_summary
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_contact_intent_contract"] ==
-                 "contact_intent.v1"
+                 "contact_intent.v2"
       else
         refute Map.has_key?(source_summary, "source_report_contact_intent_contract")
       end
@@ -64,11 +64,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
   test "contact intent source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.contact_intent"]
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
-    assert source_summary["source_report_contact_intent_contract"] == "contact_intent.v1"
+    assert source_summary["source_report_contact_intent_contract"] == "contact_intent.v2"
     assert source_summary["source_report_contact_intent_count"] == 0
     assert source_summary["source_report_contact_intent_row_count"] == 0
 
@@ -92,13 +92,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
     summaries = [
       {"missing paths",
        %{
-         "contract" => "contact_intent.v1",
+         "contract" => "contact_intent.v2",
          "count" => 1,
          "row_count" => 2
        }},
       {"nil paths",
        %{
-         "contract" => "contact_intent.v1",
+         "contract" => "contact_intent.v2",
          "count" => 1,
          "row_count" => 2,
          "paths" => nil
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
     for {label, contact_intent_summary} <- summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "contact_intent" => contact_intent_summary
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
       source_summary = CandidateRefresh.source_report_summary(artifact)
 
-      assert source_summary["source_report_contact_intent_contract"] == "contact_intent.v1",
+      assert source_summary["source_report_contact_intent_contract"] == "contact_intent.v2",
              label
 
       assert source_summary["source_report_contact_intent_count"] == 1, label
@@ -128,11 +128,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
   test "contact intent source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
-    assert source_summary["source_report_contact_intent_contract"] == "contact_intent.v1"
+    assert source_summary["source_report_contact_intent_contract"] == "contact_intent.v2"
     assert source_summary["source_report_contact_intent_count"] == 1
     assert source_summary["source_report_contact_intent_row_count"] == 2
     assert source_summary["source_report_contact_intent_paths"] == []
@@ -170,11 +170,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 1,
             "directions" => ["downlink"],
             "direction_counts" => %{"downlink" => 1},
@@ -215,11 +215,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
   test "contact intent replay counts nested direction station contact maps" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent_summary.v1",
+            "contract" => "contact_intent_summary.v2",
             "count" => 1,
             "row_count" => 99,
             "capacity_pack_required_contact_count" => 99,
@@ -255,11 +255,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
   test "contact intent replay treats explicit empty contact maps as zero counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent_summary.v1",
+            "contract" => "contact_intent_summary.v2",
             "count" => 1,
             "row_count" => 99,
             "capacity_pack_required_contact_count" => 99,
@@ -284,11 +284,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentSourceIdentityReplaySumm
 
   test "contact intent replay does not count stale routing when empty maps are present" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent_summary.v1",
+            "contract" => "contact_intent_summary.v2",
             "row_count" => 99,
             "capacity_pack_required_contact_count" => 99,
             "contact_ids_by_direction" => %{},

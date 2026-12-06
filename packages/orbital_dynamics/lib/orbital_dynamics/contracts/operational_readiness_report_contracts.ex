@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessReportContracts do
     capability = OrbitalDynamics.OperationalReadiness.capabilities()
 
     issues
-    |> expect_equal(path, report, "schema_contract", "operational_readiness_report.v1")
+    |> expect_equal(path, report, "schema_contract", "operational_readiness_report.v2")
     |> expect_equal(
       path,
       report,

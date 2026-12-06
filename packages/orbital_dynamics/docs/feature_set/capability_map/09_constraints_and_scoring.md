@@ -34,8 +34,8 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   - planning-grade resource projection margin constraints: `min_projected_storage_margin`, `min_projected_downlink_margin`, `min_projected_power_margin`;
   - aggregate fixed-rate link-capacity constraints: `min_selected_capacity_utilization_fraction`, `max_selected_downlink_shortfall_mb`, `min_actual_completion_fraction`.
 - These accept legacy scalar or boolean values plus `{value, severity}`, `{threshold, severity}`, or `{enabled, severity}` maps, so local violations can route as warning rows with:
-  - spacecraft/resource-pressure context preserved from `resource_projection_report.v1`;
-  - link-capacity context preserved from `link_capacity_report.v1`.
+  - spacecraft/resource-pressure context preserved from `resource_projection_report.v2`;
+  - link-capacity context preserved from `link_capacity_report.v2`.
 
 ### Review and import routing
 
@@ -44,7 +44,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
 ### Score-term reports
 
 - V1 campaign artifacts emit `score_term_report.v1` rows that flatten ranked timeline score terms into reusable schema-validated score-term rows, and now lift embedded score-term and objective-tradeoff rows into `score_term_review`, `objective_tradeoff_review`, `review_score_term`, and `review_objective_tradeoff` queues with campaign-source provenance, with executable `model_limits` validation against `CampaignPlanner.score_report_model_limits/0`.
-- `campaign_plan.v1` declares both `score_term_report.v1` and
+- `campaign_plan.v2` declares both `score_term_report.v1` and
   `objective_tradeoff_report.v1` as optional direct nested contracts, so schema
   consumers can discover the same explainability reports enforced at runtime.
 - V2 repair artifacts emit the same `score_term_report.v1` and `objective_tradeoff_report.v1` contracts over repaired activity score, churn, and schedule-move terms.
@@ -109,7 +109,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
 
 ### Strategy recommendations (V3)
 
-- V3 embedded and standalone `strategy_recommendation.v1` artifacts now expose schema-visible `status` plus deterministic tradeoff deltas for coverage, revisit, latency, downlink completion, fuel preservation, asset balance, resource score, feedback adjustment, risk, approval load, and schedule stability, alongside expected score and mission value.
+- V3 embedded and standalone `strategy_recommendation.v2` artifacts now expose schema-visible `status` plus deterministic tradeoff deltas for coverage, revisit, latency, downlink completion, fuel preservation, asset balance, resource score, feedback adjustment, risk, approval load, and schedule stability, alongside expected score and mission value.
 - Selected recommendation explanation rows now mirror the branch-local objective-satisfaction evidence for priority commitments, downlink completion, coverage, revisit, and collection latency, including stable target ID lists and deterministic count/ratio fields.
 - Executable validation now checks strategy-recommendation tradeoff, risk, approval, and explanation row contents, including stable IDs, numeric-or-boolean risk values, and the repaired link-capacity shortfall fields.
 - Branch-level `risk_indicators` are now validated against the same typed risk-row contract before recommendation selection.

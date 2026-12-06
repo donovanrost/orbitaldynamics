@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
 
   test "declares artifact-only maneuver review capabilities" do
     assert %{
-             artifact_contract: "maneuver_review_report.v1",
+             artifact_contract: "maneuver_review_report.v2",
              validation_level: :artifact_contract,
              source_contract: "maneuver_recommendation.v1",
              row_semantics: row_semantics,
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
       )
 
     assert %{
-             "schema_contract" => "maneuver_review_report.v1",
+             "schema_contract" => "maneuver_review_report.v2",
              "source" => "test.maneuver_recommendations",
              "source_artifact_id" => "result:leo_1",
              "maneuver_count" => 2,
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
     assert first_row["delta_v_3sigma_km_s"] == [0.0, 0.001, 0.0]
     assert_in_delta first_row["delta_v_3sigma_magnitude_km_s"], 0.001, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
                ],
                "approval_rule_matches" => rule_matches,
                "policy_decision" => %{
-                 "schema_contract" => "policy_decision.v1",
+                 "schema_contract" => "policy_decision.v2",
                  "policy_bundle_id" => "maneuver_authority_v1"
                }
              }
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
                  &1["activity_type"] == "impulsive_burn")
            )
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
              }
            ] = row["approval_rule_matches"]
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -336,7 +336,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
              }
            ] = report["rows"]
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -488,13 +488,13 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
                    "maneuver_authority_v1")
            )
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -528,7 +528,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
              "maneuver_review:leo_2:burn"
            ]
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -544,7 +544,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
              "maneuver_review:x:b:c"
            ]
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -595,7 +595,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
              }
            ] = report["rows"]
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -633,7 +633,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
 
       assert get_in(row, ["source_recommendation", "execution_uncertainty"]) == :null
 
-      assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+      assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
                Schema.validate_artifact(report)
 
       assert JsonSafety.errors(report) == []
@@ -736,7 +736,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
 
     assert JsonSafety.errors(report) == []
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -802,13 +802,13 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
              &(&1["source_review_action"] == "review_invalid_maneuver_recommendation")
            )
 
-    assert {:ok, %{"schema_contract" => "maneuver_review_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "maneuver_review_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 

@@ -6,10 +6,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   test "validates the embedded remaining horizon timing contract" do
     artifact = candidate_refresh_artifact()
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              artifact
              |> put_in(
                ["remaining_horizon"],
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   end
 
   test "exports a typed embedded remaining horizon schema" do
-    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v2")
     remaining_horizon = get_in(schema, ["properties", "remaining_horizon"])
 
     assert remaining_horizon["required"] == ["starts_at_s", "ends_at_s", "output_step_s"]
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   test "validates the accepted planning-state fleet reference" do
     artifact = candidate_refresh_artifact()
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              artifact
              |> update_in(["accepted_planning_state"], fn accepted_state ->
                Map.merge(accepted_state, %{
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   end
 
   test "exports a typed accepted planning-state reference schema" do
-    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v2")
     accepted_state = get_in(schema, ["properties", "accepted_planning_state"])
 
     assert accepted_state["required"] == ["snapshot_id", "spacecraft_state_count"]
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   end
 
   test "exports nested candidate refresh source-window lineage schema" do
-    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v2")
 
     lineage_schema = get_in(schema, ["properties", "source_window_lineage", "items"])
 
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   end
 
   test "exports nested candidate refresh source-report provenance schema" do
-    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v2")
 
     summary_schema =
       get_in(schema, [
@@ -445,7 +445,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         %{"campaign_request" => ["studies/leo_campaign.json"]}
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
     invalid_sources =
@@ -515,7 +515,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         }
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
     invalid_objective_gap_count =
@@ -608,7 +608,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         }
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
     invalid_status_count =
@@ -701,7 +701,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         }
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
     invalid_reason_count =
@@ -749,7 +749,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   end
 
   test "exports nested candidate refresh invalidated candidate schema" do
-    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v2")
 
     invalidated_schema = get_in(schema, ["properties", "invalidated_candidates", "items"])
 
@@ -770,7 +770,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   end
 
   test "exports nested candidate refresh candidate activity schema" do
-    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v2")
 
     activity_schema = get_in(schema, ["properties", "candidate_activities", "items"])
 
@@ -805,7 +805,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
              Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(activity_schema, ["properties", "schema_contract", "const"]) ==
-             "candidate_activity.v1"
+             "candidate_activity.v2"
 
     assert get_in(activity_schema, ["properties", "spacecraft_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -893,7 +893,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   end
 
   test "exports nested candidate refresh contact intent and resource summary schemas" do
-    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_refresh.v2")
 
     assert get_in(schema, ["properties", "warnings", "items", "type"]) == "string"
 
@@ -928,7 +928,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
            ]
 
     assert get_in(intent_schema, ["properties", "schema_contract", "const"]) ==
-             "contact_intent.v1"
+             "contact_intent.v2"
 
     assert get_in(intent_schema, ["properties", "ground_station_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -964,7 +964,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
              "properties",
              "schema_contract",
              "const"
-           ]) == "approval_requirement.v1"
+           ]) == "approval_requirement.v2"
 
     assert get_in(intent_schema, [
              "properties",
@@ -1016,7 +1016,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
   test "validates candidate refresh contact and resource filter reports" do
     artifact = candidate_refresh_artifact()
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
     invalid_feedback =
@@ -1147,7 +1147,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       {"study_results/refresh_budget_report_v1.json", "refresh_budget_report.v1"},
       {"study_results/refreshed_window_v1.json", "refreshed_window.v1"},
       {"study_results/remaining_horizon_v1.json", "remaining_horizon.v1"},
-      {"study_results/candidate_activity_v1.json", "candidate_activity.v1"},
+      {"study_results/candidate_activity_v2.json", "candidate_activity.v2"},
       {"study_results/candidate_diff_report_v1.json", "candidate_diff_report.v1"},
       {"study_results/source_window_lineage_v1.json", "source_window_lineage.v1"}
     ]
@@ -1171,7 +1171,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
 
     assert {:ok, candidate_diff_schema} = Schema.json_schema("candidate_diff_report.v1")
     assert {:ok, candidate_diff_row_schema} = Schema.json_schema("candidate_diff_row.v1")
-    assert {:ok, candidate_activity_schema} = Schema.json_schema("candidate_activity.v1")
+    assert {:ok, candidate_activity_schema} = Schema.json_schema("candidate_activity.v2")
     assert {:ok, freshness_schema} = Schema.json_schema("freshness_report.v1")
     assert {:ok, refresh_budget_schema} = Schema.json_schema("refresh_budget_report.v1")
     assert {:ok, refreshed_window_schema} = Schema.json_schema("refreshed_window.v1")
@@ -1409,7 +1409,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
            )
 
     invalid_candidate_product =
-      "study_results/candidate_activity_v1.json"
+      "study_results/candidate_activity_v2.json"
       |> read_json!()
       |> Map.put("product_ids", ["bad product id"])
 
@@ -1422,7 +1422,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
            )
 
     invalid_candidate_downlink =
-      "study_results/candidate_activity_v1.json"
+      "study_results/candidate_activity_v2.json"
       |> read_json!()
       |> Map.put("required_downlink_mb", -1.0)
 
@@ -1435,7 +1435,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
            )
 
     invalid_candidate_quality =
-      "study_results/candidate_activity_v1.json"
+      "study_results/candidate_activity_v2.json"
       |> read_json!()
       |> Map.put("cloud_cover_fraction", -0.1)
 
@@ -1448,7 +1448,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
            )
 
     invalid_candidate_eclipse_overlap =
-      "study_results/candidate_activity_v1.json"
+      "study_results/candidate_activity_v2.json"
       |> read_json!()
       |> Map.put("eclipse_overlap_fraction", 1.2)
 
@@ -1461,15 +1461,15 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
            )
 
     valid_candidate_numeric_lighting_confidence =
-      "study_results/candidate_activity_v1.json"
+      "study_results/candidate_activity_v2.json"
       |> read_json!()
       |> Map.put("lighting_confidence", 0.72)
 
-    assert {:ok, %{"schema_contract" => "candidate_activity.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_activity.v2"}} =
              Schema.validate_artifact(valid_candidate_numeric_lighting_confidence)
 
     invalid_candidate_lighting_confidence =
-      "study_results/candidate_activity_v1.json"
+      "study_results/candidate_activity_v2.json"
       |> read_json!()
       |> Map.put("lighting_confidence", false)
 
@@ -1490,11 +1490,11 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
 
   defp candidate_refresh_artifact do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:test",
       "study_id" => "test",
       "snapshot_id" => "ops-state-1",
@@ -1516,7 +1516,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       "candidate_activities" => [],
       "contact_intents" => [],
       "contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "model" => "thin_ground_network_availability_filter",
         "input_candidate_count" => 1,
         "kept_candidate_count" => 0,
@@ -1534,7 +1534,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       },
       "resource_summaries" => [],
       "resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "model" => "resource_summary_availability_and_margin_filter",
         "input_candidate_count" => 1,
         "kept_candidate_count" => 0,

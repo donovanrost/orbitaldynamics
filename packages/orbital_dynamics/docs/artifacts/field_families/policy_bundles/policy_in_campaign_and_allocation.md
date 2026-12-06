@@ -2,13 +2,13 @@
 
 ## Campaign Plan and Contact Allocation
 
-`campaign_plan.v1` exports nested activity, candidate-activity, ranked-timeline,
+`campaign_plan.v2` exports nested activity, candidate-activity, ranked-timeline,
 proposed-contact, and contact-intent schemas. Activity rows include stable
 activity, scenario, subject, and source-window IDs plus score terms and
 source-window metadata; proposed-contact rows add scheduler handoff identifiers,
 direction, throughput, and station availability fields. Campaign, repair, and
 candidate-refresh warning arrays are typed as strings.
-`contact_allocation_report.v1` exports its embedded station-calendar,
+`contact_allocation_report.v2` exports its embedded station-calendar,
 contact-filter, contact-contention, and contention-resolution reports with
 formal nested properties, so downstream import tools can inspect reservation,
 suppression, and contention rows without treating those artifacts as opaque
@@ -35,7 +35,7 @@ validated as numeric maps rather than opaque objects.
 
 ## Link Capacity and Resource Projection Review
 
-`link_capacity_report.v1` artifacts can be normalized into
+`link_capacity_report.v2` artifacts can be normalized into
 `link_capacity_review` rows carrying ground-station contact counts,
 selected-contact counts, fixed-rate throughput totals, capacity-adjusted
 throughput totals, capacity-fraction bounds, optional approval-policy evidence,
@@ -50,7 +50,7 @@ low `actual_completion_fraction` evidence through ground-network policy review,
 operator-review packaging, and scheduler handoff handoff. V3 strategy rows preserve
 `branch_id` with source
 `campaign_strategy.branches.repair_result.link_capacity_report.rows`.
-Standalone `resource_projection_report.v1` artifacts can be normalized into
+Standalone `resource_projection_report.v2` artifacts can be normalized into
 `resource_projection_review` rows carrying per-spacecraft activity counts,
 storage/downlink projections, margin fields, projected storage overflow and
 downlink shortfall values, deterministic `resource_pressure_status` and
@@ -95,7 +95,7 @@ out-of-range margins are now `invalid_resource_summary_input` rows with the
 original source resource summary preserved for operator review and the scheduler
 import cleanup instead of being projected into resource state. When an approval
 policy is supplied, invalid activity and invalid resource-summary rows carry
-`approval_requirements`, `approval_rule_matches`, and `policy_decision.v1`
+`approval_requirements`, `approval_rule_matches`, and `policy_decision.v2`
 evidence through operator-review and scheduler-handoff handoffs. Executable
 validation constrains invalid activity and invalid resource-summary
 `review_status` values to `operator_review_required` in the shared nested
@@ -161,7 +161,7 @@ remain resource-neutral, and command-result rows without command type/direction
 remain invalid review inputs. Supplying an approval policy also emits
 row-level `approval_requirements` with `review_resource_projection` action
 context for projected storage overflow, downlink shortfall, and battery-depletion pressure, plus
-approval-rule matches and the embedded `policy_decision.v1`; those approval
+approval-rule matches and the embedded `policy_decision.v2`; those approval
 requirements and rule matches are preserved on the normalized operator-review
 and scheduler handoff rows as well as in the source projection row.
 Executable validation treats resource-filter and resource-projection scalar
@@ -179,7 +179,7 @@ and per-activity roll-forward evidence unambiguous.
 
 ## Link Capacity Report
 
-`link_capacity_report.v1` exports a nested row schema for ground-station
+`link_capacity_report.v2` exports a nested row schema for ground-station
 throughput summaries: station ID, contact and selected-contact counts,
 effective and ignored contact counts,
 estimated throughput totals, capacity-adjusted throughput totals derived from
@@ -193,6 +193,6 @@ the source contact, formula, rate, duration, and reconstructed MB total on the
 report, station rows, operator-review rows, and scheduler-handoff rows. The same
 nested throughput-model aliases are schema-visible through standalone
 candidate, proposed-contact, and activity-context exports. When an approval policy is supplied, rows also carry
-approval requirements, rule matches, and `policy_decision.v1` evidence for
+approval requirements, rule matches, and `policy_decision.v2` evidence for
 reduced-capacity review boundaries. It remains a fixed-rate capacity summary,
 not a link-budget model.

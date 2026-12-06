@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.scheduler_handoff_manifest.v1": {
+  "fixture.artifact.scheduler_handoff_manifest.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -66,10 +66,10 @@
       "row_derived_source_review_type_counts": {
         "plan_delta_review": 2
       },
-      "schema_contract": "scheduler_handoff_manifest.v1",
-      "schema_version": 1,
+      "schema_contract": "scheduler_handoff_manifest.v2",
+      "schema_version": 2,
       "source_artifact_id": "repair:fixture",
-      "source_artifact_type": "campaign_repair.v2",
+      "source_artifact_type": "campaign_repair.v3",
       "source_review_count": 2,
       "source_review_queue_counts": {
         "plan_delta_review|review_moved_timeline_item|not_required": 2
@@ -79,16 +79,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.scheduler_handoff_manifest.v1",
+    "id": "fixture.artifact.scheduler_handoff_manifest.v2",
     "inputs": {
-      "artifact_path": "study_results/scheduler_handoff_manifest_v1.json",
-      "contract": "scheduler_handoff_manifest.v1"
+      "artifact_path": "study_results/scheduler_handoff_manifest_v2.json",
+      "contract": "scheduler_handoff_manifest.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external scheduler API validation",
       "checks import manifest counts, handoff routing, and no-write authorization boundary only"
     ],
-    "model_id": "artifact.scheduler_handoff_manifest.v1",
+    "model_id": "artifact.scheduler_handoff_manifest.v2",
     "reference_case": "checked-in scheduler handoff manifest artifact",
     "tolerances": {
       "blocked_count": 0,
@@ -105,7 +105,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.timeline_diff_report.v1": {
+  "fixture.artifact.timeline_diff_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -200,7 +200,7 @@
         "review_removed_activity": ["timeline_diff:timeline:dl_removed"],
         "review_timeline_change": ["timeline_diff:timeline:raise_apogee"]
       },
-      "schema_contract": "timeline_diff_report.v1",
+      "schema_contract": "timeline_diff_report.v2",
       "source": "repair.activities",
       "source_activity_count": 3,
       "status_transition_counts": {
@@ -211,16 +211,16 @@
       "unchanged_count": 0
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.timeline_diff_report.v1",
+    "id": "fixture.artifact.timeline_diff_report.v2",
     "inputs": {
-      "artifact_path": "study_results/timeline_diff_report_v1.json",
-      "contract": "timeline_diff_report.v1"
+      "artifact_path": "study_results/timeline_diff_report_v2.json",
+      "contract": "timeline_diff_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external timeline validation",
       "checks timeline diff counts, transition maps, operator-action routing, and no-schedule-mutation boundary only"
     ],
-    "model_id": "artifact.timeline_diff_report.v1",
+    "model_id": "artifact.timeline_diff_report.v2",
     "reference_case": "checked-in timeline diff artifact",
     "tolerances": {
       "added_count": 0,
@@ -238,7 +238,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.timeline_feedback_report.v1": {
+  "fixture.artifact.timeline_feedback_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -326,7 +326,7 @@
       "row_derived_status_transition_category_counts": {
         "execution_recorded": 4
       },
-      "schema_contract": "timeline_feedback_report.v1",
+      "schema_contract": "timeline_feedback_report.v2",
       "status_counts": {
         "matched": 4
       },
@@ -335,16 +335,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.timeline_feedback_report.v1",
+    "id": "fixture.artifact.timeline_feedback_report.v2",
     "inputs": {
-      "artifact_path": "study_results/timeline_feedback_report_v1.json",
-      "contract": "timeline_feedback_report.v1"
+      "artifact_path": "study_results/timeline_feedback_report_v2.json",
+      "contract": "timeline_feedback_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks timeline feedback reconciliation counts, nested handoff counts, feedback routing, and no-schedule-mutation boundary only"
     ],
-    "model_id": "artifact.timeline_feedback_report.v1",
+    "model_id": "artifact.timeline_feedback_report.v2",
     "reference_case": "checked-in timeline feedback artifact",
     "tolerances": {
       "ambiguous_timeline_feedback_count": 0,

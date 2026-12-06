@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Summary.Repo
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Values read from one `station_calendar_report.v1`: its affected contact rows and
+  # Values read from one `station_calendar_report.v2`: its affected contact rows and
   # the stations, availabilities, directions, reservations and capacities they carry.
   # Provider calendar contention groups are read by `StationCalendar.ProviderContention`.
 

@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
     wrapped_approval_state = approval_state.("wrapped_approval_state")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:timeline_activity_state_handoff",
       "source_timeline_activity_state" => [direct_activity_state],
       "timeline_activity_state" => canonical_activity_state,
@@ -65,11 +65,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
       "source_result_artifact" => [
         wrapped_activity_state,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_activity_status_state" => wrapped_status_state
         },
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_timeline_activity_approval_state" => wrapped_approval_state
         }
       ]
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
              "paths" => ^expected_source_paths,
              "source_summary_schema_contract_counts" => %{
                "timeline_activity_approval_state.v1" => 3,
-               "timeline_activity_state.v1" => 3,
+               "timeline_activity_state.v2" => 3,
                "timeline_activity_status_state.v1" => 3
              },
              "source_summary_model_counts" => %{
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
              OrbitalDynamics.candidate_refresh_timeline_activity_state_replay_summary(artifact)
 
     provenance_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -427,7 +427,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
     assert length(lifecycle_rows) == 9
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "timeline_lifecycle_state_review_count" => 9,
              "review_type_counts" => %{"timeline_lifecycle_state_review" => 9}
            } = review
@@ -448,7 +448,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            |> Enum.map(&get_in(&1, ["source_timeline_lifecycle_state", "schema_contract"]))
            |> Enum.frequencies() == %{
              "timeline_activity_approval_state.v1" => 3,
-             "timeline_activity_state.v1" => 3,
+             "timeline_activity_state.v2" => 3,
              "timeline_activity_status_state.v1" => 3
            }
 
@@ -489,7 +489,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
     assert length(import_rows) == 9
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "import_action_counts" => %{"review_timeline_lifecycle_state" => 9},
              "source_review_type_counts" => %{"timeline_lifecycle_state_review" => 9}
            } = import
@@ -500,16 +500,16 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
                  &1["source_review_row"]["source_timeline_lifecycle_state"])
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
   test "timeline activity state replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -529,7 +529,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
 
   test "timeline activity state source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "timeline_activity_state.v1"},
+      %{"contract" => "timeline_activity_state.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.timeline_activity_state"]},
@@ -543,7 +543,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "timeline_activity_state" => partial_summary
@@ -555,7 +555,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_timeline_activity_state_contract"] ==
-                 "timeline_activity_state.v1"
+                 "timeline_activity_state.v2"
       else
         refute Map.has_key?(source_summary, "source_report_timeline_activity_state_contract")
       end
@@ -568,11 +568,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
 
   test "timeline activity state source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_activity_state" => %{
-            "contract" => "timeline_activity_state.v1",
+            "contract" => "timeline_activity_state.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.timeline_activity_state"]
@@ -584,7 +584,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_activity_state_contract"] ==
-             "timeline_activity_state.v1"
+             "timeline_activity_state.v2"
 
     assert source_summary["source_report_timeline_activity_state_count"] == 0
     assert source_summary["source_report_timeline_activity_state_row_count"] == 0
@@ -596,11 +596,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
 
   test "timeline activity state source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_activity_state" => %{
-            "contract" => "timeline_activity_state.v1",
+            "contract" => "timeline_activity_state.v2",
             "count" => 1,
             "row_count" => 2
           }
@@ -611,7 +611,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_activity_state_contract"] ==
-             "timeline_activity_state.v1"
+             "timeline_activity_state.v2"
 
     assert source_summary["source_report_timeline_activity_state_count"] == 1
     assert source_summary["source_report_timeline_activity_state_row_count"] == 2
@@ -620,11 +620,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
 
   test "timeline activity state source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_activity_state" => %{
-            "contract" => "timeline_activity_state.v1",
+            "contract" => "timeline_activity_state.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -636,7 +636,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_activity_state_contract"] ==
-             "timeline_activity_state.v1"
+             "timeline_activity_state.v2"
 
     assert source_summary["source_report_timeline_activity_state_count"] == 1
     assert source_summary["source_report_timeline_activity_state_row_count"] == 2
@@ -676,7 +676,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
     wrapped_lifecycle_state = invalid_lifecycle_state.("wrapped_lifecycle_state")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:timeline_activity_invalid_inputs",
       "source_timeline_activity_status_state" => [direct_status_state],
       "timeline_activity_status_state" => canonical_status_state,
@@ -686,15 +686,15 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
       "timeline_activity_lifecycle_state" => canonical_lifecycle_state,
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_activity_status_state" => wrapped_status_state
         },
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_timeline_activity_approval_state" => wrapped_approval_state
         },
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_activity_lifecycle_state" => wrapped_lifecycle_state
         }
       ]
@@ -772,7 +772,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStateReplaySummaryTes
            } = approval_replay_summary
 
     assert %{
-             "contract" => "timeline_activity_lifecycle_state.v1",
+             "contract" => "timeline_activity_lifecycle_state.v2",
              "source_report_count" => 3,
              "invalid_activity_input_count" => 3,
              "invalid_activity_input_reason_counts" => %{"missing_activity_type" => 3},

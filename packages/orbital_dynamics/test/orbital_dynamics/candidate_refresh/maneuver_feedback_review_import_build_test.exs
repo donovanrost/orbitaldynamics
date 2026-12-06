@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackReviewImportBuildTest
              "source_maneuver_review_report_paths"
            ]) == ["source_operator_review_package.rows.source_maneuver_review"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackReviewImportBuildTest
              "source_maneuver_review_execution_uncertainty_missing_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

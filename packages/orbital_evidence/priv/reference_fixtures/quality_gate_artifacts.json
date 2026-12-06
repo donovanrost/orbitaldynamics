@@ -1,8 +1,8 @@
 {
-  "fixture.artifact.operational_quality_gate_import_readiness_summary.v1": {
+  "fixture.artifact.operational_quality_gate_import_readiness_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_quality_gate_import_readiness_summary.v1 validation tests"
+      "schema-linted by operational_quality_gate_import_readiness_summary.v2 validation tests"
     ],
     "expected": {
       "analysis_only_quality_gate_row_keys": "",
@@ -41,38 +41,38 @@
         "review_required": ["scheduler_handoff"]
       },
       "quality_gate_row_ids_by_status": {
-        "review_required": ["quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"]
+        "review_required": ["quality_gate:planned_activity.v2:activity_1:scheduler_handoff:5"]
       },
       "ready_for_import_count": 1,
       "ready_quality_gate_row_keys": "",
-      "review_required_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5",
+      "review_required_quality_gate_row_keys": "quality_gate:planned_activity.v2:activity_1:scheduler_handoff:5",
       "row_derived_scheduler_handoff_present_count": 1,
       "row_derived_ready_for_import_count": 1,
       "row_derived_review_required_quality_gate_row_count": 1,
       "row_derived_stale_freshness_count": 1,
       "row_derived_stale_or_unknown_freshness_quality_gate_row_count": 1,
-      "schema_contract": "operational_quality_gate_import_readiness_summary.v1",
-      "source": "quality_gate_report.v1",
+      "schema_contract": "operational_quality_gate_import_readiness_summary.v2",
+      "source": "quality_gate_report.v2",
       "source_artifact_id": "activity_1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_quality_gate_report_id": "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id": "operational_readiness:planned_activity.v1:activity_1",
+      "source_artifact_type": "planned_activity.v2",
+      "source_quality_gate_report_id": "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id": "operational_readiness:planned_activity.v2:activity_1",
       "stale_freshness_count": 1,
-      "stale_or_unknown_freshness_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5",
+      "stale_or_unknown_freshness_quality_gate_row_keys": "quality_gate:planned_activity.v2:activity_1:scheduler_handoff:5",
       "unknown_freshness_count": 0
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_quality_gate_import_readiness_summary.v1",
+    "id": "fixture.artifact.operational_quality_gate_import_readiness_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_quality_gate_import_readiness_summary_v1.json",
-      "contract": "operational_quality_gate_import_readiness_summary.v1",
-      "source_contract": "quality_gate_report.v1"
+      "artifact_path": "study_results/operational_quality_gate_import_readiness_summary_v2.json",
+      "contract": "operational_quality_gate_import_readiness_summary.v2",
+      "source_contract": "quality_gate_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks import-readiness status maps, freshness review routing, and no-authority boundary only"
     ],
-    "model_id": "artifact.operational_quality_gate_import_readiness_summary.v1",
+    "model_id": "artifact.operational_quality_gate_import_readiness_summary.v2",
     "reference_case": "checked-in quality gate import-readiness summary from stale freshness evidence",
     "tolerances": {
       "blocked_import_count": 0,
@@ -93,10 +93,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operational_quality_gate_operator_training_summary.v1": {
+  "fixture.artifact.operational_quality_gate_operator_training_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_quality_gate_operator_training_summary.v1 validation tests"
+      "schema-linted by operational_quality_gate_operator_training_summary.v2 validation tests"
     ],
     "expected": {
       "blocked_quality_gate_row_keys": "",
@@ -124,39 +124,39 @@
         "review_required": ["operator_training"]
       },
       "quality_gate_row_ids_by_classification": {
-        "review_only": ["quality_gate:planned_activity.v1:activity_1:operator_training:4"]
+        "review_only": ["quality_gate:planned_activity.v2:activity_1:operator_training:4"]
       },
       "quality_gate_row_ids_by_status": {
-        "review_required": ["quality_gate:planned_activity.v1:activity_1:operator_training:4"]
+        "review_required": ["quality_gate:planned_activity.v2:activity_1:operator_training:4"]
       },
       "required_certification_keys": "scheduler_handoff_cert",
       "required_operator_role_keys": "contact_operator|mission_director",
       "required_qualification_keys": "sat_ops_current",
       "required_training_keys": "contact_replan_drill",
-      "review_only_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:operator_training:4",
-      "review_required_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:operator_training:4",
+      "review_only_quality_gate_row_keys": "quality_gate:planned_activity.v2:activity_1:operator_training:4",
+      "review_required_quality_gate_row_keys": "quality_gate:planned_activity.v2:activity_1:operator_training:4",
       "row_derived_operator_training_requirement_count": 5,
       "row_derived_review_only_quality_gate_row_count": 1,
       "row_derived_review_required_quality_gate_row_count": 1,
-      "schema_contract": "operational_quality_gate_operator_training_summary.v1",
-      "source": "quality_gate_report.v1",
+      "schema_contract": "operational_quality_gate_operator_training_summary.v2",
+      "source": "quality_gate_report.v2",
       "source_artifact_id": "activity_1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_quality_gate_report_id": "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id": "operational_readiness:planned_activity.v1:activity_1"
+      "source_artifact_type": "planned_activity.v2",
+      "source_quality_gate_report_id": "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id": "operational_readiness:planned_activity.v2:activity_1"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_quality_gate_operator_training_summary.v1",
+    "id": "fixture.artifact.operational_quality_gate_operator_training_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_quality_gate_operator_training_summary_v1.json",
-      "contract": "operational_quality_gate_operator_training_summary.v1",
-      "source_contract": "quality_gate_report.v1"
+      "artifact_path": "study_results/operational_quality_gate_operator_training_summary_v2.json",
+      "contract": "operational_quality_gate_operator_training_summary.v2",
+      "source_contract": "quality_gate_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks operator-training requirement routing and no-authority boundary only"
     ],
-    "model_id": "artifact.operational_quality_gate_operator_training_summary.v1",
+    "model_id": "artifact.operational_quality_gate_operator_training_summary.v2",
     "reference_case": "checked-in quality gate operator-training summary from review-required training evidence",
     "tolerances": {
       "model_limit_count": 0,
@@ -168,17 +168,17 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operational_quality_gate_schema_validation_summary.v1": {
+  "fixture.artifact.operational_quality_gate_schema_validation_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_quality_gate_schema_validation_summary.v1 validation tests"
+      "schema-linted by operational_quality_gate_schema_validation_summary.v2 validation tests"
     ],
     "expected": {
-      "blocked_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5",
+      "blocked_quality_gate_row_keys": "quality_gate:planned_activity.v2:activity_1:scheduler_handoff:5",
       "scheduler_write": "not_performed_by_summary",
       "command_execution": "not_performed_by_summary",
       "execution_boundary": "artifact_only_no_scheduler_write",
-      "failed_schema_validation_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5",
+      "failed_schema_validation_quality_gate_row_keys": "quality_gate:planned_activity.v2:activity_1:scheduler_handoff:5",
       "model": "artifact_only_quality_gate_schema_validation_summary",
       "model_limit_count": 2,
       "operator_authority": "not_granted_by_schema_validation_summary",
@@ -186,14 +186,14 @@
         "blocked": ["scheduler_handoff"]
       },
       "quality_gate_row_ids_by_status": {
-        "blocked": ["quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"]
+        "blocked": ["quality_gate:planned_activity.v2:activity_1:scheduler_handoff:5"]
       },
       "review_required_quality_gate_row_keys": "",
       "row_derived_blocked_quality_gate_row_count": 1,
       "row_derived_failed_schema_validation_quality_gate_row_count": 1,
       "row_derived_schema_validation_fail_count": 1,
       "row_derived_schema_validation_pass_count": 0,
-      "schema_contract": "operational_quality_gate_schema_validation_summary.v1",
+      "schema_contract": "operational_quality_gate_schema_validation_summary.v2",
       "schema_validation_error_count": 1,
       "schema_validation_fail_count": 1,
       "schema_validation_gate_keys": "scheduler_handoff",
@@ -206,24 +206,24 @@
       },
       "schema_validation_status_keys": "fail",
       "schema_validation_warning_count": 0,
-      "source": "quality_gate_report.v1",
+      "source": "quality_gate_report.v2",
       "source_artifact_id": "activity_1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_quality_gate_report_id": "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id": "operational_readiness:planned_activity.v1:activity_1"
+      "source_artifact_type": "planned_activity.v2",
+      "source_quality_gate_report_id": "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id": "operational_readiness:planned_activity.v2:activity_1"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_quality_gate_schema_validation_summary.v1",
+    "id": "fixture.artifact.operational_quality_gate_schema_validation_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_quality_gate_schema_validation_summary_v1.json",
-      "contract": "operational_quality_gate_schema_validation_summary.v1",
-      "source_contract": "quality_gate_report.v1"
+      "artifact_path": "study_results/operational_quality_gate_schema_validation_summary_v2.json",
+      "contract": "operational_quality_gate_schema_validation_summary.v2",
+      "source_contract": "quality_gate_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks schema-validation status maps, blocked row routing, and no-authority boundary only"
     ],
-    "model_id": "artifact.operational_quality_gate_schema_validation_summary.v1",
+    "model_id": "artifact.operational_quality_gate_schema_validation_summary.v2",
     "reference_case": "checked-in quality gate schema-validation summary from failed schema evidence",
     "tolerances": {
       "model_limit_count": 0,
@@ -240,10 +240,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operational_quality_gate_summary.v1": {
+  "fixture.artifact.operational_quality_gate_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_quality_gate_summary.v1 validation tests"
+      "schema-linted by operational_quality_gate_summary.v2 validation tests"
     ],
     "expected": {
       "analysis_gate_count": 0,
@@ -275,7 +275,7 @@
       "model_limit_count": 2,
       "non_passed_gate_count": 3,
       "non_passed_gate_keys": "scheduler_handoff|operator_review|resource_availability",
-      "non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4",
+      "non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
       "operator_authority": "not_granted_by_quality_gate_summary",
       "operator_authority_granted": false,
       "passed_gate_count": 3,
@@ -303,29 +303,29 @@
       "row_derived_non_passed_gate_count": 3,
       "row_derived_non_passed_gate_keys": "scheduler_handoff|operator_review|resource_availability",
       "row_derived_non_passed_quality_gate_row_count": 3,
-      "row_derived_non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4",
+      "row_derived_non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
       "row_derived_passed_gate_count": 3,
       "row_derived_review_gate_count": 3,
-      "schema_contract": "operational_quality_gate_summary.v1",
-      "source": "quality_gate_report.v1",
+      "schema_contract": "operational_quality_gate_summary.v2",
+      "source": "quality_gate_report.v2",
       "source_artifact_id": "resource_summaries",
-      "source_artifact_type": "resource_projection_report.v1",
-      "source_quality_gate_report_id": "quality_gate:resource_projection_report.v1:resource_summaries",
-      "source_readiness_report_id": "operational_readiness:resource_projection_report.v1:resource_summaries",
+      "source_artifact_type": "resource_projection_report.v2",
+      "source_quality_gate_report_id": "quality_gate:resource_projection_report.v2:resource_summaries",
+      "source_readiness_report_id": "operational_readiness:resource_projection_report.v2:resource_summaries",
       "status": "review_required"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_quality_gate_summary.v1",
+    "id": "fixture.artifact.operational_quality_gate_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_quality_gate_summary_v1.json",
-      "contract": "operational_quality_gate_summary.v1",
-      "source_contract": "quality_gate_report.v1"
+      "artifact_path": "study_results/operational_quality_gate_summary_v2.json",
+      "contract": "operational_quality_gate_summary.v2",
+      "source_contract": "quality_gate_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks base quality-gate summary routing, review pressure, and no-authority boundary only"
     ],
-    "model_id": "artifact.operational_quality_gate_summary.v1",
+    "model_id": "artifact.operational_quality_gate_summary.v2",
     "reference_case": "checked-in quality gate summary from resource-pressure review evidence",
     "tolerances": {
       "analysis_gate_count": 0,
@@ -365,22 +365,22 @@
         "review_required": ["resource_availability"]
       },
       "quality_gate_row_ids_by_status": {
-        "review_required": ["quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"]
+        "review_required": ["quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"]
       },
       "resource_availability_gate_keys": "resource_availability",
       "resource_availability_row_count": 1,
       "resource_blocking_dimension_counts": {},
-      "review_required_quality_gate_row_keys": "quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4",
+      "review_required_quality_gate_row_keys": "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
       "row_derived_blocked_quality_gate_row_count": 0,
       "row_derived_resource_availability_row_count": 1,
       "row_derived_review_required_quality_gate_row_count": 1,
       "row_derived_unavailable_resource_pressure_count": 2,
-      "schema_contract": "operational_quality_gate_unavailable_resource_summary.v1",
-      "source": "quality_gate_report.v1",
+      "schema_contract": "operational_quality_gate_unavailable_resource_summary.v2",
+      "source": "quality_gate_report.v2",
       "source_artifact_id": "resource_summaries",
-      "source_artifact_type": "resource_projection_report.v1",
-      "source_quality_gate_report_id": "quality_gate:resource_projection_report.v1:resource_summaries",
-      "source_readiness_report_id": "operational_readiness:resource_projection_report.v1:resource_summaries",
+      "source_artifact_type": "resource_projection_report.v2",
+      "source_quality_gate_report_id": "quality_gate:resource_projection_report.v2:resource_summaries",
+      "source_readiness_report_id": "operational_readiness:resource_projection_report.v2:resource_summaries",
       "station_availability_reason_counts": {},
       "station_availability_reason_keys": "",
       "unavailable_resource_pressure_count": 2,
@@ -394,15 +394,15 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.operational_quality_gate_unavailable_resource_summary.resource_projection_v1",
     "inputs": {
-      "artifact_path": "study_results/operational_quality_gate_unavailable_resource_summary_v1.json",
-      "contract": "operational_quality_gate_unavailable_resource_summary.v1",
-      "source_artifact_type": "resource_projection_report.v1"
+      "artifact_path": "study_results/operational_quality_gate_unavailable_resource_summary_v2.json",
+      "contract": "operational_quality_gate_unavailable_resource_summary.v2",
+      "source_artifact_type": "resource_projection_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks resource-projection unavailable-resource reason maps, review routing, and no-authority boundary only"
     ],
-    "model_id": "artifact.operational_quality_gate_unavailable_resource_summary.v1",
+    "model_id": "artifact.operational_quality_gate_unavailable_resource_summary.v2",
     "reference_case": "checked-in quality gate unavailable-resource summary from resource projection pressure",
     "tolerances": {
       "model_limit_count": 0,
@@ -416,10 +416,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v1": {
+  "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_quality_gate_unavailable_resource_summary.v1 validation tests"
+      "schema-linted by operational_quality_gate_unavailable_resource_summary.v2 validation tests"
     ],
     "expected": {
       "blocked_contact_ids_by_blocking_dimension": {
@@ -443,7 +443,7 @@
       },
       "quality_gate_row_ids_by_status": {
         "review_required": [
-          "quality_gate:contact_allocation_report.v1:validation_unavailable_resource_fixture:resource_availability:4"
+          "quality_gate:contact_allocation_report.v2:validation_unavailable_resource_fixture:resource_availability:4"
         ]
       },
       "resource_availability_gate_keys": "resource_availability",
@@ -451,17 +451,17 @@
       "resource_blocking_dimension_counts": {
         "antenna": 1
       },
-      "review_required_quality_gate_row_keys": "quality_gate:contact_allocation_report.v1:validation_unavailable_resource_fixture:resource_availability:4",
+      "review_required_quality_gate_row_keys": "quality_gate:contact_allocation_report.v2:validation_unavailable_resource_fixture:resource_availability:4",
       "row_derived_blocked_quality_gate_row_count": 0,
       "row_derived_resource_availability_row_count": 1,
       "row_derived_review_required_quality_gate_row_count": 1,
       "row_derived_unavailable_resource_pressure_count": 1,
-      "schema_contract": "operational_quality_gate_unavailable_resource_summary.v1",
-      "source": "quality_gate_report.v1",
+      "schema_contract": "operational_quality_gate_unavailable_resource_summary.v2",
+      "source": "quality_gate_report.v2",
       "source_artifact_id": "validation_unavailable_resource_fixture",
-      "source_artifact_type": "contact_allocation_report.v1",
-      "source_quality_gate_report_id": "quality_gate:contact_allocation_report.v1:validation_unavailable_resource_fixture",
-      "source_readiness_report_id": "operational_readiness:contact_allocation_report.v1:validation_unavailable_resource_fixture",
+      "source_artifact_type": "contact_allocation_report.v2",
+      "source_quality_gate_report_id": "quality_gate:contact_allocation_report.v2:validation_unavailable_resource_fixture",
+      "source_readiness_report_id": "operational_readiness:contact_allocation_report.v2:validation_unavailable_resource_fixture",
       "station_availability_reason_counts": {},
       "station_availability_reason_keys": "",
       "unavailable_resource_pressure_count": 1,
@@ -472,17 +472,17 @@
       "unavailable_resource_row_count": 1
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v1",
+    "id": "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v2",
     "inputs": {
-      "contract": "operational_quality_gate_unavailable_resource_summary.v1",
-      "source_artifact_type": "contact_allocation_report.v1",
-      "source_contract": "quality_gate_report.v1"
+      "contract": "operational_quality_gate_unavailable_resource_summary.v2",
+      "source_artifact_type": "contact_allocation_report.v2",
+      "source_contract": "quality_gate_report.v2"
     },
     "known_limits": [
       "internal generated artifact regression, not external operations validation",
       "checks unavailable-resource reason maps, row-status routing, contact ID maps, and no-authority boundary only"
     ],
-    "model_id": "artifact.operational_quality_gate_unavailable_resource_summary.v1",
+    "model_id": "artifact.operational_quality_gate_unavailable_resource_summary.v2",
     "reference_case": "generated quality gate unavailable-resource summary from contact allocation resource pressure",
     "tolerances": {
       "model_limit_count": 0,
@@ -496,10 +496,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.quality_gate_report.v1": {
+  "fixture.artifact.quality_gate_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by quality_gate_report.v1 validation tests"
+      "schema-linted by quality_gate_report.v2 validation tests"
     ],
     "expected": {
       "analysis_gate_count": 0,
@@ -524,7 +524,7 @@
       "operator_authority": "not_granted_by_quality_gate_report",
       "passed_gate_count": 5,
       "readiness_level": "import_eligible",
-      "report_id": "quality_gate:planned_activity.v1:activity_1",
+      "report_id": "quality_gate:planned_activity.v2:activity_1",
       "review_gate_count": 0,
       "row_count": 5,
       "row_derived_analysis_gate_count": 0,
@@ -565,24 +565,24 @@
       "row_derived_schema_validation_warning_count": 0,
       "row_derived_stale_freshness_count": 0,
       "row_derived_unknown_freshness_count": 0,
-      "schema_contract": "quality_gate_report.v1",
+      "schema_contract": "quality_gate_report.v2",
       "source_artifact_id": "activity_1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_readiness_report_id": "operational_readiness:planned_activity.v1:activity_1",
+      "source_artifact_type": "planned_activity.v2",
+      "source_readiness_report_id": "operational_readiness:planned_activity.v2:activity_1",
       "status": "passed"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.quality_gate_report.v1",
+    "id": "fixture.artifact.quality_gate_report.v2",
     "inputs": {
-      "contract": "quality_gate_report.v1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_contract": "operational_readiness_report.v1"
+      "contract": "quality_gate_report.v2",
+      "source_artifact_type": "planned_activity.v2",
+      "source_contract": "operational_readiness_report.v2"
     },
     "known_limits": [
       "internal artifact regression, not external operations validation",
       "checks gate projection counts and authority boundary only"
     ],
-    "model_id": "artifact.quality_gate_report.v1",
+    "model_id": "artifact.quality_gate_report.v2",
     "reference_case": "curated quality gate report from ready operational readiness evidence",
     "tolerances": {
       "analysis_gate_count": 0,

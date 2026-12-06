@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
     assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_summary, :schema_contract)) ==
              package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_lifecycle_state =
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
       |> Map.put("source", "accepted_state.timeline_lifecycle_state_summary")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:accepted_lifecycle_state_handoff",
       "accepted_planning_state" => %{
         "timeline_lifecycle_state_summary" => summary
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:accepted_lifecycle_state_handoff",
              "review_count" => 1,
              "timeline_lifecycle_state_review_count" => 1,
@@ -226,10 +226,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
       |> Map.put("source", "mission_state.timeline_lifecycle_state_summary")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:mission_lifecycle_state_handoff",
       "mission_state" => %{
         "source_timeline_lifecycle_state_summary" => summary
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:mission_lifecycle_state_handoff",
              "review_count" => 1,
              "timeline_lifecycle_state_review_count" => 1
@@ -315,10 +315,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 end

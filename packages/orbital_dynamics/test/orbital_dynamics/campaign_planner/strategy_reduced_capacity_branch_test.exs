@@ -187,7 +187,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
                &(&1["id"] == "planned_dl_2")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -466,7 +466,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
                    &1["activity_id"] == "planned_dl_2")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -513,7 +513,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
                  get_in(&1, ["throughput_model", "station_capacity_fraction"]) == 0.5)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

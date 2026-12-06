@@ -1,0 +1,38 @@
+{
+  "contract": "plan_delta.v2",
+  "observations": {
+    "activity_id": "activity_id",
+    "activity_type": "activity_type",
+    "planned_ends_at_s": "planned.ends_at_s",
+    "planned_scenario_id": "planned.scenario_id",
+    "planned_source_window_id": "planned.source_window_id",
+    "planned_starts_at_s": "planned.starts_at_s",
+    "planned_type": "planned.type",
+    "realized_reason": "realized.reason",
+    "realized_status": "realized.status",
+    "reason": "reason",
+    "repair_action": "repair_action",
+    "requires_approval": "requires_approval",
+    "schema_contract": "schema_contract",
+    "source_context_window_id": "source_activity_context.source_window_id",
+    "source_timeline_id": "source_timeline_id",
+    "status": "status",
+    "timeline_identity_activity_id": "$timeline_identity.activity_id",
+    "timeline_identity_field_count": {
+      "map_size": ["$timeline_identity"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "or": [
+          "$.source_activity_context.timeline_identity",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "timeline_identity"
+    }
+  ]
+}

@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "candidate_rejection_report.v1",
+             "source_artifact_type" => "candidate_rejection_report.v2",
              "source_artifact_id" => "candidate_refresh",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
     assert "contact_too_short" in row["candidate_rejection_reasons"]
     assert "station_reserved" in row["candidate_rejection_reasons"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateRejectionTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 end

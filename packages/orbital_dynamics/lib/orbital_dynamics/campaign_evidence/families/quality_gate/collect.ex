@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Collect do
   @moduledoc """
-  Quality gate reports (`quality_gate_report.v1`) and the operational quality gate summaries
+  Quality gate reports (`quality_gate_report.v2`) and the operational quality gate summaries
   that are preserved as reports. Reports found in a result artifact also inherit its trust
   boundary into `trust_boundaries`.
   """
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Collect do
            [
              {:all,
               [
-                {:contract, [nil, "quality_gate_report.v1"]},
+                {:contract, [nil, "quality_gate_report.v2"]},
                 [{:present, ~w(readiness_level import_classification)}, {:keys, @gate_counts}]
               ]}
            ]},
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Collect do
         prior_lists: true,
         keys: report_keys,
         order: :key_major,
-        prior_self: {"quality_gate_report.v1", :inherit}
+        prior_self: {"quality_gate_report.v2", :inherit}
       }
     }
   end

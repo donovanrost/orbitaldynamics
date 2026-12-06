@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Summary do
   @moduledoc """
-  The summary declaration of the `timeline_dependency_impact_summary.v1` summaries of a
+  The summary declaration of the `timeline_dependency_impact_summary.v2` summaries of a
   candidate refresh (see `Orbital.Lineage.Summary`). Counts and identifiers come from a
   summary's `dependency_impact_rows` when it has any, and from its own fields otherwise.
   """
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Sum
   def declaration do
     %{
       header: %{
-        contract: {:constant, "timeline_dependency_impact_summary.v1"},
+        contract: {:constant, "timeline_dependency_impact_summary.v2"},
         trust: %{row: [], report: [{:fun, &trust_boundaries/1}]},
         counts: false
       },

@@ -20,7 +20,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperatorReviewTest do
     capture_io(fn ->
       Mix.Task.run("orbital_dynamics.schema.export", [
         "--contract",
-        "operator_review_package.v1",
+        "operator_review_package.v2",
         "--output",
         output_path
       ])
@@ -29,26 +29,26 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperatorReviewTest do
     schema = output_path |> File.read!() |> :json.decode()
 
     assert get_in(schema, ["x-orbital-dynamics", "schema_contract"]) ==
-             "operator_review_package.v1"
+             "operator_review_package.v2"
 
-    schemas = %{"operator_review_package.v1" => schema}
+    schemas = %{"operator_review_package.v2" => schema}
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_operator_review_package"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "model_limits",
              "const"
            ]) == operator_review_package_model_limits()
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -59,7 +59,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperatorReviewTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",

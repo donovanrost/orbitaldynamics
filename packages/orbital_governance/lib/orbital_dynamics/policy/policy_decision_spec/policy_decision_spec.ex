@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Policy.PolicyDecisionSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "policy_decision.v1",
+    contract: "policy_decision.v2",
     family: "policy_decision",
-    version: 1,
-    nested_contracts: ["approval_requirement.v1", "authority_context.v1"]
+    version: 2,
+    nested_contracts: ["approval_requirement.v2", "authority_context.v1"]
 
   schema_contract_field()
 

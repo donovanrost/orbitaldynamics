@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.Contracts.StationCalendarPrecedenceSummaryContracts do
       path,
       summary,
       "schema_contract",
-      "station_calendar_precedence_summary.v1"
+      "station_calendar_precedence_summary.v2"
     )
     |> expect_equal(
       path,
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Contracts.StationCalendarPrecedenceSummaryContracts do
       "must match station calendar report model limits"
     )
     |> expect_one_of(path, summary, "source_artifact_type", [
-      "station_calendar_report.v1"
+      "station_calendar_report.v2"
     ])
     |> expect_optional_type(path, summary, "source", :binary)
     |> expect_non_negative_integer(path, summary, "affected_contact_count")

@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
              "source_command_window_command_feedback_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
              "source_command_window_trust_boundaries"
            ]) == ["ops_review_queue"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
           {
             %{
               "source_result_artifact" => %{
-                "schema_contract" => "result_artifact.v1",
+                "schema_contract" => "result_artifact.v2",
                 "operator_review_package" => package,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
           {
             %{
               "source_result_artifact" => %{
-                "schema_contract" => "result_artifact.v1",
+                "schema_contract" => "result_artifact.v2",
                 "scheduler_handoff_manifest" => manifest,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
 
       assert %{
                "paths" => [^expected_path],
-               "contract" => "command_window_report.v1",
+               "contract" => "command_window_report.v2",
                "count" => 1,
                "row_count" => 1,
                "command_feedback_count" => 1,
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
                "trust_boundaries" => ["mission_planning"]
              } = get_in(artifact, ["provenance", "source_reports", "command_window_report"])
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end

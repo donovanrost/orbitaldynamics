@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyApprovalPolicyTest do
     maneuver_branch = branch(artifact, "maneuver")
 
     assert Enum.any?(outage["approval_rule_matches"], &(&1["rule_id"] == "moved_contact_auto"))
-    assert outage["policy_decision"]["schema_contract"] == "policy_decision.v1"
+    assert outage["policy_decision"]["schema_contract"] == "policy_decision.v2"
     assert missed_contact["approval_status"] == "auto_approvable"
     assert Enum.any?(urgent["approval_rule_matches"], &(&1["rule_id"] == "urgent_review"))
 

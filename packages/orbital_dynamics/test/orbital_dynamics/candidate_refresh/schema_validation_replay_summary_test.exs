@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
         %{
           "schema_contract" => "schema_validation_report.v1",
           "validation_mode" => "artifact",
-          "validated_contract" => "candidate_refresh.v1",
+          "validated_contract" => "candidate_refresh.v2",
           "status" => "fail",
           "error_count" => 2,
           "warning_count" => 1,
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
         %{
           "schema_contract" => "schema_validation_report.v1",
           "validation_mode" => "artifact_file",
-          "validated_contract" => "campaign_plan.v1",
+          "validated_contract" => "campaign_plan.v2",
           "status" => "pass",
           "error_count" => 0,
           "warning_count" => 0,
@@ -57,8 +57,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
                "pass" => 1
              },
              "source_report_schema_validation_validated_contract_counts" => %{
-               "campaign_plan.v1" => 1,
-               "candidate_refresh.v1" => 1
+               "campaign_plan.v2" => 1,
+               "candidate_refresh.v2" => 1
              },
              "source_report_schema_validation_mode_counts" => %{
                "artifact" => 1,
@@ -109,8 +109,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
                "pass" => 1
              },
              "validated_contract_counts" => %{
-               "campaign_plan.v1" => 1,
-               "candidate_refresh.v1" => 1
+               "campaign_plan.v2" => 1,
+               "candidate_refresh.v2" => 1
              },
              "validation_mode_counts" => %{
                "artifact" => 1,
@@ -150,11 +150,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "quality_gate_report", %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "status_counts" => %{"fail" => 99},
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
               "report" => %{
                 "schema_contract" => "schema_validation_report.v1",
                 "validation_mode" => "artifact_file",
-                "validated_contract" => "campaign_plan.v1",
+                "validated_contract" => "campaign_plan.v2",
                 "status" => "fail",
                 "error_count" => 1,
                 "warning_count" => 0,
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
              "source_report_row_count" => 1,
              "source_report_schema_validation_status_counts" => %{"fail" => 1},
              "source_report_schema_validation_validated_contract_counts" => %{
-               "campaign_plan.v1" => 1
+               "campaign_plan.v2" => 1
              },
              "source_report_schema_validation_error_count" => 1,
              "source_report_schema_validation_remediation_action_counts" => %{
@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
   test "schema validation replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -302,7 +302,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "schema_validation_report" => partial_summary
@@ -327,7 +327,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
   test "schema validation source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "schema_validation_report" => %{
@@ -372,7 +372,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
     for {label, schema_validation_summary} <- summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "schema_validation_report" => schema_validation_summary
@@ -394,7 +394,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
   test "schema validation source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "schema_validation_report" => %{
@@ -419,14 +419,14 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
   test "schema validation replay preserves pressure maps with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "schema_validation_report" => %{
             "contract" => "schema_validation_report.v1",
             "count" => 1,
             "status_counts" => %{"fail" => 1, "warning" => 1},
-            "validated_contract_counts" => %{"candidate_refresh.v1" => 1},
+            "validated_contract_counts" => %{"candidate_refresh.v2" => 1},
             "validation_mode_counts" => %{"artifact_file" => 1},
             "remediation_action_counts" => %{"populate_id" => 1},
             "remediation_category_counts" => %{"missing_required_field" => 1},
@@ -448,7 +448,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
            }
 
     assert source_summary["source_report_schema_validation_validated_contract_counts"] == %{
-             "candidate_refresh.v1" => 1
+             "candidate_refresh.v2" => 1
            }
 
     assert source_summary["source_report_schema_validation_mode_counts"] == %{
@@ -477,7 +477,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
   test "schema validation replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -489,7 +489,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
                 "candidate_source.candidate_refresh_request.source_schema_validation_report"
               ],
               "status_counts" => %{"fail" => 1, "warning" => 1},
-              "validated_contract_counts" => %{"candidate_refresh.v1" => 1},
+              "validated_contract_counts" => %{"candidate_refresh.v2" => 1},
               "validation_mode_counts" => %{"artifact_file" => 1},
               "error_count" => 0,
               "warning_count" => 0,
@@ -537,7 +537,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
            ]
 
     assert summary["status_counts"] == %{"fail" => 1, "warning" => 1}
-    assert summary["validated_contract_counts"] == %{"candidate_refresh.v1" => 1}
+    assert summary["validated_contract_counts"] == %{"candidate_refresh.v2" => 1}
     assert summary["validation_mode_counts"] == %{"artifact_file" => 1}
     assert summary["error_count"] == 0
     assert summary["warning_count"] == 0
@@ -567,7 +567,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
   test "schema validation replay treats status and remediation maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "schema_validation_report" => %{
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
             "row_count" => 1,
             "paths" => ["provenance.source_reports.schema_validation_report"],
             "status_counts" => %{"fail" => 1, "warning" => 1},
-            "validated_contract_counts" => %{"candidate_refresh.v1" => 1},
+            "validated_contract_counts" => %{"candidate_refresh.v2" => 1},
             "validation_mode_counts" => %{"artifact_file" => 1},
             "error_count" => 0,
             "warning_count" => 0,
@@ -599,7 +599,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
            ]
 
     assert summary["status_counts"] == %{"fail" => 1, "warning" => 1}
-    assert summary["validated_contract_counts"] == %{"candidate_refresh.v1" => 1}
+    assert summary["validated_contract_counts"] == %{"candidate_refresh.v2" => 1}
     assert summary["validation_mode_counts"] == %{"artifact_file" => 1}
     assert summary["error_count"] == 0
     assert summary["warning_count"] == 0
@@ -615,7 +615,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
   test "schema validation replay treats validated contract maps as validation pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "schema_validation_report" => %{
@@ -624,7 +624,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
             "row_count" => 0,
             "paths" => ["provenance.source_reports.schema_validation_report"],
             "status_counts" => %{},
-            "validated_contract_counts" => %{"candidate_refresh.v1" => 1},
+            "validated_contract_counts" => %{"candidate_refresh.v2" => 1},
             "validation_mode_counts" => %{},
             "error_count" => 0,
             "warning_count" => 0,
@@ -639,7 +639,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
     summary = CandidateRefresh.schema_validation_replay_summary(artifact)
 
-    assert summary["validated_contract_counts"] == %{"candidate_refresh.v1" => 1}
+    assert summary["validated_contract_counts"] == %{"candidate_refresh.v2" => 1}
     assert summary["branch_local_validation_pressure"]
     refute summary["branch_local_schema_error_pressure"]
     refute summary["branch_local_schema_warning_pressure"]

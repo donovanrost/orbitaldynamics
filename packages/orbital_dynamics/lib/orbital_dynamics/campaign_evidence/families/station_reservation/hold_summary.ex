@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.HoldSumma
     {affected_rows, provider_rows} = split_rows(summary, "review_rows")
 
     %{
-      "schema_contract" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_report.v2",
       "model" => "preserved_station_reservation_hold_summary",
       "source" => summary["source"],
       "source_summary_model" => summary["model"],

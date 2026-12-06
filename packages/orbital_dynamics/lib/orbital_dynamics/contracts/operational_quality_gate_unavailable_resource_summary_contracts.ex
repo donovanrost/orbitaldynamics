@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateUnavailableResourceSum
       path,
       summary,
       "schema_contract",
-      "operational_quality_gate_unavailable_resource_summary.v1"
+      "operational_quality_gate_unavailable_resource_summary.v2"
     )
     |> expect_equal(
       path,
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateUnavailableResourceSum
       "model",
       "artifact_only_quality_gate_unavailable_resource_summary"
     )
-    |> expect_equal(path, summary, "source", "quality_gate_report.v1")
+    |> expect_equal(path, summary, "source", "quality_gate_report.v2")
     |> expect_type(path, summary, "source_artifact_type", :binary)
     |> validate_stable_ids(path, summary, [
       "source_artifact_id",
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateUnavailableResourceSum
     case Map.get(summary, "assumptions") do
       %{} = assumptions ->
         [
-          {"source", "quality_gate_report.v1"},
+          {"source", "quality_gate_report.v2"},
           {"execution_boundary", "artifact_only_no_scheduler_write"},
           {"operator_authority", "not_granted_by_unavailable_resource_summary"},
           {"scheduler_write", "not_performed_by_summary"},

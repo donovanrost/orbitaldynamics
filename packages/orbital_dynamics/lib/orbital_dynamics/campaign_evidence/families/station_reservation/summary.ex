@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Summary do
   @moduledoc """
-  The summary declaration of the `station_reservation_report.v1` reports of a candidate refresh
+  The summary declaration of the `station_reservation_report.v2` reports of a candidate refresh
   (see `Orbital.Lineage.Summary`). `__MODULE__.Report` reads one report; the calendar contention
   readers are those of `Families.StationCalendar.Summary.ProviderContention`.
   """
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Summary d
   def declaration do
     %{
       header: %{
-        contract: {:constant, "station_reservation_report.v1"},
+        contract: {:constant, "station_reservation_report.v2"},
         trust: {:report, [{:fun, &StationCalendar.Summary.row_trust_boundaries/1}]}
       },
       steps: [

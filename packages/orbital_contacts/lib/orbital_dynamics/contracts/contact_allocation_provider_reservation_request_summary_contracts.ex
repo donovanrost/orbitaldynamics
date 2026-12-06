@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationProviderReservationRequestS
       path,
       summary,
       "schema_contract",
-      "contact_allocation_provider_reservation_request_summary.v1"
+      "contact_allocation_provider_reservation_request_summary.v2"
     )
     |> expect_equal(
       path,
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationProviderReservationRequestS
       "must match contact allocation model limits"
     )
     |> expect_one_of(path, summary, "source_artifact_type", [
-      "contact_allocation_report.v1"
+      "contact_allocation_report.v2"
     ])
     |> expect_optional_type(path, summary, "source", :binary)
     |> expect_non_negative_integer(path, summary, "input_contact_count")
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationProviderReservationRequestS
           path <> ".assumptions",
           assumptions,
           "source",
-          "contact_allocation_report.v1"
+          "contact_allocation_report.v2"
         )
         |> expect_equal(
           path <> ".assumptions",

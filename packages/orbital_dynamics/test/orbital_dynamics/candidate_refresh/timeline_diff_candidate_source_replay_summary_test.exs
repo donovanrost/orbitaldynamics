@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffCandidateSourceReplaySumm
 
   test "timeline diff replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_diff_report" => %{
-              "contract" => "timeline_diff_report.v1",
+              "contract" => "timeline_diff_report.v2",
               "count" => 1,
               "row_count" => 3,
               "paths" => [
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffCandidateSourceReplaySumm
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_diff_report"
 
-    assert summary["contract"] == "timeline_diff_report.v1"
+    assert summary["contract"] == "timeline_diff_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 3
 
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffCandidateSourceReplaySumm
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "timeline_diff_report" => %{
-            "contract" => "timeline_diff_report.v1",
+            "contract" => "timeline_diff_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -156,13 +156,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffCandidateSourceReplaySumm
 
   test "timeline diff replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_diff_report" => %{},
             "command_window_report" => %{
-              "contract" => "command_window_report.v1",
+              "contract" => "command_window_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_command_window_report"
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffCandidateSourceReplaySumm
       "provenance" => %{
         "source_reports" => %{
           "timeline_diff_report" => %{
-            "contract" => "timeline_diff_report.v1",
+            "contract" => "timeline_diff_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_timeline_diff_report"],
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffCandidateSourceReplaySumm
 
   test "timeline diff replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffCandidateSourceReplaySumm
       "provenance" => %{
         "source_reports" => %{
           "timeline_diff_report" => %{
-            "contract" => "timeline_diff_report.v1",
+            "contract" => "timeline_diff_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_timeline_diff_report"],

@@ -2,14 +2,14 @@
 
 - `strategy_policy`, `approval_policy`, `operational_feedback`,
   `operational_feedback_provenance`, assumptions, and provenance. V3 accepts
-  operational feedback and `timeline_feedback_report.v1` artifacts embedded in
-  the mission-state snapshot, replays `timeline_feedback_report.v1` artifacts
+  operational feedback and `timeline_feedback_report.v2` artifacts embedded in
+  the mission-state snapshot, replays `timeline_feedback_report.v2` artifacts
   embedded in single or list-valued prior `source_result_artifact` /
   `result_artifact` wrappers with indexed source paths plus report or wrapper
   trust-boundary provenance, replays prior
-  result-artifact-embedded `operator_review_package.v1` rows through the same
+  result-artifact-embedded `operator_review_package.v2` rows through the same
   review-pressure and operational-feedback paths as top-level review packages,
-  replays prior result-artifact-embedded `scheduler_handoff_manifest.v1` review
+  replays prior result-artifact-embedded `scheduler_handoff_manifest.v2` review
   rows through the same review-pressure and operational-feedback paths as
   top-level import manifests, recovers V2 repair
   `source_candidate_activities` / `candidate_activities` from prior
@@ -24,16 +24,16 @@
   station-throughput feedback context, and wrapper `operational_feedback` maps
   replay through the same prior-plan feedback source
   with source-path and trust-boundary provenance, consumes valid top-level
-  `candidate_refresh.v1.operational_feedback` from supplied refresh artifacts,
+  `candidate_refresh.v2.operational_feedback` from supplied refresh artifacts,
   and lets top-level request feedback override all derived sources.
-  Mission-state `operational_timeline_report.v1` rows replay through the same
+  Mission-state `operational_timeline_report.v2` rows replay through the same
   strategy feedback and branch-pressure path as prior-plan operational timeline
   rows, with `mission_state.operational_timeline_report.rows` source labels,
   weighted-row counts, feedback-weight source labels, and report trust-boundary
   provenance preserved before explicit mission-state or request feedback
   overrides. When those mission-state timeline-feedback or operational-timeline
   reports drive branch-generated refreshes, V3 also copies them into the
-  generated `candidate_refresh.v1` request as typed top-level source reports so
+  generated `candidate_refresh.v2` request as typed top-level source reports so
   the branch candidate source exposes `CandidateRefresh` report paths, row
   counts, and trust-boundary provenance instead of only aggregate feedback keys.
   Mission-state `source_result_artifact` / `result_artifact` wrappers can carry
@@ -44,7 +44,7 @@
   Mission-state `source_command_window_report` and
   `source_maneuver_review_report` inputs likewise replay into V3 command and
   maneuver operational feedback, derived branches, and branch-generated
-  `candidate_refresh.v1` provenance through
+  `candidate_refresh.v2` provenance through
   `candidate_refresh.mission_state.source_*` report paths, preserving weighted
   row counts and maneuver execution-uncertainty evidence; the same report
   classes can be embedded in mission-state result-artifact wrappers and inherit
@@ -86,7 +86,7 @@
   refresh objectives. These objective and score report classes can also replay
   from mission-state `source_result_artifact` / `result_artifact` wrappers while
   preserving wrapper trust boundaries and indexed paths for list-valued embedded
-  report keys. Repair-generated `candidate_refresh.v1` sources also
+  report keys. Repair-generated `candidate_refresh.v2` sources also
   enumerate supplied `candidate_refresh.mission_state` report inputs for the
   same objective, resource, contact, station-calendar, freshness, budget,
   candidate-diff, and timeline-diff report classes in

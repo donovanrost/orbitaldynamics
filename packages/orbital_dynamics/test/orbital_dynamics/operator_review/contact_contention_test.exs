@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
 
   test "builds review package from contact contention report groups" do
     report = %{
-      "schema_contract" => "contact_contention_report.v1",
+      "schema_contract" => "contact_contention_report.v2",
       "model" => "single_station_interval_overlap",
       "input_contact_count" => 2,
       "conflicted_contact_count" => 2,
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "contact_command_review_v1",
             "rule_matches" => [
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "contact_contention_report.v1",
+             "source_artifact_type" => "contact_contention_report.v2",
              "source_artifact_id" => "contact_contention_report",
              "review_count" => 1,
              "contention_review_count" => 1
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
              "source_contention_group" => %{"contact_ids" => ["dl_1", "dl_2"]}
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_package =
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
 
   test "validates contact contention invalid input source handoff rows" do
     report = %{
-      "schema_contract" => "contact_contention_report.v1",
+      "schema_contract" => "contact_contention_report.v2",
       "model" => "single_station_interval_overlap",
       "input_contact_count" => 1,
       "conflicted_contact_count" => 0,
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionTest do
              }
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_package =

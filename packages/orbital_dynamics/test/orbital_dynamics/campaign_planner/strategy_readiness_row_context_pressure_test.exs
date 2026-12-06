@@ -9,13 +9,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
 
   test "strategy derives import readiness pressure from row-status map before stale top-level arrays" do
     quality_gate_report = %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "artifact_only_operational_quality_gate_report",
-      "report_id" => "quality_gate:planned_activity.v1:stale_import_payload",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "quality_gate:planned_activity.v2:stale_import_payload",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "stale_import_payload",
       "source_readiness_report_id" =>
-        "operational_readiness:planned_activity.v1:stale_import_payload",
+        "operational_readiness:planned_activity.v2:stale_import_payload",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
       "status" => "review_required",
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
 
     assert %{
              "type" => "quality_gate_pressure",
-             "source_artifact_type" => "planned_activity.v1",
+             "source_artifact_type" => "planned_activity.v2",
              "source_artifact_id" => "stale_import_payload",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
@@ -156,18 +156,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
              "mission_state.source_operational_quality_gate_import_readiness_summary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives prior-plan readiness and quality gates as branch pressure" do
     readiness_report = fn prefix, classification, status, trust_boundary ->
       %{
-        "schema_contract" => "operational_readiness_report.v1",
-        "schema_version" => 1,
+        "schema_contract" => "operational_readiness_report.v2",
+        "schema_version" => 2,
         "model" => "artifact_only_operational_readiness_classifier",
-        "report_id" => "operational_readiness:planned_activity.v1:#{prefix}",
-        "source_artifact_type" => "planned_activity.v1",
+        "report_id" => "operational_readiness:planned_activity.v2:#{prefix}",
+        "source_artifact_type" => "planned_activity.v2",
         "source_artifact_id" => "#{prefix}_activity",
         "readiness_level" =>
           case classification do
@@ -203,11 +203,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     quality_gate_report = fn prefix, classification, status, trust_boundary ->
       passive_quality_gate_report()
       |> Map.merge(%{
-        "report_id" => "quality_gate:resource_projection_report.v1:#{prefix}",
-        "source_artifact_type" => "resource_projection_report.v1",
+        "report_id" => "quality_gate:resource_projection_report.v2:#{prefix}",
+        "source_artifact_type" => "resource_projection_report.v2",
         "source_artifact_id" => "#{prefix}_resource_projection",
         "source_readiness_report_id" =>
-          "operational_readiness:resource_projection_report.v1:#{prefix}",
+          "operational_readiness:resource_projection_report.v2:#{prefix}",
         "readiness_level" =>
           case classification do
             "blocked" -> "blocked"
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
       |> Map.put("source_operational_readiness_report", direct_readiness)
       |> Map.put("quality_gate_report", direct_quality_gate)
       |> Map.put("result_artifact", %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "prior_plan_readiness_quality_wrapper",
         "source_operational_readiness_report" => Map.delete(wrapped_readiness, "provenance"),
         "source_quality_gate_report" => Map.delete(wrapped_quality_gate, "provenance"),
@@ -421,18 +421,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy preserves operator-training readiness gate context in branch events" do
     readiness_report =
       %{
-        "schema_contract" => "operational_readiness_report.v1",
-        "schema_version" => 1,
+        "schema_contract" => "operational_readiness_report.v2",
+        "schema_version" => 2,
         "model" => "artifact_only_operational_readiness_classifier",
-        "report_id" => "operational_readiness:planned_activity.v1:live_ops",
-        "source_artifact_type" => "planned_activity.v1",
+        "report_id" => "operational_readiness:planned_activity.v2:live_ops",
+        "source_artifact_type" => "planned_activity.v2",
         "source_artifact_id" => "live_ops",
         "readiness_level" => "operator_review",
         "import_classification" => "review_only",
@@ -506,17 +506,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     assert_operator_training_pressure_score_terms(readiness_branch, artifact)
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy preserves import-readiness readiness gate context in branch events" do
     readiness_report = %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "operational_readiness.v1",
-      "report_id" => "operational_readiness:planned_activity.v1:import_payload",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "operational_readiness:planned_activity.v2:import_payload",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "import_payload",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -600,17 +600,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     assert_import_readiness_pressure_score_terms(readiness_branch, artifact)
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy preserves schema-validation readiness gate context in branch events" do
     readiness_report = %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "operational_readiness.v1",
-      "report_id" => "operational_readiness:planned_activity.v1:schema_payload",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "operational_readiness:planned_activity.v2:schema_payload",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "schema_payload",
       "readiness_level" => "blocked",
       "import_classification" => "blocked",
@@ -692,17 +692,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
 
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives operational readiness gate classification from row status" do
     readiness_report = %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
-      "report_id" => "operational_readiness:planned_activity.v1:stale_gate_status",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "operational_readiness:planned_activity.v2:stale_gate_status",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "stale_gate_status",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -732,10 +732,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     }
 
     gate_summary = %{
-      "schema_contract" => "operational_readiness_gate_summary.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_gate_summary.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_gate_summary",
-      "source_artifact_type" => "planned_activity.v1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "stale_gate_summary",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -843,17 +843,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
              "summary_blocked_without_classification"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy challenge uses readiness rows when top-level readiness fields are stale" do
     readiness_report = %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
-      "report_id" => "operational_readiness:planned_activity.v1:stale_top_level",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "operational_readiness:planned_activity.v2:stale_top_level",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "stale_top_level",
       "readiness_level" => "import_eligible",
       "import_classification" => "importable",
@@ -880,11 +880,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     quality_gate_report =
       passive_quality_gate_report()
       |> Map.merge(%{
-        "report_id" => "quality_gate:planned_activity.v1:stale_top_level",
-        "source_artifact_type" => "planned_activity.v1",
+        "report_id" => "quality_gate:planned_activity.v2:stale_top_level",
+        "source_artifact_type" => "planned_activity.v2",
         "source_artifact_id" => "stale_top_level",
         "source_readiness_report_id" =>
-          "operational_readiness:planned_activity.v1:stale_top_level",
+          "operational_readiness:planned_activity.v2:stale_top_level",
         "readiness_level" => "import_eligible",
         "import_classification" => "importable",
         "status" => "passed",
@@ -978,7 +978,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     assert quality_gate_row["branch_quality_gate_gate_classifications"] == ["review_only"]
     assert "quality_gate_pressure" in quality_gate_row["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
@@ -989,11 +989,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     quality_gate_report =
       passive_quality_gate_report()
       |> Map.merge(%{
-        "report_id" => "quality_gate:resource_projection_report.v1:live_ops",
-        "source_artifact_type" => "resource_projection_report.v1",
+        "report_id" => "quality_gate:resource_projection_report.v2:live_ops",
+        "source_artifact_type" => "resource_projection_report.v2",
         "source_artifact_id" => "live_ops",
         "source_readiness_report_id" =>
-          "operational_readiness:resource_projection_report.v1:live_ops",
+          "operational_readiness:resource_projection_report.v2:live_ops",
         "resource_availability_pressure_count" => 99,
         "resource_availability_reason_counts" => %{"stale_resource_reason" => 99},
         "resource_availability_reason_ids" => ["stale_resource_reason"],
@@ -1090,7 +1090,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
 
     assert_resource_availability_pressure_score_terms(quality_gate_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
@@ -1101,10 +1101,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
     quality_gate_report =
       passive_quality_gate_report()
       |> Map.merge(%{
-        "report_id" => "quality_gate:planned_activity.v1:live_ops",
-        "source_artifact_type" => "planned_activity.v1",
+        "report_id" => "quality_gate:planned_activity.v2:live_ops",
+        "source_artifact_type" => "planned_activity.v2",
         "source_artifact_id" => "live_ops",
-        "source_readiness_report_id" => "operational_readiness:planned_activity.v1:live_ops",
+        "source_readiness_report_id" => "operational_readiness:planned_activity.v2:live_ops",
         "provenance" => %{"trust_boundary" => "mission_state_quality_gate_report"},
         "rows" => [
           %{
@@ -1164,18 +1164,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
              }
            } = List.first(quality_gate_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp passive_quality_gate_report do
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "artifact_only_operational_quality_gate_report",
-      "report_id" => "quality_gate:planned_activity.v1:passive_source",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "quality_gate:planned_activity.v2:passive_source",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "passive_source",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:passive_source",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:passive_source",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
       "status" => "review_required",

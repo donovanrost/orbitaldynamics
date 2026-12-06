@@ -13,14 +13,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactAllocationContractsTest do
   end
 
   test "validates the checked-in V1 contact allocation report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the contact allocation report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "contact_allocation_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

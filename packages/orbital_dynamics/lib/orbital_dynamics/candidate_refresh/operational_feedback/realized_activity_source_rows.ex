@@ -513,7 +513,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
   defp realized_activity_feedback_row?(_row), do: false
 
   defp realized_state_snapshot_feedback_row?(%{
-         "schema_contract" => "realized_state_snapshot.v1"
+         "schema_contract" => "realized_state_snapshot.v2"
        }),
        do: true
 

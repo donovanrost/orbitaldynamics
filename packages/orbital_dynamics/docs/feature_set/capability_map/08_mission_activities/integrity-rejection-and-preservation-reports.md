@@ -2,7 +2,7 @@
 
 ## Candidate rejection report
 
-`candidate_rejection_report.v1` now preserves declared and locally derived candidate rejection explanations. It carries:
+`candidate_rejection_report.v2` now preserves declared and locally derived candidate rejection explanations. It carries:
 
 - Candidate/timeline/source-window identity.
 - Canonical rejection reasons.
@@ -22,7 +22,7 @@ Reviewable rejected rows flow through `candidate_rejection_review` and `review_c
 
 ## Timeline integrity report
 
-`Timeline.integrity_report/2` and `OrbitalDynamics.timeline_integrity_report/2` now expose the same dependency/exclusivity validation as a compact validated `timeline_integrity_report.v1` **artifact-only** summary. It includes:
+`Timeline.integrity_report/2` and `OrbitalDynamics.timeline_integrity_report/2` now expose the same dependency/exclusivity validation as a compact validated `timeline_integrity_report.v2` **artifact-only** summary. It includes:
 
 - Review rows.
 - Row-derived issue counts.
@@ -38,12 +38,12 @@ Executable validation checks the review-row-derived status, review counts,
 issue counts/type maps, review activity/timeline ID maps, flattened dependency
 and exclusivity evidence IDs, assumptions, and model limits against the emitted
 integrity rows.
-Existing `timeline_integrity_report.v1` artifacts are accepted as idempotent
+Existing `timeline_integrity_report.v2` artifacts are accepted as idempotent
 inputs by the integrity-report facade when downstream queues already hold the
 standalone integrity artifact.
 
-V1 `campaign_plan.v1` artifacts attach a selected-activity
-`timeline_integrity_report.v1` beside the operational timeline report, so
+V1 `campaign_plan.v2` artifacts attach a selected-activity
+`timeline_integrity_report.v2` beside the operational timeline report, so
 campaign-level review/import queues can route dependency and exclusivity
 integrity evidence without rebuilding the report from activity rows or mutating
 the selected schedule.
@@ -126,7 +126,7 @@ protection decision, category, and reason evidence.
 
 ## Transition application summary
 
-`Timeline.transition_application_summary/1`/`3` and `OrbitalDynamics.timeline_transition_application_summary/1`/`3` provide a compact selected/review-gated transition summary over `timeline_transition_application_report.v1`. It includes:
+`Timeline.transition_application_summary/1`/`3` and `OrbitalDynamics.timeline_transition_application_summary/1`/`3` provide a compact selected/review-gated transition summary over `timeline_transition_application_report.v2`. It includes:
 
 - Selected, review-required, preserved-source, recorded-replacement, and withheld-review timeline ID sets.
 - Review timeline ID maps by required action and transition category.
@@ -140,7 +140,7 @@ Operator-review packages and scheduler-handoff manifests preserve source/replace
 
 ## Dependency impact summary
 
-`Timeline.dependency_impact_summary/3` and `OrbitalDynamics.timeline_dependency_impact_summary/3` identify source and replacement activities whose dependency or explicit exclusivity lists still point at changed or removed source timeline identities. They emit the schema-backed `timeline_dependency_impact_summary.v1` artifact, whose executable validator rejects stale row-derived dependent counts and dependency/exclusivity ID sets. They return:
+`Timeline.dependency_impact_summary/3` and `OrbitalDynamics.timeline_dependency_impact_summary/3` identify source and replacement activities whose dependency or explicit exclusivity lists still point at changed or removed source timeline identities. They emit the schema-backed `timeline_dependency_impact_summary.v2` artifact, whose executable validator rejects stale row-derived dependent counts and dependency/exclusivity ID sets. They return:
 
 - Review rows.
 - Row-derived source/replacement dependent ID sets.
@@ -171,6 +171,6 @@ Operational timeline and realized-activity contracts now type planned fixed-rate
 - Reusable activity context now flattens station-calendar entry and provider-calendar provider/entry identity from nested provider source evidence, while preserving the full source entry and overlap audit trail.
 - V2 repair metadata summarizes preserved and changed locked, approved, and
   executed timeline items under `timeline_protection`. Executable
-  `campaign_repair.v2` validation cross-checks those count and activity-ID
+  `campaign_repair.v3` validation cross-checks those count and activity-ID
   fields against the row-derived repair activities and deltas, so stale
   protection metadata cannot pass as schema-valid repair evidence.

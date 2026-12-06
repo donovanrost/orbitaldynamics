@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ApprovalRequirements 
 
   def requirement(row, command_directions) do
     %{
-      "schema_contract" => "approval_requirement.v1",
+      "schema_contract" => "approval_requirement.v2",
       "id" => "approval:#{row["id"]}",
       "activity_id" => row["contact_id"],
       "activity_type" => row["type"] || "planned_contact",

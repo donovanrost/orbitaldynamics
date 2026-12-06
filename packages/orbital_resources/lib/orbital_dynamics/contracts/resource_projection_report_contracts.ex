@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionReportContracts do
       "projected_resources",
       "assumptions"
     ])
-    |> expect_equal(path, report, "schema_contract", "resource_projection_report.v1")
+    |> expect_equal(path, report, "schema_contract", "resource_projection_report.v2")
     |> expect_one_of(
       path,
       report,

@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
   @dependency_impact_summary_schema_contract OrbitalDynamics.Timeline.Model.dependency_impact_summary_schema_contract()
 
   @doc """
-  Builds a `timeline_diff_report.v1` from source and replacement activities.
+  Builds a `timeline_diff_report.v2` from source and replacement activities.
   """
   def diff_report(timeline_diff_report)
 
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
   @doc """
   Builds a compact artifact-only summary of a timeline diff report.
 
-  This helper accepts either an existing `timeline_diff_report.v1` artifact or
+  This helper accepts either an existing `timeline_diff_report.v2` artifact or
   source/replacement activity lists. It returns row-derived counters and
   review-required diff rows without mutating schedules, approving work, or
   executing commands.
@@ -258,7 +258,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
       "review_rows" => review_rows,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_schedule_mutation",
-        "source" => "timeline_diff_report.v1",
+        "source" => "timeline_diff_report.v2",
         "operator_authority" => "not_granted_by_summary"
       },
       "model_limits" => OrbitalDynamics.Timeline.Model.model_limits()
@@ -507,7 +507,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
       "schema_contract" => schema_contract,
       "model" => "artifact_only_timeline_dependency_impact_summary",
       "validation_level" => "artifact_contract",
-      "source" => "timeline_diff_report.v1",
+      "source" => "timeline_diff_report.v2",
       "source_activity_count" => diff_report["source_activity_count"],
       "replacement_activity_count" => diff_report["replacement_activity_count"],
       "changed_source_activity_count" => length(impacted.activity_ids),
@@ -574,7 +574,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
       "dependency_impact_rows" => impact_rows,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_schedule_mutation",
-        "source" => "timeline_diff_report.v1",
+        "source" => "timeline_diff_report.v2",
         "operator_authority" => "not_granted_by_summary"
       },
       "model_limits" => model_limits

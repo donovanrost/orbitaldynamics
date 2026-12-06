@@ -8,7 +8,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 - Study manifests are decoded from JSON, and constructors perform basic domain validation.
 - `mix orbital.study.lint` validates manifests without running propagation.
-- `mix orbital_dynamics.manifest.schema.export` writes the `study_manifest.v1` JSON Schema for external tooling, including nested candidate-refresh input fields.
+- `mix orbital_dynamics.manifest.schema.export` writes the `study_manifest.v2` JSON Schema for external tooling, including nested candidate-refresh input fields.
 - Manifest lint can emit a JSON validation report with stable error codes, paths, messages, executable-validator metadata, export-command metadata, and supported value lists.
 
 ### Orbit-data import provenance and trust boundaries
@@ -41,7 +41,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 ### No-network policy and result-artifact validation
 
 - Study run assumptions and metadata declare that planning runs make no hidden network calls unless external providers are explicitly configured.
-- `result_artifact.v1` validation rejects:
+- `result_artifact.v2` validation rejects:
   - hidden network calls under offline/no-network policy;
   - negative or mismatched provider counts;
   - explicit provider rows without stable provider IDs.
@@ -93,7 +93,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 ### Realized-feedback trust boundaries
 
 - Timeline-feedback, operator-review, and scheduler-handoff rows that declare realized provider, adapter, or adapter-version metadata now require `realized_trust_boundary` or `realized_provenance.trust_boundary` before schema validation accepts that external feedback context.
-- Standalone `realized_activity.v1` and `realized_state_snapshot.v1` activity rows now expose and enforce the same provider feedback boundary in exported JSON Schema and executable validation, requiring `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary` whenever provider, adapter, adapter-version, or external-ID metadata is declared.
+- Standalone `realized_activity.v1` and `realized_state_snapshot.v2` activity rows now expose and enforce the same provider feedback boundary in exported JSON Schema and executable validation, requiring `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary` whenever provider, adapter, adapter-version, or external-ID metadata is declared.
 
 ### Reconciliation stable-ID guards
 

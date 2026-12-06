@@ -391,7 +391,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
     assert lineage_row["combined_source_branch_ids"] == ["branch_a", "branch_b", "branch_z"]
     assert lineage_row["branch_event_trust_boundary_status_counts"] == %{"declared" => 1}
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -561,8 +561,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
              Schema.validate_artifact(artifact["objective_tradeoff_report"])
 
     assert %{
-             "schema_contract" => "operator_review_package.v1",
-             "source_artifact_type" => "campaign_strategy.v3",
+             "schema_contract" => "operator_review_package.v2",
+             "source_artifact_type" => "campaign_strategy.v4",
              "realized_feedback_count" => 0,
              "recommendation_count" => 1,
              "review_count" => review_count,
@@ -582,12 +582,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
                  &1["branch_id"] == "baseline")
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(artifact["operator_review_package"])
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "campaign_strategy.v3",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "campaign_strategy.v4",
              "source_artifact_id" => strategy_id,
              "row_count" => row_count,
              "ready_count" => ready_count,
@@ -655,7 +655,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
              &(&1["source_review_type"] == "strategy_recommendation")
            )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
   end
 end

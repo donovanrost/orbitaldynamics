@@ -27,7 +27,7 @@ Derived from the following events:
 - target-priority feedback
 - fuel preservation events
 
-Branches carry branch-specific `candidate_refresh.v1` overrides and executable
+Branches carry branch-specific `candidate_refresh.v2` overrides and executable
 or mission-state-derived `candidate_refresh_request` inputs.
 
 ## Branch events feeding generated candidate-refresh reports
@@ -117,7 +117,7 @@ path does not emit the new surface and retains its existing recommendation
 behavior and 22-key artifact shape.
 
 Hard mode combines `candidate_feasibility.v1` results with each branch's
-already-derived `policy_decision.v1` before ordering. Only eligible branches are
+already-derived `policy_decision.v2` before ordering. Only eligible branches are
 ranked, deterministically by score descending and then `branch_id` ascending.
 Authority status and evidence come from the branch policy decision; request
 fields cannot override that result.
@@ -147,7 +147,7 @@ and executable-validated as non-negative integers.
 
 ## Operator review package
 
-Strategy `operator_review_package.v1` rows surface:
+Strategy `operator_review_package.v2` rows surface:
 
 - **Branch repair candidate-diff rows** — from source candidate-diff reports.
 - **Contact suppressions** — from source contact-filter reports, including
@@ -233,7 +233,7 @@ mutating timelines.
 - **Resource suppressions** — from source resource-filter reports with branch
   IDs for generated repair refreshes.
 
-Prior `operator_review_package.v1` contact/resource suppression rows that
+Prior `operator_review_package.v2` contact/resource suppression rows that
 preserve `source_contact_suppression` or `source_resource_suppression` now feed
 the same branch-local contact/resource pressure derivation without requiring
 the original filter reports to be resubmitted, with suppression import rows
@@ -488,7 +488,7 @@ still recover from stale redundant aggregates.
 Also surfaced:
 
 - Branch-local refresh warnings as branch-scoped warning review/import rows.
-- Branch-local `resource_projection_report.v1` rows.
+- Branch-local `resource_projection_report.v2` rows.
 - Branch repair realized-feedback rows from
   `source_timeline_feedback_report.v1`.
 - Candidate-refresh operator-review packages lift direct
@@ -539,7 +539,7 @@ Also surfaced:
 
 When a V2 repair artifact is used as V3 source input, its
 `source_timeline_feedback_report.operational_feedback` maps, plus
-`timeline_feedback_report.v1` maps embedded in single or list-valued prior
+`timeline_feedback_report.v2` maps embedded in single or list-valued prior
 `source_result_artifact` / `result_artifact` wrappers, are normalized into the
 strategy `operational_feedback` input before explicit request overrides. This
 lets repair-time contact, station-throughput, observation, command, maneuver,
@@ -559,7 +559,7 @@ without callers resubmitting raw provider rows.
   paths while preserving wrapper or nested feedback trust boundaries.
 - Branch-generated refresh requests also pass direct mission-state
   timeline-feedback and operational-timeline reports through as typed top-level
-  `candidate_refresh.v1` `source_*` inputs, while wrapped
+  `candidate_refresh.v2` `source_*` inputs, while wrapped
   `source_result_artifact` / `result_artifact` reports retain wrapper-qualified
   source paths, row counts, and trust-boundary evidence in generated candidate
   source provenance.
@@ -1159,8 +1159,8 @@ source-window lineage, selection reason, priority source, review status, trust
 boundaries, and `mission_state.source_contact_contention_resolution_report`
 candidate-source audit paths.
 CampaignPlanner derives recommendation pressure only from
-`contact_contention_resolution_report.v1` and conflict pressure only from
-`contact_contention_report.v1`; wrong-contract shadow collections remain
+`contact_contention_resolution_report.v2` and conflict pressure only from
+`contact_contention_report.v2`; wrong-contract shadow collections remain
 provenance-only instead of authorizing branches across direct, wrapped, or
 prior-plan inputs.
 Resolution recommendations create branch pressure only when the selected and
@@ -1219,7 +1219,7 @@ candidate-refresh `source_result_artifact` / `result_artifact` wrappers,
 retaining wrapper-qualified source paths and indexed list positions.
 
 Candidate-refresh also exposes a compact contact-contention replay summary over
-preserved `contact_contention_report.v1` source-report provenance, so
+preserved `contact_contention_report.v2` source-report provenance, so
 branch-local consumers can route conflict-group counts, invalid-contact-input
 counts, resource scopes, station/contact maps, and required actions without
 mutating contact allocation, selecting candidates, or approving imports.
@@ -1399,7 +1399,7 @@ review artifacts, including timeline-diff handoff rows that derive downlink
 recovery pressure, while retaining mission-state source paths and
 package/manifest trust-boundary evidence.
 
-Supplied `candidate_refresh.v1.operational_feedback` maps are also normalized
+Supplied `candidate_refresh.v2.operational_feedback` maps are also normalized
 into the same strategy input, preserving the refresh artifact's feedback
 provenance as the source evidence while leaving explicit request feedback as
 the final override.
@@ -1409,9 +1409,9 @@ the final override.
 ### Command-window normalization
 
 Prior `source_command_window_report` / `command_window_report` rows,
-`command_window_report.v1` rows embedded in prior `source_result_artifact` /
+`command_window_report.v2` rows embedded in prior `source_result_artifact` /
 `result_artifact` wrappers, and preserved command-window review/import rows from
-prior `operator_review_package.v1` or `scheduler_handoff_manifest.v1` handoffs with
+prior `operator_review_package.v2` or `scheduler_handoff_manifest.v2` handoffs with
 command-success factors or provider command-result evidence are likewise
 normalized into `operational_feedback.command_success_rate`, so low-confidence
 command windows can derive command-success review branches, with weighted row
@@ -1466,8 +1466,8 @@ same branch-local maneuver feedback without double-counting samples.
 
 ### Preserved package/manifest review rows
 
-Prior `operator_review_package.v1` command-window or maneuver-review rows, plus
-`scheduler_handoff_manifest.v1` review rows, including packages and manifests
+Prior `operator_review_package.v2` command-window or maneuver-review rows, plus
+`scheduler_handoff_manifest.v2` review rows, including packages and manifests
 embedded in prior `source_result_artifact` / `result_artifact` wrappers, that
 preserve those source rows feed the same command/maneuver feedback and
 branch-local review-pressure paths without requiring the original source
@@ -1501,7 +1501,7 @@ diff and freshness evidence.
 Operational timeline review and realized-feedback wrappers now carry maneuver
 execution-uncertainty fields through the same handoff, and row-specific
 operational-timeline branches preserve concrete uncertainty feedback events for
-adapter review, including top-level `scheduler_handoff_manifest.v1`
+adapter review, including top-level `scheduler_handoff_manifest.v2`
 `review_operational_timeline` rows.
 Candidate-refresh operator-review packages now also lift direct
 `source_operational_timeline_report` / `operational_timeline_report` rows and
@@ -1565,18 +1565,18 @@ import-queue trust boundaries.
 
 ## Operational-timeline review rows into operational feedback
 
-Prior `operator_review_package.v1` operational-timeline review rows that
+Prior `operator_review_package.v2` operational-timeline review rows that
 preserve source timeline rows feed contact success, station throughput,
 observation success, command success, and maneuver success into the same
 `operational_feedback` handoff while preserving observation-quality
 score/status/source, cloud-cover, and blur maps and honoring
 feedback/confidence weight aliases from the preserved source timeline rows.
 
-Matched, non-invalid `operator_review_package.v1` realized-feedback rows
+Matched, non-invalid `operator_review_package.v2` realized-feedback rows
 likewise feed contact, station-throughput, downlink-demand shortfall,
 observation, command, and maneuver confidence plus target-keyed
 observation-quality maps into `operational_feedback`. Prior
-`scheduler_handoff_manifest.v1` rows that preserve those same realized-feedback
+`scheduler_handoff_manifest.v2` rows that preserve those same realized-feedback
 source review rows, or carry the realized-feedback review fields at the
 import-row top level, now feed the same operational-feedback merge and
 branch-local refresh derivation without requiring the original review package to
@@ -1982,7 +1982,7 @@ readiness pressure without reopening `source_recommendation.explanation`.
 
 ## Executable validation
 
-The exported `campaign_strategy.v3` surface now declares every top-level field
+The exported `campaign_strategy.v4` surface now declares every top-level field
 emitted by the public V3 producer. Optional `source_repair_id`,
 `score_term_report`, `objective_tradeoff_report`, `pareto_frontier_report`,
 `operational_feedback_provenance`, and `scheduler_handoff_manifest` fields preserve

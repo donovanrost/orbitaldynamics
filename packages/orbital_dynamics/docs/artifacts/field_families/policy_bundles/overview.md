@@ -1,6 +1,6 @@
 # Policy Bundles Overview
 
-`policy_bundle.v1` rows are reusable artifact-only approval classifiers. They
+`policy_bundle.v2` rows are reusable artifact-only approval classifiers. They
 do not approve, schedule, or execute work. `OrbitalDynamics.policy_bundles/0`,
 `OrbitalDynamics.policy_bundle!/1`,
 `OrbitalDynamics.policy_bundle_artifact!/1`,
@@ -14,7 +14,7 @@ organization-specific bundles carry schema-validated `model_limits` copied from
 `Policy.capabilities/0`, so standalone policy-bundle import gates can inspect
 the artifact-only boundary before a decision is produced. Organization-specific bundles remain
 artifact-only, but their adapter, organization, and source provenance is now
-preserved as `policy_decision.v1.policy_bundle_provenance` whenever such a
+preserved as `policy_decision.v2.policy_bundle_provenance` whenever such a
 bundle classifies a decision. Built-in bundles currently include:
 
 - `default_v1`

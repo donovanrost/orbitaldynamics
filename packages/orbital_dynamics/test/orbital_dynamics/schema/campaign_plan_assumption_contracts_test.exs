@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
   end
 
   test "validates checked-in V1 assumptions", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -48,12 +48,12 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
 
     assert Map.take(artifact["assumptions"], Map.keys(@fixed_fields)) == @fixed_fields
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "exports required typed V1 assumptions" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
     assumptions = get_in(schema, ["properties", "assumptions"])
 
     assert assumptions["type"] == "object"

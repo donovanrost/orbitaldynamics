@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
       path,
       summary,
       "schema_contract",
-      "operational_quality_gate_import_readiness_summary.v1"
+      "operational_quality_gate_import_readiness_summary.v2"
     )
     |> expect_equal(
       path,
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
       "model",
       "artifact_only_quality_gate_import_readiness_summary"
     )
-    |> expect_equal(path, summary, "source", "quality_gate_report.v1")
+    |> expect_equal(path, summary, "source", "quality_gate_report.v2")
     |> expect_type(path, summary, "source_artifact_type", :binary)
     |> validate_stable_ids(path, summary, [
       "source_artifact_id",
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
     case Map.get(summary, "assumptions") do
       %{} = assumptions ->
         [
-          {"source", "quality_gate_report.v1"},
+          {"source", "quality_gate_report.v2"},
           {"execution_boundary", "artifact_only_no_scheduler_write"},
           {"operator_authority", "not_granted_by_import_readiness_summary"},
           {"scheduler_write", "not_performed_by_summary"},

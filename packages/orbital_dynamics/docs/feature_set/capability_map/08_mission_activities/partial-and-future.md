@@ -27,7 +27,7 @@ Single-activity timeline-identity changes are always marked review-required beca
 
 - The summary and feedback builders now emit typed command/contact and realized feedback review semantics, including contact throughput deltas and command/contact success fields.
 - A dedicated artifact-only command-window report covers command/tracking/uplink
-  review boundaries. When embedded in `campaign_plan.v1`, it is an optional
+  review boundaries. When embedded in `campaign_plan.v2`, it is an optional
   direct nested contract that runs the standalone report/row/count/model-limit
   validator plus exact selected-activity source and no-command-execution
   boundary checks.
@@ -62,7 +62,7 @@ Both timeline-feedback and V3 strategy derivation normalize whitespace/case, whi
 ## Partial completion-fraction grading
 
 - Completed command/contact rows with partial `completed_fraction` now also emit explicit success-factor evidence sourced to `realized_activity.completed_fraction`, so V3 operational-feedback handoff can calibrate future command/contact confidence while preserving the review requirement.
-- V3 branch-local command/contact refresh now replays those completed-fraction factors from prior `timeline_feedback_report.v1` operational-feedback provenance with per-key trust-boundary evidence, instead of collapsing mixed-source reports into anonymous feedback.
+- V3 branch-local command/contact refresh now replays those completed-fraction factors from prior `timeline_feedback_report.v2` operational-feedback provenance with per-key trust-boundary evidence, instead of collapsing mixed-source reports into anonymous feedback.
 - Partial command/contact rows are graded through explicit completion or throughput evidence for operational-feedback success rates, instead of being flattened into binary failures when the provider has not supplied an explicit unsuccessful result.
 - Realized observation rows that provide `completed_fraction` but not an explicit observation success factor now convert that fraction into artifact-level `observation_success_factor` evidence while preserving an explicit source label.
 - Completed observation rows with provider `observation_result` failure aliases override status-derived success with `realized_activity.observation_result` factor provenance.
@@ -102,7 +102,7 @@ This applies across operational timeline, timeline feedback, timeline diff, oper
 
 ## First-class mission-plan and study-manifest fields
 
-- Typed `Activity` inputs and `study_manifest.v1` mission-plan activities preserve declared product data-volume, required downlink, collection/delivery latency, planned/actual throughput, resource source/trust, provenance, blocking dimension, margins, battery, availability flags, degraded/mode state, incompatible/suppressed activity types, target-priority evidence, feedback success/result evidence, link profile/quality, pointing, attitude, thermal, lighting/eclipsing, and provider-declared observation/product quality evidence as first-class fields, instead of forcing manifest authors to hide it in metadata.
+- Typed `Activity` inputs and `study_manifest.v2` mission-plan activities preserve declared product data-volume, required downlink, collection/delivery latency, planned/actual throughput, resource source/trust, provenance, blocking dimension, margins, battery, availability flags, degraded/mode state, incompatible/suppressed activity types, target-priority evidence, feedback success/result evidence, link profile/quality, pointing, attitude, thermal, lighting/eclipsing, and provider-declared observation/product quality evidence as first-class fields, instead of forcing manifest authors to hide it in metadata.
 - Common provider-style volume, delivery, throughput, RF/link, resource availability, attitude, temperature, lighting, observation-quality, and command-window aliases normalize at typed activity ingress.
 - First-class `attitude` activities copy pointing aliases into explicit attitude context when canonical attitude fields are absent.
 - The study-manifest schema and loader now expose explicit attitude mode/target, roll/pitch/yaw, attitude error/status/model/source/confidence fields rather than relying on pointing aliases alone.
@@ -125,7 +125,7 @@ This applies across operational timeline, timeline feedback, timeline diff, oper
 - Timeline-feedback reports now publish observation target-priority overrides into their `operational_feedback` handoff when realized observation feedback declares target priority, and candidate refresh consumes those derived overrides into branch-local observation scoring.
 - Numeric realized image/product quality scores now feed the same `operational_feedback.observation_success_rate` handoff when no explicit observation success factor or provider result label is present, and explicit observation-success JSON-style booleans are normalized before V3 operational-feedback derivation, so branch-local refresh can consume declared product-quality feedback without a new high-fidelity image model.
 - Standalone candidate refresh now applies the same fallback for cloud-cover and blur maps, plus target catalog quality fields, by using deterministic inverse-quality factors only when explicit success and image-quality scores are absent.
-- Branch-authored `observation_success_feedback` events also accept image/product quality score aliases, preserving status/source, cloud-cover, and blur evidence while mapping the quality score to the existing observation-success feedback factor when the branch has not supplied one explicitly, and V3 branch-local refresh now forwards those normalized quality fields through `candidate_refresh.v1.operational_feedback` into refreshed observation candidates.
+- Branch-authored `observation_success_feedback` events also accept image/product quality score aliases, preserving status/source, cloud-cover, and blur evidence while mapping the quality score to the existing observation-success feedback factor when the branch has not supplied one explicitly, and V3 branch-local refresh now forwards those normalized quality fields through `candidate_refresh.v2.operational_feedback` into refreshed observation candidates.
 - Explicit `operational_feedback.image_quality_score` maps can also derive their own branch-local observation feedback branch, carrying target-keyed quality status/source, cloud-cover, and blur evidence with the generated refresh request, while high cloud-cover or blur feedback can derive the same branch using a deterministic inverse-quality success factor even when no provider image-quality score is present.
 - Branch comparison, operator-review, and scheduler-handoff strategy-tradeoff rows summarize those branch-event quality fields for adapter routing, and selected strategy-recommendation review/import rows flatten the same branch-event quality summary instead of requiring adapters to reopen `source_recommendation.explanation`.
 - Nested operator-review and scheduler handoff row schemas plus executable validation now enforce those list/count/stable-ID and unit-interval quality contracts.
@@ -165,7 +165,7 @@ It advertises those identity objects in the exported `realized_activity.v1` JSON
 
 ## V3 strategy provenance and feedback facets
 
-- V3 strategy operational-feedback provenance now records source-level input keys for feedback derived from mission-state realized telemetry, and `strategy_branch.v1` plus `strategy_recommendation.v1` explanation rows now expose typed feedback-adjustment factor fields plus branch-generated activity-source provenance instead of leaving the branch-local feedback model as an opaque object.
+- V3 strategy operational-feedback provenance now records source-level input keys for feedback derived from mission-state realized telemetry, and `strategy_branch.v2` plus `strategy_recommendation.v2` explanation rows now expose typed feedback-adjustment factor fields plus branch-generated activity-source provenance instead of leaving the branch-local feedback model as an opaque object.
 - Delayed or otherwise non-success telemetry rows emit only the feedback facets they actually support, so data-volume, target-priority, or throughput evidence no longer fabricates contact or observation success rates.
 - Timeline-feedback reports can derive station-throughput feedback from required-downlink evidence when explicit planned throughput is absent.
 

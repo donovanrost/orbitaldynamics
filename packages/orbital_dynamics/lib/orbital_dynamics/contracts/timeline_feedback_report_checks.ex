@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Checks do
   @moduledoc false
 
-  # Campaign half of the timeline artifact validators: `timeline_feedback_report.v1` embeds an
+  # Campaign half of the timeline artifact validators: `timeline_feedback_report.v2` embeds an
   # operator review package, which is campaign-owned. The timeline artifacts that planning
   # produces are validated by `TimelineArtifactValidation`, which does not reach this module.
 
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Checks do
     TimelineFeedbackReportContracts
   }
 
-  @contract "timeline_feedback_report.v1"
+  @contract "timeline_feedback_report.v2"
 
   def validate_optional(issues, _path, nil), do: issues
 
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Checks do
   end
 
   @doc """
-  The checks of `timeline_feedback_report.v1` that `TimelineFeedback.ReportSpec` does not derive.
+  The checks of `timeline_feedback_report.v2` that `TimelineFeedback.ReportSpec` does not derive.
   The embedded operator review package is a `contract/1` field of the spec, validated there.
   """
   def validate_semantics(issues, path, artifact) do

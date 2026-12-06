@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.ResourceFilter.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "resource_filter_report.v1",
+    contract: "resource_filter_report.v2",
     family: "resource_filter_report",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()

@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
              &(&1["type"] == "downlink_demand_declared" and &1["value"] == 240.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
     prior_repair =
       base_plan(%{
-        "schema_version" => 2,
+        "schema_version" => 3,
         "planner" => "campaign_planner.v2",
         "source_candidate_activities" => [refreshed_downlink("candidate_dl_1", 300.0, 360.0)],
         "source_timeline_feedback_report" => feedback_report
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
                    "downlink_demand_sources",
                    "station_throughput_factor"
                  ],
-                 "source_report_contract" => "timeline_feedback_report.v1",
+                 "source_report_contract" => "timeline_feedback_report.v2",
                  "source_report_row_count" => 1,
                  "source_report_status_counts" => %{"matched" => 1},
                  "source_feedback_kind_counts" => %{"contact" => 1},
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
              ]
            } = artifact["operational_feedback_provenance"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
     prior_repair =
       base_plan(%{
-        "schema_version" => 2,
+        "schema_version" => 3,
         "planner" => "campaign_planner.v2",
         "activities" => [
           downlink("dl_completed_partial", 10.0, 40.0)
@@ -300,7 +300,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
                "downlink_demand_sources",
                "station_throughput_factor"
              ],
-             "source_report_contract" => "timeline_feedback_report.v1",
+             "source_report_contract" => "timeline_feedback_report.v2",
              "source_report_row_count" => 2,
              "source_operational_feedback_provenance" => %{
                "source_count" => 1,
@@ -336,7 +336,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
                    "prior_plan.source_timeline_feedback_report.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -382,7 +382,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
     prior_repair =
       base_plan(%{
-        "schema_version" => 2,
+        "schema_version" => 3,
         "planner" => "campaign_planner.v2",
         "activities" => [
           downlink("dl_direct_trust", 10.0, 40.0)
@@ -435,7 +435,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
              "trust_boundary" => "timeline_feedback_throughput_archive"
            } = List.first(branch(artifact, "derived_station_throughput_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -505,7 +505,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
              ]
            } = List.first(demand_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              demand_branch["assumptions"]["candidate_source"]
 
     assert %{
@@ -516,7 +516,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
                "downlink_demand_sources",
                "station_throughput_factor"
              ],
-             "source_report_contract" => "timeline_feedback_report.v1",
+             "source_report_contract" => "timeline_feedback_report.v2",
              "source_report_row_count" => 1,
              "source_report_status_counts" => %{"matched" => 1},
              "source_feedback_kind_counts" => %{"contact" => 1},
@@ -545,7 +545,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
              "operational_feedback_provenance"
            ]["merge_order"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -653,7 +653,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
 
     assert_in_delta station_throughput, 120.0 / 360.0, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

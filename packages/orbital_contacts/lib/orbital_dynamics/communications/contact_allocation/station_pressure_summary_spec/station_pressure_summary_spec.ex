@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationPressureSummar
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "contact_allocation_station_pressure_summary.v1",
+    contract: "contact_allocation_station_pressure_summary.v2",
     family: "contact_allocation_station_pressure_summary",
-    version: 1,
-    nested_contracts: ["contact_allocation_report.v1"]
+    version: 2,
+    nested_contracts: ["contact_allocation_report.v2"]
 
   schema_contract_field(description: nil)
 
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationPressureSummar
     const: "artifact_only_contact_allocation_station_pressure_summary"
   )
 
-  field(:source_artifact_type, enum(["contact_allocation_report.v1"]), required: true)
+  field(:source_artifact_type, enum(["contact_allocation_report.v2"]), required: true)
   field(:input_contact_count, :integer, required: true, min: 0)
   field(:station_pressure_contact_count, :integer, required: true, min: 0)
   field(:station_pressure_review_contact_count, :integer, required: true, min: 0)
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationPressureSummar
       const: "artifact_only_no_provider_reservation_or_schedule_mutation"
     )
 
-    field(:source, :string, required: true, const: "contact_allocation_report.v1")
+    field(:source, :string, required: true, const: "contact_allocation_report.v2")
 
     field(:operator_authority, :string,
       required: true,
@@ -149,6 +149,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.StationPressureSummar
         [],
         path,
         artifact,
-        "contact_allocation_station_pressure_summary.v1"
+        "contact_allocation_station_pressure_summary.v2"
       )
 end

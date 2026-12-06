@@ -77,13 +77,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackInvalidSourceBuild
            } =
              Enum.find(import["rows"], &(&1["reason"] == "operational feedback input is invalid"))
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackInvalidSourceBuild
            } =
              Enum.find(review["rows"], &(&1["reason"] == "operational feedback input is invalid"))
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

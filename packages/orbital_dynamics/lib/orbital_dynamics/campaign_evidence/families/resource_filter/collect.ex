@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Collect do
   @moduledoc """
-  Resource filter reports (`resource_filter_report.v1`) and the resource filter summaries that
+  Resource filter reports (`resource_filter_report.v2`) and the resource filter summaries that
   are preserved as reports.
   """
 
@@ -25,9 +25,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Collect do
              {:all,
               [
                 {:list, ["suppressed_candidates"]},
-                {:contract, [nil, "resource_filter_report.v1"]}
+                {:contract, [nil, "resource_filter_report.v2"]}
               ]},
-             {:field_in, "source_summary_schema_contract", ["resource_filter_summary.v1"]}
+             {:field_in, "source_summary_schema_contract", ["resource_filter_summary.v2"]}
            ]}
         ],
         review: %{
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Collect do
           ],
           report: %{
             fields: %{
-              "schema_contract" => "resource_filter_report.v1",
+              "schema_contract" => "resource_filter_report.v2",
               "model" => "preserved_resource_suppression_rows"
             },
             rows: nil,
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Collect do
   defp from_summary(summary) do
     if is_list(summary["review_rows"]) and
          (summary["model"] == "artifact_only_resource_filter_summary" or
-            summary["schema_contract"] == "resource_filter_summary.v1"),
+            summary["schema_contract"] == "resource_filter_summary.v2"),
        do: SummaryReport.report_from_summary(summary)
   end
 

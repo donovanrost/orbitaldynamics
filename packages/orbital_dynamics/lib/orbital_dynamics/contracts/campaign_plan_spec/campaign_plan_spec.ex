@@ -2,35 +2,35 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "campaign_plan.v1",
+    contract: "campaign_plan.v2",
     family: "campaign_plan",
-    version: 1,
+    version: 2,
     nested_contracts: [
-      "planned_activity.v1",
-      "proposed_contact.v1",
+      "planned_activity.v2",
+      "proposed_contact.v2",
       "optimizer_contract.v1",
       "score_term_report.v1",
       "objective_tradeoff_report.v1",
       "constraint_report.v1",
-      "contact_allocation_report.v1",
-      "scheduler_handoff_manifest.v1",
-      "command_window_report.v1",
-      "link_capacity_report.v1",
-      "contact_filter_report.v1",
-      "station_calendar_report.v1",
-      "contact_contention_report.v1",
-      "contact_contention_resolution_report.v1",
-      "resource_filter_report.v1",
-      "resource_projection_report.v1",
-      "resource_projection_flow_summary.v1",
+      "contact_allocation_report.v2",
+      "scheduler_handoff_manifest.v2",
+      "command_window_report.v2",
+      "link_capacity_report.v2",
+      "contact_filter_report.v2",
+      "station_calendar_report.v2",
+      "contact_contention_report.v2",
+      "contact_contention_resolution_report.v2",
+      "resource_filter_report.v2",
+      "resource_projection_report.v2",
+      "resource_projection_flow_summary.v2",
       "timeline_activity_precondition_summary.v1",
-      "timeline_integrity_report.v1",
+      "timeline_integrity_report.v2",
       "objective_satisfaction_report.v1",
-      "operational_timeline_report.v1",
-      "operator_review_package.v1",
+      "operational_timeline_report.v2",
+      "operator_review_package.v2",
       "campaign_plan_search_trace.v1",
-      "operational_readiness_report.v1",
-      "quality_gate_report.v1"
+      "operational_readiness_report.v2",
+      "quality_gate_report.v2"
     ]
 
   schema_version_field()
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
     field :scheduler_handoff, :object, required: true do
       field :external_id, :stable_id, required: true
       field :activity_type, :string, required: true
-      field :schema_contract, :string, const: "proposed_contact.v1"
+      field :schema_contract, :string, const: "proposed_contact.v2"
     end
 
     field :duration_s, :number

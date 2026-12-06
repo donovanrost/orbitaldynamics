@@ -11,13 +11,13 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindow do
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
 
-    build_package(rows, "command_window_report.v1", source_artifact_id, provenance)
+    build_package(rows, "command_window_report.v2", source_artifact_id, provenance)
   end
 
   @walk %{
     stringify: false,
     direct: [["source_command_window_report"], ["command_window_report"]],
-    result_contract: "command_window_report.v1",
+    result_contract: "command_window_report.v2",
     result_keys: [["source_command_window_report"], ["command_window_report"]]
   }
 

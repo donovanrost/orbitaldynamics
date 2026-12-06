@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarPrecedenceSummary
 
   test "resolves source, collected, and canonical station calendar precedence summaries" do
     summary = %{
-      "schema_contract" => "station_calendar_precedence_summary.v1",
+      "schema_contract" => "station_calendar_precedence_summary.v2",
       "affected_contact_count" => 1,
       "precedence_review_status" => "review_required"
     }

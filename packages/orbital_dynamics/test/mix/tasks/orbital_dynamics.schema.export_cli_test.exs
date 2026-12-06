@@ -14,7 +14,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
         "orbital_dynamics_schema_export_single_#{System.unique_integer([:positive])}"
       )
 
-    output_path = Path.join([output_root, "nested", "campaign_plan.v1.schema.json"])
+    output_path = Path.join([output_root, "nested", "campaign_plan.v2.schema.json"])
 
     on_exit(fn ->
       File.rm_rf(output_root)
@@ -25,7 +25,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
       capture_io(fn ->
         Mix.Task.run("orbital_dynamics.schema.export", [
           "--contract",
-          "campaign_plan.v1",
+          "campaign_plan.v2",
           "--output",
           output_path
         ])
@@ -34,7 +34,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
     assert output =~ "OrbitalDynamics schema export"
     assert output =~ "wrote: #{output_path}"
 
-    assert {:ok, expected_schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, expected_schema} = Schema.json_schema("campaign_plan.v2")
     assert File.read!(output_path) == json_bytes(expected_schema)
     assert_no_temp_residue!(Path.dirname(output_path))
 
@@ -42,7 +42,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
              "$schema" => "https://json-schema.org/draft/2020-12/schema",
              "required" => required,
              "properties" => %{"schema_version" => %{"const" => 1}},
-             "x-orbital-dynamics" => %{"schema_contract" => "campaign_plan.v1"}
+             "x-orbital-dynamics" => %{"schema_contract" => "campaign_plan.v2"}
            } = output_path |> File.read!() |> :json.decode()
 
     assert "plan_id" in required
@@ -55,7 +55,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
         "orbital_dynamics_schema_export_replace_#{System.unique_integer([:positive])}"
       )
 
-    output_path = Path.join(output_root, "campaign_plan.v1.schema.json")
+    output_path = Path.join(output_root, "campaign_plan.v2.schema.json")
 
     on_exit(fn ->
       File.rm_rf(output_root)
@@ -68,13 +68,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
     capture_io(fn ->
       Mix.Task.run("orbital_dynamics.schema.export", [
         "--contract",
-        "campaign_plan.v1",
+        "campaign_plan.v2",
         "--output",
         output_path
       ])
     end)
 
-    assert {:ok, expected_schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, expected_schema} = Schema.json_schema("campaign_plan.v2")
     assert File.read!(output_path) == json_bytes(expected_schema)
     assert_no_temp_residue!(output_root)
   end
@@ -102,7 +102,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
       capture_io(fn ->
         Mix.Task.run("orbital_dynamics.schema.export", [
           "--contract",
-          "campaign_plan.v1",
+          "campaign_plan.v2",
           "--output",
           symlink_path
         ])
@@ -122,7 +122,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
 
     real_parent = Path.join(output_root, "real_parent")
     symlink_parent = Path.join(output_root, "linked_parent")
-    output_path = Path.join(symlink_parent, "campaign_plan.v1.schema.json")
+    output_path = Path.join(symlink_parent, "campaign_plan.v2.schema.json")
 
     on_exit(fn ->
       File.rm_rf(output_root)
@@ -136,14 +136,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
       capture_io(fn ->
         Mix.Task.run("orbital_dynamics.schema.export", [
           "--contract",
-          "campaign_plan.v1",
+          "campaign_plan.v2",
           "--output",
           output_path
         ])
       end)
     end
 
-    refute File.exists?(Path.join(real_parent, "campaign_plan.v1.schema.json"))
+    refute File.exists?(Path.join(real_parent, "campaign_plan.v2.schema.json"))
     assert_no_temp_residue!(real_parent)
   end
 
@@ -156,7 +156,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
       capture_io(fn ->
         Mix.Task.run("orbital_dynamics.schema.export", [
           "--contract",
-          "campaign_plan.v1",
+          "campaign_plan.v2",
           "--output",
           invalid_output_path
         ])

@@ -24,11 +24,11 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     ]
 
   test "verifies curated quality gate report reference fixtures" do
-    fixture_id = "fixture.artifact.quality_gate_report.v1"
+    fixture_id = "fixture.artifact.quality_gate_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.quality_gate_report.v1"
+    assert fixture["model_id"] == "artifact.quality_gate_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = quality_gate_report_fixture()
@@ -79,14 +79,14 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "quality_gate_report.v1"
+               schema_contract: "quality_gate_report.v2"
              )
 
     stale_import_classification = Map.put(report, "import_classification", "review_only")
 
     assert {:error, stale_import_classification_report} =
              Schema.validate_artifact(stale_import_classification,
-               schema_contract: "quality_gate_report.v1"
+               schema_contract: "quality_gate_report.v2"
              )
 
     assert Enum.any?(
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:error, stale_gate_count_report} =
              Schema.validate_artifact(stale_gate_count,
-               schema_contract: "quality_gate_report.v1"
+               schema_contract: "quality_gate_report.v2"
              )
 
     assert Enum.any?(
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:error, stale_gate_status_counts_report} =
              Schema.validate_artifact(stale_gate_status_counts,
-               schema_contract: "quality_gate_report.v1"
+               schema_contract: "quality_gate_report.v2"
              )
 
     assert Enum.any?(
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:error, stale_gate_ids_by_status_report} =
              Schema.validate_artifact(stale_gate_ids_by_status,
-               schema_contract: "quality_gate_report.v1"
+               schema_contract: "quality_gate_report.v2"
              )
 
     assert Enum.any?(
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "quality_gate_report.v1"
+               schema_contract: "quality_gate_report.v2"
              )
 
     assert Enum.any?(
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:error, stale_execution_boundary_report} =
              Schema.validate_artifact(stale_execution_boundary,
-               schema_contract: "quality_gate_report.v1"
+               schema_contract: "quality_gate_report.v2"
              )
 
     assert Enum.any?(
@@ -159,11 +159,11 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
   end
 
   test "verifies curated operational quality gate summary reference fixtures" do
-    fixture_id = "fixture.artifact.operational_quality_gate_summary.v1"
+    fixture_id = "fixture.artifact.operational_quality_gate_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.operational_quality_gate_summary.v1"
+    assert fixture["model_id"] == "artifact.operational_quality_gate_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_quality_gate_summary_fixture()
@@ -183,7 +183,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
              "scheduler_handoff|operator_review|resource_availability"
 
     assert observations["row_derived_non_passed_quality_gate_row_keys"] ==
-             "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"
+             "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
 
     stale_review_count_observations = Map.put(observations, "row_derived_review_gate_count", 0)
 
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       Map.put(
         observations,
         "row_derived_non_passed_quality_gate_row_keys",
-        "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6"
+        "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6"
       )
 
     assert {:ok, stale_non_passed_row_routing_verification} =
@@ -248,16 +248,16 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_quality_gate_summary.v1"
+               schema_contract: "operational_quality_gate_summary.v2"
              )
   end
 
   test "verifies curated operational quality gate import readiness summary reference fixtures" do
-    fixture_id = "fixture.artifact.operational_quality_gate_import_readiness_summary.v1"
+    fixture_id = "fixture.artifact.operational_quality_gate_import_readiness_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.operational_quality_gate_import_readiness_summary.v1"
+    assert fixture["model_id"] == "artifact.operational_quality_gate_import_readiness_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_quality_gate_import_readiness_summary_fixture()
@@ -322,17 +322,17 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_quality_gate_import_readiness_summary.v1"
+               schema_contract: "operational_quality_gate_import_readiness_summary.v2"
              )
   end
 
   test "verifies curated operational quality gate unavailable-resource summary reference fixtures" do
-    fixture_id = "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v1"
+    fixture_id = "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] ==
-             "artifact.operational_quality_gate_unavailable_resource_summary.v1"
+             "artifact.operational_quality_gate_unavailable_resource_summary.v2"
 
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
@@ -392,7 +392,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_quality_gate_unavailable_resource_summary.v1"
+               schema_contract: "operational_quality_gate_unavailable_resource_summary.v2"
              )
   end
 
@@ -403,12 +403,12 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] ==
-             "artifact.operational_quality_gate_unavailable_resource_summary.v1"
+             "artifact.operational_quality_gate_unavailable_resource_summary.v2"
 
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert fixture["inputs"]["artifact_path"] ==
-             "study_results/operational_quality_gate_unavailable_resource_summary_v1.json"
+             "study_results/operational_quality_gate_unavailable_resource_summary_v2.json"
 
     report = operational_quality_gate_unavailable_resource_summary_checked_in_fixture()
     observations = operational_quality_gate_unavailable_resource_summary_checked_in_observations()
@@ -419,7 +419,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
-    assert observations["source_artifact_type"] == "resource_projection_report.v1"
+    assert observations["source_artifact_type"] == "resource_projection_report.v2"
     assert observations["unavailable_resource_pressure_count"] == 2
     assert observations["row_derived_unavailable_resource_pressure_count"] == 2
 
@@ -435,7 +435,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert observations["quality_gate_row_ids_by_status"] == %{
              "review_required" => [
-               "quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"
+               "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
              ]
            }
 
@@ -505,16 +505,16 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_quality_gate_unavailable_resource_summary.v1"
+               schema_contract: "operational_quality_gate_unavailable_resource_summary.v2"
              )
   end
 
   test "verifies curated operational quality gate schema validation summary reference fixtures" do
-    fixture_id = "fixture.artifact.operational_quality_gate_schema_validation_summary.v1"
+    fixture_id = "fixture.artifact.operational_quality_gate_schema_validation_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.operational_quality_gate_schema_validation_summary.v1"
+    assert fixture["model_id"] == "artifact.operational_quality_gate_schema_validation_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_quality_gate_schema_validation_summary_fixture()
@@ -576,16 +576,16 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_quality_gate_schema_validation_summary.v1"
+               schema_contract: "operational_quality_gate_schema_validation_summary.v2"
              )
   end
 
   test "verifies curated operational quality gate operator training summary reference fixtures" do
-    fixture_id = "fixture.artifact.operational_quality_gate_operator_training_summary.v1"
+    fixture_id = "fixture.artifact.operational_quality_gate_operator_training_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.operational_quality_gate_operator_training_summary.v1"
+    assert fixture["model_id"] == "artifact.operational_quality_gate_operator_training_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_quality_gate_operator_training_summary_fixture()
@@ -688,7 +688,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_quality_gate_operator_training_summary.v1"
+               schema_contract: "operational_quality_gate_operator_training_summary.v2"
              )
   end
 
@@ -699,16 +699,16 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     quality_review = OperatorReview.from_quality_gate_report(quality_gate)
     quality_import = HandoffManifest.from_quality_gate_report(quality_gate)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(readiness_review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(readiness_import)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(quality_review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(quality_import)
 
     stale_readiness_review =

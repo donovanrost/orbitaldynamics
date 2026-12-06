@@ -4,18 +4,18 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtures do
   alias Orbital.Evidence
 
   def contact_allocation_provider_reservation_request_summary_fixture_observations do
-    "contact_allocation_provider_reservation_request_summary.v1"
+    "contact_allocation_provider_reservation_request_summary.v2"
     |> Evidence.artifact_observations(
       contact_allocation_provider_reservation_request_summary_fixture()
     )
   end
 
   def contact_allocation_provider_reservation_request_summary_fixture do
-    read_json!("study_results/contact_allocation_provider_reservation_request_summary_v1.json")
+    read_json!("study_results/contact_allocation_provider_reservation_request_summary_v2.json")
   end
 
   def contact_allocation_capacity_pack_report_fixture_observations do
-    "contact_allocation_report.v1"
+    "contact_allocation_report.v2"
     |> Evidence.artifact_observations(contact_allocation_capacity_pack_report_fixture())
   end
 

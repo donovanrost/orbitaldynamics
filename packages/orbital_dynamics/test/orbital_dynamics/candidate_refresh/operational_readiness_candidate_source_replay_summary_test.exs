@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
 
   test "operational readiness replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "operational_readiness_report" => %{
-              "contract" => "operational_readiness_report.v1",
+              "contract" => "operational_readiness_report.v2",
               "count" => 1,
               "row_count" => 1,
               "paths" => [
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.operational_readiness_report"
 
-    assert summary["contract"] == "operational_readiness_report.v1"
+    assert summary["contract"] == "operational_readiness_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 1
 
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
 
   test "operational readiness replay falls back when branch summary is empty" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{"operational_readiness_report" => %{}}
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["provenance.source_reports.operational_readiness_report"],
@@ -205,12 +205,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
 
   test "operational readiness replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "operational_readiness_report" => %{
-              "contract" => "operational_readiness_report.v1",
+              "contract" => "operational_readiness_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_operational_readiness_report"
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["provenance.source_reports.operational_readiness_report"],

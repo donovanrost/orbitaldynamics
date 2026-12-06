@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionReportHand
     source_report = source_report()
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_contact_contention_report"],
@@ -407,7 +407,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionReportHand
       "invalid_contact_input_reason" => "invalid_contact_shape"
     }
 
-    "study_results/contact_contention_report_v1.json"
+    "study_results/contact_contention_report_v2.json"
     |> read_json!()
     |> Map.put("input_contact_count", 5)
     |> Map.put("invalid_contact_input_count", 1)

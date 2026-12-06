@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.ProviderReservationReport do
   @moduledoc false
-  # Values read from one `contact_allocation_report.v1` about provider reservation
+  # Values read from one `contact_allocation_report.v2` about provider reservation
   # requests: allocated rows that carry a station reservation are request candidates;
   # a candidate whose reservation matched is ready to request, the others need review,
   # and rows that are not candidates need no request.
@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Pr
   defp request_summary_rows?(report) do
     Map.get(report, "source_summary_full_rows_present") == true and
       Map.get(report, "source_summary_schema_contract") ==
-        "contact_allocation_provider_reservation_request_summary.v1"
+        "contact_allocation_provider_reservation_request_summary.v2"
   end
 
   defp station_reservation_ids(row) do

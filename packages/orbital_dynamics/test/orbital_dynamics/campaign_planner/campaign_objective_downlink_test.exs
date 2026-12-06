@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
              Schema.validate_artifact(artifact["objective_satisfaction_report"])
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(artifact["link_capacity_report"])
   end
 
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
     assert "downlink_completion_score" in artifact["score_term_report"]["score_term_keys"]
     assert "selected_downlink_mb" in artifact["objective_tradeoff_report"]["score_term_keys"]
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
 
     assert weighted_activity_score == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(weighted_artifact)
   end
 
@@ -307,7 +307,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
                  &1["value"] == -150.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(weighted_artifact)
   end
 
@@ -413,7 +413,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
     assert clear_projection["projected_storage_overflow_mb"] == 0.0
     assert clear_projection["resource_pressure_status"] == "nominal"
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(weighted_artifact)
   end
 
@@ -568,7 +568,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
              "downlink_requirement_status" => "shortfall"
            } = artifact["link_capacity_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -649,7 +649,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
                &(&1["source_review_type"] == "objective_satisfaction_review")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

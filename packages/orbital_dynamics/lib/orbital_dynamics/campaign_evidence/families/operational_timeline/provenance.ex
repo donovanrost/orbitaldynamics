@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Provenan
       key: "operational_timeline_report",
       name: "operational_timeline",
       replay: %{
-        contract: "operational_timeline_report.v1",
+        contract: "operational_timeline_report.v2",
         assumptions: [
           "operational_feedback_application",
           "timeline_mutation",

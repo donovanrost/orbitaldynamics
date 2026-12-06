@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
   alias OrbitalDynamics.OperationalReadiness
   alias Orbital.Studies.ResultSet
 
-  @schema_version 1
+  @schema_version 2
 
   def build(%ResultSet{} = result_set, %{} = campaign, %{} = attrs) do
     activities = Map.fetch!(attrs, :activities)

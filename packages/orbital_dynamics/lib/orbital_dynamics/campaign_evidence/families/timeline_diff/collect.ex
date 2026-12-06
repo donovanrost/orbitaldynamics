@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Collect do
   @moduledoc """
-  Timeline diff reports (`timeline_diff_report.v1`), the diff summaries that are preserved as
+  Timeline diff reports (`timeline_diff_report.v2`), the diff summaries that are preserved as
   reports, and the diff reports rebuilt from the applications of timeline transition application
   reports. A result artifact's trust boundary becomes the report's own `trust_boundary`.
   """
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Collect do
             [
               {:list, ["rows"]},
               [
-                {:contract, [nil, "timeline_diff_report.v1", @summary]},
+                {:contract, [nil, "timeline_diff_report.v2", @summary]},
                 {:field_in, "source_summary_schema_contract", [@summary]}
               ]
             ]}
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Collect do
 
   defp report_fields(source, rows) do
     %{
-      "schema_contract" => "timeline_diff_report.v1",
+      "schema_contract" => "timeline_diff_report.v2",
       "source" => source,
       "rows" => rows,
       "row_count" => length(rows),

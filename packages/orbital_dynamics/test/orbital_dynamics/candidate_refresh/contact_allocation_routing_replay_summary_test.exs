@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationRoutingReplaySummary
   test "source report summary aggregates contact allocation blocked-input routing" do
     refresh = %{
       "source_contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => [
           %{
             "contact_id" => "invalid_contact",
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationRoutingReplaySummary
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationRoutingReplaySummary
   test "source report summary aggregates contact allocation duplicate contact-id routing" do
     refresh = %{
       "source_contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => [
           %{
             "contact_id" => "duplicate_contact",
@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationRoutingReplaySummary
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 

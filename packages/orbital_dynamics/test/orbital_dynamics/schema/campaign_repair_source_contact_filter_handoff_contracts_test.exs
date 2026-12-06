@@ -10,10 +10,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactFilterHandoffContrac
   @source "campaign_repair.source_contact_filter_report.suppressed_candidates"
 
   setup_all do
-    contact_filter_report = read_json!("study_results/contact_filter_report_v1.json")
+    contact_filter_report = read_json!("study_results/contact_filter_report_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(["candidate_refresh", "contact_filter_report"], contact_filter_report)
 

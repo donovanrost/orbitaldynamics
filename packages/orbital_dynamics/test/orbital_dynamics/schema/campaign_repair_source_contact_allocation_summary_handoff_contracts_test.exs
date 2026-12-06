@@ -13,10 +13,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
   @singular_source "campaign_repair.source_contact_allocation_summary.review_rows"
 
   setup_all do
-    source_summary = read_json!("study_results/contact_allocation_summary_v1.json")
+    source_summary = read_json!("study_results/contact_allocation_summary_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_contact_allocation_summary"],
@@ -60,13 +60,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationSummaryHan
     assert Enum.all?(import_rows, &(row_source(&1) == @plural_source))
 
     assert Enum.map(review_rows, &summary_schema_contract/1) ==
-             List.duplicate("contact_allocation_summary.v1", length(source_contact_ids))
+             List.duplicate("contact_allocation_summary.v2", length(source_contact_ids))
 
     assert Enum.map(import_rows, &summary_schema_contract/1) ==
-             List.duplicate("contact_allocation_summary.v1", length(source_contact_ids))
+             List.duplicate("contact_allocation_summary.v2", length(source_contact_ids))
 
     assert Enum.map(import_rows, &nested_summary_schema_contract/1) ==
-             List.duplicate("contact_allocation_summary.v1", length(source_contact_ids))
+             List.duplicate("contact_allocation_summary.v2", length(source_contact_ids))
   end
 
   test "validates the singular compact allocation-summary compatibility fallback", %{

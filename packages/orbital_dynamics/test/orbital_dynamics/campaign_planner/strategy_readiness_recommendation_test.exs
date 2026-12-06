@@ -17,8 +17,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
 
     blocked_readiness_event = %{
       type: "operational_readiness_pressure",
-      report_id: "operational_readiness:planned_activity.v1:blocking_gate",
-      source_artifact_type: "planned_activity.v1",
+      report_id: "operational_readiness:planned_activity.v2:blocking_gate",
+      source_artifact_type: "planned_activity.v2",
       source_artifact_id: "blocking_gate",
       readiness_level: "blocked",
       import_classification: "blocked",
@@ -41,10 +41,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
 
     blocked_quality_gate_event = %{
       type: "quality_gate_pressure",
-      report_id: "quality_gate:planned_activity.v1:blocking_gate",
-      source_artifact_type: "planned_activity.v1",
+      report_id: "quality_gate:planned_activity.v2:blocking_gate",
+      source_artifact_type: "planned_activity.v2",
       source_artifact_id: "blocking_gate",
-      source_readiness_report_id: "operational_readiness:planned_activity.v1:blocking_gate",
+      source_readiness_report_id: "operational_readiness:planned_activity.v2:blocking_gate",
       readiness_level: "blocked",
       import_classification: "blocked",
       quality_gate_status: "blocked",
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
                &(&1["type"] == risk_type and &1["severity"] == "high")
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -164,8 +164,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
 
     blocked_readiness_import_event = %{
       type: "operational_readiness_pressure",
-      report_id: "operational_readiness:planned_activity.v1:import_blocked",
-      source_artifact_type: "planned_activity.v1",
+      report_id: "operational_readiness:planned_activity.v2:import_blocked",
+      source_artifact_type: "planned_activity.v2",
       source_artifact_id: "import_blocked",
       readiness_level: "operator_review",
       import_classification: "review_only",
@@ -194,10 +194,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
 
     blocked_quality_import_event = %{
       type: "quality_gate_pressure",
-      report_id: "quality_gate:planned_activity.v1:import_invalid",
-      source_artifact_type: "planned_activity.v1",
+      report_id: "quality_gate:planned_activity.v2:import_invalid",
+      source_artifact_type: "planned_activity.v2",
       source_artifact_id: "import_invalid",
-      source_readiness_report_id: "operational_readiness:planned_activity.v1:import_invalid",
+      source_readiness_report_id: "operational_readiness:planned_activity.v2:import_invalid",
       readiness_level: "operator_review",
       import_classification: "review_only",
       quality_gate_status: "review_required",
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
                &(&1["type"] == risk_type and &1["import_blocked"] == true)
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
 
@@ -325,7 +325,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
                    &1["import_status_counts"] == %{"review_required_before_import" => 1})
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
                Schema.validate_artifact(review_artifact)
     end
   end

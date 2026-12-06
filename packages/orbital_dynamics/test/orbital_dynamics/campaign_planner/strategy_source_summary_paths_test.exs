@@ -12,9 +12,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceSummaryPathsTest do
       mission_state_with_refresh_inputs()
       |> Map.merge(%{
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_station_reservation_review_summary" => %{
-            "schema_contract" => "station_reservation_review_summary.v1",
+            "schema_contract" => "station_reservation_review_summary.v2",
             "source" => "station_reservation.fixture"
           },
           "provider_counteroffer_review_summary" => %{
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceSummaryPathsTest do
             "source" => "counteroffer.fixture"
           },
           "timeline_publication_summary" => %{
-            "schema_contract" => "timeline_publication_summary.v1",
+            "schema_contract" => "timeline_publication_summary.v2",
             "source" => "timeline_publication.fixture"
           }
         }
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceSummaryPathsTest do
 
     assert "mission_state.source_result_artifact.timeline_publication_summary" in source_report_input_paths
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceSummaryPathsTest do
                 report_id: "validation_safety_case:manual_review",
                 validation_safety_case_status: "review_required",
                 evidence_status: "review_required",
-                evidence_ref: "quality_gate_report.v1:operator_review",
+                evidence_ref: "quality_gate_report.v2:operator_review",
                 feedback_source: "mission_state.source_validation_safety_case_summary.evidence",
                 feedback_scope: "validation_safety_case",
                 required_operator_action: "review_validation_safety_case"
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceSummaryPathsTest do
              "source_report_input_paths"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

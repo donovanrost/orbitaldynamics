@@ -340,10 +340,10 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
   end
 
   test "exports and validates timeline transition-application summary fields" do
-    assert {:ok, schema} = Schema.json_schema("timeline_transition_application_summary.v1")
+    assert {:ok, schema} = Schema.json_schema("timeline_transition_application_summary.v2")
 
     assert get_in(schema, ["properties", "schema_contract", "const"]) ==
-             "timeline_transition_application_summary.v1"
+             "timeline_transition_application_summary.v2"
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_transition_application_summary"
@@ -351,7 +351,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     assert get_in(schema, ["properties", "validation_level", "const"]) == "artifact_contract"
 
     assert get_in(schema, ["properties", "source_artifact_type", "const"]) ==
-             "timeline_transition_application_report.v1"
+             "timeline_transition_application_report.v2"
 
     assert get_in(schema, ["properties", "source", "type"]) == "string"
 
@@ -412,7 +412,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
 
     assert get_in(schema, ["x-orbital-dynamics", "nested_contracts"]) == [
              "timeline_revision.v1",
-             "timeline_transition_application_report.v1"
+             "timeline_transition_application_report.v2"
            ]
 
     assert get_in(schema, [
@@ -488,17 +488,17 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
         [protected_replacement, unchanged, added]
       )
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v2"}} =
              Schema.validate_artifact(summary)
 
-    invalid_source_contract = Map.put(summary, "source_artifact_type", "timeline_diff_report.v1")
+    invalid_source_contract = Map.put(summary, "source_artifact_type", "timeline_diff_report.v2")
 
     assert {:error, validation_report} = Schema.validate_artifact(invalid_source_contract)
 
     assert Enum.any?(
              validation_report["errors"],
              &(&1["path"] == "$.source_artifact_type" and
-                 &1["message"] == "must equal \"timeline_transition_application_report.v1\"")
+                 &1["message"] == "must equal \"timeline_transition_application_report.v2\"")
            )
 
     stale_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
@@ -588,7 +588,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
   end
 
   test "validates checked-in timeline transition application summary fixture" do
-    summary = read_json!("study_results/timeline_transition_application_summary_v1.json")
+    summary = read_json!("study_results/timeline_transition_application_summary_v2.json")
 
     protected_source = %{
       id: :cmd_lock,
@@ -637,14 +637,14 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert %{
-             "schema_contract" => "timeline_transition_application_summary.v1",
+             "schema_contract" => "timeline_transition_application_summary.v2",
              "model" => "artifact_only_timeline_transition_application_summary",
              "validation_level" => "artifact_contract",
-             "source_artifact_type" => "timeline_transition_application_report.v1",
+             "source_artifact_type" => "timeline_transition_application_report.v2",
              "source" => "timeline.activities",
              "source_activity_count" => 2,
              "replacement_activity_count" => 3,
@@ -756,14 +756,14 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert %{
-             "schema_contract" => "timeline_transition_application_summary.v1",
+             "schema_contract" => "timeline_transition_application_summary.v2",
              "model" => "artifact_only_timeline_transition_application_summary",
              "validation_level" => "artifact_contract",
-             "source_artifact_type" => "timeline_transition_application_report.v1",
+             "source_artifact_type" => "timeline_transition_application_report.v2",
              "source" => "fixture.timeline.transition_application.selected_integrity",
              "source_activity_count" => 2,
              "replacement_activity_count" => 1,

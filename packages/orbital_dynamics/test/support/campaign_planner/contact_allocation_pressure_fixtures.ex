@@ -19,9 +19,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures do
     selected_contact_ids = Enum.drop(all_contact_ids, 1)
 
     %{
-      "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+      "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
       "model" => "artifact_only_contact_allocation_capacity_pack_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "campaign_planner_test.#{prefix}.contact_allocation_capacity_pack_summary",
       "input_contact_count" => 3,
       "capacity_pack_contact_count" => 3,
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures do
       "review_rows" => [primary_row, secondary_row, overflow_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_capacity_pack_summary"
       },
       "provenance" => %{"trust_boundary" => "#{prefix}_capacity_pack_fixture"}
@@ -126,9 +126,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures do
     }
 
     %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "model" => "artifact_only_contact_allocation_station_pressure_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "campaign_planner_test.#{prefix}.contact_allocation_station_pressure_summary",
       "input_contact_count" => 2,
       "station_pressure_contact_count" => 1,
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures do
       "review_rows" => [station_pressure_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_station_pressure_summary"
       },
       "provenance" => %{"trust_boundary" => "#{prefix}_station_pressure_fixture"}
@@ -161,9 +161,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures do
     conflict_row = reservation_row(prefix, "intruder", "deferred", "overlap")
 
     %{
-      "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+      "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
       "model" => "artifact_only_contact_allocation_reservation_conflict_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" =>
         "campaign_planner_test.#{prefix}.contact_allocation_reservation_conflict_summary",
       "input_contact_count" => 2,
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures do
       "reservation_review_rows" => [conflict_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_reservation_conflict_summary"
       },
       "provenance" => %{"trust_boundary" => "#{prefix}_reservation_conflict_fixture"}
@@ -247,9 +247,9 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures do
     }
 
     %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" =>
         "campaign_planner_test.#{prefix}.contact_allocation_provider_reservation_request_summary",
       "provider_reservation_candidate_contact_count" => 2,

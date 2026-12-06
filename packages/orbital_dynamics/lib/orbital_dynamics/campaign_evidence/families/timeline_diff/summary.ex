@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Summary do
   @moduledoc """
-  The summary declaration of the `timeline_diff_report.v1` reports of a candidate refresh (see
+  The summary declaration of the `timeline_diff_report.v2` reports of a candidate refresh (see
   `Orbital.Lineage.Summary`). `__MODULE__.Report` reads one report and its rows.
   """
 
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Summary do
   def declaration do
     %{
       header: %{
-        contract: {:derived, "timeline_diff_report.v1"},
+        contract: {:derived, "timeline_diff_report.v2"},
         trust: %{
           row: [],
           report: [{:fun, &OperationalFeedback.source_timeline_diff_trust_boundaries/1}]

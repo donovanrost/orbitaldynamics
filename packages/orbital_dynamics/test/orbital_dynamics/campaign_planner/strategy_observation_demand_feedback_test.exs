@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
     assert branch(artifact, "derived_target_priority_feedback")
     refute branch(artifact, "derived_observation_success_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -247,7 +247,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
                &(&1["source"] == "mission_state.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -283,10 +283,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
              "available" => false
            } = List.first(availability_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              throughput_branch["assumptions"]["candidate_source"]
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              availability_branch["assumptions"]["candidate_source"]
 
     assert get_in(artifact, ["operational_feedback", "station_throughput_factor"]) == %{
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationDemandFeedbackTest 
              "leo_1" => %{"payload_available" => false}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

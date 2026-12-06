@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
     assert %{"review_count" => 0, "rows" => []} =
              OperatorReview.from_candidate_diff_report(ordinary_new_report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
 
     refute Map.has_key?(row, "invalidated_candidate_id")
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
              ]
            } = package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -334,7 +334,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateDiffTest do
 
     refute Map.has_key?(row, "invalidated_candidate_id")
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

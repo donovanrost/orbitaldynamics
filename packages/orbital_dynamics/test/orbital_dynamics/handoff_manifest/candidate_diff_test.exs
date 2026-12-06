@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
 
     refute Map.has_key?(row, "invalidated_candidate_id")
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
 
     refute Map.has_key?(row, "invalidated_candidate_id")
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateDiffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 end

@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
   # (the old validator never checked them, or checked the whole list); same for `risk_indicators[].value`,
   # `provider_counteroffer_negotiation_state` and `requirement_type` (enums wider than the schema's), so some corpus labels of the
   # snapshot no longer exist (`:missing_in_new`).
-  defp allow("strategy_branch.v1"),
+  defp allow("strategy_branch.v2"),
     do: [
       {:missing_in_new,
        ~r/trust_boundaries|risk_indicators\[0\]\.value|provider_counteroffer_negotiation_state|requirement_type/}
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
   # Fields the spec relaxed to what the producers emit (DEC-C5f-3) have fewer corpus labels than
   # the snapshot: required drops, enum/type/pattern mutations of the relaxed fields.
 
-  defp allow(name) when name in ["campaign_repair.v2", "campaign_strategy.v3"],
+  defp allow(name) when name in ["campaign_repair.v3", "campaign_strategy.v4"],
     do: [
       {:missing_in_new,
        ~r/source_candidate_activities\[0\]\.(score|score_terms|source_window_id|source_window)|requirement_type|station_calendar_pressure|contact_intent_pressure_statuses|source_candidate_refresh_model_limits|preconditions|provider_counteroffer_negotiation_state|required_observations|risk_indicators|trust_boundaries|label|derived_source/}
@@ -73,25 +73,25 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
   @specs [
     {"branch_comparison_report.v1", BranchComparisonReportSpec},
     {"campaign_plan_search_trace.v1", PlanSearchTraceSpec},
-    {"campaign_repair.v2", CampaignRepairSpec},
+    {"campaign_repair.v3", CampaignRepairSpec},
     {"campaign_request_lint.v1", RequestLintSpec},
-    {"campaign_strategy.v3", CampaignStrategySpec},
+    {"campaign_strategy.v4", CampaignStrategySpec},
     {"constraint_report.v1", ConstraintReportSpec},
     {"objective_satisfaction_report.v1", ObjectiveSatisfactionReportSpec},
     {"objective_tradeoff_report.v1", ObjectiveTradeoffReportSpec},
     {"optimizer_contract.v1", OptimizerContractSpec},
-    {"quality_gate_report.v1", QualityGateReportSpec},
+    {"quality_gate_report.v2", QualityGateReportSpec},
     {"score_term_report.v1", ScoreTermReportSpec},
-    {"strategy_branch.v1", StrategyBranchSpec}
+    {"strategy_branch.v2", StrategyBranchSpec}
   ]
 
   # Repair and strategy artifacts carry `schema_version`, not `schema_contract`.
-  defp matcher("campaign_repair.v2", _spec),
+  defp matcher("campaign_repair.v3", _spec),
     do:
       &(is_map(&1) and &1["schema_version"] == 2 and is_list(&1["activities"]) and
           is_list(&1["deltas"]) and is_map(&1["realized_state_snapshot"]))
 
-  defp matcher("campaign_strategy.v3", _spec),
+  defp matcher("campaign_strategy.v4", _spec),
     do:
       &(is_map(&1) and &1["schema_version"] == 3 and is_list(&1["branches"]) and
           is_map(&1["recommendation"]) and is_map(&1["strategy_policy"]))
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
   defp matcher(_name, spec), do: &Equivalence.matches?(&1, spec)
 
   # The strategy artifact is very large; the snapshot was recorded with a smaller corpus.
-  defp corpus_opts("campaign_strategy.v3"), do: [max_artifacts: 1, max_mutations: 800]
+  defp corpus_opts("campaign_strategy.v4"), do: [max_artifacts: 1, max_mutations: 800]
   defp corpus_opts(_name), do: []
 
   for {name, spec} <- @specs do
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
     end
 
     # `mix test --exclude slow:true skips the two artifacts whose corpus takes ~30 minutes.
-    @tag slow: name in ["campaign_repair.v2", "campaign_strategy.v3"]
+    @tag slow: name in ["campaign_repair.v3", "campaign_strategy.v4"]
     test "#{name}: validator agrees with the recorded old validator" do
       name = unquote(name)
       spec = unquote(spec)

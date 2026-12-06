@@ -5,7 +5,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.Lint do
   Usage:
 
       mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json
-      mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign_repair_v2.json --contract campaign_repair.v2
+      mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign_repair_v2.json --contract campaign_repair.v3
       mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json --format json
       mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json --output study_results/schema_validation_report_v1.json
       mix orbital_dynamics.schema.lint --all --input-dir study_results

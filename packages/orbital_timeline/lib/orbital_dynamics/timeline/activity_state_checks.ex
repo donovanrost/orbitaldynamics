@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.Checks do
       end
 
     issues
-    |> expect_equal(path, state, "schema_contract", "timeline_activity_state.v1")
+    |> expect_equal(path, state, "schema_contract", "timeline_activity_state.v2")
     |> expect_equal(path, state, "model", "artifact_only_timeline_activity_state")
     |> expect_equal(path, state, "validation_level", "artifact_contract")
     |> expect_one_of(path, state, "state_status", [

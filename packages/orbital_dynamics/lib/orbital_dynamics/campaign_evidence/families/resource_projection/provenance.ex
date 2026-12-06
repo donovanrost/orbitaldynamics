@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Provenanc
       key: "resource_projection_report",
       name: "resource_projection",
       replay: %{
-        contract: "resource_projection_report.v1",
+        contract: "resource_projection_report.v2",
         assumptions: ["resource_projection", "candidate_selection", :import_approval],
         steps: [
           {:copy,

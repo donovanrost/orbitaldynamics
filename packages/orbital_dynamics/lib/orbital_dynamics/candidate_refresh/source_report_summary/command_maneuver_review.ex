@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.CommandManeuverReview do
   @moduledoc false
-  # Describes one `command_window_report.v1` / `maneuver_review_report.v1` report as an
+  # Describes one `command_window_report.v2` / `maneuver_review_report.v2` report as an
   # operational feedback source. The summaries are `Families.CommandWindow.Summary` and
   # `Families.ManeuverReview.Summary`.
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.CommandManeuverRe
 
     %{
       "source" => "command_window_report.rows",
-      "source_report_contract" => Map.get(report, "schema_contract", "command_window_report.v1"),
+      "source_report_contract" => Map.get(report, "schema_contract", "command_window_report.v2"),
       "source_report_count" => 1,
       "source_report_row_count" => length(rows),
       "source_command_feedback_count" => Report.command_feedback_count(report),
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.CommandManeuverRe
 
     %{
       "source" => "maneuver_review_report.rows",
-      "source_report_contract" => Map.get(report, "schema_contract", "maneuver_review_report.v1"),
+      "source_report_contract" => Map.get(report, "schema_contract", "maneuver_review_report.v2"),
       "source_report_count" => 1,
       "source_report_row_count" => length(rows),
       "source_maneuver_success_feedback_count" => Report.maneuver_success_feedback_count(report),

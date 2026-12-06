@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackReplayBuildTest do
 
   test "replayed battery margin feedback supersedes stale base battery derivation inputs" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "spacecraft_id" => "leo_1",
@@ -59,13 +59,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackReplayBuildTest do
     refute Map.has_key?(summary, "battery_capacity_wh")
     refute Map.has_key?(summary, "battery_energy_used_wh")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays resource filter availability suppressions into refreshed resources" do
     report = %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "suppressed_candidates" => [
         %{
           "id" => "prior_observe_payload_block",
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackReplayBuildTest do
 
     assert %{
              "paths" => ["source_resource_filter_report"],
-             "contract" => "resource_filter_report.v1",
+             "contract" => "resource_filter_report.v2",
              "count" => 1,
              "row_count" => 1,
              "suppressed_candidate_count" => 1,
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackReplayBuildTest do
              "resource_filter_blocking_dimension_counts" => %{"payload" => 1}
            } = get_in(artifact, ["provenance", "source_reports", "resource_filter_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

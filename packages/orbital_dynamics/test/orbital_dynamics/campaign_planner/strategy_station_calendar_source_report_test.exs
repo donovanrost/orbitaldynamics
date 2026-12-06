@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
   test "strategy carries mission-state station-calendar reports into branch refresh requests" do
     station_calendar_report = fn prefix, ground_station_id, availability, direction ->
       %{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "source" => "campaign_planner_test.#{prefix}.station_calendar_report",
         "affected_contacts" => [
           %{
@@ -77,13 +77,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
       |> Map.put("source_station_calendar_report", direct_report)
       |> Map.put("station_calendar_report", canonical_direct_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "station_calendar_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_station_calendar_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_station_calendar_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_station_calendar_boundary"}
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "station_calendar_report.v1",
+             "contract" => "station_calendar_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 8,
              "source_report_paths" => replay_source_paths,
@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
                  &1["term_key"] == "station_calendar_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -336,7 +336,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
       |> Map.delete("provenance")
       |> Map.put("provenance", %{"trust_boundary" => "wrapped_precedence_summary"})
 
-    assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
     mission_state =
@@ -344,7 +344,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
       |> Map.put("source_station_calendar_precedence_summary", direct_summary)
       |> Map.put("station_calendar_precedence_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "station_calendar_precedence_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "wrapped_precedence_artifact_boundary"}
@@ -365,7 +365,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -406,7 +406,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "station_calendar_precedence_summary.v1",
+             "contract" => "station_calendar_precedence_summary.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => station_calendar_source_paths,
@@ -431,7 +431,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
       assert source_path in station_calendar_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

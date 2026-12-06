@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
 
   test "candidate refresh source resource filter reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:resource_filter_review:001",
       "source_resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "id" => "source_resource_filter:mission_state",
         "model" => "resource_summary_availability_and_margin_filter",
         "invalid_resource_summary_inputs" => [
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
               }
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "policy_bundle_id" => "resource_filter_input_guard_v1"
             },
             "source_resource_summary" => %{"resource_summary_id" => "resource_summary:stale_sat"}
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
               %{"rule_id" => "payload_unavailable_observation_block"}
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "policy_bundle_id" => "degraded_payload_guard_v1",
               "escalations" => [
                 %{
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:resource_filter_review:001",
              "review_count" => 2,
              "resource_suppression_count" => 2
@@ -145,19 +145,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
                    "candidate_refresh.source_resource_filter_report.suppressed_candidates")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact resource filter reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_resource_filter_review:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "resource_filter_report" => %{
-            "schema_contract" => "resource_filter_report.v1",
+            "schema_contract" => "resource_filter_report.v2",
             "invalid_resource_summary_inputs" => [
               %{
                 "resource_summary_id" => "resource_summary:wrapped_stale_sat",
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_resource_filter_review:001",
              "review_count" => 2,
              "resource_suppression_count" => 2
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceFilterTest do
                    "candidate_refresh.source_result_artifact[0].resource_filter_report.suppressed_candidates")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

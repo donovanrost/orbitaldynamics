@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
   @row_source @source <> ".dependency_impact_rows"
 
   setup_all do
-    summary = read_json!("study_results/timeline_dependency_impact_summary_v1.json")
+    summary = read_json!("study_results/timeline_dependency_impact_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

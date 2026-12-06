@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
     refresh = %{
       "source_contact_intents" => [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_direct_capacity",
           "activity_id" => "intent_direct_capacity",
           "scenario_id" => "leo_1",
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_nested_capacity",
           "activity_id" => "intent_nested_capacity",
           "scenario_id" => "leo_1",
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_station_only",
           "activity_id" => "intent_station_only",
           "scenario_id" => "leo_1",
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_contact_intent_contract" => "contact_intent.v1",
+             "source_report_contact_intent_contract" => "contact_intent.v2",
              "source_report_contact_intent_count" => 3,
              "source_report_contact_intent_row_count" => 3,
              "source_report_contact_intent_paths" => [
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_contact_intent_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.contact_intent",
-      "contract" => "contact_intent.v1",
+      "contract" => "contact_intent.v2",
       "source_report_count" => 3,
       "source_report_row_count" => 3,
       "source_report_paths" => [
@@ -356,12 +356,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_contact_intent_contract" => "contact_intent.v1",
+             "source_report_contact_intent_contract" => "contact_intent.v2",
              "source_report_contact_intent_count" => 3,
              "source_report_contact_intent_row_count" => 3,
              "source_report_contact_intent_paths" => [

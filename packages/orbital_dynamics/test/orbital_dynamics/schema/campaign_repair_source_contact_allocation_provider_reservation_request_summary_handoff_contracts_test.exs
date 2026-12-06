@@ -15,10 +15,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationProviderRe
 
   setup_all do
     source_summary =
-      read_json!("study_results/contact_allocation_provider_reservation_request_summary_v1.json")
+      read_json!("study_results/contact_allocation_provider_reservation_request_summary_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         [

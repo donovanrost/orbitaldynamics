@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
 
   test "candidate refresh import preserves wrapped timeline dependency-impact summaries" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_dependency_impact_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_dependency_impact_summary" => timeline_dependency_impact_summary()
         }
       ]
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_dependency_impact_import",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -109,7 +109,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
                &(&1["dependency_impact_scope"] == "replacement")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -117,11 +117,11 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
     summary = timeline_publication_summary()
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_publication_summary_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_publication_summary" => summary
         }
       ]
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_publication_summary_import",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
                "downstream_invalidation_status" => "invalidated",
                "publication_authority" => "mission_operations",
                "source_artifact_id" => "timeline:published_plan:v2",
-               "source_artifact_type" => "operational_timeline_report.v1",
+               "source_artifact_type" => "operational_timeline_report.v2",
                "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
                "downstream_product_ids" => [
                  "scheduler_handoff:plan:v1",
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -191,11 +191,11 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
     source_lifecycle_state = hd(summary["review_rows"])
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_lifecycle_state_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_lifecycle_state_summary" => summary
         }
       ]
@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_lifecycle_state_import",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -267,7 +267,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
     assert get_in(row, ["source_review_row", "source_timeline_lifecycle_state"]) ==
              source_lifecycle_state
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -334,7 +334,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
 
     Timeline.publication_summary(
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:v2"
       },
       publication_sequence: 7,

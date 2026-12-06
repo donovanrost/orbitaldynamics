@@ -11,21 +11,21 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationCapacityPackSumm
       |> read_json!()
       |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
-    source_summary = read_json!("study_results/contact_allocation_capacity_pack_summary_v1.json")
+    source_summary = read_json!("study_results/contact_allocation_capacity_pack_summary_v2.json")
 
     %{artifact: Map.put(artifact, @source_field, source_summary)}
   end
 
   test "validates the optional V2 source capacity-pack summary", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_capacity_pack_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_capacity_pack_summary.v2"}} =
              artifact
              |> Map.fetch!(@source_field)
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -48,12 +48,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationCapacityPackSumm
   end
 
   test "exports the source capacity-pack-summary property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "object"
 
     assert get_in(
              schema,
-             ["$defs", "contact_allocation_capacity_pack_summary.v1", "type"]
+             ["$defs", "contact_allocation_capacity_pack_summary.v2", "type"]
            ) == "object"
   end
 

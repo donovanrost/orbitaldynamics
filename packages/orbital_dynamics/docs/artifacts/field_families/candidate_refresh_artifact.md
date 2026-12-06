@@ -1,6 +1,6 @@
 # Candidate Refresh Artifact
 
-`candidate_refresh.v1` is the executable boundary for rebuilding opportunities
+`candidate_refresh.v2` is the executable boundary for rebuilding opportunities
 from updated state.
 
 ## Inputs and provenance
@@ -53,7 +53,7 @@ reserved-station conflicts.
 
 - `contact_intents`, with optional approval-policy evidence.
 - `resource_summaries`, contact/resource filter reports, and a nested
-  `contact_allocation_report.v1` over raw refreshed contact candidates.
+  `contact_allocation_report.v2` over raw refreshed contact candidates.
 - Final contact activities and intents keep only contacts whose
   `effective_allocation_status` is `allocated`.
 
@@ -75,9 +75,9 @@ reserved-station conflicts.
   - contact/resource suppressions
   - warnings
 - Standalone `invalidated_candidate.v1`, `candidate_diff_report.v1`,
-  `candidate_rejection_report.v1`, `freshness_report.v1`,
+  `candidate_rejection_report.v2`, `freshness_report.v1`,
   `refresh_budget_report.v1`, `model_acceptance_report.v1`, and
-  `validation_safety_case_summary.v1` artifacts can be normalized directly into
+  `validation_safety_case_summary.v2` artifacts can be normalized directly into
   the same review/import gates when a full refresh wrapper is not available.
 
 ## Source-report summaries in refresh provenance
@@ -105,7 +105,7 @@ without mutating refresh state or selecting candidates.
 
 ### Candidate rejection reports
 
-Source `candidate_rejection_report.v1` rows from branch-local or accepted
+Source `candidate_rejection_report.v2` rows from branch-local or accepted
 mission state, plus reports preserved as exact `source_result_artifact` /
 `result_artifact` maps or nested inside result-artifact wrapper fields, are
 summarized in refresh provenance with rejected, reviewable, invalid-input,
@@ -119,7 +119,7 @@ branch-local rejection/review/invalid-input pressure flags. They remain
 artifact-only: they do not mutate refresh state, select candidates, approve
 imports, write to the scheduler, or regenerate candidates. If no candidate-rejection
 source report is present, the compact replay summary omits the contract field
-instead of implying `candidate_rejection_report.v1` provenance.
+instead of implying `candidate_rejection_report.v2` provenance.
 `OperatorReview.from_candidate_refresh_artifact/1` also lifts direct
 `source_candidate_rejection_report` and `candidate_rejection_report` rows into
 `candidate_rejection_review` rows with `candidate_refresh.*` source paths,
@@ -131,7 +131,7 @@ containers are lifted into the same review-row family with wrapper-qualified
 
 ### Provider counteroffer reports
 
-Source `provider_counteroffer_report.v1` rows come from branch-local or accepted
+Source `provider_counteroffer_report.v2` rows come from branch-local or accepted
 mission state, exact `source_result_artifact` / `result_artifact` maps, nested
 result-artifact wrapper fields, plus provider-counteroffer rows reconstructed
 from operator-review packages and scheduler handoff manifests. CandidateRefresh
@@ -242,9 +242,9 @@ Quality-gate summaries derive report status/classification and gate totals from
 rows when rows are present, so stale top-level counters do not hide why import
 eligibility was review-only or blocked.
 
-Canonical blocked `quality_gate_report.v1` evidence has one additional exact
+Canonical blocked `quality_gate_report.v2` evidence has one additional exact
 activity-selection effect: when `source_artifact_type` is
-`planned_activity.v1` and the non-empty `source_artifact_id` equals a regenerated
+`planned_activity.v2` and the non-empty `source_artifact_id` equals a regenerated
 candidate ID, that candidate is removed. Direct, accepted-state, mission-state,
 and result-artifact-wrapped reports share the existing resolver and inherited
 trust boundary. Nonmatching source IDs and review-only, analysis-only, or passed
@@ -257,9 +257,9 @@ spacecraft/contact rule below. The rejection row uses
 preserves report/summary identity, source path, exact candidate ID, and trust
 evidence for the existing review/import handoff.
 
-The upstream canonical `operational_readiness_report.v1` has the symmetric
+The upstream canonical `operational_readiness_report.v2` has the symmetric
 exact-activity rule when it is schema-valid, blocked, scoped to
-`planned_activity.v1`, and its non-empty `source_artifact_id` equals the
+`planned_activity.v2`, and its non-empty `source_artifact_id` equals the
 regenerated candidate ID. This uses the same direct/accepted/mission/result-
 wrapper resolver and trust inheritance. Compact readiness summaries, malformed
 reports, nonmatching or wrong-type source identity, and nonblocked reports
@@ -268,19 +268,19 @@ remain provenance-only. A readiness-only match uses
 and preserves the exact report identity, source path, candidate scope, blocked
 status, and trust evidence for the same review/import handoff.
 
-`operational_quality_gate_unavailable_resource_summary.v1` has one bounded
+`operational_quality_gate_unavailable_resource_summary.v2` has one bounded
 selection effect during CandidateRefresh builds: a contact-like regenerated
 candidate is removed only when its exact candidate ID occurs under its matching
 spacecraft/scenario identity in `blocked_contact_ids_by_spacecraft_id`.
 Aggregate unavailable-resource pressure and blocking-dimension maps are not
 treated as global blocking evidence, and a contact ID under another spacecraft
 does not match. When this summary family is present, the refresh emits a
-`candidate_rejection_report.v1` over the evaluated candidates; rejected rows
+`candidate_rejection_report.v2` over the evaluated candidates; rejected rows
 carry `quality_gate_failed` plus source-summary paths and identities in activity
 provenance. This explanation artifact feeds the existing review/import handoff
 without granting approval or Cadence-write authority.
 
-The upstream canonical `operational_readiness_report.v1` can drive the same
+The upstream canonical `operational_readiness_report.v2` can drive the same
 bounded selection directly when
 `evidence.resource_blocked_contact_ids_by_spacecraft_id` is non-empty. This
 uses the existing direct/accepted/mission/result-wrapper source resolver and
@@ -314,7 +314,7 @@ context without certifying models or approving imports.
 
 ### Station reservation reports
 
-Source `station_reservation_report.v1` artifacts supplied directly, from
+Source `station_reservation_report.v2` artifacts supplied directly, from
 accepted or mission state, or through result-artifact wrappers are summarized in
 refresh provenance with source paths, affected-contact and provider-contention
 row counts, affected-contact/provider-contention totals, reservation review
@@ -421,7 +421,7 @@ mission-state source reports. Each preserves evidence on the branch event
 without taking the disallowed action noted.
 
 - **Provider counteroffer rows** — from mission-state
-  `provider_counteroffer_report.v1` rows that are reviewable and require
+  `provider_counteroffer_report.v2` rows that are reviewable and require
   `review_provider_counteroffer`. Preserves counteroffer ID, timing, cost,
   start/end/duration timing deltas, lock-deadline, provider/station identity,
   trust boundary, and source-report path. Done **without accepting the offer or
@@ -437,11 +437,11 @@ without taking the disallowed action noted.
   issue path/message, remediation, trust boundary, and source-report path. Done
   **without changing candidate selection**.
 - **Operational readiness rows** — from mission-state
-  `operational_readiness_report.v1` non-importable summaries and non-passed gate
+  `operational_readiness_report.v2` non-importable summaries and non-passed gate
   rows. Preserves readiness level, import classification, gate
   ID/status/classification, evidence, trust boundary, and source-report path.
   Done **without approving operator actions or writing to the scheduler**.
-- **Quality gate rows** — from mission-state `quality_gate_report.v1` non-passed
+- **Quality gate rows** — from mission-state `quality_gate_report.v2` non-passed
   rows. Preserves gate ID/status/classification, row-derived readiness/count
   context, trust boundary, and source-report path. Done **without approving
   operator actions or writing to the scheduler**.
@@ -450,12 +450,12 @@ without taking the disallowed action noted.
   model ID, validation level, acceptance status, trust boundary, and
   source-report path. Done **without certifying models or approving imports**.
 - **Validation safety-case evidence** — from mission-state
-  `validation_safety_case_summary.v1` evidence that requires review or is
+  `validation_safety_case_summary.v2` evidence that requires review or is
   blocked. Preserves evidence status, input contract, evidence references,
   summary count maps, trust boundary, and source-report path. Done **without
   certifying models or approving imports**.
 - **Candidate rejection rows** — from mission-state
-  `candidate_rejection_report.v1` rows that are rejected, reviewable, and
+  `candidate_rejection_report.v2` rows that are rejected, reviewable, and
   require `review_candidate_rejection`. Preserves candidate ID, rejection
   reasons, trust boundary, and source-report path. Done **without selecting or
   importing the rejected candidate**.
@@ -488,7 +488,7 @@ state, approve imports, write to the scheduler, or regenerate candidates.
 - Executable validation enforces
   `input_candidate_count = kept_candidate_count + dropped_candidate_count`, both
   for standalone budget reports and when the report is embedded in a
-  `candidate_refresh.v1` wrapper.
+  `candidate_refresh.v2` wrapper.
 - When no explicit candidate limit is configured, the embedded report declares
   `max_candidate_activities` as the post-filter input count.
 
@@ -594,8 +594,8 @@ not override the replay evidence.
 ## Resource margin feedback replay
 
 Resource margin feedback replayed from reviewed/imported
-`resource_projection_report.v1`, compact
-`resource_projection_flow_summary.v1`, or `resource_filter_report.v1` rows is
+`resource_projection_report.v2`, compact
+`resource_projection_flow_summary.v2`, or `resource_filter_report.v2` rows is
 treated as the current margin signal for candidate-refresh filtering. Flow
 summaries are normalized through the resource-projection source-report path so
 their projected resource rows can drive branch-local downlink-completion
@@ -709,7 +709,7 @@ gate rows with wrapper-qualified `candidate_refresh.*` source paths, preserving
 readiness, import, gate, and resource-pressure context without approving
 operator actions.
 When operational-readiness provenance is absent, the replay summary omits the
-contract field rather than defaulting to `operational_readiness_report.v1`.
+contract field rather than defaulting to `operational_readiness_report.v2`.
 `CandidateRefresh.source_report_summary/1` also exposes compact top-level
 operational-readiness contract/count/row-count/path rollups for source-report
 provenance. Compact operational-readiness source-count/source-row-count and
@@ -783,7 +783,7 @@ the helper labels its output source and replay scope as candidate-source summary
 metadata, treats partial non-empty branch families as authoritative, and falls
 back to provenance labels for absent or empty branch families.
 When candidate-rejection provenance is absent, the replay summary omits the
-contract field rather than defaulting to `candidate_rejection_report.v1`, and
+contract field rather than defaulting to `candidate_rejection_report.v2`, and
 the aggregate source-report summary omits the top-level candidate-rejection
 count, row-count, and path identity rollups instead of emitting empty identity
 fields. Empty or partial placeholder provenance can still preserve a declared
@@ -834,7 +834,7 @@ import-readiness summaries, keeping import-readiness status/classification maps,
 import status/action/lock-deadline routing, review/no-import counteroffer IDs,
 source paths, and inherited trust-boundary evidence.
 When provider-counteroffer provenance is absent, the replay summary omits the
-contract field rather than defaulting to `provider_counteroffer_report.v1`.
+contract field rather than defaulting to `provider_counteroffer_report.v2`.
 The aggregate source-report summary also omits the top-level
 provider-counteroffer identity rollups instead of emitting empty count,
 row-count, or path fields. Partial placeholder provenance may expose an
@@ -862,7 +862,7 @@ the helper labels its output source and replay scope as candidate-source
 summary metadata, treats partial non-empty branch families as authoritative,
 and falls back to provenance labels for absent or empty branch families.
 When contact-contention provenance is absent, the replay summary omits the
-contract field rather than defaulting to `contact_contention_report.v1`, and the
+contract field rather than defaulting to `contact_contention_report.v2`, and the
 aggregate source-report summary omits the top-level contact-contention identity
 rollups instead of emitting empty count, row-count, or path fields. Partial
 placeholder provenance may expose an explicit contract, but does not synthesize
@@ -890,7 +890,7 @@ candidate-refresh `source_result_artifact` / `result_artifact` wrappers,
 including nested `contact_allocation_report.contact_contention_report`
 payloads, while preserving wrapper-qualified source paths.
 When contact-contention provenance is absent, the replay summary omits the
-contract field rather than defaulting to `contact_contention_report.v1`.
+contract field rather than defaulting to `contact_contention_report.v2`.
 Capability metadata advertises `contact_contention_report` as an accepted
 CandidateRefresh input alongside contact-contention replay provenance.
 
@@ -927,7 +927,7 @@ request paths, indexed embedded replay copies, recommendation/deferred-contact
 routing, direction and capacity-pack maps, required-action counts, and inherited
 trust-boundary evidence for artifact-only replay.
 Capability metadata now advertises `contact_contention_resolution_report` and
-the compact `contact_contention_resolution_summary.v1` handoff as accepted
+the compact `contact_contention_resolution_summary.v2` handoff as accepted
 CandidateRefresh inputs alongside the existing source-report provenance and
 replay helper. Direct, accepted-state, mission-state, and result-artifact-wrapped
 `source_contact_contention_resolution_summary` /
@@ -979,7 +979,7 @@ inside candidate-refresh `source_result_artifact` / `result_artifact` wrappers,
 preserving wrapper-qualified source paths and list indexes.
 When contact-contention-resolution provenance is absent, the replay summary
 omits the contract field rather than defaulting to
-`contact_contention_resolution_report.v1`.
+`contact_contention_resolution_report.v2`.
 Partial contact-contention-resolution source-report family placeholders can
 preserve the declared contract, but omit flattened count, row-count, and path
 fields until both identity counts are present.
@@ -1042,7 +1042,7 @@ the helper labels its output source and replay scope as candidate-source
 summary metadata, treats partial non-empty branch families as authoritative,
 and falls back to provenance labels for absent or empty branch families.
 When contact-allocation provenance is absent, the replay summary omits the
-contract field rather than defaulting to `contact_allocation_report.v1`, and the
+contract field rather than defaulting to `contact_allocation_report.v2`, and the
 aggregate source-report summary omits the top-level contact-allocation identity
 rollups instead of emitting empty count, row-count, or path fields. Partial
 placeholder provenance may expose an explicit contract, but does not synthesize
@@ -1060,7 +1060,7 @@ candidate-rejection row preserves the allocation path/source, blocking
 dimension, spacecraft scope, and row/report trust evidence; a matching prior
 candidate uses `dropped_by_contact_allocation_unavailable_resource`.
 The same selection boundary applies when allocation rows round-trip through
-`operator_review_package.v1` or `scheduler_handoff_manifest.v1`: reconstruction
+`operator_review_package.v2` or `scheduler_handoff_manifest.v2`: reconstruction
 retains the embedded blocked status, row scope, suppression, and resource trust,
 while rejection provenance names the wrapper-qualified review/import path.
 Top-level resource-blocked count/ID maps remain replay provenance only and do
@@ -1077,7 +1077,7 @@ Direct or result-artifact-wrapped
 `source_contact_allocation_provider_reservation_request_summary` /
 `contact_allocation_provider_reservation_request_summary` inputs replay through
 the same contact-allocation provenance family. The summary publishes the
-validated `contact_allocation_provider_reservation_request_summary.v1` contract,
+validated `contact_allocation_provider_reservation_request_summary.v2` contract,
 with candidate/request/review/no-request counts, request status, routing maps,
 wrapper-qualified source paths, and request/review row subsets derived from the
 included allocation rows. Generated provider-reservation request summaries
@@ -1095,7 +1095,7 @@ no-schedule-mutation boundary.
 Direct or result-artifact-wrapped `source_contact_allocation_summary` /
 `contact_allocation_summary` inputs also replay through the same
 contact-allocation provenance family, preserving the validated
-`contact_allocation_summary.v1` contract, source paths, trust boundary, source
+`contact_allocation_summary.v2` contract, source paths, trust boundary, source
 summary model/schema/source-artifact identity counts, row counts, allocation
 status maps, contact ID routing, and artifact-only no allocation/no
 candidate-selection boundary.
@@ -1103,7 +1103,7 @@ Direct or result-artifact-wrapped
 `source_contact_allocation_station_pressure_summary` /
 `contact_allocation_station_pressure_summary` inputs replay through that same
 family, preserving the validated
-`contact_allocation_station_pressure_summary.v1` contract, source paths, trust
+`contact_allocation_station_pressure_summary.v2` contract, source paths, trust
 boundary, row counts, station-pressure review contact IDs, precedence
 availability/rank maps, station-calendar status maps, direction maps,
 direction/ground-station maps, and
@@ -1125,7 +1125,7 @@ Direct or result-artifact-wrapped
 `source_contact_allocation_reservation_conflict_summary` /
 `contact_allocation_reservation_conflict_summary` inputs replay through the same
 family, preserving the validated
-`contact_allocation_reservation_conflict_summary.v1` contract, source paths,
+`contact_allocation_reservation_conflict_summary.v2` contract, source paths,
 trust boundary, row counts, conflict/contact/reservation routing maps,
 direction-scoped and direction/ground-station conflict contact routing from
 compact summary maps, expiration evidence, and the artifact-only
@@ -1141,7 +1141,7 @@ Direct or result-artifact-wrapped
 `source_contact_allocation_capacity_pack_summary` /
 `contact_allocation_capacity_pack_summary` inputs replay through the same
 family, preserving the validated
-`contact_allocation_capacity_pack_summary.v1` contract, source paths, trust
+`contact_allocation_capacity_pack_summary.v2` contract, source paths, trust
 boundary, source summary model/schema/source-artifact identity counts, row
 counts, capacity-pack contact/status/station/direction/source maps,
 required/selected/deferred capacity demand totals, reduced-capacity pack groups,
@@ -1151,7 +1151,7 @@ Compact no-row capacity-pack handoffs derive capacity-pack contact counts from
 present capacity-pack contact-ID maps before falling back to duplicated scalar
 counters.
 The public contact-allocation report publishes the validated
-`contact_allocation_report.v1` contract with exact contact-allocation
+`contact_allocation_report.v2` contract with exact contact-allocation
 `model_limits` pinned by executable validation and schema export.
 Flattened source-report summaries expose station-pressure contact counts and
 count maps by ground station, availability, precedence availability,
@@ -1159,23 +1159,23 @@ precedence rank, and station-calendar status alongside the corresponding contact
 station-pressure and reservation-conflict direction/ground-station routing, and
 they expose capacity-pack status and contact-status count maps alongside the
 capacity-pack contact-ID status maps. The public contact-allocation summary publishes the
-validated `contact_allocation_summary.v1` contract, with allocation,
+validated `contact_allocation_summary.v2` contract, with allocation,
 station-pressure, reservation, capacity-pack, resource-blocked, and review
 fields derived from the included allocation rows and reduced-capacity pack
 groups, plus exact contact-allocation `model_limits` pinned by executable
 validation and schema export. The public station-pressure summary publishes the
-validated `contact_allocation_station_pressure_summary.v1` contract, with
+validated `contact_allocation_station_pressure_summary.v2` contract, with
 input/station-pressure/review counts, contact-ID routing, status/availability
 count maps, and review rows derived from the included allocation rows, plus exact
 contact-allocation `model_limits` pinned by executable validation and schema
 export. The public
 reservation-conflict summary publishes the validated
-`contact_allocation_reservation_conflict_summary.v1` contract, with
+`contact_allocation_reservation_conflict_summary.v2` contract, with
 reservation/contact counts, match/status/owner/expiration routing,
 conflict/review contact IDs, reservation IDs, and row subsets derived from the
 included allocation rows, plus exact contact-allocation `model_limits` pinned
 by executable validation and schema export. The public capacity-pack summary
-publishes the validated `contact_allocation_capacity_pack_summary.v1` contract,
+publishes the validated `contact_allocation_capacity_pack_summary.v2` contract,
 with contact counts, demand totals, status/station/direction/source routing, pack group IDs,
 reduced-capacity pack groups, and review rows derived from the included
 allocation rows. Generated capacity-pack summaries also carry the exact
@@ -1216,7 +1216,7 @@ identity-backed counts, explicit-empty zero, and count-only fallback.
 Direct/list and result-artifact-wrapped `source_contact_allocation_summary` /
 `contact_allocation_summary` inputs lift through the same OperatorReview and
 HandoffManifest handoff. Their validated compact
-`contact_allocation_summary.v1` `review_rows` become deterministic
+`contact_allocation_summary.v2` `review_rows` become deterministic
 `contact_allocation_review` rows and `review_contact_allocation` import rows
 with `candidate_refresh.*.review_rows` source paths, allocation
 status/reason, station/direction routing evidence, source-summary contract
@@ -1262,7 +1262,7 @@ The same operator-review handoff accepts contact-allocation reports inside
 candidate-refresh `source_result_artifact` / `result_artifact` wrappers,
 preserving wrapper-qualified source paths and stable review IDs.
 When contact-allocation provenance is absent, the replay summary omits the
-contract field rather than defaulting to `contact_allocation_report.v1`.
+contract field rather than defaulting to `contact_allocation_report.v2`.
 
 `CandidateRefresh.link_capacity_replay_summary/1` and
 `OrbitalDynamics.candidate_refresh_link_capacity_replay_summary/1` expose the
@@ -1287,7 +1287,7 @@ count as family-level link-capacity pressure even when row-count and other
 routing/status maps are absent. Direct, accepted-state, mission-state, and
 result-artifact-wrapped `source_link_capacity_summary` /
 `link_capacity_summary` inputs replay through the same provenance family,
-preserving the compact `link_capacity_summary.v1` contract, source-summary
+preserving the compact `link_capacity_summary.v2` contract, source-summary
 identity, station count, selected/actual shortfall evidence,
 capacity-adjusted throughput totals/maps, selected/actual contact IDs, source
 paths, exact link-capacity `model_limits`, and trust boundaries without
@@ -1313,7 +1313,7 @@ throughput/shortfall/contact routing, policy evidence, and source row payloads
 without mutating contact allocation or selecting candidates.
 The same OperatorReview and HandoffManifest handoff accepts direct/list and
 result-artifact-wrapped `source_link_capacity_summary` /
-`link_capacity_summary` inputs. Compact `link_capacity_summary.v1` station
+`link_capacity_summary` inputs. Compact `link_capacity_summary.v2` station
 maps become deterministic `link_capacity_review` / `review_link_capacity`
 rows with `candidate_refresh.*` source paths, selected/actual shortfall,
 capacity-adjusted throughput, selected/actual contact routing, source-summary
@@ -1329,7 +1329,7 @@ link-capacity summaries inside candidate-refresh `source_result_artifact` /
 `result_artifact` wrappers, preserving wrapper-qualified source paths and list
 indexes.
 When link-capacity provenance is absent, the replay summary omits the contract
-field rather than defaulting to `link_capacity_report.v1`.
+field rather than defaulting to `link_capacity_report.v2`.
 Partial link-capacity source-report family placeholders can preserve the
 declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present. Explicit zero identity counts are retained,
@@ -1381,7 +1381,7 @@ The same operator-review handoff accepts contact-filter reports inside
 candidate-refresh `source_result_artifact` / `result_artifact` wrappers,
 preserving wrapper-qualified source paths and list indexes.
 When contact-filter provenance is absent, the replay summary omits the contract
-field rather than defaulting to `contact_filter_report.v1`.
+field rather than defaulting to `contact_filter_report.v2`.
 Partial contact-filter source-report family placeholders can preserve the
 declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present. Explicit zero identity counts are retained,
@@ -1404,7 +1404,7 @@ resource filtering, selecting candidates, approving imports, writing to
 Cadence, or regenerating candidates. Direct, accepted-state, mission-state, and
 result-artifact-wrapped `source_resource_filter_summary` /
 `resource_filter_summary` inputs replay through the same provenance family,
-preserving the compact `resource_filter_summary.v1` contract, source-summary
+preserving the compact `resource_filter_summary.v2` contract, source-summary
 identity, exact ResourceFilter `model_limits`, review rows, invalid
 resource-summary inputs, suppression maps, resource/blocking-dimension routing,
 source paths, and trust boundaries without rerunning resource filtering. Direct
@@ -1437,7 +1437,7 @@ and source row payloads without mutating resource filtering or selecting
 candidates.
 The same OperatorReview and HandoffManifest handoff accepts direct/list and
 result-artifact-wrapped `source_resource_filter_summary` /
-`resource_filter_summary` inputs. Compact `resource_filter_summary.v1`
+`resource_filter_summary` inputs. Compact `resource_filter_summary.v2`
 `review_rows` and `invalid_resource_summary_inputs` become
 `resource_suppression` / `review_resource_suppression` rows with deterministic
 `candidate_refresh.*` source paths, suppression reason, resource blocking,
@@ -1452,7 +1452,7 @@ resource-filter summaries inside candidate-refresh `source_result_artifact` /
 `result_artifact` wrappers, preserving wrapper-qualified source paths and list
 indexes.
 When resource-filter provenance is absent, the replay summary omits the
-contract field rather than defaulting to `resource_filter_report.v1`.
+contract field rather than defaulting to `resource_filter_report.v2`.
 Partial resource-filter source-report family placeholders can preserve the
 declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present. Explicit zero identity counts are retained,
@@ -1518,7 +1518,7 @@ flow summaries when they are preserved inside candidate-refresh
 `source_result_artifact` / `result_artifact` wrappers, keeping
 wrapper-qualified source paths and list indexes intact.
 When resource-projection provenance is absent, the replay summary omits the
-contract field rather than defaulting to `resource_projection_report.v1`.
+contract field rather than defaulting to `resource_projection_report.v2`.
 Partial resource-projection source-report family placeholders can preserve the
 declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present.
@@ -1599,7 +1599,7 @@ and provider-contention rows into `station_calendar_review` rows with
 `candidate_refresh.*` source paths. This is an operator-review handoff only; it
 does not mutate station calendars or reserve provider time.
 Capability metadata advertises `station_calendar_report` and the compact
-`station_calendar_precedence_summary.v1` handoff as accepted CandidateRefresh
+`station_calendar_precedence_summary.v2` handoff as accepted CandidateRefresh
 inputs alongside the source-report provenance and replay helper. Direct,
 accepted-state, mission-state, and result-artifact-wrapped
 `source_station_calendar_precedence_summary` / `station_calendar_precedence_summary`
@@ -1624,7 +1624,7 @@ direction routing, trust-boundary evidence, and artifact-only
 no-calendar-mutation assumptions visible in generated candidate-source
 provenance.
 When station-calendar provenance is absent, the replay summary omits the
-contract field rather than defaulting to `station_calendar_report.v1`.
+contract field rather than defaulting to `station_calendar_report.v2`.
 Partial station-calendar source-report family placeholders can preserve the
 declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present.
@@ -1658,7 +1658,7 @@ required-action maps, trust-boundary evidence, and artifact-only
 no-command-execution assumptions visible in generated candidate-source
 provenance.
 When command-window provenance is absent, the replay summary omits the contract
-field rather than defaulting to `command_window_report.v1`.
+field rather than defaulting to `command_window_report.v2`.
 Partial command-window source-report family placeholders can preserve the
 declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present.
@@ -1700,7 +1700,7 @@ counts, maneuver-ID maps, required-action maps, trust-boundary evidence, and
 artifact-only no-maneuver-execution assumptions visible in generated
 candidate-source provenance.
 When maneuver-review provenance is absent, the replay summary omits the
-contract field rather than defaulting to `maneuver_review_report.v1`.
+contract field rather than defaulting to `maneuver_review_report.v2`.
 Partial maneuver-review source-report family placeholders can preserve the
 declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present.
@@ -1732,7 +1732,7 @@ contact allocation, selecting candidates, approving imports, writing to
 Cadence, or regenerating candidates. Direct, accepted-state, mission-state, or
 result-artifact-wrapped
 `source_contact_intent_summary` / `contact_intent_summary` inputs replay through
-the same family, preserving the `contact_intent_summary.v1` contract,
+the same family, preserving the `contact_intent_summary.v2` contract,
 source-summary model/schema/source-artifact identity counts, source paths,
 contact-intent row counts, capacity-demand maps, all-contact station/direction
 and station-scoped direction routing, and compact direction routing without
@@ -1779,7 +1779,7 @@ and `contact_intents` inputs with wrapper-qualified request paths,
 station/direction capacity maps, all-contact direction routing, capacity-pack
 contact IDs, and direct plus inherited trust-boundary evidence.
 When contact-intent provenance is absent, the replay summary omits the contract
-field rather than defaulting to `contact_intent.v1`.
+field rather than defaulting to `contact_intent.v2`.
 
 `CandidateRefresh.timeline_diff_replay_summary/1` and
 `OrbitalDynamics.candidate_refresh_timeline_diff_replay_summary/1` expose the
@@ -1815,14 +1815,14 @@ preserve direct and `source_result_artifact` / `result_artifact` wrapped
 wrapper-qualified source paths, row-derived routing evidence, and direct plus
 inherited trust-boundary evidence.
 When timeline-diff provenance is absent, the replay summary omits the contract
-field rather than defaulting to `timeline_diff_report.v1`.
+field rather than defaulting to `timeline_diff_report.v2`.
 Capability metadata advertises `timeline_diff_report` and
 `timeline_diff_summary` as accepted CandidateRefresh inputs alongside
 timeline-diff replay provenance and operational-feedback handoffs.
 
 `CandidateRefresh.timeline_integrity_replay_summary/1` and
 `OrbitalDynamics.candidate_refresh_timeline_integrity_replay_summary/1` expose
-validated `timeline_integrity_report.v1` inputs as branch-local replay
+validated `timeline_integrity_report.v2` inputs as branch-local replay
 provenance. CandidateRefresh accepts direct, accepted-state, mission-state, and
 `source_result_artifact` / `result_artifact` wrapped
 `source_timeline_integrity_report` / `timeline_integrity_report` inputs,
@@ -1840,7 +1840,7 @@ strategy-derived branch refreshes preserve timeline-integrity review,
 dependency, and exclusivity pressure through the branch provenance boundary.
 When timeline-integrity provenance is absent, the replay summary omits the
 contract field rather than defaulting to
-`timeline_integrity_report.v1`. The aggregate source-report summary also omits
+`timeline_integrity_report.v2`. The aggregate source-report summary also omits
 the top-level timeline-integrity identity rollups instead of emitting empty
 count, row-count, or path fields. Partial placeholder provenance may expose an
 explicit contract, but does not synthesize count, row-count, or path identity
@@ -2057,7 +2057,7 @@ exclusivity and dependent activity/timeline ID maps through branch-local
 candidate-source provenance.
 When dependency-impact provenance is absent, the replay summary omits the
 contract field rather than defaulting to
-`timeline_dependency_impact_summary.v1`. Capability metadata advertises
+`timeline_dependency_impact_summary.v2`. Capability metadata advertises
 `timeline_dependency_impact_summary` as an accepted CandidateRefresh input
 alongside timeline dependency-impact replay provenance.
 `CandidateRefresh.timeline_publication_replay_summary/1` and
@@ -2079,7 +2079,7 @@ imports, writes to the scheduler, or regenerates candidates. Candidate-source
 `candidate_refresh_request_source_report_summary` metadata is authoritative
 when present; when publication provenance is absent, the replay summary omits
 the contract field rather than defaulting to
-`timeline_publication_summary.v1`.
+`timeline_publication_summary.v2`.
 
 `OperatorReview.from_candidate_refresh_artifact/1` lifts review-required
 direct/list-valued `source_contact_intent`, `source_contact_intents`, and
@@ -2134,7 +2134,7 @@ evidence even when aggregate application/status/decision/selected-activity
 inputs are absent or zero.
 When timeline-transition-application provenance is absent, the replay summary
 omits the contract field rather than defaulting to
-`timeline_transition_application_report.v1`.
+`timeline_transition_application_report.v2`.
 Partial timeline-transition-application source-report family placeholders can
 preserve the declared contract, but omit flattened count, row-count, and path
 fields until both identity counts are present.
@@ -2142,7 +2142,7 @@ The same replay family accepts direct, accepted-state, mission-state, exact
 `source_result_artifact` / `result_artifact`, and wrapped
 `source_timeline_transition_application_summary` /
 `timeline_transition_application_summary` inputs, preserving the compact
-`timeline_transition_application_summary.v1` contract, selected activity IDs,
+`timeline_transition_application_summary.v2` contract, selected activity IDs,
 review activity IDs, review/withheld/preserved counts, status/decision/action
 maps, source paths, and trust-boundary evidence without expanding the summary
 into an applied transition or mutating timelines.
@@ -2324,7 +2324,7 @@ candidate-source summary metadata, treats partial non-empty branch families as
 authoritative, and falls back to provenance labels only when that branch family
 is absent or empty.
 When timeline-feedback provenance is absent, the replay summary omits the
-contract field rather than defaulting to `timeline_feedback_report.v1`.
+contract field rather than defaulting to `timeline_feedback_report.v2`.
 
 `CandidateRefresh.operational_timeline_replay_summary/1` and
 `OrbitalDynamics.candidate_refresh_operational_timeline_replay_summary/1`
@@ -2374,7 +2374,7 @@ operational-timeline reports preserved as exact `source_result_artifact` /
 and wrapped result-artifact paths and source row payloads without applying
 operational feedback or mutating timelines.
 When operational-timeline provenance is absent, the replay summary omits the
-contract field rather than defaulting to `operational_timeline_report.v1`.
+contract field rather than defaulting to `operational_timeline_report.v2`.
 
 `CandidateRefresh.quality_gate_replay_summary/1` and
 `OrbitalDynamics.candidate_refresh_quality_gate_replay_summary/1` expose the
@@ -2411,7 +2411,7 @@ CandidateRefresh also accepts direct
 `source_operational_quality_gate_import_readiness_summary` /
 `operational_quality_gate_import_readiness_summary` inputs and the same
 summaries nested in `source_result_artifact` / `result_artifact` wrappers. These
-compact `operational_quality_gate_import_readiness_summary.v1` inputs replay
+compact `operational_quality_gate_import_readiness_summary.v2` inputs replay
 through the `quality_gate_report` provenance family with wrapper-qualified
 paths, inherited trust-boundary evidence, source-summary model/schema/source
 artifact counts, freshness/import/scheduler-handoff/schema-validation maps, gate
@@ -2434,7 +2434,7 @@ Quality-gate reports wrapped in direct/list-valued `source_result_artifact` /
 `result_artifact` containers are lifted into the same review-row family with
 wrapper-qualified `candidate_refresh.*.quality_gate_report.rows` source paths.
 When quality-gate provenance is absent, the replay summary omits the contract
-field rather than defaulting to `quality_gate_report.v1`.
+field rather than defaulting to `quality_gate_report.v2`.
 `CandidateRefresh.source_report_summary/1` also exposes compact top-level
 quality-gate contract/count/row-count/path rollups for source-report
 provenance. Compact quality-gate source-count/source-row-count and source-path
@@ -2506,7 +2506,7 @@ evidence maps, and inherited trust-boundary evidence; replay remains
 artifact-only and does not certify safety cases, approve imports, write to
 Cadence, or regenerate candidates.
 When validation-safety-case provenance is absent, the replay summary omits the
-contract field rather than defaulting to `validation_safety_case_summary.v1`,
+contract field rather than defaulting to `validation_safety_case_summary.v2`,
 and the aggregate source-report summary omits the top-level
 validation-safety-case count, row-count, and path identity rollups instead of
 emitting empty identity fields. Empty or partial placeholder provenance can

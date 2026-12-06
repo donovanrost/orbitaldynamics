@@ -13,7 +13,7 @@
 
 ### scheduler-handoff manifests
 
-Prior `scheduler_handoff_manifest.v1` rows that preserve source review rows can also feed the same branch-local refresh derivation as operator-review packages. This includes:
+Prior `scheduler_handoff_manifest.v2` rows that preserve source review rows can also feed the same branch-local refresh derivation as operator-review packages. This includes:
 
 - Timeline-diff, including nested or flattened timeline-diff rows.
 - Timeline-transition-application.
@@ -30,7 +30,7 @@ This works without requiring the original review package or source report to be 
 
 ### Operator-review packages
 
-Prior `operator_review_package.v1` rows that preserve source objective-satisfaction, objective-tradeoff, score-term, constraint, timeline-diff (including nested or flattened timeline-diff rows), timeline-transition-application, resource-projection (including nested or flattened resource-projection rows), link-capacity (including nested or flattened link-capacity rows), contact-contention recommendation, or contact-allocation rows can now feed the same branch-local refresh derivation without requiring the original source report to be resubmitted.
+Prior `operator_review_package.v2` rows that preserve source objective-satisfaction, objective-tradeoff, score-term, constraint, timeline-diff (including nested or flattened timeline-diff rows), timeline-transition-application, resource-projection (including nested or flattened resource-projection rows), link-capacity (including nested or flattened link-capacity rows), contact-contention recommendation, or contact-allocation rows can now feed the same branch-local refresh derivation without requiring the original source report to be resubmitted.
 
 ## Branch-event trust boundary and provenance
 
@@ -141,7 +141,7 @@ V3 strategic additions sourced from refreshed candidates now also preserve the s
 
 **Policy matching** — policy action rules can match that feedback source/scope, trust boundary, and source event type across branch events, approval-requirement context, and staged feasibility.
 
-**Review/import lift** — strategy recommendation explanations and `operator_review_package.v1` approval rows lift the same candidate-diff context plus ambiguity and budget-drop match fields for review/import gates, including plural `objective_ids` from replacement events when a provider row ties the replacement to multiple objective records.
+**Review/import lift** — strategy recommendation explanations and `operator_review_package.v2` approval rows lift the same candidate-diff context plus ambiguity and budget-drop match fields for review/import gates, including plural `objective_ids` from replacement events when a provider row ties the replacement to multiple objective records.
 
 **Approval activity-context schema typing** — approval activity contexts now schema-type the replay source event, source branch, source timeline, feedback, trust-boundary, derivation, and source-event provenance fields used for review routing, including nested source-event provenance trust-boundary labels, plus staged candidate score terms, source window, feasibility status, repair reason, and candidate-diff changed-field evidence.
 

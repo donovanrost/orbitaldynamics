@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationReservationConfl
       |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     source_summary =
-      read_json!("study_results/contact_allocation_reservation_conflict_summary_v1.json")
+      read_json!("study_results/contact_allocation_reservation_conflict_summary_v2.json")
 
     artifact =
       artifact
@@ -26,25 +26,25 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationReservationConfl
   test "validates every ordered V2 source reservation-conflict summary", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert Enum.all?(artifact[@plural_field], fn summary ->
              match?(
                {:ok,
                 %{
-                  "schema_contract" => "contact_allocation_reservation_conflict_summary.v1"
+                  "schema_contract" => "contact_allocation_reservation_conflict_summary.v2"
                 }},
                Schema.validate_artifact(summary)
              )
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@singular_field)
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@plural_field)
              |> Schema.validate_artifact()
@@ -94,12 +94,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationReservationConfl
   end
 
   test "exports the plural source reservation-conflict property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @plural_field, "type"]) == "array"
 
     assert get_in(
              schema,
-             ["$defs", "contact_allocation_reservation_conflict_summary.v1", "type"]
+             ["$defs", "contact_allocation_reservation_conflict_summary.v2", "type"]
            ) == "object"
   end
 

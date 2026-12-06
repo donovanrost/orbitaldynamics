@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
 
   test "candidate refresh source link capacity reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:link_capacity_review:001",
       "source_link_capacity_report" => %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "model" => "fixed_rate_downlink_capacity_summary",
         "source" => "mission_state.source_link_capacity_report",
         "rows" => [
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
               }
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "classification" => "operator_review_required",
               "policy_bundle_id" => "ground_network_allocation_v1"
             }
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:link_capacity_review:001",
              "review_count" => 1,
              "link_capacity_review_count" => 1
@@ -105,18 +105,18 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact link capacity reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_link_capacity_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "link_capacity_report" => %{
-          "schema_contract" => "link_capacity_report.v1",
+          "schema_contract" => "link_capacity_report.v2",
           "model" => "fixed_rate_downlink_capacity_summary",
           "rows" => [
             %{
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
                 }
               ],
               "policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "policy_bundle_id" => "ground_network_allocation_v1"
               }
             }
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_link_capacity_review:001",
              "review_count" => 1,
              "link_capacity_review_count" => 1
@@ -197,23 +197,23 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh accepted planning state link capacity summaries become review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:accepted_link_capacity_summary:001",
       "accepted_planning_state" => %{
-        "source_link_capacity_summary" => study_result_fixture("link_capacity_summary_v1.json")
+        "source_link_capacity_summary" => study_result_fixture("link_capacity_summary_v2.json")
       }
     }
 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:accepted_link_capacity_summary:001",
              "review_count" => 1,
              "link_capacity_review_count" => 1,
@@ -234,10 +234,10 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
                "selected_contact_ids" => ["science_downlink"],
                "actual_throughput_contact_ids" => ["science_downlink"],
                "source_link_capacity" => %{
-                 "source_summary_schema_contract" => "link_capacity_summary.v1",
+                 "source_summary_schema_contract" => "link_capacity_summary.v2",
                  "source_summary_model" => "artifact_only_link_capacity_summary",
                  "source_link_capacity_summary" => %{
-                   "schema_contract" => "link_capacity_summary.v1",
+                   "schema_contract" => "link_capacity_summary.v2",
                    "model" => "artifact_only_link_capacity_summary",
                    "assumptions" => %{
                      "execution_boundary" =>
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:accepted_link_capacity_summary:001",
              "row_count" => 1,
              "source_review_type_counts" => %{"link_capacity_review" => 1},
@@ -267,22 +267,22 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
                  "candidate_refresh.accepted_planning_state.source_link_capacity_summary.rows",
                "source_link_capacity" => %{
                  "source_link_capacity_summary" => %{
-                   "schema_contract" => "link_capacity_summary.v1"
+                   "schema_contract" => "link_capacity_summary.v2"
                  }
                }
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh mission state relay data path summaries become review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:mission_relay_data_path_summary:001",
       "mission_state" => %{
         "relay_data_path_summary" => study_result_fixture("relay_data_path_summary_v1.json")
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:mission_relay_data_path_summary:001",
              "review_count" => 2,
              "link_capacity_review_count" => 2,
@@ -325,13 +325,13 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
                    "relay_data_path:sat_a:downlink_1:54b7e7ff594c")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh relay data path summaries become link capacity review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:relay_data_path_review:001",
       "source_relay_data_path_summary" => study_result_fixture("relay_data_path_summary_v1.json")
     }
@@ -339,7 +339,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:relay_data_path_review:001",
              "review_count" => 2,
              "link_capacity_review_count" => 2
@@ -389,22 +389,22 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
                &(&1["source_link_capacity"]["route_id"] == "route_direct")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact relay data path summaries become review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_relay_data_path_review:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_relay_data_path_summary" =>
             study_result_fixture("relay_data_path_summary_v1.json")
         },
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "relay_data_path_summary" => study_result_fixture("relay_data_path_summary_v1.json")
         }
       ]
@@ -413,7 +413,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_relay_data_path_review:001",
              "review_count" => 4,
              "link_capacity_review_count" => 4
@@ -447,7 +447,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
                    "candidate_refresh.source_result_artifact[1].relay_data_path_summary.rows")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -460,7 +460,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
 
   test "builds review package from standalone link capacity report rows" do
     report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "model" => "fixed_rate_downlink_capacity_summary",
       "source" => "campaign_plan.candidate_activities",
       "contact_count" => 1,
@@ -505,7 +505,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "ground_network_allocation_v1",
             "rule_matches" => [
@@ -543,7 +543,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "link_capacity_report.v1",
+             "source_artifact_type" => "link_capacity_report.v2",
              "source_artifact_id" => "campaign_plan.candidate_activities",
              "review_count" => 1,
              "link_capacity_review_count" => 1
@@ -593,7 +593,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
     assert first_row["selected_estimated_throughput_mb"] == 0.0
     assert first_row["selected_capacity_adjusted_throughput_mb"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_package =

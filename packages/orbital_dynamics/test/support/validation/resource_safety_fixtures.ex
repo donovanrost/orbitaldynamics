@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
   alias OrbitalDynamics.{ResourceFilter, ResourceProjection}
 
   def resource_projection_battery_handoff_fixture_observations do
-    "resource_projection_report.v1"
+    "resource_projection_report.v2"
     |> Evidence.artifact_observations(resource_projection_battery_handoff_fixture())
   end
 
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
   def operator_review_resource_projection_battery_handoff_fixture_observations do
     "study_results/operator_review_resource_projection_battery_handoff_v1.json"
     |> read_json!()
-    |> then(&Evidence.artifact_observations("operator_review_package.v1", &1))
+    |> then(&Evidence.artifact_observations("operator_review_package.v2", &1))
   end
 
   def operator_review_resource_projection_battery_handoff_fixture do
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
   end
 
   def scheduler_handoff_resource_projection_battery_handoff_fixture_observations do
-    "scheduler_handoff_manifest.v1"
+    "scheduler_handoff_manifest.v2"
     |> Evidence.artifact_observations(
       scheduler_handoff_resource_projection_battery_handoff_fixture()
     )
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
   end
 
   def resource_projection_stale_margin_fixture_observations do
-    "resource_projection_report.v1"
+    "resource_projection_report.v2"
     |> Evidence.artifact_observations(resource_projection_stale_margin_fixture())
   end
 
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
   end
 
   def resource_filter_stale_margin_fixture_observations do
-    "resource_filter_report.v1"
+    "resource_filter_report.v2"
     |> Evidence.artifact_observations(resource_filter_stale_margin_fixture())
   end
 

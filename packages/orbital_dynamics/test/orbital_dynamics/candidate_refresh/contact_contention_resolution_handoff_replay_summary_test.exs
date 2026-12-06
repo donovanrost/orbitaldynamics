@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
 
   test "derives downlink completion objectives from source contact contention resolution reports" do
     report = %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "recommendations" => [
         %{
           "group_id" => "station:equator_prime:contention:prior",
@@ -49,13 +49,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
     assert downlink["downlink_completion_source"] ==
              "candidate_refresh.objectives.downlink_completion"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays contact contention resolution pressure from result artifact wrappers" do
     report = %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "recommendations" => [
         %{
           "group_id" => "station:equator_prime:contention:prior",
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
     }
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "contact_contention_resolution_report" => report,
       "provenance" => %{"trust_boundary" => "mission_planning"}
     }
@@ -86,13 +86,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays contact contention resolution pressure from operator review packages" do
     report = %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "recommendations" => [
         %{
           "group_id" => "station:equator_prime:contention:prior",
@@ -119,13 +119,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays contact contention resolution pressure from scheduler handoff manifests" do
     report = %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "recommendations" => [
         %{
           "group_id" => "station:equator_prime:contention:prior",
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -163,9 +163,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
                             selected_contact_id,
                             deferred_contact_id ->
       %{
-        "schema_contract" => "contact_contention_resolution_summary.v1",
+        "schema_contract" => "contact_contention_resolution_summary.v2",
         "model" => "artifact_only_contact_contention_resolution_summary",
-        "source_artifact_type" => "contact_contention_resolution_report.v1",
+        "source_artifact_type" => "contact_contention_resolution_report.v2",
         "source" => source,
         "conflict_group_count" => 1,
         "recommendation_count" => 1,
@@ -257,14 +257,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:contact_contention_resolution_summary_handoff",
       "source_contact_contention_resolution_summary" => [direct_summary],
       "contact_contention_resolution_summary" => canonical_summary,
       "source_result_artifact" => [
         wrapped_summary,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "contact_contention_resolution_summary" => nested_summary
         }
       ]
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
     assert length(recommendation_rows) == 4
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:contact_contention_resolution_summary_handoff",
              "contention_recommendation_count" => 4,
@@ -310,16 +310,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
                  "capacity_pack_required_capacity_fraction" => 0.55,
                  "capacity_pack_selected_required_capacity_fraction" => 0.2,
                  "capacity_pack_deferred_required_capacity_fraction" => 0.35,
-                 "source_summary_schema_contract" => "contact_contention_resolution_summary.v1",
+                 "source_summary_schema_contract" => "contact_contention_resolution_summary.v2",
                  "source_contact_contention_resolution_summary" => %{
-                   "schema_contract" => "contact_contention_resolution_summary.v1",
+                   "schema_contract" => "contact_contention_resolution_summary.v2",
                    "source" => "unit_test.contact_contention_resolution.canonical",
                    "recommendation_count" => 1
                  },
                  "source_recommendation" => %{
-                   "schema_contract" => "contact_contention_resolution_summary.v1",
+                   "schema_contract" => "contact_contention_resolution_summary.v2",
                    "source_contact_contention_resolution_summary" => %{
-                     "schema_contract" => "contact_contention_resolution_summary.v1"
+                     "schema_contract" => "contact_contention_resolution_summary.v2"
                    }
                  }
                },
@@ -344,16 +344,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
              import_rows,
              &(&1["import_action"] == "review_contact_contention_resolution" and
                  &1["source_contact_contention_resolution_summary"]["schema_contract"] ==
-                   "contact_contention_resolution_summary.v1" and
+                   "contact_contention_resolution_summary.v2" and
                  &1["source_review_row"]["source_contact_contention_resolution_summary"][
                    "schema_contract"
-                 ] == "contact_contention_resolution_summary.v1")
+                 ] == "contact_contention_resolution_summary.v2")
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary do
   @moduledoc """
-  The summary declaration of the `operational_readiness_report.v1` reports of a candidate
+  The summary declaration of the `operational_readiness_report.v2` reports of a candidate
   refresh (see `Orbital.Lineage.Summary`). `__MODULE__.Report` reads the values of one report.
   """
 
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary
   @doc "The summary declaration."
   def declaration do
     %{
-      header: %{contract: {:derived, "operational_readiness_report.v1"}, trust: :report},
+      header: %{contract: {:derived, "operational_readiness_report.v2"}, trust: :report},
       steps: [
         {:put, "row_count", &length/1},
         {:fields,

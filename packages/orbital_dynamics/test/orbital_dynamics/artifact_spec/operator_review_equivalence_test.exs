@@ -46,24 +46,24 @@ defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs [
-    {"scheduler_handoff_manifest.v1", ManifestSpec},
+    {"scheduler_handoff_manifest.v2", ManifestSpec},
     {"execution_report.v1", ExecutionReportSpec},
-    {"operational_execution_boundary_summary.v1", ExecutionBoundarySummarySpec},
-    {"operational_import_eligibility_summary.v1", ImportEligibilitySummarySpec},
-    {"operational_quality_gate_import_readiness_summary.v1",
+    {"operational_execution_boundary_summary.v2", ExecutionBoundarySummarySpec},
+    {"operational_import_eligibility_summary.v2", ImportEligibilitySummarySpec},
+    {"operational_quality_gate_import_readiness_summary.v2",
      QualityGateImportReadinessSummarySpec},
-    {"operational_quality_gate_operator_training_summary.v1",
+    {"operational_quality_gate_operator_training_summary.v2",
      QualityGateOperatorTrainingSummarySpec},
-    {"operational_quality_gate_schema_validation_summary.v1",
+    {"operational_quality_gate_schema_validation_summary.v2",
      QualityGateSchemaValidationSummarySpec},
-    {"operational_quality_gate_summary.v1", QualityGateSummarySpec},
-    {"operational_quality_gate_unavailable_resource_summary.v1",
+    {"operational_quality_gate_summary.v2", QualityGateSummarySpec},
+    {"operational_quality_gate_unavailable_resource_summary.v2",
      QualityGateUnavailableResourceSummarySpec},
-    {"operational_readiness_gate_summary.v1", GateSummarySpec},
-    {"operational_readiness_report.v1", OrbitalDynamics.OperationalReadiness.ReportSpec},
-    {"operator_review_package.v1", PackageSpec},
-    {"strategy_recommendation.v1", StrategyRecommendationSpec},
-    {"timeline_feedback_report.v1", OrbitalDynamics.TimelineFeedback.ReportSpec}
+    {"operational_readiness_gate_summary.v2", GateSummarySpec},
+    {"operational_readiness_report.v2", OrbitalDynamics.OperationalReadiness.ReportSpec},
+    {"operator_review_package.v2", PackageSpec},
+    {"strategy_recommendation.v2", StrategyRecommendationSpec},
+    {"timeline_feedback_report.v2", OrbitalDynamics.TimelineFeedback.ReportSpec}
   ]
 
   for {name, spec} <- @specs do

@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityLifecycleSt
   @repair_source_prefix "campaign_repair.source_timeline_activity_lifecycle_states"
 
   setup_all do
-    source_state = read_json!("study_results/timeline_activity_lifecycle_state_v1.json")
+    source_state = read_json!("study_results/timeline_activity_lifecycle_state_v2.json")
 
     canonical_state =
       source_state
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityLifecycleSt
       |> :json.decode()
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_timeline_activity_lifecycle_state"],

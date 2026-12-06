@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContractsTest do
   alias OrbitalDynamics.Schema
 
   test "validates checked-in contact allocation report fixture regenerates through public facade" do
-    report = read_json!("study_results/contact_allocation_report_v1.json")
+    report = read_json!("study_results/contact_allocation_report_v2.json")
 
     contacts = [
       %{
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContractsTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert report["model"] == "deterministic_station_contact_allocation"
@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContractsTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert report["model"] == "deterministic_station_contact_allocation"
@@ -511,9 +511,9 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContractsTest do
   end
 
   test "validates contact allocation top-level count maps against rows" do
-    report = read_json!("study_results/contact_allocation_report_v1.json")
+    report = read_json!("study_results/contact_allocation_report_v2.json")
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_required_count =

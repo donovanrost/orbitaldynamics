@@ -139,17 +139,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
                  &1["deferred_contact_ids"] == ["dl_deferred"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(recommended_artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(deferred_artifact)
 
     assert_pressure_drift_rejected(deferred_artifact)
   end
 
   test "exports optional deferred contention ranking evidence" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     row_schema =
       get_in(schema, [
@@ -265,11 +265,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
 
   defp candidate_refresh_artifact(candidates, report) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:contention_resolution_pressure:001",
       "study_id" => "contention_resolution_pressure",
       "snapshot_id" => "ops-state-1",
@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
 
   defp contention_resolution_report do
     %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "model" => "deterministic_contact_contention_recommendation",
       "policy" => %{
         "selection_rule" => "highest_score_earliest_start",

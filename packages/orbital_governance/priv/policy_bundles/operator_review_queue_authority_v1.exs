@@ -86,5 +86,5 @@
   },
   "description" => "Route deterministic operator-review queues to artifact-only authority boundaries.",
   "id" => "operator_review_queue_authority_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

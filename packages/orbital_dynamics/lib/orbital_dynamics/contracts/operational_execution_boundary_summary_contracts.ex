@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Contracts.OperationalExecutionBoundarySummaryContracts
       path,
       summary,
       "schema_contract",
-      "operational_execution_boundary_summary.v1"
+      "operational_execution_boundary_summary.v2"
     )
     |> expect_equal(
       path,
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Contracts.OperationalExecutionBoundarySummaryContracts
       "model",
       "artifact_only_operational_execution_boundary_summary"
     )
-    |> expect_equal(path, summary, "source", "operational_readiness_report.v1")
+    |> expect_equal(path, summary, "source", "operational_readiness_report.v2")
     |> expect_type(path, summary, "source_artifact_type", :binary)
     |> validate_stable_ids(path, summary, ["source_artifact_id"])
     |> expect_one_of(path, summary, "readiness_level", capability.readiness_levels)
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.Contracts.OperationalExecutionBoundarySummaryContracts
       %{} = assumptions ->
         [
           {"execution_boundary", "artifact_only_no_scheduler_write_no_command_execution"},
-          {"source", "operational_readiness_report.v1"},
+          {"source", "operational_readiness_report.v2"},
           {"operator_authority", "not_granted_by_execution_boundary_summary"},
           {"scheduler_write", "not_performed_by_summary"},
           {"command_execution", "not_performed_by_summary"}

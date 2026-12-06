@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
     manifest = HandoffManifest.from_pareto_frontier_report(report)
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
              "source_artifact_type" => "pareto_frontier_report.v1",
              "source_artifact_id" => "campaign_strategy.branch_comparison_report",
              "row_count" => 2,
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
              "source_pareto_frontier" => %{"scenario_id" => "risky"}
            } = Enum.find(manifest["rows"], &(&1["subject_id"] == "risky"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -684,10 +684,10 @@ defmodule OrbitalDynamics.HandoffManifest.ComparisonReportTest do
              ]
            } = ranking_manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(branch_manifest)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(ranking_manifest)
 
     stale_ranking_source_review =

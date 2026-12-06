@@ -5,13 +5,13 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
 
   test "candidate refresh import preserves wrapped contact-allocation reports" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_contact_allocation_import:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "contact_allocation_report" => %{
-            "schema_contract" => "contact_allocation_report.v1",
+            "schema_contract" => "contact_allocation_report.v2",
             "rows" => [
               %{
                 "id" => "allocation:dl_wrapped_deferred",
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_contact_allocation_import:001",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -147,19 +147,19 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
                &(&1["import_action"] == "review_contact_allocation_capacity_pack")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh import preserves wrapped resource projection reports" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_resource_projection_import:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_resource_projection_report" => %{
-            "schema_contract" => "resource_projection_report.v1",
+            "schema_contract" => "resource_projection_report.v2",
             "model" => "thin_campaign_selected_activity_resource_projection",
             "projected_resources" => [
               %{
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
                 ],
                 "approval_requirements" => [
                   %{
-                    "schema_contract" => "approval_requirement.v1",
+                    "schema_contract" => "approval_requirement.v2",
                     "id" => "approval:resource_projection:sat_1:storage_overflow",
                     "activity_id" => "resource_projection:sat_1",
                     "activity_type" => "resource_projection",
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
                   }
                 ],
                 "policy_decision" => %{
-                  "schema_contract" => "policy_decision.v1",
+                  "schema_contract" => "policy_decision.v2",
                   "policy_bundle_id" => "resource_projection_authority_v1"
                 }
               }
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_resource_projection_import:001",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -295,13 +295,13 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
              "first_resource_pressure_kind" => "storage_overflow",
              "has_scheduler_handoff" => false,
              "source_resource_projection_flow_summary" => %{
-               "schema_contract" => "resource_projection_flow_summary.v1",
+               "schema_contract" => "resource_projection_flow_summary.v2",
                "resource_flow_status" => "review_required",
                "source" => "flow_handoff"
              },
              "source_resource_projection" => %{
                "source_resource_projection_flow_summary" => %{
-                 "schema_contract" => "resource_projection_flow_summary.v1"
+                 "schema_contract" => "resource_projection_flow_summary.v2"
                }
              },
              "source_review_row" => %{
@@ -309,7 +309,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
                  "candidate_refresh.source_result_artifact[0].resource_projection_flow_summary.projected_resources",
                "review_type" => "resource_projection_review",
                "source_resource_projection_flow_summary" => %{
-                 "schema_contract" => "resource_projection_flow_summary.v1"
+                 "schema_contract" => "resource_projection_flow_summary.v2"
                }
              }
            } =
@@ -319,7 +319,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedResourcePlanningTest do
                    "candidate_refresh.source_result_artifact[0].resource_projection_flow_summary.projected_resources")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 

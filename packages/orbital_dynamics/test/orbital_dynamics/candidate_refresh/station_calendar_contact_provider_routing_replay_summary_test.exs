@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarContactProviderRouting
   test "source report summary aggregates station calendar contact and provider routing maps" do
     refresh = %{
       "source_station_calendar_report" => %{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "affected_contacts" => [
           %{
             "id" => "station_calendar:dl_unavailable",
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarContactProviderRouting
                  "dss_43" => 1,
                  "equator_prime" => 1
                },
-             "source_report_station_calendar_contract" => "station_calendar_report.v1",
+             "source_report_station_calendar_contract" => "station_calendar_report.v2",
              "source_report_station_calendar_count" => 1,
              "source_report_station_calendar_row_count" => 4,
              "source_report_station_calendar_paths" => ["source_station_calendar_report"],
@@ -480,7 +480,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarContactProviderRouting
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_station_calendar_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.station_calendar_report",
-      "contract" => "station_calendar_report.v1",
+      "contract" => "station_calendar_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 4,
       "source_report_paths" => ["source_station_calendar_report"],
@@ -680,12 +680,12 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarContactProviderRouting
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_station_calendar_contract" => "station_calendar_report.v1",
+             "source_report_station_calendar_contract" => "station_calendar_report.v2",
              "source_report_station_calendar_count" => 1,
              "source_report_station_calendar_row_count" => 4,
              "source_report_station_calendar_paths" => ["source_station_calendar_report"],

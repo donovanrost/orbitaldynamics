@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
              "source_report_family_count" => 1,
              "source_report_count" => 3,
              "source_report_row_count" => 3,
-             "source_report_quality_gate_contract" => "quality_gate_report.v1",
+             "source_report_quality_gate_contract" => "quality_gate_report.v2",
              "source_report_quality_gate_count" => 3,
              "source_report_quality_gate_row_count" => 3,
              "source_report_quality_gate_paths" => [
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                "artifact_only_quality_gate_operator_training_summary" => 3
              },
              "source_report_quality_gate_source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_operator_training_summary.v1" => 3
+               "operational_quality_gate_operator_training_summary.v2" => 3
              },
              "source_report_quality_gate_gate_count" => 3,
              "source_report_quality_gate_review_gate_count" => 3,
@@ -48,11 +48,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                    "mission_state.source_operational_quality_gate_operator_training_summary",
                    "source_operational_quality_gate_operator_training_summary"
                  ],
-                 "contract" => "quality_gate_report.v1",
+                 "contract" => "quality_gate_report.v2",
                  "count" => 3,
                  "row_count" => 3,
                  "source_summary_schema_contract_counts" => %{
-                   "operational_quality_gate_operator_training_summary.v1" => 3
+                   "operational_quality_gate_operator_training_summary.v2" => 3
                  },
                  "operator_training_requirement_count" => 15,
                  "operator_training_requirement_counts" => %{
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                "artifact_only_quality_gate_operator_training_summary" => 3
              },
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_operator_training_summary.v1" => 3
+               "operational_quality_gate_operator_training_summary.v2" => 3
              },
              "gate_count" => 3,
              "review_gate_count" => 3,
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
            } = replay_summary = CandidateRefresh.quality_gate_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
     operator_training_summary = quality_gate_operator_training_summary_fixture()
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "operator_training_adapter"},
       "source_operational_quality_gate_operator_training_summary" => operator_training_summary
     }
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                "source_result_artifact[0].source_operational_quality_gate_operator_training_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_operator_training_summary.v1" => 1
+               "operational_quality_gate_operator_training_summary.v2" => 1
              },
              "operator_training_requirement_count" => 5,
              "required_operator_roles" => ["contact_operator", "mission_director"],
@@ -204,14 +204,14 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                "source_result_artifact[0].source_operational_quality_gate_operator_training_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_operator_training_summary.v1" => 1
+               "operational_quality_gate_operator_training_summary.v2" => 1
              },
              "operator_training_requirement_count" => 5,
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "branch_local_review_pressure" => true
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
              "source_report_family_count" => 1,
              "source_report_count" => 3,
              "source_report_row_count" => 3,
-             "source_report_quality_gate_contract" => "quality_gate_report.v1",
+             "source_report_quality_gate_contract" => "quality_gate_report.v2",
              "source_report_quality_gate_count" => 3,
              "source_report_quality_gate_row_count" => 3,
              "source_report_quality_gate_paths" => [
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                "artifact_only_quality_gate_schema_validation_summary" => 3
              },
              "source_report_quality_gate_source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_schema_validation_summary.v1" => 3
+               "operational_quality_gate_schema_validation_summary.v2" => 3
              },
              "source_report_quality_gate_gate_count" => 3,
              "source_report_quality_gate_blocked_gate_count" => 3,
@@ -265,11 +265,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                    "mission_state.source_operational_quality_gate_schema_validation_summary",
                    "source_operational_quality_gate_schema_validation_summary"
                  ],
-                 "contract" => "quality_gate_report.v1",
+                 "contract" => "quality_gate_report.v2",
                  "count" => 3,
                  "row_count" => 3,
                  "source_summary_schema_contract_counts" => %{
-                   "operational_quality_gate_schema_validation_summary.v1" => 3
+                   "operational_quality_gate_schema_validation_summary.v2" => 3
                  },
                  "schema_validation_status_counts" => %{"fail" => 3},
                  "schema_validation_status_ids" => ["fail"],
@@ -291,7 +291,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                "artifact_only_quality_gate_schema_validation_summary" => 3
              },
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_schema_validation_summary.v1" => 3
+               "operational_quality_gate_schema_validation_summary.v2" => 3
              },
              "gate_count" => 3,
              "blocked_gate_count" => 3,
@@ -308,7 +308,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
            } = replay_summary = CandidateRefresh.quality_gate_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
     schema_summary = quality_gate_schema_validation_summary_fixture()
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "schema_validation_adapter"},
       "source_operational_quality_gate_schema_validation_summary" => schema_summary
     }
@@ -395,7 +395,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                "source_result_artifact[0].source_operational_quality_gate_schema_validation_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_schema_validation_summary.v1" => 1
+               "operational_quality_gate_schema_validation_summary.v2" => 1
              },
              "schema_validation_status_counts" => %{"fail" => 1},
              "schema_validation_status_ids" => ["fail"],
@@ -414,7 +414,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
                "source_result_artifact[0].source_operational_quality_gate_schema_validation_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_schema_validation_summary.v1" => 1
+               "operational_quality_gate_schema_validation_summary.v2" => 1
              },
              "schema_validation_status_counts" => %{"fail" => 1},
              "schema_validation_status_ids" => ["fail"],
@@ -424,7 +424,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
              "branch_local_review_pressure" => true
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -602,13 +602,13 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
 
   defp quality_gate_operator_training_summary_fixture do
     %{
-      "schema_contract" => "operational_quality_gate_operator_training_summary.v1",
+      "schema_contract" => "operational_quality_gate_operator_training_summary.v2",
       "model" => "artifact_only_quality_gate_operator_training_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
-      "source_quality_gate_report_id" => "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+      "source_quality_gate_report_id" => "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
       "operator_training_row_count" => 1,
       "operator_training_requirement_count" => 5,
       "operator_training_requirement_counts" => %{
@@ -646,7 +646,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
       "operator_training_review_required" => true,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_operator_training_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
@@ -657,13 +657,13 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
 
   defp quality_gate_schema_validation_summary_fixture do
     %{
-      "schema_contract" => "operational_quality_gate_schema_validation_summary.v1",
+      "schema_contract" => "operational_quality_gate_schema_validation_summary.v2",
       "model" => "artifact_only_quality_gate_schema_validation_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
-      "source_quality_gate_report_id" => "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+      "source_quality_gate_report_id" => "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
       "schema_validation_row_count" => 1,
       "schema_validation_pass_count" => 0,
       "schema_validation_fail_count" => 1,
@@ -685,7 +685,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
       "schema_validation_gate_ids" => ["scheduler_handoff"],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_schema_validation_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"

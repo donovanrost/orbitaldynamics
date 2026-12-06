@@ -209,7 +209,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
 
     assert recommendation_review["source_recommendation"] == artifact["recommendation"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     assert ExactNoWriteAdapter.capabilities() == %{

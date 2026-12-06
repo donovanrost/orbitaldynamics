@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ReviewRows do
   }
 
   @doc """
-  The `operator_review_package.v1` of a `source` artifact of `family`; `builder` names the
+  The `operator_review_package.v2` of a `source` artifact of `family`; `builder` names the
   package function of the family's module (a family builds packages from several artifacts).
   """
   @spec package(atom(), atom(), map()) :: map()

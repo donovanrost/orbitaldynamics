@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
           acc,
           "#{path}[#{index}]",
           state,
-          "timeline_activity_lifecycle_state.v1"
+          "timeline_activity_lifecycle_state.v2"
         )
 
       {_state, index}, acc ->
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
           acc,
           "#{path}[#{index}]",
           summary,
-          "timeline_publication_summary.v1"
+          "timeline_publication_summary.v2"
         )
 
       {_summary, index}, acc ->
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
         activity_state_contract_from_model(Map.get(state, "model"))
 
     if contract in [
-         "timeline_activity_state.v1",
+         "timeline_activity_state.v2",
          "timeline_activity_status_state.v1",
          "timeline_activity_approval_state.v1"
        ] do
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.Contracts.TimelineSourceValidation do
   end
 
   defp activity_state_contract_from_model("artifact_only_timeline_activity_state"),
-    do: "timeline_activity_state.v1"
+    do: "timeline_activity_state.v2"
 
   defp activity_state_contract_from_model("artifact_only_timeline_activity_status_state"),
     do: "timeline_activity_status_state.v1"

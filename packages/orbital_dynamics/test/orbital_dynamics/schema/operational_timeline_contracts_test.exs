@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.OperationalTimelineContractsTest do
 
   test "validates standalone operational timeline report contracts" do
     report = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "model" => "selected_activity_operational_context_summary",
       "source" => "campaign_plan.activities",
       "activity_count" => 1,
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema.OperationalTimelineContractsTest do
       "assumptions" => %{"execution_boundary" => "planned_not_commanded"}
     }
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_model = Map.put(report, "model", "operational_timeline_v0")
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.Schema.OperationalTimelineContractsTest do
   end
 
   test "exports operational timeline top-level counter contract fields" do
-    assert {:ok, schema} = Schema.json_schema("operational_timeline_report.v1")
+    assert {:ok, schema} = Schema.json_schema("operational_timeline_report.v2")
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "selected_activity_operational_context_summary"

@@ -4,10 +4,10 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanActivitySchedulerHandoffSchemaCo
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   @activity_type_mappings [
-    {"downlink", "proposed_contact.v1"},
-    {"command", "proposed_contact.v1"},
-    {"tracking", "proposed_contact.v1"},
-    {"health_check", "proposed_contact.v1"}
+    {"downlink", "proposed_contact.v2"},
+    {"command", "proposed_contact.v2"},
+    {"tracking", "proposed_contact.v2"},
+    {"health_check", "proposed_contact.v2"}
   ]
 
   def activity_type_mappings, do: @activity_type_mappings

@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.ManeuverReview.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "maneuver_review_report.v1",
+    contract: "maneuver_review_report.v2",
     family: "maneuver_review_report",
-    version: 1,
+    version: 2,
     json_boundary: true,
     nested_contracts: ["maneuver_recommendation.v1"]
 

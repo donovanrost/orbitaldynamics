@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:provider_reservation_handoff",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -97,12 +97,12 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
              "station_reservation_match_status" => "matched",
              "provider_reservation_request_status" => "request_ready",
              "provider_reservation_request_summary_schema_contract" =>
-               "contact_allocation_provider_reservation_request_summary.v1",
+               "contact_allocation_provider_reservation_request_summary.v2",
              "provider_reservation_request_execution_boundary" =>
                "artifact_only_no_provider_reservation_or_schedule_mutation",
              "provider_reservation_execution" => "not_performed_by_summary",
              "source_provider_reservation_request_summary" => %{
-               "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+               "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
                "provider_reservation_request_status" => "review_required"
              },
              "source_contact_allocation" => %{
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
                "provider_reservation_request_status" => "request_ready",
                "source_provider_reservation_request_summary" => %{
                  "schema_contract" =>
-                   "contact_allocation_provider_reservation_request_summary.v1",
+                   "contact_allocation_provider_reservation_request_summary.v2",
                  "provider_reservation_request_status" => "review_required"
                }
              }
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
              }
            } = review_row
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:station_reservation_hold_import_readiness",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
                &(&1["provider_calendar_contention_reservation_ids"] == ["reservation_missing"])
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
       "refresh_id" => "refresh:wrapped_station_reservation_hold_import_readiness",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_station_reservation_hold_import_readiness_summary" =>
             station_reservation_hold_import_readiness_summary()
         }
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:wrapped_station_reservation_hold_import_readiness",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -282,15 +282,15 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
                &(&1["provider_calendar_contention_reservation_ids"] == ["reservation_missing"])
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   defp provider_reservation_request_summary do
     %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.provider_reservation_request_summary",
       "provider_reservation_candidate_contact_count" => 2,
       "provider_reservation_request_contact_count" => 1,
@@ -368,7 +368,7 @@ defmodule OrbitalDynamics.SchedulerHandoffProviderReservationHandoffTest do
   defp station_reservation_hold_import_readiness_summary do
     %{
       "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "reservation_hold_count" => 2,
       "import_readiness_status" => "review_required",

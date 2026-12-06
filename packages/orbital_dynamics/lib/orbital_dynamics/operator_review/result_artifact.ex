@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.OperatorReview.ResultArtifact do
   def package(artifact) do
     {rows, source_artifact_id, provenance} = package_input(artifact)
 
-    build_package(rows, "result_artifact.v1", source_artifact_id, provenance)
+    build_package(rows, "result_artifact.v2", source_artifact_id, provenance)
   end
 
   def package_input(artifact) do

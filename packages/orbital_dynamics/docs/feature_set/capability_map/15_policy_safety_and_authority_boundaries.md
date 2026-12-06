@@ -1,6 +1,6 @@
 # 15. Policy, Safety, and Authority Boundaries
 
-> Artifact-level reference for `policy_bundle.v1`, built-in bundles, selectors,
+> Artifact-level reference for `policy_bundle.v2`, built-in bundles, selectors,
 > and the review/import contracts that consume policy decisions lives in
 > [artifacts/field_families/policy_bundles/](../../artifacts/field_families/policy_bundles/).
 > This file is the cross-cutting capability framing.
@@ -25,10 +25,10 @@ Status: **implemented**.
 - `OrbitalDynamics.Policy` normalizes approval policy maps and classifies branch
   decisions as `auto_approvable`, `operator_review_required`, or
   `blocked_by_policy`.
-- V3 branch artifacts carry executable `policy_decision.v1` records with rule
+- V3 branch artifacts carry executable `policy_decision.v2` records with rule
   matches, approval/risk counts, fallback limits, and explicit
   no-command-execution assumptions.
-- V2 repair artifacts now carry the same `policy_decision.v1` contract for repair
+- V2 repair artifacts now carry the same `policy_decision.v2` contract for repair
   approval requirements.
 
 ### Versioned authority context
@@ -58,16 +58,16 @@ Status: **implemented**.
   links are otherwise coherent. Rejected input maps retain structural evidence
   for ambiguous atom/string keys and unsupported term types.
 - The bounded V3 representative path preserves valid context and every typed
-  evaluation through `policy_decision.v1`, `strategy_recommendation.v1`,
-  `campaign_strategy.v3`, its `operator_review_package.v1`, and the existing
-  selected-strategy row and provenance in `scheduler_handoff_manifest.v1`.
+  evaluation through `policy_decision.v2`, `strategy_recommendation.v2`,
+  `campaign_strategy.v4`, its `operator_review_package.v2`, and the existing
+  selected-strategy row and provenance in `scheduler_handoff_manifest.v2`.
 - Authority evidence remains optional. Only callers supplying neither mode nor
   context retain the prior policy and campaign-strategy artifact shape and
   behavior.
 
 ### Approval requirements
 
-- `approval_requirement.v1` rows carry explicit `requirement_type` values for:
+- `approval_requirement.v2` rows carry explicit `requirement_type` values for:
   - contact schedule changes,
   - observation reassignment,
   - maneuver timing changes,
@@ -121,7 +121,7 @@ non-direction identifiers verbatim.
 
 ### Built-in policy bundles
 
-`OrbitalDynamics.Policy` exposes executable/exported `policy_bundle.v1` rows for
+`OrbitalDynamics.Policy` exposes executable/exported `policy_bundle.v2` rows for
 versioned built-in approval policy bundles:
 
 - `default_v1`
@@ -138,7 +138,7 @@ versioned built-in approval policy bundles:
 
 These rows carry schema-validated `model_limits` copied from
 `Policy.capabilities/0`, and the selected `policy_bundle_id` is carried on
-`policy_decision.v1` rows.
+`policy_decision.v2` rows.
 
 `OrbitalDynamics.Policy.capabilities/0` declares the supported classifications,
 match dimensions, adapter hooks, fallback fields, policy bundle IDs, and
@@ -160,7 +160,7 @@ executing approvals or workflow:
 
 ### Organization-specific bundles
 
-- Inline organization-specific `policy_bundle.v1` rows can carry adapter
+- Inline organization-specific `policy_bundle.v2` rows can carry adapter
   provenance and participate in the same deterministic decision path as built-in
   bundles.
 - Adapter-shaped organization policy provenance must declare
@@ -324,7 +324,7 @@ context for review queues.
   source-preserved transition applications, and locked/approved source
   protection decisions to mission-planning review.
 - Transition-application batch plans are also an executable
-  `timeline_transition_application_report.v1` contract with checked-in fixture,
+  `timeline_transition_application_report.v2` contract with checked-in fixture,
   JSON Schema export, and top-level review/import facade dispatch, including
   optional approval-policy rule matching over standalone transition-application
   review rows.
@@ -379,7 +379,7 @@ Policy action rules can match:
   `command_success_factor`, `observation_success_factor`, and
   `maneuver_success_factor` thresholds with executable unit-interval validation.
 
-`policy_decision.v1` rule matches keep matched source confidence factors in that
+`policy_decision.v2` rule matches keep matched source confidence factors in that
 same interval.
 
 ### scheduler handoff status routing
@@ -410,7 +410,7 @@ import status vocabulary as manifest rows for adapter preflight checks.
 
 - **Conservative operations bundle** also blocks projected storage overflow,
   battery depletion, and downlink shortfall pressure risks from
-  `resource_projection_report.v1` rows.
+  `resource_projection_report.v2` rows.
 - **`resource_projection_authority_v1` bundle** matches resource pressure
   status/types, resource source quality, resource trust-boundary status, and
   first pressure-kind evidence plus invalid resource-projection activity and
@@ -422,7 +422,7 @@ import status vocabulary as manifest rows for adapter preflight checks.
 
 ### Decision records and repair coverage
 
-- `policy_decision.v1` rows summarize matched escalations and schema-validated
+- `policy_decision.v2` rows summarize matched escalations and schema-validated
   `model_limits` copied from `Policy.capabilities/0` without executing workflows.
 - Built-in contact/command, conservative-ops, degraded-payload, mission-ops,
   ground-network, and resource-projection bundles now match the actual V2/V3
@@ -459,7 +459,7 @@ provenance.
   station-reservation evidence, and provider-calendar identity lists, so repeated
   contact-contention matches remain deterministic for downstream review queues.
 - **Duplicate rule-ID rejection** — runtime policy normalization and
-  `policy_bundle.v1` executable validation now reject duplicate action-rule IDs
+  `policy_bundle.v2` executable validation now reject duplicate action-rule IDs
   so rule-match and escalation evidence cannot collapse distinct authority rules
   behind the same identifier.
 
@@ -471,7 +471,7 @@ Status: **partial**.
   reusable artifacts.
 - Direct row-level policy decisions across contact, link-capacity, resource,
   maneuver-review, command-window, and station-calendar exports now reuse the
-  canonical `policy_decision.v1` schema shape.
+  canonical `policy_decision.v2` schema shape.
 - Operator-review and scheduler handoff `source_policy_decision` and
   `source_policy_escalation` snapshots expose and validate their known
   policy-classification and escalation evidence.

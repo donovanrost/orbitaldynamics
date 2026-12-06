@@ -2,12 +2,12 @@ defmodule OrbitalDynamics.OperatorReview.PackageSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operator_review_package.v1",
+    contract: "operator_review_package.v2",
     family: "operator_review_package",
-    version: 1,
+    version: 2,
     nested_contracts: [
-      "approval_requirement.v1",
-      "strategy_recommendation.v1",
+      "approval_requirement.v2",
+      "strategy_recommendation.v2",
       "authority_context.v1"
     ]
 

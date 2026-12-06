@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceFilterSummarySourceTest 
 
   test "resolves source, collected, and canonical resource-filter summaries" do
     summary = %{
-      "schema_contract" => "resource_filter_summary.v1",
+      "schema_contract" => "resource_filter_summary.v2",
       "review_rows" => [%{"id" => "candidate_1"}]
     }
 

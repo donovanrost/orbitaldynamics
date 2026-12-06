@@ -109,7 +109,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows.RealizedRows do
   defp realized_state_snapshot_activity_source_rows(_snapshot, _source_path),
     do: []
 
-  defp realized_state_snapshot_row?(%{"schema_contract" => "realized_state_snapshot.v1"}),
+  defp realized_state_snapshot_row?(%{"schema_contract" => "realized_state_snapshot.v2"}),
     do: true
 
   defp realized_state_snapshot_row?(_snapshot), do: false

@@ -2,15 +2,15 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationSummaryPressureRows d
   @moduledoc false
 
   @row_fields_by_contract %{
-    "contact_allocation_summary.v1" => ["rows", "review_rows"],
-    "contact_allocation_station_pressure_summary.v1" => ["rows", "review_rows"],
-    "contact_allocation_reservation_conflict_summary.v1" => [
+    "contact_allocation_summary.v2" => ["rows", "review_rows"],
+    "contact_allocation_station_pressure_summary.v2" => ["rows", "review_rows"],
+    "contact_allocation_reservation_conflict_summary.v2" => [
       "rows",
       "reservation_conflict_rows",
       "reservation_review_rows"
     ],
-    "contact_allocation_capacity_pack_summary.v1" => ["rows", "review_rows"],
-    "contact_allocation_provider_reservation_request_summary.v1" => [
+    "contact_allocation_capacity_pack_summary.v2" => ["rows", "review_rows"],
+    "contact_allocation_provider_reservation_request_summary.v2" => [
       "rows",
       "provider_reservation_request_rows",
       "provider_reservation_review_rows"
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationSummaryPressureRows d
         fields
 
       summary["schema_contract"] ==
-          "contact_allocation_provider_reservation_request_summary.v1" ->
+          "contact_allocation_provider_reservation_request_summary.v2" ->
         fields
 
       true ->
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationSummaryPressureRows d
 
   defp provider_subset_requires_canonical_row?(summary, field) do
     summary["schema_contract"] ==
-      "contact_allocation_provider_reservation_request_summary.v1" and
+      "contact_allocation_provider_reservation_request_summary.v2" and
       Map.has_key?(summary, "rows") and field != "rows"
   end
 

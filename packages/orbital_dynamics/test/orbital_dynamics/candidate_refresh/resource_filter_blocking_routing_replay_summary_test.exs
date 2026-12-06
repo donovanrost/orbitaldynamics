@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterBlockingRoutingReplaySu
   test "source report summary aggregates resource filter blocking routing maps" do
     refresh = %{
       "source_resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "suppressed_candidates" => [
           %{
             "id" => "obs_payload_block",
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterBlockingRoutingReplaySu
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_resource_filter_contract" => "resource_filter_report.v1",
+             "source_report_resource_filter_contract" => "resource_filter_report.v2",
              "source_report_resource_filter_count" => 1,
              "source_report_resource_filter_row_count" => 4,
              "source_report_resource_filter_paths" => ["source_resource_filter_report"],
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterBlockingRoutingReplaySu
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_resource_filter_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.resource_filter_report",
-      "contract" => "resource_filter_report.v1",
+      "contract" => "resource_filter_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 4,
       "source_report_paths" => ["source_resource_filter_report"],
@@ -247,12 +247,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterBlockingRoutingReplaySu
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_resource_filter_contract" => "resource_filter_report.v1",
+             "source_report_resource_filter_contract" => "resource_filter_report.v2",
              "source_report_resource_filter_count" => 1,
              "source_report_resource_filter_row_count" => 4,
              "source_report_resource_filter_paths" => ["source_resource_filter_report"],

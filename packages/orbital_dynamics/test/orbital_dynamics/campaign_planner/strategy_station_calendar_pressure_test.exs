@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
           downlink("dl_import", 900.0, 960.0)
         ],
         "source_station_calendar_report" => %{
-          "schema_contract" => "station_calendar_report.v1",
+          "schema_contract" => "station_calendar_report.v2",
           "model" => "campaign_ground_network_interval_overlay",
           "provenance" => %{"trust_boundary" => "ops_station_calendar"},
           "affected_contacts" => [
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
           ]
         },
         "station_calendar_report" => %{
-          "schema_contract" => "station_calendar_report.v1",
+          "schema_contract" => "station_calendar_report.v2",
           "model" => "campaign_ground_network_interval_overlay",
           "trust_boundary" => "canonical_station_calendar",
           "affected_contacts" => [
@@ -198,8 +198,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
           ]
         },
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "station_calendar_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "station_calendar_report.v2",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_station_calendar_review"},
           "rows" => [
@@ -227,8 +227,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_station_calendar_review"},
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
 
     reserved_branch = branch(artifact, "derived_station_calendar_pressure_reserved_dl_reserved")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              reserved_branch["assumptions"]["candidate_source"]
 
     assert %{
@@ -315,7 +315,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
         "derived_station_calendar_provider_contention_station_calendar_provider_contention:equator_prime:1"
       )
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              provider_contention_branch["assumptions"]["candidate_source"]
 
     assert [
@@ -437,13 +437,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
              "trust_boundary" => "cadence_station_calendar_review"
            } = List.first(import_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state station calendar reports" do
     station_calendar_report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "model" => "campaign_ground_network_interval_overlay",
       "provenance" => %{"trust_boundary" => "mission_station_calendar"},
       "affected_contacts" => [
@@ -524,7 +524,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
       branch(artifact, "derived_station_calendar_pressure_reserved_dl_mission_reserved")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated",
              "source_report_input_paths" => ["mission_state.source_station_calendar_report"]
            } = reserved_branch["assumptions"]["candidate_source"]
@@ -553,7 +553,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
       )
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated",
              "source_report_input_paths" => ["mission_state.source_station_calendar_report"]
            } = provider_contention_branch["assumptions"]["candidate_source"]
@@ -586,13 +586,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
              }
            ] = provider_contention_branch["events"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy ignores stale station-calendar aggregates when deriving branch pressure" do
     station_calendar_report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "model" => "campaign_ground_network_interval_overlay",
       "source" => "campaign_planner_test.stale.station_calendar_report",
       "provenance" => %{"trust_boundary" => "stale_station_calendar_report_boundary"},
@@ -787,7 +787,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
 
     assert_station_calendar_pressure_score_terms(reserved_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -798,10 +798,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
           downlink("dl_result_calendar", 500.0, 560.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_result_artifact_calendar"},
           "station_calendar_report" => %{
-            "schema_contract" => "station_calendar_report.v1",
+            "schema_contract" => "station_calendar_report.v2",
             "model" => "campaign_ground_network_interval_overlay",
             "affected_contacts" => [
               %{
@@ -922,7 +922,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
 
     assert result_row["branch_event_trust_boundary_status_counts"] == %{"declared" => 1}
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -933,7 +933,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
           downlink("dl_station_shared", 500.0, 560.0)
         ],
         "source_station_calendar_report" => %{
-          "schema_contract" => "station_calendar_report.v1",
+          "schema_contract" => "station_calendar_report.v2",
           "model" => "campaign_ground_network_interval_overlay",
           "trust_boundary" => "source_station_calendar",
           "affected_contacts" => [
@@ -952,7 +952,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
           ]
         },
         "station_calendar_report" => %{
-          "schema_contract" => "station_calendar_report.v1",
+          "schema_contract" => "station_calendar_report.v2",
           "model" => "campaign_ground_network_interval_overlay",
           "trust_boundary" => "canonical_station_calendar",
           "affected_contacts" => [
@@ -1004,12 +1004,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
            |> Enum.map(& &1["ground_station_id"])
            |> Enum.sort() == ["equator_prime", "polar_prime"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

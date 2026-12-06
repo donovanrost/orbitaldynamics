@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
   @repair_source_prefix "campaign_repair.source_timeline_publication_summaries"
 
   setup_all do
-    source_summary = read_json!("study_results/timeline_publication_summary_v1.json")
+    source_summary = read_json!("study_results/timeline_publication_summary_v2.json")
 
     canonical_summary =
       source_summary
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
       |> :json.decode()
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_timeline_publication_summary"],

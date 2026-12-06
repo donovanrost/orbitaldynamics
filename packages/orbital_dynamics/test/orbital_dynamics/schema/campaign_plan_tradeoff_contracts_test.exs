@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
   end
 
   test "validates the checked-in objective tradeoff correspondence", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -59,14 +59,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
       |> Map.put("score_term_report", score_term_report)
       |> Map.put("optimizer_contract", optimizer_contract(artifact, timelines))
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the objective tradeoff report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "objective_tradeoff_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
       )
       |> Map.put("optimizer_contract", optimizer_contract(artifact, []))
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

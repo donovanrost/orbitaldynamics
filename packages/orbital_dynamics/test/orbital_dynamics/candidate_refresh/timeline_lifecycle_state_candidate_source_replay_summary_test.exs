@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateCandidateSource
 
   test "timeline lifecycle state replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -204,13 +204,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateCandidateSource
 
   test "timeline lifecycle state replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_lifecycle_state_summary" => %{},
             "timeline_diff_report" => %{
-              "contract" => "timeline_diff_report.v1",
+              "contract" => "timeline_diff_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_timeline_diff_report"
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateCandidateSource
 
   test "timeline lifecycle state replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{

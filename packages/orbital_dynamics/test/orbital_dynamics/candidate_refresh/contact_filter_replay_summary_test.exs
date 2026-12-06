@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
   test "contact filter replay treats preserved station maps and invalid IDs as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_filter_report" => %{
-            "contract" => "contact_filter_report.v1",
+            "contract" => "contact_filter_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_contact_filter_report"],
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
   test "contact filter replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
   test "contact filter source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "contact_filter_report.v1"},
+      %{"contract" => "contact_filter_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.contact_filter_report"]},
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "contact_filter_report" => partial_summary
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_contact_filter_contract"] ==
-                 "contact_filter_report.v1"
+                 "contact_filter_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_contact_filter_contract")
       end
@@ -202,11 +202,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
   test "contact filter source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_filter_report" => %{
-            "contract" => "contact_filter_report.v1",
+            "contract" => "contact_filter_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.contact_filter_report"]
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_contact_filter_contract"] ==
-             "contact_filter_report.v1"
+             "contact_filter_report.v2"
 
     assert source_summary["source_report_contact_filter_count"] == 0
     assert source_summary["source_report_contact_filter_row_count"] == 0
@@ -231,12 +231,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
   test "contact filter source summary omits missing identity paths after preserving counts" do
     partial_summaries = [
       %{
-        "contract" => "contact_filter_report.v1",
+        "contract" => "contact_filter_report.v2",
         "count" => 1,
         "row_count" => 2
       },
       %{
-        "contract" => "contact_filter_report.v1",
+        "contract" => "contact_filter_report.v2",
         "count" => 1,
         "row_count" => 2,
         "paths" => nil
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "contact_filter_report" => partial_summary
@@ -257,13 +257,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
       replay_summary = CandidateRefresh.contact_filter_replay_summary(artifact)
 
       assert source_summary["source_report_contact_filter_contract"] ==
-               "contact_filter_report.v1"
+               "contact_filter_report.v2"
 
       assert source_summary["source_report_contact_filter_count"] == 1
       assert source_summary["source_report_contact_filter_row_count"] == 2
       refute Map.has_key?(source_summary, "source_report_contact_filter_paths")
 
-      assert replay_summary["contract"] == "contact_filter_report.v1"
+      assert replay_summary["contract"] == "contact_filter_report.v2"
       assert replay_summary["source_report_count"] == 1
       assert replay_summary["source_report_row_count"] == 2
       assert replay_summary["source_report_paths"] == []
@@ -272,11 +272,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
   test "contact filter source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_filter_report" => %{
-            "contract" => "contact_filter_report.v1",
+            "contract" => "contact_filter_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -289,14 +289,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
     replay_summary = CandidateRefresh.contact_filter_replay_summary(artifact)
 
     assert source_summary["source_report_contact_filter_contract"] ==
-             "contact_filter_report.v1"
+             "contact_filter_report.v2"
 
     assert source_summary["source_report_contact_filter_count"] == 1
     assert source_summary["source_report_contact_filter_row_count"] == 2
     assert Map.has_key?(source_summary, "source_report_contact_filter_paths")
     assert source_summary["source_report_contact_filter_paths"] == []
 
-    assert replay_summary["contract"] == "contact_filter_report.v1"
+    assert replay_summary["contract"] == "contact_filter_report.v2"
     assert replay_summary["source_report_count"] == 1
     assert replay_summary["source_report_row_count"] == 2
     assert replay_summary["source_report_paths"] == []
@@ -304,11 +304,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
 
   test "contact filter replay preserves suppression and station maps with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_filter_report" => %{
-            "contract" => "contact_filter_report.v1",
+            "contract" => "contact_filter_report.v2",
             "count" => 1,
             "suppressed_reason_counts" => %{"ground_station_unavailable" => 1},
             "contact_ids_by_suppressed_reason" => %{
@@ -348,7 +348,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
     replay_summary = CandidateRefresh.contact_filter_replay_summary(artifact)
 
     assert source_summary["source_report_contact_filter_contract"] ==
-             "contact_filter_report.v1"
+             "contact_filter_report.v2"
 
     refute Map.has_key?(source_summary, "source_report_contact_filter_count")
     refute Map.has_key?(source_summary, "source_report_contact_filter_row_count")
@@ -408,7 +408,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplaySummaryTest do
              "source_report_contact_filter_station_suppression_station_reservation_ids_by_ground_station"
            ] == %{"equator_prime" => ["reservation"]}
 
-    assert replay_summary["contract"] == "contact_filter_report.v1"
+    assert replay_summary["contract"] == "contact_filter_report.v2"
     assert replay_summary["source_report_count"] == 1
     assert replay_summary["source_report_row_count"] == 0
     assert replay_summary["source_report_paths"] == []

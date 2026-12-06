@@ -2,21 +2,21 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "campaign_strategy.v3",
+    contract: "campaign_strategy.v4",
     family: "campaign_strategy",
-    version: 3,
+    version: 4,
     nested_contracts: [
-      "strategy_branch.v1",
-      "strategy_recommendation.v1",
+      "strategy_branch.v2",
+      "strategy_recommendation.v2",
       "branch_comparison_report.v1",
       "ranking_comparison_report.v1",
       "score_term_report.v1",
       "objective_tradeoff_report.v1",
       "pareto_frontier_report.v1",
-      "approval_requirement.v1",
+      "approval_requirement.v2",
       "authority_context.v1",
-      "operator_review_package.v1",
-      "scheduler_handoff_manifest.v1"
+      "operator_review_package.v2",
+      "scheduler_handoff_manifest.v2"
     ]
 
   schema_version_field()

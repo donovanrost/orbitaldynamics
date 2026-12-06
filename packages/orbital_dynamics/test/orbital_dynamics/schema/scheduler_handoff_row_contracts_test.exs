@@ -74,19 +74,19 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       "scheduler_handoff" => %{
         "external_id" => "cadence_cmd_1",
         "activity_type" => "command",
-        "schema_contract" => "planned_activity.v1"
+        "schema_contract" => "planned_activity.v2"
       }
     }
 
-    assert {:ok, %{"schema_contract" => "proposed_contact.v1"}} =
+    assert {:ok, %{"schema_contract" => "proposed_contact.v2"}} =
              Schema.validate_artifact(proposed_contact)
 
-    fixture_proposed_contact = read_json!("study_results/proposed_contact_v1.json")
+    fixture_proposed_contact = read_json!("study_results/proposed_contact_v2.json")
 
-    assert {:ok, %{"schema_contract" => "proposed_contact.v1"}} =
+    assert {:ok, %{"schema_contract" => "proposed_contact.v2"}} =
              Schema.validate_artifact(fixture_proposed_contact)
 
-    assert {:ok, proposed_contact_schema} = Schema.json_schema("proposed_contact.v1")
+    assert {:ok, proposed_contact_schema} = Schema.json_schema("proposed_contact.v2")
 
     assert get_in(proposed_contact_schema, ["properties", "source_window_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
              &(&1["path"] == "$.model_limits")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_intent.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent.v2"}} =
              Schema.validate_artifact(contact_intent)
 
     assert {:ok, %{"schema_contract" => "resource_summary.v1"}} =
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
            )
 
     resource_projection_report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "model" => "thin_repaired_activity_resource_projection",
       "input_resource_summary_count" => 1,
       "activity_count" => 2,
@@ -250,7 +250,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       "assumptions" => %{"source" => "source_resource_summaries"}
     }
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(resource_projection_report)
 
     invalid_projection_latency =
@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
            )
 
     resource_filter_report = %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "model" => "resource_summary_availability_and_margin_filter",
       "input_candidate_count" => 1,
       "kept_candidate_count" => 0,
@@ -338,11 +338,11 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       ]
     }
 
-    assert {:ok, %{"schema_contract" => "resource_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
              Schema.validate_artifact(resource_filter_report)
 
     station_calendar_report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "model" => "campaign_ground_network_interval_overlay",
       "input_contact_count" => 1,
       "calendar_entry_count" => 1,
@@ -371,20 +371,20 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
       }
     }
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(station_calendar_report)
 
-    assert {:ok, %{"schema_contract" => "planned_activity.v1"}} =
-             Schema.validate_artifact(planned_activity, schema_contract: "planned_activity.v1")
+    assert {:ok, %{"schema_contract" => "planned_activity.v2"}} =
+             Schema.validate_artifact(planned_activity, schema_contract: "planned_activity.v2")
 
     alias_planned_activity =
       planned_activity
       |> Map.delete("type")
       |> Map.put("activity_type", "command")
 
-    assert {:ok, %{"schema_contract" => "planned_activity.v1"}} =
+    assert {:ok, %{"schema_contract" => "planned_activity.v2"}} =
              Schema.validate_artifact(alias_planned_activity,
-               schema_contract: "planned_activity.v1"
+               schema_contract: "planned_activity.v2"
              )
 
     invalid_alias_planned_activity =
@@ -393,7 +393,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
 
     assert {:error, alias_report} =
              Schema.validate_artifact(invalid_alias_planned_activity,
-               schema_contract: "planned_activity.v1"
+               schema_contract: "planned_activity.v2"
              )
 
     assert Enum.any?(
@@ -401,7 +401,7 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
              &(&1["path"] == "$" and &1["message"] == "must include type or activity_type")
            )
 
-    assert {:ok, planned_activity_schema} = Schema.json_schema("planned_activity.v1")
+    assert {:ok, planned_activity_schema} = Schema.json_schema("planned_activity.v2")
 
     assert planned_activity_schema["required"] == [
              "id",
@@ -498,9 +498,9 @@ defmodule OrbitalDynamics.Schema.CadenceRowContractsTest do
              "minItems"
            ]) == 3
 
-    checked_in_planned_activity = read_json!("study_results/planned_activity_v1.json")
+    checked_in_planned_activity = read_json!("study_results/planned_activity_v2.json")
 
-    assert {:ok, %{"schema_contract" => "planned_activity.v1"}} =
+    assert {:ok, %{"schema_contract" => "planned_activity.v2"}} =
              Schema.validate_artifact(checked_in_planned_activity)
 
     invalid_command_success =

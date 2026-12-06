@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalQualityGateSummarySour
 
   setup do
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
-    source_summary = read_json!("study_results/operational_quality_gate_summary_v1.json")
+    source_summary = read_json!("study_results/operational_quality_gate_summary_v2.json")
 
     artifact =
       artifact
@@ -18,15 +18,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalQualityGateSummarySour
   test "validates the optional V2 source operational quality-gate summary", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
              artifact
              |> Map.fetch!("source_operational_quality_gate_summary")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_operational_quality_gate_summary")
              |> Schema.validate_artifact()
@@ -60,14 +60,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalQualityGateSummarySour
   end
 
   test "exports the source operational quality-gate property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(
              schema,
              ["properties", "source_operational_quality_gate_summary", "type"]
            ) == "object"
 
-    assert get_in(schema, ["$defs", "operational_quality_gate_summary.v1", "type"]) ==
+    assert get_in(schema, ["$defs", "operational_quality_gate_summary.v2", "type"]) ==
              "object"
   end
 

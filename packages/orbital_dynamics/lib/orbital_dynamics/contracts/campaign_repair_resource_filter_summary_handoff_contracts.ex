@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceFilterSummaryHandoffCo
   defp source_rows(%{
          "source_resource_filter_summary" =>
            %{
-             "schema_contract" => "resource_filter_summary.v1"
+             "schema_contract" => "resource_filter_summary.v2"
            } = summary
        }) do
     FilterReview.resource_rows(summary, @source_prefix)

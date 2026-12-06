@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactIntentHandoffContrac
   @source "campaign_repair.source_contact_intents"
 
   setup_all do
-    first_intent = read_json!("study_results/contact_intent_v1.json")
+    first_intent = read_json!("study_results/contact_intent_v2.json")
 
     passive_intent =
       first_intent
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactIntentHandoffContrac
     source_intents = [first_intent, passive_intent, second_intent]
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(["candidate_refresh", "contact_intents"], source_intents)
 

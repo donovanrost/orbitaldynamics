@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummary do
   @moduledoc false
 
-  @reservation_schema_contract "station_reservation_report.v1"
-  @schema_contract "station_reservation_review_summary.v1"
+  @reservation_schema_contract "station_reservation_report.v2"
+  @schema_contract "station_reservation_review_summary.v2"
 
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReviewSummar
       "assumptions" =>
         %{
           "execution_boundary" => "artifact_only_no_provider_reservation",
-          "source" => "station_reservation_report.v1",
+          "source" => "station_reservation_report.v2",
           "operator_authority" => "not_granted_by_summary",
           "deadline_evaluation" =>
             if(is_number(now_s), do: "relative_to_now_s", else: "not_evaluated")

@@ -4,9 +4,9 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
   alias OrbitalDynamics.{OperatorReview, Schema}
 
   test "schema validation report source ids use generated report ids" do
-    assert %{"source_artifact_id" => "schema_validation:campaign_plan.v1:artifact_file:fail"} =
+    assert %{"source_artifact_id" => "schema_validation:campaign_plan.v2:artifact_file:fail"} =
              OperatorReview.from_schema_validation_report(%{
-               validated_contract: :"campaign_plan.v1",
+               validated_contract: :"campaign_plan.v2",
                validation_mode: :artifact_file,
                status: :fail
              })
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     assert %{
              "source_artifact_type" => "schema_validation_report.v1",
-             "source_artifact_id" => "schema_validation:campaign_plan.v1:artifact_file:fail",
+             "source_artifact_id" => "schema_validation:campaign_plan.v2:artifact_file:fail",
              "review_count" => 1,
              "schema_validation_review_count" => 1
            } = package
@@ -49,12 +49,12 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
                "id" => id,
                "review_type" => "schema_validation_review",
                "source" => "schema_validation_report.errors",
-               "subject_id" => "campaign_plan.v1",
+               "subject_id" => "campaign_plan.v2",
                "required_operator_action" => "review_schema_validation",
                "action" => "review_schema_validation_failure",
                "validation_status" => "fail",
                "validation_mode" => "artifact_file",
-               "validated_contract" => "campaign_plan.v1",
+               "validated_contract" => "campaign_plan.v2",
                "artifact_path" => "study_results/bad_campaign.json",
                "issue_severity" => "error",
                "issue_path" => "$.plan_id",
@@ -72,10 +72,10 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     assert String.starts_with?(
              id,
-             "schema_validation:campaign_plan.v1:artifact_file:path:.plan_id:"
+             "schema_validation:campaign_plan.v2:artifact_file:path:.plan_id:"
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_status =
@@ -98,14 +98,14 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     passing_report = %{
       failing_report
-      | "validated_contract" => "candidate_refresh.v1",
+      | "validated_contract" => "candidate_refresh.v2",
         "validated_artifact_family" => "candidate_refresh",
         "status" => "pass",
         "error_count" => 0,
         "warning_count" => 0,
         "errors" => [],
         "warnings" => [],
-        "artifact_path" => "study_results/candidate_refresh_v1.json",
+        "artifact_path" => "study_results/candidate_refresh_v2.json",
         "remediation_count" => 0,
         "remediation" => []
     }
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
       "warning_count" => 0,
       "reports" => [
         %{"path" => "study_results/bad_campaign.json", "report" => failing_report},
-        %{"path" => "study_results/candidate_refresh_v1.json", "report" => passing_report}
+        %{"path" => "study_results/candidate_refresh_v2.json", "report" => passing_report}
       ]
     }
 
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
                %{
                  "review_type" => "schema_validation_review",
                  "source" => "schema_validation_batch_report.reports.report.errors",
-                 "validated_contract" => "campaign_plan.v1",
+                 "validated_contract" => "campaign_plan.v2",
                  "artifact_path" => "study_results/bad_campaign.json",
                  "issue_path" => "$.plan_id",
                  "source_schema_validation_report" => %{
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
     assert {:ok, %{"schema_contract" => "schema_validation_batch_report.v1"}} =
              Schema.validate_artifact(batch)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
       "schema_contract" => "schema_validation_report.v1",
       "model" => "executable_artifact_contract_validation",
       "validation_mode" => "artifact_file",
-      "validated_contract" => "campaign_plan.v1",
+      "validated_contract" => "campaign_plan.v2",
       "validated_artifact_family" => "campaign_plan",
       "validated_schema_version" => 1,
       "status" => "fail",

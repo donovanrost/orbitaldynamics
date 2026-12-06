@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "timeline_transition_application_report.v1",
+    contract: "timeline_transition_application_report.v2",
     family: "timeline_transition_application_report",
-    version: 1,
-    nested_contracts: ["timeline_diff_report.v1", "timeline_revision.v1"]
+    version: 2,
+    nested_contracts: ["timeline_diff_report.v2", "timeline_revision.v1"]
 
   schema_contract_field()
   field(:model, :string, required: true, const: "artifact_only_timeline_transition_application")

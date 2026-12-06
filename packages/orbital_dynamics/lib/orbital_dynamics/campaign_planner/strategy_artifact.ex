@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
 
   def recommendation_map(%StrategyRecommendation{} = recommendation) do
     %{
-      "schema_contract" => "strategy_recommendation.v1",
+      "schema_contract" => "strategy_recommendation.v2",
       "status" => recommendation.status || "pass",
       "recommended_branch_id" => recommendation.recommended_branch_id || :null,
       "approval_status" => recommendation.approval_status,
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
   defp canonical_hash_term(value), do: value
 
   defp strip_realized_snapshot_model_limits(
-         %{"schema_contract" => "realized_state_snapshot.v1"} = snapshot
+         %{"schema_contract" => "realized_state_snapshot.v2"} = snapshot
        ) do
     snapshot
     |> Map.delete("model_limits")

@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHoldImpor
 
   setup_all do
     source_summary =
-      read_json!("study_results/station_reservation_hold_import_readiness_summary_v1.json")
+      read_json!("study_results/station_reservation_hold_import_readiness_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

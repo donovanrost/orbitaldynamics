@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Contracts.CommandWindowValidation do
   alias Orbital.Artifact.Catalog
   alias Orbital.Artifact.PrimitiveValidation
 
-  @command_window_report "command_window_report.v1"
+  @command_window_report "command_window_report.v2"
 
   def validate_report(issues, path, report),
     do: Catalog.validate_embedded(issues, path, @command_window_report, report)

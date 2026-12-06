@@ -107,7 +107,7 @@
   conservative station capacity context, source-window lineage, and scheduler handoff metadata, with top-level
   `OrbitalDynamics.contact_intents_from_activities/2` and
   `OrbitalDynamics.contact_intent_from_activity!/1` facades for artifact-only
-  standalone conversion. Standalone `contact_intent.v1` rows can now flow
+  standalone conversion. Standalone `contact_intent.v2` rows can now flow
   directly through `OrbitalDynamics.operator_review_package/1` and
   `OrbitalDynamics.scheduler_handoff_manifest/2` into `contact_intent_review` and
   `review_contact_intent` gates when the row carries review-required policy
@@ -133,7 +133,7 @@
   `capacity_percent`, `station_capacity_percent`, and nested
   throughput/capacity/activity context variants through policy, review, and
   import rows without treating the intent as a link-budget or reservation
-  model. Standalone `proposed_contact.v1` rows can also flow into
+  model. Standalone `proposed_contact.v2` rows can also flow into
   V3 branch-local contact-success and station-throughput replay, and directly
   into `OrbitalDynamics.scheduler_handoff_manifest/2` as `import_proposed_contact`
   adapter rows without requiring a surrounding campaign artifact. Mission-state
@@ -147,7 +147,7 @@
   planned/proposed/realized source rows with activity-type, direction,
   scheduler-handoff status, planned-protection decision, and realized-status count
   maps when those fields are present.
-  Standalone `planned_activity.v1` rows can flow through
+  Standalone `planned_activity.v2` rows can flow through
   `OrbitalDynamics.operator_review_package/1` and
   `OrbitalDynamics.scheduler_handoff_manifest/2` by reusing operational-timeline
   classification, so command/contact review, approval review, conflict
@@ -160,10 +160,10 @@
   reusing timeline-feedback reconciliation;
   without planned context they are kept as `realized_only` feedback and routed to
   `review_unplanned_realization` / `review_realized_feedback` gates.
-  `realized_state_snapshot.v1` rows route each embedded activity through V3
+  `realized_state_snapshot.v2` rows route each embedded activity through V3
   branch-local replay and through those same public review/import gates while
   preserving the snapshot artifact ID.
-  Top-level `result_artifact.v1` wrappers now dispatch before the generic
+  Top-level `result_artifact.v2` wrappers now dispatch before the generic
   V1 campaign fallback, so embedded execution failures become
   `execution_review` operator-review rows and `review_execution` Cadence
   import gates while completed runs produce empty handoff artifacts; embedded

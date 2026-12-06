@@ -7,8 +7,8 @@ defmodule OrbitalDynamics.TimelineFeedback do
   without mutating schedules or executing commands.
   """
 
-  @schema_contract "timeline_feedback_report.v1"
-  @activity_state_schema_contract "timeline_activity_state.v1"
+  @schema_contract "timeline_feedback_report.v2"
+  @activity_state_schema_contract "timeline_activity_state.v2"
   @report_statuses OrbitalDynamics.Timeline.FeedbackVocabulary.report_statuses()
   @match_strategies OrbitalDynamics.Timeline.FeedbackVocabulary.match_strategies()
   @planned_protection_decisions OrbitalDynamics.Timeline.FeedbackVocabulary.planned_protection_decisions()
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
   Builds a deterministic feedback reconciliation report: planned and realized
   rows matched, with their summaries, without the operator review package and
   scheduler handoff manifest that `OrbitalDynamics.TimelineFeedbackReport.reconcile/3`
-  adds to make a complete `timeline_feedback_report.v1`.
+  adds to make a complete `timeline_feedback_report.v2`.
   """
   def reconciliation(planned_activities, realized_activities, opts \\ [])
 

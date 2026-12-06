@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelinePreservationStatusesSourc
   end
 
   test "validates every optional V2 source preservation status", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert Enum.all?(artifact[@source_field], fn status ->
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelinePreservationStatusesSourc
              )
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelinePreservationStatusesSourc
   end
 
   test "exports the plural source preservation-status property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "array"
 
     assert get_in(schema, ["$defs", "timeline_preservation_status.v1", "type"]) == "object"

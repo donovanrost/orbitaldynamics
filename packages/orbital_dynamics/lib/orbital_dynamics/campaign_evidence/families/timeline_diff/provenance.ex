@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Provenance do
       key: "timeline_diff_report",
       name: "timeline_diff",
       replay: %{
-        contract: "timeline_diff_report.v1",
+        contract: "timeline_diff_report.v2",
         assumptions: ["timeline_mutation", "candidate_selection", :import_approval],
         steps: [{:copy, Enum.map(@counts, &{&1, :integer}) ++ Enum.map(@maps, &{&1, :map})}],
         flags: [

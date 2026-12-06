@@ -9,13 +9,13 @@
 
 into schema-validated **allocated**, **deferred**, and **blocked** contact rows.
 
-Existing `contact_allocation_report.v1` artifacts are also accepted by
+Existing `contact_allocation_report.v2` artifacts are also accepted by
 `ContactAllocation.report/1` and `OrbitalDynamics.contact_allocation_report/1`
 as idempotent handoff inputs before any raw-contact allocation is derived.
 
 This is done **without provider reservation, approval, or schedule mutation**.
 
-When embedded in `campaign_plan.v1`, the allocation report is declared as an
+When embedded in `campaign_plan.v2`, the allocation report is declared as an
 optional direct nested contract and runs the same executable validator used by
 the standalone facade, including required fields, typed counters and maps,
 allocation rows, reduced-capacity pack groups, nested station/filter/contention
@@ -61,7 +61,7 @@ The contact-filter, contact-contention, contact-intent, and command-window repor
 
 ## Allocation triage summary
 
-`ContactAllocation.summary/1`/`3` and `OrbitalDynamics.contact_allocation_summary/1`/`3` expose the validated `contact_allocation_summary.v1` compact **artifact-only** allocation triage summary over `contact_allocation_report.v1`, including:
+`ContactAllocation.summary/1`/`3` and `OrbitalDynamics.contact_allocation_summary/1`/`3` expose the validated `contact_allocation_summary.v2` compact **artifact-only** allocation triage summary over `contact_allocation_report.v2`, including:
 
 - returned allocated IDs
 - review contact IDs/rows, preserved through candidate-refresh contact-allocation
@@ -138,21 +138,21 @@ reservation match/expiration statuses, required-capacity source/path metadata,
 and provider direction aliases, with schema validation rejecting stale present
 values while preserving older artifacts that omit the optional metadata. Existing
 compact allocation summaries are also accepted as idempotent handoff inputs
-when adapters already hold `contact_allocation_summary.v1`,
-`contact_allocation_station_pressure_summary.v1`,
-`contact_allocation_reservation_conflict_summary.v1`,
-`contact_allocation_provider_reservation_request_summary.v1`, or
-`contact_allocation_capacity_pack_summary.v1` artifacts.
+when adapters already hold `contact_allocation_summary.v2`,
+`contact_allocation_station_pressure_summary.v2`,
+`contact_allocation_reservation_conflict_summary.v2`,
+`contact_allocation_provider_reservation_request_summary.v2`, or
+`contact_allocation_capacity_pack_summary.v2` artifacts.
 
-`ContactAllocation.reservation_conflict_summary/1`/`2`/`3` and `OrbitalDynamics.contact_allocation_reservation_conflict_summary/1`/`2`/`3` expose the validated `contact_allocation_reservation_conflict_summary.v1` reservation-conflict routing contract from allocation report rows, including conflict/review contact IDs, reservation match-status conflict maps, reservation status/owner/ID maps, expiration status maps, conflict/review row subsets, and the same no-provider-reservation / no-schedule-mutation boundary. The schema derives counts, routing maps, reservation IDs, expiration classification, and row subsets from included `contact_allocation_report.v1` rows. Its assumptions carry the capability-declared station-reservation match statuses, reservation-conflict match statuses, reservation-expiration statuses, and provider direction aliases, with schema validation rejecting stale present values while preserving older artifacts that omit the optional metadata. Candidate-refresh contact-allocation replay preserves reservation-conflict contact IDs and reservation IDs by match status, plus general station-reservation match-status counts and contact/reservation ID maps by match status, status/owner counts, expiration status/deadline routing, review-time active/expired classification, and contact/reservation ID maps by status/owner/expiration status, for branch-local reservation queues.
+`ContactAllocation.reservation_conflict_summary/1`/`2`/`3` and `OrbitalDynamics.contact_allocation_reservation_conflict_summary/1`/`2`/`3` expose the validated `contact_allocation_reservation_conflict_summary.v2` reservation-conflict routing contract from allocation report rows, including conflict/review contact IDs, reservation match-status conflict maps, reservation status/owner/ID maps, expiration status maps, conflict/review row subsets, and the same no-provider-reservation / no-schedule-mutation boundary. The schema derives counts, routing maps, reservation IDs, expiration classification, and row subsets from included `contact_allocation_report.v2` rows. Its assumptions carry the capability-declared station-reservation match statuses, reservation-conflict match statuses, reservation-expiration statuses, and provider direction aliases, with schema validation rejecting stale present values while preserving older artifacts that omit the optional metadata. Candidate-refresh contact-allocation replay preserves reservation-conflict contact IDs and reservation IDs by match status, plus general station-reservation match-status counts and contact/reservation ID maps by match status, status/owner counts, expiration status/deadline routing, review-time active/expired classification, and contact/reservation ID maps by status/owner/expiration status, for branch-local reservation queues.
 Operator-review packages and scheduler-handoff manifests also lift
 reservation-conflict contact-ID maps by direction and by direction/ground
 station from embedded summaries, so station-reservation review adapters can
 route reserved-overlap work without reopening candidate-refresh provenance.
 The contact-allocation capability metadata advertises this reservation-conflict path as a `station_reservation_review` / `review_station_reservation` handoff so unresolved reserved-station overlaps are not confused with ordinary contact-allocation or provider-reservation request work.
 
-`ContactAllocation.provider_reservation_request_summary/1`/`2`/`3` and `OrbitalDynamics.contact_allocation_provider_reservation_request_summary/1`/`2`/`3` expose the validated `contact_allocation_provider_reservation_request_summary.v1` provider-reservation request summary over allocated reservation rows. Identity- or owner-matched allocated rows are classified as request-ready, allocated reservation overlaps are kept in review, and non-candidate rows are counted separately; the schema derives the summary's counts, request status, contact-ID routing, reservation-ID routing, request rows, and review rows from the included allocation rows. Request-ready, review-required, and no-request groups also expose row-derived contact IDs by direction and ground station for adapter queues that split provider work by antenna and contact direction. Its assumptions carry the capability-declared provider-reservation request statuses, station-reservation match statuses, and provider direction aliases, with schema validation rejecting stale present values while preserving older artifacts that omit the optional metadata. The helper does not reserve provider time, mutate schedules, or grant operator authority.
-Candidate-refresh replay preserves the compact summary's full allocation rows when present, so no-request counts, contact IDs, direction maps, and direction/ground-station maps are row-derived instead of trusting stale top-level no-request aggregates. Derived operator-review packages and scheduler handoff manifests preserve the summary's `contact_allocation_provider_reservation_request_summary.v1` source contract, candidate/request/review/no-request counts, request-status counts, request/review/no-request contact IDs, request/review contact IDs by station and match status, request/review/no-request contact IDs by direction and ground station, and request/review reservation IDs by match status at their own top-level adapter boundary. Lifted request-status count maps accept only the capability-declared `clear`, `request_ready`, and `review_required` keys in executable validation and generated schemas; their values remain embedded-summary observation counts. When matching aggregate contact counts are supplied, positive `request_ready` observations require a positive request count and positive `review_required` observations require a positive review count; missing legacy counts remain optional. Reservation-ID routes retain both scalar `station_reservation_id` and list-valued `station_calendar_reservation_ids` evidence, including multiple or shared reservations per contact. Request contact and reservation routes accept only `matched` and `owner_matched`, the statuses eligible for provider request readiness; review routes retain the full capability-declared `matched`, `owner_matched`, and `overlap` vocabulary because matched rows without reservation identity remain review work. Reservation-ID routes are merged as sorted unique arrays per match status, including explicit empty routes; when both contact and reservation route maps are present, adapters align their match-status keys and both handoffs reject noncanonical arrays or mismatched route vocabularies without treating reservation identity as contact-count evidence.
+`ContactAllocation.provider_reservation_request_summary/1`/`2`/`3` and `OrbitalDynamics.contact_allocation_provider_reservation_request_summary/1`/`2`/`3` expose the validated `contact_allocation_provider_reservation_request_summary.v2` provider-reservation request summary over allocated reservation rows. Identity- or owner-matched allocated rows are classified as request-ready, allocated reservation overlaps are kept in review, and non-candidate rows are counted separately; the schema derives the summary's counts, request status, contact-ID routing, reservation-ID routing, request rows, and review rows from the included allocation rows. Request-ready, review-required, and no-request groups also expose row-derived contact IDs by direction and ground station for adapter queues that split provider work by antenna and contact direction. Its assumptions carry the capability-declared provider-reservation request statuses, station-reservation match statuses, and provider direction aliases, with schema validation rejecting stale present values while preserving older artifacts that omit the optional metadata. The helper does not reserve provider time, mutate schedules, or grant operator authority.
+Candidate-refresh replay preserves the compact summary's full allocation rows when present, so no-request counts, contact IDs, direction maps, and direction/ground-station maps are row-derived instead of trusting stale top-level no-request aggregates. Derived operator-review packages and scheduler handoff manifests preserve the summary's `contact_allocation_provider_reservation_request_summary.v2` source contract, candidate/request/review/no-request counts, request-status counts, request/review/no-request contact IDs, request/review contact IDs by station and match status, request/review/no-request contact IDs by direction and ground station, and request/review reservation IDs by match status at their own top-level adapter boundary. Lifted request-status count maps accept only the capability-declared `clear`, `request_ready`, and `review_required` keys in executable validation and generated schemas; their values remain embedded-summary observation counts. When matching aggregate contact counts are supplied, positive `request_ready` observations require a positive request count and positive `review_required` observations require a positive review count; missing legacy counts remain optional. Reservation-ID routes retain both scalar `station_reservation_id` and list-valued `station_calendar_reservation_ids` evidence, including multiple or shared reservations per contact. Request contact and reservation routes accept only `matched` and `owner_matched`, the statuses eligible for provider request readiness; review routes retain the full capability-declared `matched`, `owner_matched`, and `overlap` vocabulary because matched rows without reservation identity remain review work. Reservation-ID routes are merged as sorted unique arrays per match status, including explicit empty routes; when both contact and reservation route maps are present, adapters align their match-status keys and both handoffs reject noncanonical arrays or mismatched route vocabularies without treating reservation identity as contact-count evidence.
 Campaign-planner provider-pressure branches retain the selected contact row's scalar and list-valued reservation IDs, owners, and statuses through the event, risk indicator, branch metadata, and canonical branch-comparison reservation context. This selected-row evidence preservation does not reserve provider time, mutate schedules, or turn aggregate reservation routes into planner effects.
 The same provider-pressure handoff retains selected-row station-calendar entry, provider, and provider-entry identities so branch comparison and review adapters can trace the reservation evidence to its calendar source without consulting aggregate maps.
 Provider-pressure events, risks, and branch provenance also retain the selected contact's source-window identity and normalized start/end times. Branch comparison derives canonical source-window IDs plus the earliest event start and latest event end. It also correlates source-window-bearing events into sorted per-ID bounds, using each ID's earliest start and latest end while preserving partial timing evidence and ignoring unrelated timed events. Operator-review and scheduler-handoff comparison rows preserve both the aggregate and correlated versioned context.
@@ -171,7 +171,7 @@ Contact-allocation recommendation rows preserve their canonical risk type; conta
 Station-reservation-conflict recommendation rows separately preserve canonical contact, source-activity, ground-station, and reservation identity plus owner, reservation status, match status, expiration deadline/classification, derivation reasons, feedback source/scope, and source trust boundary across the same four copies. Executable validation rejects missing or stale derived conflict routing, state/deadline, or provenance context while paired legacy omission remains compatible; this evidence cannot accept, modify, or create a reservation.
 Station-reservation-hold recommendation rows separately preserve canonical hold and contact identities; hold-ID routing by import status, required import action, direction, and direction/ground station; contact-ID routing by import status, expiration status, direction, and direction/ground station; nonnegative counts by import status and required import action; import status; import-readiness summary model, source, source artifact type, status, classification, and nonnegative hold count; the complete typed source-summary evidence; expiration classification; feedback source/scope and source trust boundary; and explicit artifact-only import, no-provider-write, no-Cadence-write, and no-reservation-acceptance boundaries across the same four copies. Executable validation rejects missing or stale derived hold identity/routing, count, summary identity/state/evidence, provenance, or execution boundary while paired legacy omission remains compatible; the evidence performs no provider or Cadence write and cannot accept a reservation or grant operator authority.
 
-`ContactAllocation.capacity_pack_summary/1`/`2`/`3` and `OrbitalDynamics.contact_allocation_capacity_pack_summary/1`/`2`/`3` expose the validated `contact_allocation_capacity_pack_summary.v1` reduced-capacity pack routing contract without reopening the full allocation report. The summary derives capacity-pack contact counts, selected/deferred demand totals, per-status/per-station/per-direction demand maps, all-contact plus selected/deferred station and direction contact-ID routing, requirement-source routing, pack group IDs/statuses, review rows, and explicit no-provider-reservation / no-schedule-mutation assumptions from included `contact_allocation_report.v1` rows and reduced-capacity pack groups. Its assumptions also carry the capability-declared capacity-pack status vocabulary, reduced-capacity pack-group status vocabulary, required-capacity source values, and required/default required-capacity value paths, with schema validation rejecting stale present values while preserving older artifacts that omit the optional metadata. Candidate-refresh contact-allocation and storage/downlink replay summaries preserve the same selected/deferred station and direction demand, per-status demand maps, all-contact plus selected/deferred station and direction contact-ID maps, capacity-pack contact counts, contact IDs by status, requirement-source counts/contact IDs, packed/deferred ID sets, reduced-capacity pack group counts/status/ID routing, and allocation-review contact IDs for branch-local review queues.
+`ContactAllocation.capacity_pack_summary/1`/`2`/`3` and `OrbitalDynamics.contact_allocation_capacity_pack_summary/1`/`2`/`3` expose the validated `contact_allocation_capacity_pack_summary.v2` reduced-capacity pack routing contract without reopening the full allocation report. The summary derives capacity-pack contact counts, selected/deferred demand totals, per-status/per-station/per-direction demand maps, all-contact plus selected/deferred station and direction contact-ID routing, requirement-source routing, pack group IDs/statuses, review rows, and explicit no-provider-reservation / no-schedule-mutation assumptions from included `contact_allocation_report.v2` rows and reduced-capacity pack groups. Its assumptions also carry the capability-declared capacity-pack status vocabulary, reduced-capacity pack-group status vocabulary, required-capacity source values, and required/default required-capacity value paths, with schema validation rejecting stale present values while preserving older artifacts that omit the optional metadata. Candidate-refresh contact-allocation and storage/downlink replay summaries preserve the same selected/deferred station and direction demand, per-status demand maps, all-contact plus selected/deferred station and direction contact-ID maps, capacity-pack contact counts, contact IDs by status, requirement-source counts/contact IDs, packed/deferred ID sets, reduced-capacity pack group counts/status/ID routing, and allocation-review contact IDs for branch-local review queues.
 Operator-review packages and scheduler-handoff manifests also lift those
 capacity-pack all/selected/deferred contact-ID maps by direction from embedded
 contact-allocation summaries, so adapter queues can split reduced-capacity pack
@@ -181,7 +181,7 @@ all/selected/deferred direction routing and required-capacity fraction maps from
 their embedded reduced-capacity pack source evidence, with schema validation
 rejecting stale row/source mismatches.
 
-`ContactAllocation.station_pressure_summary/1`/`2`/`3` and `OrbitalDynamics.contact_allocation_station_pressure_summary/1`/`2`/`3` expose the validated `contact_allocation_station_pressure_summary.v1` station-pressure routing contract without reopening the full allocation report. The schema derives input/station-pressure/review counts, contact IDs, station/availability/precedence/status routing maps, count maps, review rows, and explicit no-provider-reservation / no-schedule-mutation assumptions from included `contact_allocation_report.v1` rows. Its assumptions carry the capability-declared unavailable aliases, blocking availability values, availability precedence, and provider direction aliases used by station-pressure routing, with schema validation rejecting stale present values while preserving older artifacts that omit the optional metadata.
+`ContactAllocation.station_pressure_summary/1`/`2`/`3` and `OrbitalDynamics.contact_allocation_station_pressure_summary/1`/`2`/`3` expose the validated `contact_allocation_station_pressure_summary.v2` station-pressure routing contract without reopening the full allocation report. The schema derives input/station-pressure/review counts, contact IDs, station/availability/precedence/status routing maps, count maps, review rows, and explicit no-provider-reservation / no-schedule-mutation assumptions from included `contact_allocation_report.v2` rows. Its assumptions carry the capability-declared unavailable aliases, blocking availability values, availability precedence, and provider direction aliases used by station-pressure routing, with schema validation rejecting stale present values while preserving older artifacts that omit the optional metadata.
 Operator-review packages and scheduler-handoff manifests also lift branch-local
 `station_pressure_contact_ids_by_direction` replay maps when embedded
 contact-allocation summaries provide them, so direction-scoped station-pressure
@@ -244,7 +244,7 @@ summaries before allocation consumes those recommendations. Its resolution
 summary also routes required-capacity demand by selected/deferred status plus
 source counts and contact IDs by source, matching the allocation summary
 boundary for review queues.
-`contact_contention_report.v1` now carries optional capability-derived
+`contact_contention_report.v2` now carries optional capability-derived
 assumptions for contact type/direction vocabularies, station availability
 aliases and precedence, station/source/required capacity value paths,
 reservation-priority vocabularies, resolution priority metadata, provider
@@ -335,13 +335,13 @@ Allocation rows preserve, through approval context, operator-review rows, and sc
 
 The allocation row schema and executable validation type the realized throughput/completion, downlink-completion, and contact/command success evidence directly, **without treating allocation as realized-provider reconciliation**.
 
-`ContactAllocation.capabilities/0` declares those preservation guarantees as row semantics while retaining only `no_full_realized_contact_reconciliation` as the realized-provider model limit, with executable `contact_allocation_report.v1` validation checking saved `model_limits` against those capabilities.
+`ContactAllocation.capabilities/0` declares those preservation guarantees as row semantics while retaining only `no_full_realized_contact_reconciliation` as the realized-provider model limit, with executable `contact_allocation_report.v2` validation checking saved `model_limits` against those capabilities.
 
 When a declared station calendar overlaps a terminal contact, the blocked row also preserves reservation, availability, trust, and source-calendar context for audit without returning it as an allocatable contact, with `model_limits` still declaring no full realized-contact reconciliation.
 
 ## Resource-summary ingress
 
-Allocation can optionally consume externally supplied `resource_summary.v1` rows through the existing `ResourceFilter` boundary before station allocation, preserving nested `resource_filter_report.v1` evidence plus blocked allocation rows for suppressions in these dimensions:
+Allocation can optionally consume externally supplied `resource_summary.v1` rows through the existing `ResourceFilter` boundary before station allocation, preserving nested `resource_filter_report.v2` evidence plus blocked allocation rows for suppressions in these dimensions:
 
 - antenna
 - spacecraft
@@ -361,15 +361,15 @@ This is done **without adding a subsystem simulator or resource roll-forward mod
 
 ## Policy decisions
 
-Allocation can optionally run reviewable rows through `policy_decision.v1`, so blocked, deferred, reserved, unavailable, and reduced-capacity contact-allocation boundaries carry approval-rule matches and escalation evidence for review.
+Allocation can optionally run reviewable rows through `policy_decision.v2`, so blocked, deferred, reserved, unavailable, and reduced-capacity contact-allocation boundaries carry approval-rule matches and escalation evidence for review.
 
 - The returned allocated-contact list excludes rows whose policy decision is `blocked_by_policy`, even when the report preserves their allocation status for audit.
 - The same policy evidence is preserved on nested:
-  - `station_calendar_report.v1` affected-contact rows
-  - `contact_filter_report.v1` suppressed-contact rows
-  - `contact_contention_report.v1` / `contact_contention_resolution_report.v1` conflict and recommendation rows inside allocation reports
+  - `station_calendar_report.v2` affected-contact rows
+  - `contact_filter_report.v2` suppressed-contact rows
+  - `contact_contention_report.v2` / `contact_contention_resolution_report.v2` conflict and recommendation rows inside allocation reports
 
-V3 branch-local refresh preserves `station_calendar_provider.v1` provider IDs, provider entry IDs, direction scope, status, and trust-boundary provenance through generated ground-network events into suppressed `contact_filter_report.v1` rows and branch-comparison evidence.
+V3 branch-local refresh preserves `station_calendar_provider.v1` provider IDs, provider entry IDs, direction scope, status, and trust-boundary provenance through generated ground-network events into suppressed `contact_filter_report.v2` rows and branch-comparison evidence.
 
 ## Station-calendar evidence on rows
 
@@ -389,7 +389,7 @@ V1 campaign plus candidate-refresh embedded allocation reports pass their approv
 
 ## Station-calendar trust-boundary counters
 
-`station_calendar_report.v1` emits:
+`station_calendar_report.v2` emits:
 
 - `calendar_entry_trust_boundary_status_counts` over every declared calendar entry
 - `station_calendar_trust_boundary_status_counts` over affected contacts
@@ -427,7 +427,7 @@ Contact filtering plus station-calendar provider and raw ground-network normaliz
 - Direct contact candidates with station-calendar outage evidence are suppressed even when no separate ground-network interval is supplied.
 - Nested source-calendar outage evidence outranks lower-severity flattened status fields.
 
-`ContactFilter.capabilities/0` advertises those unavailable aliases and the station-availability precedence map used for suppression routing. `contact_filter_report.v1` now carries optional capability-derived assumptions for unavailable aliases, availability precedence, station/contact capacity value paths, suppressed directions/reasons, and provider direction aliases; present stale values are rejected while older reports can omit them.
+`ContactFilter.capabilities/0` advertises those unavailable aliases and the station-availability precedence map used for suppression routing. `contact_filter_report.v2` now carries optional capability-derived assumptions for unavailable aliases, availability precedence, station/contact capacity value paths, suppressed directions/reasons, and provider direction aliases; present stale values are rejected while older reports can omit them.
 
 - Direct/provider station-calendar counteroffer evidence produces **review-only** contact-filter suppression rows **without accepting the offer, reserving provider time, or mutating the schedule**.
 
@@ -456,10 +456,10 @@ Contact filtering plus station-calendar provider and raw ground-network normaliz
 
 Standalone contact allocation reports normalize into:
 
-- `operator_review_package.v1` `contact_allocation_review` rows
-- `scheduler_handoff_manifest.v1` `review_contact_allocation` rows
+- `operator_review_package.v2` `contact_allocation_review` rows
+- `scheduler_handoff_manifest.v2` `review_contact_allocation` rows
 
-V1 campaign artifacts embed the same `contact_allocation_report.v1` over campaign candidate contacts, preserving allocation, suppression, and contention context for scheduler-facing review gates, with explicit `effective_allocation_status` and returned/policy-blocked allocated-contact counts so policy-blocked selections remain visible but are not counted as usable returned contacts.
+V1 campaign artifacts embed the same `contact_allocation_report.v2` over campaign candidate contacts, preserving allocation, suppression, and contention context for scheduler-facing review gates, with explicit `effective_allocation_status` and returned/policy-blocked allocated-contact counts so policy-blocked selections remain visible but are not counted as usable returned contacts.
 
 Returned allocated contacts preserve, from their report row:
 
@@ -573,8 +573,8 @@ V1 campaign, candidate-refresh, V2 repair, and V3 strategy wrappers aggregate th
 
 **V2 repair artifacts** emit:
 
-- `contact_allocation_report.v1` over repaired contact activities, including same-spacecraft cross-station contention over the repaired timeline; they pass repair approval policy into that allocation boundary, and lift repaired-plan allocation rows into V2 and V3 branch-repair operator-review/import surfaces.
-- the same `link_capacity_report.v1` contract over repaired downlink activities.
+- `contact_allocation_report.v2` over repaired contact activities, including same-spacecraft cross-station contention over the repaired timeline; they pass repair approval policy into that allocation boundary, and lift repaired-plan allocation rows into V2 and V3 branch-repair operator-review/import surfaces.
+- the same `link_capacity_report.v2` contract over repaired downlink activities.
 - Supplied candidate-refresh allocation rows with an exact viable contact ID and
   reduced-capacity station evidence now contribute the shared calibrated
   station-pressure unit to V2 replacement ranking and final selected-plan
@@ -590,4 +590,4 @@ V1 campaign, candidate-refresh, V2 repair, and V3 strategy wrappers aggregate th
 
 **V3 branch derivation** replays allocation-row `source_contact_suppression` and `source_resource_suppression` evidence from operator-review and scheduler-handoff contact-allocation rows as branch-local contact-filter or resource-filter pressure, while preserving the contact-allocation downlink gap branch, so a station/resource-blocked allocation handoff does not lose its underlying cause when it crosses the review/import boundary.
 
-And `station_calendar_report.v1` rows for campaign-manifest-supplied
+And `station_calendar_report.v2` rows for campaign-manifest-supplied

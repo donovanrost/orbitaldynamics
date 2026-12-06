@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Collect do
   @moduledoc """
-  Contact filter reports (`contact_filter_report.v1`): the suppressed candidates.
+  Contact filter reports (`contact_filter_report.v2`): the suppressed candidates.
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Collect do
           {:report,
            [
              {:all,
-              [{:list, ["suppressed_candidates"]}, {:contract, [nil, "contact_filter_report.v1"]}]}
+              [{:list, ["suppressed_candidates"]}, {:contract, [nil, "contact_filter_report.v2"]}]}
            ]}
         ],
         review: %{
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Collect do
           ],
           report: %{
             fields: %{
-              "schema_contract" => "contact_filter_report.v1",
+              "schema_contract" => "contact_filter_report.v2",
               "model" => "preserved_contact_suppression_rows"
             },
             rows: {"suppressed_candidates", "suppressed_candidate_count"},

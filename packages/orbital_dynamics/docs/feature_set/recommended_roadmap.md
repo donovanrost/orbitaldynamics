@@ -93,7 +93,7 @@ Already implemented or heavily covered:
   refresh resource summaries and internalizes the same calibrated per-risk
   units within semantic candidate-diff priority tiers while retaining the exact
   risk indicators on pressured alternatives
-- runtime and exported `campaign_repair.v2` schemas validate replacement-
+- runtime and exported `campaign_repair.v3` schemas validate replacement-
   ranking envelopes, rows, optional pressure evidence, row/rank uniqueness, and
   selected-candidate consistency without closing unrelated repair metadata
 - runtime ranking validation also pins score arithmetic, semantic-diff priority,
@@ -244,15 +244,15 @@ review-only, analysis-only, or blocked, and why.
 
 Already implemented or heavily covered:
 
-- `quality_gate_report.v1`
-- `operational_readiness_report.v1`
+- `quality_gate_report.v2`
+- `operational_readiness_report.v2`
 - not-for-execution, analysis-only, review-only, import-eligibility, and
   execution-boundary summaries
 - quality-gate and readiness rows in operator-review and scheduler-handoff packages
 - V3 branch score terms and recommendation evidence for replayed
   operational-readiness, quality-gate, and import-readiness pressure
 - CandidateRefresh exact-identity filtering for schema-valid blocked
-  `planned_activity.v1` quality-gate and operational-readiness reports, with
+  `planned_activity.v2` quality-gate and operational-readiness reports, with
   deterministic source-specific candidate-rejection review/import evidence and
   compact, malformed, nonmatching, wrong-type, and nonblocked inputs kept
   provenance-only
@@ -279,7 +279,7 @@ Key docs:
 
 Primary outcome:
 More mission-state, realized-feedback, source-report, and branch-assumption
-changes should produce executable `candidate_refresh.v1` requests and preserve
+changes should produce executable `candidate_refresh.v2` requests and preserve
 their explanations through repair, strategy, and operator review.
 
 Good next slices:
@@ -378,7 +378,7 @@ Already implemented or heavily covered:
 - downlink, command, tracking, and health-check V1 activities conditionally
   require stable ground-station identity and exact activity-type direction
 - those current contact-family activities also conditionally pin their nested
-  Cadence adapter schema to `proposed_contact.v1`
+  Cadence adapter schema to `proposed_contact.v2`
 - optional V1 optimizer metadata is reconciled with enclosing candidate,
   selected-activity, ranked-timeline, constraint, scoring-policy, and objective
   evidence; the required ranking explanation is nested and typed

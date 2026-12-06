@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.link_capacity_report.v1": {
+  "fixture.artifact.link_capacity_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -25,7 +25,7 @@
       "row_derived_ignored_selected_contact_count": 0,
       "row_derived_required_downlink_contact_count": 0,
       "row_derived_selected_contact_count": 0,
-      "schema_contract": "link_capacity_report.v1",
+      "schema_contract": "link_capacity_report.v2",
       "selected_capacity_adjusted_throughput_mb": 0.0,
       "selected_contact_count": 0,
       "selected_estimated_throughput_mb": 0.0,
@@ -38,16 +38,16 @@
       "unused_capacity_adjusted_throughput_mb": 172.71212086982393
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.link_capacity_report.v1",
+    "id": "fixture.artifact.link_capacity_report.v2",
     "inputs": {
-      "artifact_path": "study_results/link_capacity_report_v1.json",
-      "contract": "link_capacity_report.v1"
+      "artifact_path": "study_results/link_capacity_report_v2.json",
+      "contract": "link_capacity_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external link-budget validation",
       "checks fixed-rate link-capacity counts, throughput totals, station routing, and model-limit boundary only"
     ],
-    "model_id": "artifact.link_capacity_report.v1",
+    "model_id": "artifact.link_capacity_report.v2",
     "reference_case": "checked-in link capacity artifact",
     "tolerances": {
       "ambiguous_selected_contact_id_count": 0,
@@ -78,10 +78,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.link_capacity_summary.v1": {
+  "fixture.artifact.link_capacity_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by link_capacity_summary.v1 validation tests"
+      "schema-linted by link_capacity_summary.v2 validation tests"
     ],
     "expected": {
       "actual_completion_contact_count": 0,
@@ -94,7 +94,7 @@
       "actual_throughput_contact_ids_by_ground_station_id": {
         "equator_prime": ["science_downlink"]
       },
-      "assumption_source": "link_capacity_report.v1",
+      "assumption_source": "link_capacity_report.v2",
       "capacity_adjusted_throughput_mb": 120,
       "capacity_adjusted_throughput_mb_by_ground_station_id": {
         "equator_prime": 120
@@ -117,7 +117,7 @@
       "no_schedule_mutation": true,
       "operator_authority": "not_granted_by_summary",
       "required_downlink_contact_count": 0,
-      "schema_contract": "link_capacity_summary.v1",
+      "schema_contract": "link_capacity_summary.v2",
       "selected_capacity_adjusted_throughput_mb": 120,
       "selected_capacity_adjusted_throughput_mb_by_ground_station_id": {
         "equator_prime": 120
@@ -129,7 +129,7 @@
       },
       "selected_downlink_shortfall_mb": 0,
       "selection_utilization_status": "fully_selected",
-      "source_artifact_type": "link_capacity_report.v1",
+      "source_artifact_type": "link_capacity_report.v2",
       "station_count": 1,
       "unused_capacity_adjusted_throughput_mb": 0,
       "unused_capacity_adjusted_throughput_mb_by_ground_station_id": {
@@ -137,16 +137,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.link_capacity_summary.v1",
+    "id": "fixture.artifact.link_capacity_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/link_capacity_summary_v1.json",
-      "contract": "link_capacity_summary.v1"
+      "artifact_path": "study_results/link_capacity_summary_v2.json",
+      "contract": "link_capacity_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external link-budget validation",
       "checks compact contact, station, throughput routing, and no-provider-reservation/no-mutation boundaries only"
     ],
-    "model_id": "artifact.link_capacity_summary.v1",
+    "model_id": "artifact.link_capacity_summary.v2",
     "reference_case": "checked-in link capacity summary artifact",
     "tolerances": {
       "actual_completion_contact_count": 0,

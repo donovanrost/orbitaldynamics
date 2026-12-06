@@ -5,9 +5,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
 
   alias OrbitalDynamics.CampaignPlanner.SourceEntries
 
-  @review_summary_contract "station_reservation_review_summary.v1"
-  @hold_summary_contract "station_reservation_hold_summary.v1"
-  @hold_import_readiness_summary_contract "station_reservation_hold_import_readiness_summary.v1"
+  @review_summary_contract "station_reservation_review_summary.v2"
+  @hold_summary_contract "station_reservation_hold_summary.v2"
+  @hold_import_readiness_summary_contract "station_reservation_hold_import_readiness_summary.v2"
 
   @affected_contact_row_type "affected_contact"
   @provider_contention_row_type "provider_calendar_contention_group"
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary)
 
     %{
-      "schema_contract" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_report.v2",
       "model" => "preserved_station_reservation_hold_summary",
       "source_row_collection" => "review_rows",
       "source_summary_model" => summary["model"],
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary)
 
     %{
-      "schema_contract" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_report.v2",
       "model" => "preserved_station_reservation_hold_import_readiness_summary",
       "source_row_collection" => "import_readiness_rows",
       "source_summary_model" => summary["model"],
@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
     {affected_rows, provider_rows} = station_reservation_summary_pressure_rows(summary)
 
     %{
-      "schema_contract" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_report.v2",
       "model" => "preserved_station_reservation_review_summary",
       "source_summary_model" => summary["model"],
       "source_summary_schema_contract" => summary["schema_contract"],

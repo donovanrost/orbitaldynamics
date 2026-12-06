@@ -9,10 +9,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
   @repair_source "campaign_repair.source_validation_safety_case_summary.evidence"
 
   setup_all do
-    source_summary = read_json!("study_results/validation_safety_case_summary_v1.json")
+    source_summary = read_json!("study_results/validation_safety_case_summary_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_validation_safety_case_summary"],
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
             %{
               "schema_contract" => "schema_validation_report.v1",
               "status" => "pass",
-              "validated_contract" => "candidate_refresh.v1",
+              "validated_contract" => "candidate_refresh.v2",
               "error_count" => 0,
               "warning_count" => 0
             }

@@ -495,7 +495,7 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
     assert first_row["delta"] == 0.0
     assert first_row["branch_planned_downlink_mb"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_evidence =

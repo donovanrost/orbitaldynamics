@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Timeline.Integrity do
   @moduledoc """
-  Builds the `timeline_integrity_report.v1` artifact.
+  Builds the `timeline_integrity_report.v2` artifact.
   """
 
   alias Orbital.Artifact.Encoding

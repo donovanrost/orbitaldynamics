@@ -15,8 +15,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
           downlink("dl_pack_import", 620.0, 680.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_capacity_pack_review"},
           "rows" => [
@@ -66,8 +66,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_capacity_pack_review"},
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
              "default_reduced_capacity_policy"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
           observe("obs_diff_replacement", "leo_1", "target_a", 700.0, 760.0, 10.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
+          "schema_contract" => "operator_review_package.v2",
           "source_artifact_type" => "candidate_diff_report.v1",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "operator_refresh_queue"},
@@ -262,8 +262,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_refresh_queue"},
@@ -488,7 +488,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -502,7 +502,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
+          "schema_contract" => "operator_review_package.v2",
           "source_artifact_type" => "refresh_budget_report.v1",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "operator_refresh_budget_queue"},
@@ -527,8 +527,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_refresh_budget_queue"},
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
            } = List.first(review_branch["events"])
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = review_branch["assumptions"]["candidate_source"]
 
@@ -604,7 +604,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
              "kept_candidate_count" => 2
            } = import_branch["repair_result"]["source_refresh_budget_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -612,7 +612,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
+          "schema_contract" => "operator_review_package.v2",
           "source_artifact_type" => "freshness_report.v1",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "operator_freshness_queue"},
@@ -635,8 +635,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_freshness_queue"},
@@ -677,7 +677,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
            } = List.first(stale_branch["events"])
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = stale_branch["assumptions"]["candidate_source"]
 
@@ -695,11 +695,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
            } = List.first(unknown_branch["events"])
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = unknown_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

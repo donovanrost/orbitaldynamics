@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
   @row_source @source <> ".activities"
 
   setup_all do
-    snapshot = read_json!("study_results/realized_state_snapshot_v1.json")
+    snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Contracts.QualityGateReportContracts do
     capability = OrbitalDynamics.OperationalReadiness.capabilities()
 
     issues
-    |> expect_equal(path, report, "schema_contract", "quality_gate_report.v1")
+    |> expect_equal(path, report, "schema_contract", "quality_gate_report.v2")
     |> expect_equal(
       path,
       report,
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.Contracts.QualityGateReportContracts do
         [
           {"execution_boundary", "artifact_only_no_scheduler_write"},
           {"operator_authority", "not_granted_by_quality_gate_report"},
-          {"source", "operational_readiness_report.v1"}
+          {"source", "operational_readiness_report.v2"}
         ]
         |> Enum.reduce(issues, fn {field, expected}, acc ->
           if Map.has_key?(assumptions, field) and Map.get(assumptions, field) != expected do

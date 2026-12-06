@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.ActivityArtifactSpecsTest do
 
   @specs %{
     "activity_template.v1" => OrbitalDynamics.ActivityTemplateCatalog.TemplateSpec,
-    "planned_activity.v1" => OrbitalDynamics.Activity.PlannedActivitySpec
+    "planned_activity.v2" => OrbitalDynamics.Activity.PlannedActivitySpec
   }
 
   defp base_artifacts(name),

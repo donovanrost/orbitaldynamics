@@ -22,12 +22,12 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
   end
 
   def timeline_integrity_report_fixture_observations do
-    "timeline_integrity_report.v1"
+    "timeline_integrity_report.v2"
     |> Evidence.artifact_observations(timeline_integrity_report_fixture())
   end
 
   def timeline_integrity_report_fixture do
-    read_json!("study_results/timeline_integrity_report_v1.json")
+    read_json!("study_results/timeline_integrity_report_v2.json")
   end
 
   def generated_timeline_integrity_report_fixture do
@@ -63,12 +63,12 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
   end
 
   def timeline_dependency_impact_summary_fixture_observations do
-    "timeline_dependency_impact_summary.v1"
+    "timeline_dependency_impact_summary.v2"
     |> Evidence.artifact_observations(timeline_dependency_impact_summary_fixture())
   end
 
   def timeline_dependency_impact_summary_fixture do
-    read_json!("study_results/timeline_dependency_impact_summary_v1.json")
+    read_json!("study_results/timeline_dependency_impact_summary_v2.json")
   end
 
   def timeline_diff_summary_fixture_observations do
@@ -81,12 +81,12 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
   end
 
   def timeline_publication_summary_fixture_observations do
-    "timeline_publication_summary.v1"
+    "timeline_publication_summary.v2"
     |> Evidence.artifact_observations(timeline_publication_summary_fixture())
   end
 
   def timeline_publication_summary_fixture do
-    read_json!("study_results/timeline_publication_summary_v1.json")
+    read_json!("study_results/timeline_publication_summary_v2.json")
   end
 
   def generated_timeline_publication_summary_fixture do
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
     ]
 
     source_artifact = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "id" => "timeline:published_plan:v2"
     }
 

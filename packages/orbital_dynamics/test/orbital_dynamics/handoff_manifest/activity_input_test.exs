@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
 
   test "builds import manifest from standalone proposed contact" do
     contact = %{
-      "schema_contract" => "proposed_contact.v1",
+      "schema_contract" => "proposed_contact.v2",
       "id" => "leo_1_downlink_equator_prime_1",
       "type" => "downlink",
       "scenario_id" => "leo_1",
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
       "scheduler_handoff" => %{
         "external_id" => "leo_1_downlink_equator_prime_1",
         "activity_type" => "contact",
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       }
     }
 
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(contact) == manifest
 
     assert %{
-             "source_artifact_type" => "proposed_contact.v1",
+             "source_artifact_type" => "proposed_contact.v2",
              "source_artifact_id" => "leo_1_downlink_equator_prime_1",
              "row_count" => 1,
              "ready_count" => 1,
@@ -41,12 +41,12 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
                  "scheduler_handoff_status" => "present",
                  "scheduler_handoff_type" => "contact",
                  "scheduler_handoff_id" => "leo_1_downlink_equator_prime_1",
-                 "scheduler_handoff_contract" => "proposed_contact.v1"
+                 "scheduler_handoff_contract" => "proposed_contact.v2"
                }
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_import_status =
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     contact =
       Map.merge(
         %{
-          "schema_contract" => "proposed_contact.v1",
+          "schema_contract" => "proposed_contact.v2",
           "id" => "leo_1_downlink_trusted_station",
           "type" => "downlink",
           "scenario_id" => "leo_1",
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
           "scheduler_handoff" => %{
             "external_id" => "leo_1_downlink_trusted_station",
             "activity_type" => "contact",
-            "schema_contract" => "proposed_contact.v1"
+            "schema_contract" => "proposed_contact.v2"
           }
         },
         station_calendar_context
@@ -133,16 +133,16 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     assert Map.take(row["import_activity_context"], Map.keys(station_calendar_context)) ==
              station_calendar_context
 
-    assert {:ok, %{"schema_contract" => "proposed_contact.v1"}} =
+    assert {:ok, %{"schema_contract" => "proposed_contact.v2"}} =
              Schema.validate_artifact(contact)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "review-gates standalone proposed contact with malformed scheduler handoff context" do
     contact = %{
-      "schema_contract" => "proposed_contact.v1",
+      "schema_contract" => "proposed_contact.v2",
       "id" => "leo_1_downlink_bad_import",
       "type" => "downlink",
       "scenario_id" => "leo_1",
@@ -188,13 +188,13 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
              "scheduler_handoff"
            )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "builds import manifest from standalone planned activity" do
     activity = %{
-      "schema_contract" => "planned_activity.v1",
+      "schema_contract" => "planned_activity.v2",
       "id" => "cmd_repoint",
       "type" => "command",
       "scenario_id" => "leo_1",
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
       "scheduler_handoff" => %{
         "external_id" => "cadence_cmd_repoint",
         "activity_type" => "command",
-        "schema_contract" => "planned_activity.v1"
+        "schema_contract" => "planned_activity.v2"
       }
     }
 
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
            ] = alias_manifest["rows"]
 
     assert %{
-             "source_artifact_type" => "planned_activity.v1",
+             "source_artifact_type" => "planned_activity.v2",
              "source_artifact_id" => "cmd_repoint",
              "row_count" => 1,
              "import_action_counts" => %{"review_operational_timeline" => 1},
@@ -240,13 +240,13 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
                  "scheduler_handoff_status" => "present",
                  "scheduler_handoff_type" => "command",
                  "scheduler_handoff_id" => "cadence_cmd_repoint",
-                 "scheduler_handoff_contract" => "planned_activity.v1",
+                 "scheduler_handoff_contract" => "planned_activity.v2",
                  "source_operational_timeline" => %{"activity_id" => "cmd_repoint"}
                }
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -290,7 +290,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     activity =
       Map.merge(
         %{
-          "schema_contract" => "planned_activity.v1",
+          "schema_contract" => "planned_activity.v2",
           "id" => "cmd_repoint",
           "type" => "command",
           "scenario_id" => "leo_1",
@@ -302,14 +302,14 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
           "scheduler_handoff" => %{
             "external_id" => "cadence_cmd_repoint",
             "activity_type" => "command",
-            "schema_contract" => "planned_activity.v1"
+            "schema_contract" => "planned_activity.v2"
           }
         },
         station_calendar_context
       )
 
-    assert {:ok, %{"schema_contract" => "planned_activity.v1"}} =
-             Schema.validate_artifact(activity, schema_contract: "planned_activity.v1")
+    assert {:ok, %{"schema_contract" => "planned_activity.v2"}} =
+             Schema.validate_artifact(activity, schema_contract: "planned_activity.v2")
 
     manifest = HandoffManifest.from_planned_activity(activity)
     [row] = manifest["rows"]
@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     assert Map.take(row["source_review_row"], Map.keys(station_calendar_context)) ==
              station_calendar_context
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 end

@@ -16,11 +16,11 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated maneuver review report reference fixtures" do
-    fixture_id = "fixture.artifact.maneuver_review_report.v1"
+    fixture_id = "fixture.artifact.maneuver_review_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.maneuver_review_report.v1"
+    assert fixture["model_id"] == "artifact.maneuver_review_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = maneuver_review_report_fixture()
@@ -49,13 +49,13 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "maneuver_review_report.v1")
+             Schema.validate_artifact(report, schema_contract: "maneuver_review_report.v2")
 
     stale_model = Map.put(report, "model", "stale_maneuver_review_model")
 
     assert {:error, stale_model_report} =
              Schema.validate_artifact(stale_model,
-               schema_contract: "maneuver_review_report.v1"
+               schema_contract: "maneuver_review_report.v2"
              )
 
     assert Enum.any?(
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
 
     assert {:error, stale_total_delta_v_report} =
              Schema.validate_artifact(stale_total_delta_v,
-               schema_contract: "maneuver_review_report.v1"
+               schema_contract: "maneuver_review_report.v2"
              )
 
     assert Enum.any?(
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "maneuver_review_report.v1"
+               schema_contract: "maneuver_review_report.v2"
              )
 
     assert Enum.any?(
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
 
     assert {:error, stale_operator_action_counts_report} =
              Schema.validate_artifact(stale_operator_action_counts,
-               schema_contract: "maneuver_review_report.v1"
+               schema_contract: "maneuver_review_report.v2"
              )
 
     assert Enum.any?(

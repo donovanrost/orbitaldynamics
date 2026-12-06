@@ -13,7 +13,7 @@ It answers:
 - `campaign.spacecraft`: multiple spacecraft with metadata and initial states.
 - `ground_stations`: surface stations and minimum elevation constraints.
 - `campaign.ground_network`: optional station availability/capacity intervals
-  that annotate affected contacts and feed `station_calendar_report.v1`.
+  that annotate affected contacts and feed `station_calendar_report.v2`.
   Entries may use `status` or `availability`; numeric `availability` is treated
   as a capacity-fraction alias. File-backed campaign and candidate-refresh
   manifests preserve reservation metadata and row provenance for downstream
@@ -138,11 +138,11 @@ It answers:
   and compatible future non-contact activity tokens do not inherit that contact
   routing requirement.
 - Those contact-family activity envelopes also declare the exact
-  `proposed_contact.v1` Cadence adapter schema. Observation and future non-contact
+  `proposed_contact.v2` Cadence adapter schema. Observation and future non-contact
   envelopes do not claim that contact shape.
 - `campaign_plan.proposed_contacts` with stable external IDs for later Cadence
   import.
-- `campaign_plan.contact_intents` as artifact-only `contact_intent.v1` rows for
+- `campaign_plan.contact_intents` as artifact-only `contact_intent.v2` rows for
   proposed downlink/contact activities, preserving campaign approval-policy
   requirements, rule matches, and policy decisions when supplied. Reviewable
   contact intents are also lifted into `contact_intent_review` operator-review
@@ -156,7 +156,7 @@ It answers:
   branch-local pressure events with provider-calendar and reservation-match
   evidence preserved.
 - `campaign_plan.contact_allocation_report` as artifact-only
-  `contact_allocation_report.v1` rows over proposed contact candidates, with
+  `contact_allocation_report.v2` rows over proposed contact candidates, with
   allocated/deferred/blocked status for review-gated handoff; duplicate contact
   IDs are blocked before contention allocation to preserve deterministic contact
   identity joins, and overlapping contacts for the same spacecraft across
@@ -167,7 +167,7 @@ It answers:
   explicit link-capacity policy requirement overrides it.
 - Access and eclipse summaries.
 - Target visibility summaries.
-- `station_calendar_report.v1` when manifest `campaign.ground_network`
+- `station_calendar_report.v2` when manifest `campaign.ground_network`
   intervals annotate generated contacts; duplicate contact IDs on affected rows
   are preserved with deterministic suffixed row IDs.
 - Unique non-empty warning strings, assumptions, provenance, ranking score, and

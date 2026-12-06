@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.OperatorReview.ParetoFrontierTest do
              "source_pareto_frontier" => %{"scenario_id" => "risky"}
            } = Enum.find(package["rows"], &(&1["scenario_id"] == "risky"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_evidence =

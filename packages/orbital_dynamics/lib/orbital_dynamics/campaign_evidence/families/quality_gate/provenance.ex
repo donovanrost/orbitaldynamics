@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance do
       key: @key,
       name: "quality_gate",
       replay: %{
-        contract: "quality_gate_report.v1",
+        contract: "quality_gate_report.v2",
         steps:
           [
             {:copy,

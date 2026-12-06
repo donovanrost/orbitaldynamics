@@ -16,7 +16,7 @@ defmodule Orbital.Studies.ContractEquivalenceTest do
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   for {name, spec} <- [
-        {"result_artifact.v1", Orbital.Studies.ResultArtifact.Spec},
+        {"result_artifact.v2", Orbital.Studies.ResultArtifact.Spec},
         {"monte_carlo_reproducibility_report.v1",
          Orbital.Studies.ResultArtifact.MonteCarloReproducibilityReportSpec},
         {"study_manifest_lint.v1", Orbital.Studies.Manifest.LintReportSpec}

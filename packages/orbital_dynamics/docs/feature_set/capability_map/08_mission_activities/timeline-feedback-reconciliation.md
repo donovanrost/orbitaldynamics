@@ -1,6 +1,6 @@
 # Timeline Feedback Reconciliation
 
-`TimelineFeedback` reconciles planned activities with `realized_activity.v1` rows into schema-validated `timeline_feedback_report.v1` rows. Each report carries timing deltas, status counts, and an explicit typed status-transition object for planned-to-realized lifecycle changes, plus planned timeline protection decisions.
+`TimelineFeedback` reconciles planned activities with `realized_activity.v1` rows into schema-validated `timeline_feedback_report.v2` rows. Each report carries timing deltas, status counts, and an explicit typed status-transition object for planned-to-realized lifecycle changes, plus planned timeline protection decisions.
 
 ## Schema-visible counters
 
@@ -33,7 +33,7 @@ The following facades expose the same report-compatible realized feedback normal
 
 `TimelineFeedback.activity_state/3` and
 `OrbitalDynamics.timeline_activity_state/3` expose the compact
-`timeline_activity_state.v1` contract for callers that need a single
+`timeline_activity_state.v2` contract for callers that need a single
 planned/realized activity-state artifact. The contract validates the
 row-derived state status, row count, status/feedback/match/Cadence/protection
 count maps, realized provider/source-quality/trust-boundary summaries, review
@@ -86,8 +86,8 @@ This means runtime gates match exported JSON Schema and adapter queues can route
 
 ## Embedded operator-review and scheduler-handoff artifacts
 
-- **`operator_review_package.v1`** — emitted for completed, variance, exception, missing-feedback, unplanned-feedback, and duplicate-provider-feedback review/import rows.
-- **`scheduler_handoff_manifest.v1`** — turns those realized-feedback review rows into deterministic record/review adapter actions and status counts, while preserving planned scheduler handoff status and the same typed status-transition and protection-decision evidence.
+- **`operator_review_package.v2`** — emitted for completed, variance, exception, missing-feedback, unplanned-feedback, and duplicate-provider-feedback review/import rows.
+- **`scheduler_handoff_manifest.v2`** — turns those realized-feedback review rows into deterministic record/review adapter actions and status counts, while preserving planned scheduler handoff status and the same typed status-transition and protection-decision evidence.
 
 ## Identity handling
 
@@ -177,7 +177,7 @@ Malformed non-object realized `scheduler_handoff` context is preserved as `revie
 - Completed contacts with realized throughput shortfalls are routed to contact-variance review instead of record-only completion.
 - V2 repair and V3 branch-repair artifacts embed timeline-feedback reconciliation when realized activities are supplied. Matched/realized-only feedback rows are lifted into repair/strategy operator-review packages and scheduler handoff manifests with reusable source and realized activity-context maps, including the same match-correlation fields.
 - V2 declares its optional `source_timeline_feedback_report` as a direct nested
-  `timeline_feedback_report.v1` contract and runs the complete standalone
+  `timeline_feedback_report.v2` contract and runs the complete standalone
   count, row, model-limit, operational-feedback, and operator-review validator
   at the source-report path before accepting the repair artifact.
 - Realized-only command-directed contact feedback is classified with command semantics while retaining its contact/station context.

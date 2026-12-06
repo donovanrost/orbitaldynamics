@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
       )
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "repair_generated"
            } = artifact["assumptions"]["candidate_source"]
 
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
              }
            ] = artifact["source_resource_summaries"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
                &(&1["type"] == "observe" and &1["target_id"] == "target_a")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
       )
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "input_candidate_count" => input_candidate_count,
              "suppressed_candidate_count" => 1,
              "suppressed_candidates" => [
@@ -187,10 +187,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
 
     assert "resource summary filters suppressed refreshed candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "resource_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
              Schema.validate_artifact(artifact["source_resource_filter_report"])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
            )
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "snapshot_id" => "ops-state-branch",
              "scope" => "repair_generated"
            } = artifact["assumptions"]["candidate_source"]
@@ -381,10 +381,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
     assert artifact["repair_metadata"]["candidate_source"]["candidate_count"] > 0
 
     assert artifact["source_contact_filter_report"]["schema_contract"] ==
-             "contact_filter_report.v1"
+             "contact_filter_report.v2"
 
     assert artifact["source_contact_allocation_report"]["schema_contract"] ==
-             "contact_allocation_report.v1"
+             "contact_allocation_report.v2"
 
     assert artifact["source_freshness_report"]["schema_contract"] == "freshness_report.v1"
 
@@ -411,7 +411,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
                "classification" => "operator_review_required"
              },
              "source_contact_intent" => %{
-               "schema_contract" => "contact_intent.v1",
+               "schema_contract" => "contact_intent.v2",
                "activity_id" => "leo_1_downlink_equator_prime_1"
              }
            } =
@@ -439,7 +439,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
              "source" => "campaign_repair.source_contact_intents",
              "activity_id" => "leo_1_downlink_equator_prime_1",
              "source_contact_intent" => %{
-               "schema_contract" => "contact_intent.v1",
+               "schema_contract" => "contact_intent.v2",
                "activity_id" => "leo_1_downlink_equator_prime_1"
              },
              "source_policy_decision" => %{
@@ -448,7 +448,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
              "required_operator_action" => "review_contact_intent"
            } = source_review_row
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -480,7 +480,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
       |> put_in(
         ["candidate_refresh", "mission_state", "operational_import_eligibility_summary"],
         %{
-          "schema_contract" => "operational_import_eligibility_summary.v1",
+          "schema_contract" => "operational_import_eligibility_summary.v2",
           "source" => "readiness.fixture"
         }
       )
@@ -491,7 +491,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
           "source_operational_quality_gate_schema_validation_summary"
         ],
         %{
-          "schema_contract" => "operational_quality_gate_schema_validation_summary.v1",
+          "schema_contract" => "operational_quality_gate_schema_validation_summary.v2",
           "source" => "quality_gate.fixture"
         }
       )
@@ -539,7 +539,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
       assert source_path in source_report_input_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -552,13 +552,13 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
         "invalidated_candidates" => []
       },
       "source_candidate_rejection_report" => %{
-        "schema_contract" => "candidate_rejection_report.v1",
+        "schema_contract" => "candidate_rejection_report.v2",
         "rows" => []
       },
       "source_schema_validation_report" => %{
         "schema_contract" => "schema_validation_report.v1",
         "validation_mode" => "artifact",
-        "validated_contract" => "candidate_refresh.v1",
+        "validated_contract" => "candidate_refresh.v2",
         "status" => "pass",
         "error_count" => 0,
         "warning_count" => 0,
@@ -580,11 +580,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
         "dropped_candidate_count" => 0
       },
       "source_operational_readiness_report" => %{
-        "schema_contract" => "operational_readiness_report.v1",
-        "schema_version" => 1,
+        "schema_contract" => "operational_readiness_report.v2",
+        "schema_version" => 2,
         "model" => "operational_readiness.v1",
-        "report_id" => "operational_readiness:planned_activity.v1:passive_source",
-        "source_artifact_type" => "planned_activity.v1",
+        "report_id" => "operational_readiness:planned_activity.v2:passive_source",
+        "source_artifact_type" => "planned_activity.v2",
         "source_artifact_id" => "passive_source",
         "readiness_level" => "operator_review",
         "import_classification" => "review_only",
@@ -600,9 +600,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
         "model_limits" => ["artifact_only"]
       },
       "source_provider_counteroffer_report" => %{
-        "schema_contract" => "provider_counteroffer_report.v1",
+        "schema_contract" => "provider_counteroffer_report.v2",
         "source" => "station_calendar_report.affected_contacts",
-        "source_artifact_type" => "station_calendar_report.v1",
+        "source_artifact_type" => "station_calendar_report.v2",
         "source_artifact_id" => "station_calendar_report",
         "counteroffer_count" => 1,
         "reviewable_count" => 1,
@@ -621,12 +621,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
         "model_limits" => ["artifact_only"]
       },
       "source_station_calendar_report" => %{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "affected_contacts" => [],
         "provider_calendar_contention_groups" => []
       },
       "source_station_reservation_report" => %{
-        "schema_contract" => "station_reservation_report.v1",
+        "schema_contract" => "station_reservation_report.v2",
         "source" => "station_calendar_report.reservation_evidence",
         "affected_contacts" => [
           %{
@@ -644,7 +644,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
       },
       "source_station_reservation_hold_import_readiness_summary" => %{
         "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-        "source_artifact_type" => "station_reservation_report.v1",
+        "source_artifact_type" => "station_reservation_report.v2",
         "source" => "station_calendar_report.reservation_evidence",
         "reservation_hold_count" => 2,
         "import_readiness_status" => "review_required",
@@ -697,38 +697,38 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
         }
       },
       "source_contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "suppressed_candidates" => [],
         "invalid_contact_inputs" => []
       },
       "source_contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => []
       },
       "source_contact_contention_report" => %{
-        "schema_contract" => "contact_contention_report.v1",
+        "schema_contract" => "contact_contention_report.v2",
         "conflict_groups" => [],
         "invalid_contact_inputs" => []
       },
       "source_contact_contention_resolution_report" => %{
-        "schema_contract" => "contact_contention_resolution_report.v1",
+        "schema_contract" => "contact_contention_resolution_report.v2",
         "recommendations" => []
       },
       "source_link_capacity_report" => %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "rows" => []
       },
       "source_resource_projection_report" => %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "projected_resources" => []
       },
       "source_resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "suppressed_candidates" => [],
         "invalid_resource_summary_inputs" => []
       },
       "source_timeline_diff_report" => %{
-        "schema_contract" => "timeline_diff_report.v1",
+        "schema_contract" => "timeline_diff_report.v2",
         "rows" => []
       },
       "source_constraint_report" => %{
@@ -752,12 +752,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
 
   defp passive_quality_gate_report do
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "artifact_only_operational_quality_gate_report",
-      "report_id" => "quality_gate:planned_activity.v1:passive_source",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "quality_gate:planned_activity.v2:passive_source",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "passive_source",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:passive_source",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:passive_source",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
       "status" => "review_required",

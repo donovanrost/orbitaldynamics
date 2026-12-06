@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec do
   @moduledoc """
   Contract of `manifest_field_reference.v1` (`OrbitalDynamics.Schema.StudyManifest.FieldReference`):
-  the flat reference of every `study_manifest.v1` field.
+  the flat reference of every `study_manifest.v2` field.
 
   Shapes are derived. The row-integrity, top-level-required and supported-vocabulary checks
   are in `FieldReferenceSpec.Checks` (was the C5a bridge,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec do
     nested_contracts: []
 
   # The reference names the manifest contract it documents, not its own contract.
-  field :schema_contract, :string, required: true, const: "study_manifest.v1"
+  field :schema_contract, :string, required: true, const: "study_manifest.v2"
   field :reference_mode, :string, required: true, const: "study_manifest_schema_field_reference"
   schema_version_field()
   field :field_count, :integer, required: true, min: 0

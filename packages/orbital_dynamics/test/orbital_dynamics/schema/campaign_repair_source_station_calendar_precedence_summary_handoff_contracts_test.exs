@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
 
   setup_all do
     source_summary =
-      read_json!("study_results/station_calendar_precedence_summary_v1.json")
+      read_json!("study_results/station_calendar_precedence_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

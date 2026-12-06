@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
     assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
 
     assert %{
-             "schema_contract" => "contact_contention_report.v1",
+             "schema_contract" => "contact_contention_report.v2",
              "model" => "single_station_interval_overlap",
              "input_contact_count" => 3,
              "conflicted_contact_count" => 2,
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
            ]
 
     assert %{
-             "schema_contract" => "contact_contention_resolution_report.v1",
+             "schema_contract" => "contact_contention_resolution_report.v2",
              "model" => "deterministic_contact_contention_recommendation",
              "conflict_group_count" => 1,
              "recommendation_count" => 1,
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
            } = artifact["contact_contention_resolution_report"]
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "model" => "deterministic_station_contact_allocation",
              "input_contact_count" => 3,
              "allocated_contact_count" => 2,
@@ -97,12 +97,12 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "review_status" => "operator_review_required"
            } = Enum.find(allocation_rows, &(&1["contact_id"] == "leo_2_downlink_equator_prime_1"))
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(artifact["contact_allocation_report"])
 
     assert %{
-             "schema_contract" => "operator_review_package.v1",
-             "source_artifact_type" => "campaign_plan.v1",
+             "schema_contract" => "operator_review_package.v2",
+             "source_artifact_type" => "campaign_plan.v2",
              "contention_recommendation_count" => 1,
              "contention_review_count" => 1,
              "contact_allocation_review_count" => 3,
@@ -211,12 +211,12 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
 
     assert contention_review_score_delta == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(artifact["operator_review_package"])
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "campaign_plan.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => plan_id,
              "row_count" => 36,
              "ready_count" => 4,
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "import_side" => "source",
              "source_review_type" => "proposed_contact",
              "scheduler_handoff_status" => "present",
-             "scheduler_handoff_contract" => "proposed_contact.v1"
+             "scheduler_handoff_contract" => "proposed_contact.v2"
            } = hd(import_rows)
 
     import_starts = Enum.map(import_rows, & &1["starts_at_s"])
@@ -357,12 +357,12 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
 
     assert contention_import_score_delta == 0.0
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
 
     assert %{
-             "schema_contract" => "operational_readiness_report.v1",
-             "source_artifact_type" => "campaign_plan.v1",
+             "schema_contract" => "operational_readiness_report.v2",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => source_artifact_id,
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
@@ -374,12 +374,12 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
     assert readiness_evidence["review_type_counts"]["contact_allocation_review"] == 3
     assert readiness_evidence["import_action_counts"]["review_contact_allocation"] == 3
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
              Schema.validate_artifact(artifact["operational_readiness_report"])
 
     assert %{
-             "schema_contract" => "quality_gate_report.v1",
-             "source_artifact_type" => "campaign_plan.v1",
+             "schema_contract" => "quality_gate_report.v2",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => ^source_artifact_id,
              "source_readiness_report_id" => source_readiness_report_id,
              "readiness_level" => "operator_review",
@@ -396,11 +396,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
     assert "operator_review" in review_required_gate_ids
     assert "scheduler_handoff" in review_required_gate_ids
 
-    assert {:ok, %{"schema_contract" => "quality_gate_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
              Schema.validate_artifact(artifact["quality_gate_report"])
 
     assert %{
-             "schema_contract" => "link_capacity_report.v1",
+             "schema_contract" => "link_capacity_report.v2",
              "model" => "fixed_rate_downlink_capacity_summary",
              "contact_count" => 3,
              "selected_contact_count" => 1,
@@ -423,7 +423,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "capacity_fraction_max" => 1.0
            } = Enum.find(link_rows, &(&1["ground_station_id"] == "equator_prime"))
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(artifact["link_capacity_report"])
 
     conflicted =
@@ -442,7 +442,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
            |> Enum.find(&(&1["ground_station_id"] == "deep_space_net"))
            |> Map.has_key?("contention_group_ids")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -509,12 +509,12 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
                &(&1["contact_id"] == "leo_1_downlink_equator_prime_1")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} = Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(artifact["contact_contention_resolution_report"])
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(artifact["contact_allocation_report"])
   end
 
@@ -545,7 +545,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
     assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
 
     assert %{
-             "schema_contract" => "contact_contention_report.v1",
+             "schema_contract" => "contact_contention_report.v2",
              "input_contact_count" => 3,
              "conflicted_contact_count" => 2,
              "conflict_group_count" => 1,
@@ -568,7 +568,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
            } = artifact["contact_contention_report"]
 
     assert %{
-             "schema_contract" => "contact_contention_resolution_report.v1",
+             "schema_contract" => "contact_contention_resolution_report.v2",
              "recommendations" => [
                %{
                  "group_id" => "spacecraft:leo_1:contention:1",
@@ -581,7 +581,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
            } = artifact["contact_contention_resolution_report"]
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "input_contact_count" => 3,
              "allocated_contact_count" => 2,
              "deferred_contact_count" => 1,
@@ -602,13 +602,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
                &(&1["contact_id"] == "leo_1_downlink_deep_space_net_1")
              )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(artifact["contact_contention_report"])
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(artifact["contact_contention_resolution_report"])
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(artifact["contact_allocation_report"])
   end
 

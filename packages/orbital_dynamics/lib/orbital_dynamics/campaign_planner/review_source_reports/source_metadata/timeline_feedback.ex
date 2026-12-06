@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata.Tim
 
       _reports ->
         %{
-          "source_report_contract" => "timeline_feedback_report.v1",
+          "source_report_contract" => "timeline_feedback_report.v2",
           "source_report_count" => length(reports),
           "source_report_paths" => source_paths,
           "source_report_row_count" =>

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairProviderCounterofferSourceTest d
 
   test "resolves source, collected, and canonical provider-counteroffer reports" do
     report = %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "source" => "station_calendar_report.affected_contacts",
       "counteroffer_count" => 1
     }

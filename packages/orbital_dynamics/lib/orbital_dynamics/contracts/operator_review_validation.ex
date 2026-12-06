@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
   import Orbital.Artifact.CollectionValidation, only: [sanitize_list_field: 4]
 
-  @operator_review_package "operator_review_package.v1"
+  @operator_review_package "operator_review_package.v2"
 
   def validate_optional_package(issues, nil), do: issues
 
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewValidation do
   end
 
   @doc """
-  The checks of `operator_review_package.v1` that `OperatorReview.PackageSpec` does not derive
+  The checks of `operator_review_package.v2` that `OperatorReview.PackageSpec` does not derive
   (required fields and the field types are declared by the spec).
   """
   def validate_package_semantics(issues, path, package) do

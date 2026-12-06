@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.HandoffManifest.ManeuverReviewImport do
       report,
       opts,
       &OperatorReview.from_maneuver_review_report/1,
-      "maneuver_review_report.v1",
+      "maneuver_review_report.v2",
       &(&1["id"] || &1["source_artifact_id"] || &1["source"]),
       "maneuver_review_report"
     )

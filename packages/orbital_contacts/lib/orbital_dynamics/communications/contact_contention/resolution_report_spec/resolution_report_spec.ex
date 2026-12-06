@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Communications.ContactContention.ResolutionReportSpec 
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "contact_contention_resolution_report.v1",
+    contract: "contact_contention_resolution_report.v2",
     family: "contact_contention_resolution_report",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()

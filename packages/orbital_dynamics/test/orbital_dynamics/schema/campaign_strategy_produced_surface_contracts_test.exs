@@ -24,16 +24,16 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   end
 
   test "validates the complete checked V3 produced top-level surface", %{strategy: strategy} do
-    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v3")
+    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
     declared_fields = schema["properties"] |> Map.keys() |> MapSet.new()
 
     assert {:ok, inferred_report} = Schema.validate_artifact(strategy)
 
     assert {:ok, explicit_report} =
-             Schema.validate_artifact(strategy, contract: "campaign_strategy.v3")
+             Schema.validate_artifact(strategy, contract: "campaign_strategy.v4")
 
     assert inferred_report == explicit_report
-    assert inferred_report["schema_contract"] == "campaign_strategy.v3"
+    assert inferred_report["schema_contract"] == "campaign_strategy.v4"
     assert inferred_report["status"] == "pass"
 
     assert strategy
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   test "keeps produced-surface fields optional for older strategies", %{strategy: strategy} do
     artifact = Map.drop(strategy, @produced_fields)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -710,7 +710,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     end
   end
 
-  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
   test "rejects CampaignStrategy scheduler handoff manifest source drift", %{
     strategy: strategy
@@ -1991,7 +1991,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
         &Map.put(&1, "scheduler_handoff_manifest", HandoffManifest.from_strategy_artifact(&1))
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(artifact)
 
     for {field, value} <- feedback_details do
@@ -2607,7 +2607,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
         &Map.delete(&1, "source_plan_id")
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(older)
   end
 
@@ -2695,7 +2695,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
       "$.scheduler_handoff_manifest.schema_contract"
     ]
 
-    assert public_validation_report["schema_contract"] == "campaign_strategy.v3"
+    assert public_validation_report["schema_contract"] == "campaign_strategy.v4"
     assert public_validation_report["status"] == "fail"
     assert public_validation_report["warnings"] == []
     assert length(public_validation_report["errors"]) >= length(expected_paths)
@@ -2706,7 +2706,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   end
 
   test "exports direct schemas for every produced-surface report" do
-    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v3")
+    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
     properties = schema["properties"]
 
     assert properties["source_repair_id"]["type"] == ["string", "null"]
@@ -2733,7 +2733,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
              "properties",
              "schema_contract",
              "const"
-           ]) == "scheduler_handoff_manifest.v1"
+           ]) == "scheduler_handoff_manifest.v2"
 
     assert get_in(properties, [
              "operational_feedback_provenance",

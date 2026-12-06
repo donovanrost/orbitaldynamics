@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
     Map.put(source, "source_report_input_paths", merged_paths)
   end
 
-  defp generated_branch_candidate_source?(%{"type" => "candidate_refresh.v1"} = source, request) do
+  defp generated_branch_candidate_source?(%{"type" => "candidate_refresh.v2"} = source, request) do
     is_nil(request.candidate_refresh) or
       Map.get(source, "refresh_id") != Map.get(request.candidate_refresh || %{}, "refresh_id")
   end

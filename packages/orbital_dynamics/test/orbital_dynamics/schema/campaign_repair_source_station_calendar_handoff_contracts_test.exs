@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarHandoffContr
   @source "campaign_repair.source_station_calendar_report.affected_contacts"
 
   setup_all do
-    source_report = read_json!("study_results/station_calendar_report_v1.json")
+    source_report = read_json!("study_results/station_calendar_report_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Summary do
   @moduledoc """
-  The summary declaration of the `station_calendar_report.v1` reports of a candidate refresh (see
+  The summary declaration of the `station_calendar_report.v2` reports of a candidate refresh (see
   `Orbital.Lineage.Summary`). `__MODULE__.Report` and `__MODULE__.ProviderContention` read one
   report.
   """
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Summary do
   def declaration do
     %{
       header: %{
-        contract: {:derived, "station_calendar_report.v1"},
+        contract: {:derived, "station_calendar_report.v2"},
         trust: {:report, [{:fun, &row_trust_boundaries/1}]}
       },
       steps: [

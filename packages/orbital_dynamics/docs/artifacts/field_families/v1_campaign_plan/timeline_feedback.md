@@ -1,7 +1,7 @@
 # Timeline Feedback Report
 
 `OrbitalDynamics.reconcile_timeline_feedback/2` builds
-`timeline_feedback_report.v1` rows by comparing planned activity IDs with
+`timeline_feedback_report.v2` rows by comparing planned activity IDs with
 `realized_activity.v1` feedback. Realized feedback accepts completed, executed,
 partial, missed, failed, delayed, canceled/cancelled, and rejected provider
 statuses. Provider-shaped rows whose `status` is a correlation state such as
@@ -12,7 +12,7 @@ as `feedback_status`. Realized rows can also derive terminal execution status
 from normalized lifecycle-event tokens such as `record_completion` and
 `record_failure`; lifecycle events that describe non-terminal states, such as
 `start_execution`, stay reviewable as invalid realized feedback. The report embeds an
-`operator_review_package.v1` with `realized_feedback` rows for completed,
+`operator_review_package.v2` with `realized_feedback` rows for completed,
 variance, exception, missing-realization, and unplanned-realization review
 cases, including typed planned-to-realized status transitions. When realized
 feedback carries a provider timeline ID, the
@@ -118,10 +118,10 @@ declare realized provider, adapter, or adapter-version metadata must also
 declare `realized_trust_boundary` directly or through
 `realized_provenance.trust_boundary`, matching the executable validation and
 exported JSON Schema rule for external feedback provenance. The report also
-embeds a `scheduler_handoff_manifest.v1` with deterministic record/review
+embeds a `scheduler_handoff_manifest.v2` with deterministic record/review
 adapter rows for those feedback comparisons. This is also artifact-only: it
 records feedback review/import rows but does not update the source schedule.
-The upstream `realized_activity.v1` contract and `realized_state_snapshot.v1`
+The upstream `realized_activity.v1` contract and `realized_state_snapshot.v2`
 activity rows expose the same trust-boundary requirement in exported JSON Schema:
 provider, adapter, adapter-version, or external ID context requires
 `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary`;
@@ -136,7 +136,7 @@ refresh. When timeline feedback derives throughput from rate and duration
 instead of provider-supplied `actual_throughput_mb`, rows preserve an
 `actual_data_rate_throughput_derivation` audit object with the rate unit,
 duration, formula label, and derived megabytes.
-`realized_state_snapshot.v1` executable validation also checks snapshot-level
+`realized_state_snapshot.v2` executable validation also checks snapshot-level
 `model_limits` against `CampaignPlanner.realized_state_snapshot_model_limits/0`,
 so provider-feedback snapshots cannot silently drift from the planner's
 artifact-only no-mutation boundary.
@@ -190,14 +190,14 @@ illumination fidelity.
 Observation quality evidence follows the same artifact-only handoff: planned
 and realized image/product quality score, quality status/source, cloud-cover
 fraction, and blur score normalize from common provider aliases, emit
-planned/realized/delta or match fields in `timeline_feedback_report.v1`, and
+planned/realized/delta or match fields in `timeline_feedback_report.v2`, and
 flow through operator-review and scheduler-handoff rows without claiming image
 processing or sensor-product validation. When realized observation feedback has
 no explicit success factor or result label, numeric realized image-quality
 score also feeds the existing `operational_feedback.observation_success_rate`
 handoff so branch-local candidate refresh can consume it through the same
 reviewable feedback path as lower-level observation-success evidence. When a
-standalone `candidate_refresh.v1` request supplies no explicit observation
+standalone `candidate_refresh.v2` request supplies no explicit observation
 success rate or image-quality score, target-keyed cloud-cover or blur feedback
 and target catalog quality fields use a deterministic inverse-quality factor
 for observation scoring while still preserving the original cloud/blur evidence
@@ -355,8 +355,8 @@ uses the same provider-result precedence, so a `completed` downlink with a
 failed provider result no longer satisfies latency recovery or blocks the
 replacement contact, including when the failed contact is supplied through
 array/object missed-downlink lineage such as `missed_downlink_activity_ids`;
-the exported `strategy_branch.v1` and nested
-`campaign_strategy.v3` branch event schemas expose the associated
+the exported `strategy_branch.v2` and nested
+`campaign_strategy.v4` branch event schemas expose the associated
 `contact_result`, realized status, missed downlink ID, contact count,
 downlink-volume, latency, downlink-demand and downlink-completion source
 lineage, and combined-branch source lineage fields as typed optional
@@ -444,7 +444,7 @@ standalone execution feedback snapshots.
 Executable validation rejects reversed actual execution intervals, negative
 actual throughput/data-volume evidence, out-of-range completion fractions and
 success factors, and malformed success-factor evidence before feedback rows
-reach review/import surfaces; `timeline_feedback_report.v1` applies the same
+reach review/import surfaces; `timeline_feedback_report.v2` applies the same
 non-negative actual-throughput and actual-data-volume checks to embedded
 feedback rows and activity context, carries the same unit-interval checks for
 completion and success-factor evidence, and the downstream operator-review and
@@ -461,7 +461,7 @@ and can be normalized through `OrbitalDynamics.operator_review_package/1` and
 `OrbitalDynamics.scheduler_handoff_manifest/2`; without planned activity context
 they are reconciled as `realized_only` feedback and routed to
 `review_unplanned_realization` / `review_realized_feedback` rows.
-Standalone `realized_state_snapshot.v1` rows use the same replay and facade
+Standalone `realized_state_snapshot.v2` rows use the same replay and facade
 paths by expanding their embedded activities into deterministic branch-local
 feedback and realized-feedback review/import rows while preserving the snapshot
 ID as the source artifact.

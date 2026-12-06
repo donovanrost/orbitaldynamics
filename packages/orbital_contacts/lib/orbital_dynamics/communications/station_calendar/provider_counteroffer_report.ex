@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReport do
   @moduledoc false
 
-  @schema_contract "provider_counteroffer_report.v1"
+  @schema_contract "provider_counteroffer_report.v2"
 
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounteroffer

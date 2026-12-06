@@ -1345,15 +1345,15 @@ defmodule OrbitalDynamics.ActivityTest do
         "source_window" => %{
           "id" => "window:leo_1:equator_prime:1",
           "type" => "ground_station_access",
-          "provider" => "candidate_refresh.v1"
+          "provider" => "candidate_refresh.v2"
         },
         "scheduler_handoff" => %{
           "external_id" => "cadence:contact:dl_1",
           "activity_type" => "contact",
-          "schema_contract" => "scheduler_handoff_manifest.v1"
+          "schema_contract" => "scheduler_handoff_manifest.v2"
         },
         "execution_uncertainty" => %{"timing_3sigma_s" => 2.0},
-        "provenance" => %{"source" => "candidate_refresh.v1"},
+        "provenance" => %{"source" => "candidate_refresh.v2"},
         "metadata" => %{"source" => "provider_row"},
         "allow_overlap?" => "false"
       })
@@ -1382,15 +1382,15 @@ defmodule OrbitalDynamics.ActivityTest do
              source_window: %{
                "id" => "window:leo_1:equator_prime:1",
                "type" => "ground_station_access",
-               "provider" => "candidate_refresh.v1"
+               "provider" => "candidate_refresh.v2"
              },
              scheduler_handoff: %{
                "external_id" => "cadence:contact:dl_1",
                "activity_type" => "contact",
-               "schema_contract" => "scheduler_handoff_manifest.v1"
+               "schema_contract" => "scheduler_handoff_manifest.v2"
              },
              execution_uncertainty: %{"timing_3sigma_s" => 2.0},
-             provenance: %{"source" => "candidate_refresh.v1"},
+             provenance: %{"source" => "candidate_refresh.v2"},
              metadata: %{"source" => "provider_row"},
              allow_overlap?: false,
              resource: %{
@@ -1839,7 +1839,7 @@ defmodule OrbitalDynamics.ActivityTest do
         "scheduler_handoff" => %{
           "id" => "cadence:cmd_import_alias",
           "import_type" => "command",
-          "contract" => "proposed_contact.v1",
+          "contract" => "proposed_contact.v2",
           "provider" => "cadence",
           "adapter" => "cadence_command_adapter",
           "trust_boundary" => "orbital_dynamics_to_cadence_adapter"
@@ -1849,7 +1849,7 @@ defmodule OrbitalDynamics.ActivityTest do
     assert activity.scheduler_handoff == %{
              "external_id" => "cadence:cmd_import_alias",
              "activity_type" => "command",
-             "schema_contract" => "proposed_contact.v1",
+             "schema_contract" => "proposed_contact.v2",
              "provider" => "cadence",
              "adapter" => "cadence_command_adapter",
              "trust_boundary" => "orbital_dynamics_to_cadence_adapter"

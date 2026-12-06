@@ -1,13 +1,13 @@
 {
-  "fixture.artifact.operational_execution_boundary_summary.v1": {
+  "fixture.artifact.operational_execution_boundary_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_execution_boundary_summary.v1 validation tests"
+      "schema-linted by operational_execution_boundary_summary.v2 validation tests"
     ],
     "expected": {
       "analysis_gate_count": 0,
       "assumption_execution_boundary": "artifact_only_no_scheduler_write_no_command_execution",
-      "assumption_source": "operational_readiness_report.v1",
+      "assumption_source": "operational_readiness_report.v2",
       "blocked_gate_count": 0,
       "scheduler_write": "not_performed_by_summary",
       "scheduler_write_allowed": false,
@@ -30,25 +30,25 @@
       "passed_gate_count": 5,
       "readiness_level": "import_eligible",
       "review_gate_count": 0,
-      "schema_contract": "operational_execution_boundary_summary.v1",
-      "source": "operational_readiness_report.v1",
+      "schema_contract": "operational_execution_boundary_summary.v2",
+      "source": "operational_readiness_report.v2",
       "source_artifact_id": "activity_1",
-      "source_artifact_type": "planned_activity.v1",
+      "source_artifact_type": "planned_activity.v2",
       "status": "passed"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_execution_boundary_summary.v1",
+    "id": "fixture.artifact.operational_execution_boundary_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_execution_boundary_summary_v1.json",
-      "contract": "operational_execution_boundary_summary.v1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_contract": "operational_readiness_report.v1"
+      "artifact_path": "study_results/operational_execution_boundary_summary_v2.json",
+      "contract": "operational_execution_boundary_summary.v2",
+      "source_artifact_type": "planned_activity.v2",
+      "source_contract": "operational_readiness_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks execution/write/authority denial, gate counts, and handoff boundary only"
     ],
-    "model_id": "artifact.operational_execution_boundary_summary.v1",
+    "model_id": "artifact.operational_execution_boundary_summary.v2",
     "reference_case": "checked-in operational execution boundary summary from ready readiness evidence",
     "tolerances": {
       "analysis_gate_count": 0,
@@ -61,14 +61,14 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operational_import_eligibility_summary.v1": {
+  "fixture.artifact.operational_import_eligibility_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_import_eligibility_summary.v1 validation tests"
+      "schema-linted by operational_import_eligibility_summary.v2 validation tests"
     ],
     "expected": {
       "analysis_gate_count": 0,
-      "assumption_source": "operational_readiness_report.v1",
+      "assumption_source": "operational_readiness_report.v2",
       "blocked_gate_count": 0,
       "execution_boundary": "artifact_only_no_scheduler_write",
       "gate_count": 5,
@@ -83,25 +83,25 @@
       "readiness_level": "import_eligible",
       "review_gate_count": 0,
       "row_derived_non_passed_gate_count": 0,
-      "schema_contract": "operational_import_eligibility_summary.v1",
-      "source": "operational_readiness_report.v1",
+      "schema_contract": "operational_import_eligibility_summary.v2",
+      "source": "operational_readiness_report.v2",
       "source_artifact_id": "activity_1",
-      "source_artifact_type": "planned_activity.v1",
+      "source_artifact_type": "planned_activity.v2",
       "status": "passed"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_import_eligibility_summary.v1",
+    "id": "fixture.artifact.operational_import_eligibility_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_import_eligibility_summary_v1.json",
-      "contract": "operational_import_eligibility_summary.v1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_contract": "operational_readiness_report.v1"
+      "artifact_path": "study_results/operational_import_eligibility_summary_v2.json",
+      "contract": "operational_import_eligibility_summary.v2",
+      "source_artifact_type": "planned_activity.v2",
+      "source_contract": "operational_readiness_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks import eligibility, gate counts, and no-authority boundary only"
     ],
-    "model_id": "artifact.operational_import_eligibility_summary.v1",
+    "model_id": "artifact.operational_import_eligibility_summary.v2",
     "reference_case": "checked-in operational import eligibility summary from ready readiness evidence",
     "tolerances": {
       "analysis_gate_count": 0,
@@ -115,14 +115,14 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operational_readiness_gate_summary.v1": {
+  "fixture.artifact.operational_readiness_gate_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_readiness_gate_summary.v1 validation tests"
+      "schema-linted by operational_readiness_gate_summary.v2 validation tests"
     ],
     "expected": {
       "analysis_gate_count": 0,
-      "assumption_source": "operational_readiness_report.v1",
+      "assumption_source": "operational_readiness_report.v2",
       "blocked_gate_count": 0,
       "execution_boundary": "artifact_only_no_scheduler_write",
       "gate_classification_counts": {
@@ -166,25 +166,25 @@
       "row_derived_non_passed_gate_count": 0,
       "row_derived_passed_gate_count": 5,
       "row_derived_review_gate_count": 0,
-      "schema_contract": "operational_readiness_gate_summary.v1",
-      "source": "operational_readiness_report.v1",
+      "schema_contract": "operational_readiness_gate_summary.v2",
+      "source": "operational_readiness_report.v2",
       "source_artifact_id": "activity_1",
-      "source_artifact_type": "planned_activity.v1",
+      "source_artifact_type": "planned_activity.v2",
       "status": "passed"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_readiness_gate_summary.v1",
+    "id": "fixture.artifact.operational_readiness_gate_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_readiness_gate_summary_v1.json",
-      "contract": "operational_readiness_gate_summary.v1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_contract": "operational_readiness_report.v1"
+      "artifact_path": "study_results/operational_readiness_gate_summary_v2.json",
+      "contract": "operational_readiness_gate_summary.v2",
+      "source_artifact_type": "planned_activity.v2",
+      "source_contract": "operational_readiness_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks gate routing maps, gate counts, and no-authority boundary only"
     ],
-    "model_id": "artifact.operational_readiness_gate_summary.v1",
+    "model_id": "artifact.operational_readiness_gate_summary.v2",
     "reference_case": "checked-in operational readiness gate summary from ready readiness evidence",
     "tolerances": {
       "analysis_gate_count": 0,
@@ -203,10 +203,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operational_readiness_report.v1": {
+  "fixture.artifact.operational_readiness_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by operational_readiness_report.v1 validation tests"
+      "schema-linted by operational_readiness_report.v2 validation tests"
     ],
     "expected": {
       "adapter_context_count": 0,
@@ -232,7 +232,7 @@
       "passed_gate_count": 5,
       "readiness_level": "import_eligible",
       "ready_for_import_count": 1,
-      "report_id": "operational_readiness:planned_activity.v1:activity_1",
+      "report_id": "operational_readiness:planned_activity.v2:activity_1",
       "review_gate_count": 0,
       "review_row_count": 0,
       "row_derived_analysis_gate_count": 0,
@@ -273,7 +273,7 @@
       "row_derived_schema_validation_warning_count": 0,
       "row_derived_stale_freshness_count": 0,
       "row_derived_unknown_freshness_count": 0,
-      "schema_contract": "operational_readiness_report.v1",
+      "schema_contract": "operational_readiness_report.v2",
       "schema_validation_error_count": 0,
       "schema_validation_fail_count": 0,
       "schema_validation_pass_count": 0,
@@ -281,7 +281,7 @@
       "schema_validation_status_counts": {},
       "schema_validation_warning_count": 0,
       "source_artifact_id": "activity_1",
-      "source_artifact_type": "planned_activity.v1",
+      "source_artifact_type": "planned_activity.v2",
       "source_model_count": 1,
       "source_model_limit_count": 1,
       "stale_freshness_count": 0,
@@ -289,18 +289,18 @@
       "unknown_freshness_count": 0
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_readiness_report.v1",
+    "id": "fixture.artifact.operational_readiness_report.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_readiness_report_v1.json",
-      "contract": "operational_readiness_report.v1",
-      "source_artifact_type": "planned_activity.v1",
-      "source_contract": "scheduler_handoff_manifest.v1"
+      "artifact_path": "study_results/operational_readiness_report_v2.json",
+      "contract": "operational_readiness_report.v2",
+      "source_artifact_type": "planned_activity.v2",
+      "source_contract": "scheduler_handoff_manifest.v2"
     },
     "known_limits": [
       "internal artifact regression, not external operations validation",
       "checks readiness classification and evidence counts only"
     ],
-    "model_id": "artifact.operational_readiness_report.v1",
+    "model_id": "artifact.operational_readiness_report.v2",
     "reference_case": "curated operational readiness report from ready scheduler handoff evidence",
     "tolerances": {
       "adapter_context_count": 0,
@@ -348,7 +348,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operator_review_package.v1": {
+  "fixture.artifact.operator_review_package.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -404,20 +404,20 @@
         "resource_suppression": 1,
         "timeline_diff_review": 1
       },
-      "schema_contract": "operator_review_package.v1",
+      "schema_contract": "operator_review_package.v2",
       "timeline_diff_count": 1
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operator_review_package.v1",
+    "id": "fixture.artifact.operator_review_package.v2",
     "inputs": {
-      "artifact_path": "study_results/operator_review_package_v1.json",
-      "contract": "operator_review_package.v1"
+      "artifact_path": "study_results/operator_review_package_v2.json",
+      "contract": "operator_review_package.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks operator-review import surface counts only"
     ],
-    "model_id": "artifact.operator_review_package.v1",
+    "model_id": "artifact.operator_review_package.v2",
     "reference_case": "checked-in standalone operator review package artifact",
     "tolerances": {
       "approval_requirement_count": 0,

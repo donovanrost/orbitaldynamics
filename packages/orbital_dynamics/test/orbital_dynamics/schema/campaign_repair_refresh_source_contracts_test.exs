@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRefreshSourceContractsTest do
   end
 
   test "validates checked V2 candidate-refresh source reports", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     for key <- [
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRefreshSourceContractsTest do
   test "keeps candidate-refresh source reports optional" do
     artifact = read_json!("study_results/campaign_repair_readiness_source_handoff_v2.json")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRefreshSourceContractsTest do
   end
 
   test "exports nested candidate-refresh source contracts" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     for {field, contract} <- [
           {"source_candidate_diff_report", "candidate_diff_report.v1"},

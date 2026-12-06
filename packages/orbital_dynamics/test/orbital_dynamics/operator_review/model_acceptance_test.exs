@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.OperatorReview.ModelAcceptanceTest do
 
     assert report_id == report["report_id"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

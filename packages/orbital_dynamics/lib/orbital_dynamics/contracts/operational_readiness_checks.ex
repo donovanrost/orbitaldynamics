@@ -283,14 +283,14 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
     )
   end
 
-  defp validate_artifact_contract(issues, path, artifact, "operational_readiness_report.v1"),
+  defp validate_artifact_contract(issues, path, artifact, "operational_readiness_report.v2"),
     do: validate_operational_readiness_report(issues, path, artifact)
 
   defp validate_artifact_contract(
          issues,
          path,
          artifact,
-         "operational_import_eligibility_summary.v1"
+         "operational_import_eligibility_summary.v2"
        ),
        do: validate_operational_import_eligibility_summary(issues, path, artifact)
 
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
          issues,
          path,
          artifact,
-         "operational_readiness_gate_summary.v1"
+         "operational_readiness_gate_summary.v2"
        ),
        do: validate_operational_readiness_gate_summary(issues, path, artifact)
 
@@ -306,7 +306,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
          issues,
          path,
          artifact,
-         "operational_execution_boundary_summary.v1"
+         "operational_execution_boundary_summary.v2"
        ),
        do: validate_operational_execution_boundary_summary(issues, path, artifact)
 
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
          issues,
          path,
          artifact,
-         "operational_quality_gate_summary.v1"
+         "operational_quality_gate_summary.v2"
        ),
        do: validate_operational_quality_gate_summary(issues, path, artifact)
 
@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
          issues,
          path,
          artifact,
-         "operational_quality_gate_unavailable_resource_summary.v1"
+         "operational_quality_gate_unavailable_resource_summary.v2"
        ),
        do: validate_operational_quality_gate_unavailable_resource_summary(issues, path, artifact)
 
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
          issues,
          path,
          artifact,
-         "operational_quality_gate_operator_training_summary.v1"
+         "operational_quality_gate_operator_training_summary.v2"
        ),
        do: validate_operational_quality_gate_operator_training_summary(issues, path, artifact)
 
@@ -338,7 +338,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
          issues,
          path,
          artifact,
-         "operational_quality_gate_schema_validation_summary.v1"
+         "operational_quality_gate_schema_validation_summary.v2"
        ),
        do: validate_operational_quality_gate_schema_validation_summary(issues, path, artifact)
 
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
          issues,
          path,
          artifact,
-         "operational_quality_gate_import_readiness_summary.v1"
+         "operational_quality_gate_import_readiness_summary.v2"
        ),
        do: validate_operational_quality_gate_import_readiness_summary(issues, path, artifact)
 

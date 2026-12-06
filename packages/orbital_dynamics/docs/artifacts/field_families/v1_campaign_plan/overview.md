@@ -1,6 +1,6 @@
 # Overview
 
-`campaign_plan.v1` is the current operator-review plan surface. The checked-in
+`campaign_plan.v2` is the current operator-review plan surface. The checked-in
 campaign artifact demonstrates. `OrbitalDynamics.campaign_plan/2`,
 `OrbitalDynamics.campaign_repair/1`, and
 `OrbitalDynamics.campaign_strategy/1` expose the same in-memory V1/V2/V3

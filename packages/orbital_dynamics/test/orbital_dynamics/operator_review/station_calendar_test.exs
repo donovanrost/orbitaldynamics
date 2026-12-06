@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
 
   test "builds review package from station calendar affected contacts" do
     report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "model" => "campaign_ground_network_interval_overlay",
       "input_contact_count" => 1,
       "calendar_entry_count" => 1,
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "ground_network_allocation_v1",
             "rule_matches" => [
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "station_calendar_report.v2",
              "source_artifact_id" => "ops_calendar",
              "review_count" => 1,
              "station_calendar_review_count" => 1
@@ -165,7 +165,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
              "station_contention_status"
            ]) == "reserved_overlap"
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =
@@ -226,7 +226,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
 
   test "builds review package from station reservation reports" do
     report = %{
-      "schema_contract" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_report.v2",
       "source" => "ops_calendar",
       "affected_contacts" => [
         %{
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "station_reservation_report.v1",
+             "source_artifact_type" => "station_reservation_report.v2",
              "source_artifact_id" => "ops_calendar",
              "review_count" => 2,
              "station_reservation_review_count" => 2,
@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "station_reservation_report.v1",
+             "source_artifact_type" => "station_reservation_report.v2",
              "row_count" => 2,
              "review_required_count" => 2,
              "source_review_type_counts" => %{"station_reservation_review" => 2}
@@ -333,10 +333,10 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence_package =

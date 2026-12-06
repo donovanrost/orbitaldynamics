@@ -2,7 +2,7 @@
 
 ## Purpose and core report
 
-`link_capacity_report.v1` rows capture fixed-rate downlink throughput and
+`link_capacity_report.v2` rows capture fixed-rate downlink throughput and
 selected contact capacity by ground station. They include
 capacity-adjusted throughput totals derived from declared station capacity
 fractions or provider percent aliases such as `capacity_percent`,
@@ -19,7 +19,7 @@ declare a station capacity.
 - The accepted station capacity fraction and capacity-percent paths used for
   capacity-adjusted throughput, plus typed fraction/percent capacity-value path
   metadata for direct contact rows and nested source station-calendar rows.
-- `link_capacity_report.v1` and `link_capacity_summary.v1` now carry those
+- `link_capacity_report.v2` and `link_capacity_summary.v2` now carry those
   station-capacity value paths, station unavailable aliases, station
   availability precedence, and provider direction aliases directly in
   `assumptions` as optional machine-checkable metadata. Runtime validation and
@@ -82,7 +82,7 @@ supported rate and volume; the implementation does not lower the rate, change
 coding/modulation, or select another mode.
 
 When valid evidence is attached to a contact, its supported volume takes
-precedence over explicit/fixed-rate estimates in `link_capacity_report.v1` and
+precedence over explicit/fixed-rate estimates in `link_capacity_report.v2` and
 the allocation downlink-completion candidate volume. Reports preserve the
 complete budget artifacts in deterministic contact/ID order. Stale, mismatched,
 tampered, malformed-unit, nonfinite, negative, unsupported direction/mode, or
@@ -113,7 +113,7 @@ The same standalone `LinkCapacity` public API plus
 `OrbitalDynamics.link_capacity_report/3` facade supports artifact-only
 link-capacity review outside a full campaign build.
 
-Existing `link_capacity_report.v1` artifacts are also accepted by
+Existing `link_capacity_report.v2` artifacts are also accepted by
 `LinkCapacity.report/1` and `OrbitalDynamics.link_capacity_report/1` as
 idempotent handoff inputs before any raw-contact capacity rows are derived.
 
@@ -183,7 +183,7 @@ context, operator-review rows, and scheduler-handoff rows:
 ## Approval, policy, and routing evidence
 
 Link-capacity rows can optionally carry approval requirements, approval-rule
-matches, `policy_decision.v1` evidence, and matched policy-escalation
+matches, `policy_decision.v2` evidence, and matched policy-escalation
 authority/queue/role/SLA routing fields for reduced-capacity review boundaries.
 
 They also carry, through approval context, operator-review rows, and
@@ -207,7 +207,7 @@ Station-calendar provider-contention groups likewise expose reservation
 hold-expiration seconds through approval context, operator-review rows, and
 scheduler-handoff rows as artifact-only evidence.
 Station-reservation hold import-readiness summaries publish the validated
-`station_reservation_hold_import_readiness_summary.v1` contract so hold counts,
+`station_reservation_hold_import_readiness_summary.v2` contract so hold counts,
 review-only import classification, action/status/expiration/owner routing,
 contact routing, and readiness rows stay row-derived without provider or
 scheduler writes.
@@ -218,14 +218,14 @@ scheduler writes.
 `OrbitalDynamics.station_reservation_report/2` / `station_reservation_report/3`
 provide a compact artifact-only summary over affected contact reservation
 overlaps and provider-calendar contention groups as validated
-`station_reservation_report.v1` artifacts. Existing
-`station_reservation_report.v1` artifacts are accepted as idempotent inputs so
+`station_reservation_report.v2` artifacts. Existing
+`station_reservation_report.v2` artifacts are accepted as idempotent inputs so
 handoff pipelines do not need to reopen the full station-calendar report, with:
 
 - Reservation IDs, owners, statuses, match-status counts.
 - Row-derived status/count/ID validation.
 - Reservation ID routing by status and match status.
-- Review status derived from `station_calendar_report.v1`.
+- Review status derived from `station_calendar_report.v2`.
 
 `StationCalendar.capabilities/0` advertises the reservation review
 status/count, affected-contact count, provider-contention group count,
@@ -234,18 +234,18 @@ semantics, without writing provider reservations or mutating schedules.
 
 `StationCalendar.reservation_review_summary/1`/`2`/`3` and
 `OrbitalDynamics.station_reservation_review_summary/1`/`2`/`3` publish the
-validated `station_reservation_review_summary.v1` contract over row-derived
+validated `station_reservation_review_summary.v2` contract over row-derived
 reservation counts, review status, hold-expiration status counts, reservation
 ID sets by active/expired/missing/declared deadline status, and review rows,
 without writing provider reservations or mutating schedules.
 `StationCalendar.reservation_hold_summary/1`/`2`/`3` and
 `OrbitalDynamics.station_reservation_hold_summary/1`/`2`/`3` publish the
-validated `station_reservation_hold_summary.v1` contract over the hold-only
+validated `station_reservation_hold_summary.v2` contract over the hold-only
 subset with owner/status routing, expiration routing, contact routing, and hold
 rows under the same no-provider-write boundary.
 
-`station_reservation_report.v1` also feeds `operator_review_package.v1`
-station-reservation review rows and `scheduler_handoff_manifest.v1` review-only
+`station_reservation_report.v2` also feeds `operator_review_package.v2`
+station-reservation review rows and `scheduler_handoff_manifest.v2` review-only
 rows through public facades, so compact reservation summaries can be handed to
 Cadence adapters without replaying the full station-calendar report.
 
@@ -260,7 +260,7 @@ start/end/duration timing deltas. This flows through:
 - Report counters.
 - Operator-review rows.
 - scheduler-handoff rows.
-- A standalone `provider_counteroffer_report.v1` derived from provider entries
+- A standalone `provider_counteroffer_report.v2` derived from provider entries
   or station-calendar reports, with row-derived negotiation-state counts,
   cost-delta totals/counts, timing-delta evidence, and earliest lock-deadline
   summaries.
@@ -361,7 +361,7 @@ queues that only need station, availability, precedence-availability, and
 precedence-rank routing. The helper derives its maps from allocation rows and
 does not reserve provider time, mutate schedules, or grant operator authority.
 
-`contact_allocation_report.v1` also exports and executable-validates the
+`contact_allocation_report.v2` also exports and executable-validates the
 reduced-capacity pack status count map, row-derived capacity-pack status count
 map, capacity-pack contact IDs by status, required-capacity source count and
 contact-ID maps, and station-pressure contact ID maps by ground station,
@@ -436,7 +436,7 @@ Projected battery-depletion pressure contributes to
 `battery_depletion_pressure_penalty`, separate from storage/downlink projection
 pressure and generic risk.
 
-`policy_decision.v1` rule-match evidence preserves those source confidence
+`policy_decision.v2` rule-match evidence preserves those source confidence
 factors with the same bounds. Communication rule-match counters for concurrent
 contacts, contact-pair overlaps, and ambiguous station-calendar entries, plus
 top-level policy approval/risk counts, export and validate as non-negative
@@ -532,7 +532,7 @@ adapters can trust routing summaries without recomputing every station row:
 ## Triage summary facade
 
 `LinkCapacity.summary/1` / `/3` and `OrbitalDynamics.link_capacity_summary/1` /
-`/3` expose a compact artifact-only `link_capacity_summary.v1` triage view over
+`/3` expose a compact artifact-only `link_capacity_summary.v2` triage view over
 the same report, including:
 
 - Selected, ignored, required-downlink, actual-throughput/completion,
@@ -551,10 +551,10 @@ summaries preserve the stronger blocking evidence.
 The summary contract validates row-derived counts, throughput/shortfall totals,
 station-keyed ID maps, unresolved actual-throughput/completion evidence, station
 calendar/reservation ID sets, and the artifact-only assumptions boundary.
-Existing `link_capacity_summary.v1` artifacts are accepted as idempotent compact
+Existing `link_capacity_summary.v2` artifacts are accepted as idempotent compact
 handoff inputs when adapters already hold the summary.
 CandidateRefresh accepts direct, accepted-state, mission-state, and
-result-artifact-wrapped `link_capacity_summary.v1` handoffs as compact
+result-artifact-wrapped `link_capacity_summary.v2` handoffs as compact
 link-capacity source provenance, preserving the summary contract, source
 identity, station count, selected/actual shortfall evidence,
 capacity-adjusted throughput totals and station maps, selected/actual contact

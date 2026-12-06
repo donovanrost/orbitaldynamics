@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
 
   test "candidate refresh import preserves wrapped provider counteroffer reports" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_provider_counteroffer_import:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "provider_counteroffer_report" => provider_counteroffer_report()
       }
     }
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_provider_counteroffer_import:001",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -69,11 +69,11 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
     source_counteroffer = hd(report["rows"])
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:list_wrapped_provider_counteroffer_import:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "provider_counteroffer_report" => report
         }
       ]
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:list_wrapped_provider_counteroffer_import:001",
              "row_count" => 1,
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedProviderCounterofferTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 

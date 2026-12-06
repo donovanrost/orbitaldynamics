@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Summary do
   @moduledoc """
-  The summary declaration of the `provider_counteroffer_report.v1` reports of a candidate refresh
+  The summary declaration of the `provider_counteroffer_report.v2` reports of a candidate refresh
   (see `Orbital.Lineage.Summary`): the counteroffer rows of every report, then what the import
   readiness, plan impact and review summaries among them add (each a `:subset` whose present
   fields replace the row fields of the same name). `__MODULE__.Report` reads one report.
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Summary
   def declaration do
     %{
       header: %{
-        contract: {:derived, "provider_counteroffer_report.v1"},
+        contract: {:derived, "provider_counteroffer_report.v2"},
         trust: {:report, [{:fun, &Report.trust_boundaries/1}]},
         counts: false
       },

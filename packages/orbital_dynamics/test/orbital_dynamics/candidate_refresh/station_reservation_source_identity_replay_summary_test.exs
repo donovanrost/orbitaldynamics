@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
   test "station reservation replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
   test "station reservation source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "station_reservation_report.v1"},
+      %{"contract" => "station_reservation_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.station_reservation_report"]},
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "station_reservation_report" => partial_summary
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_station_reservation_contract"] ==
-                 "station_reservation_report.v1"
+                 "station_reservation_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_station_reservation_contract")
       end
@@ -64,11 +64,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
   test "station reservation source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "station_reservation_report" => %{
-            "contract" => "station_reservation_report.v1",
+            "contract" => "station_reservation_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.station_reservation_report"]
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_station_reservation_contract"] ==
-             "station_reservation_report.v1"
+             "station_reservation_report.v2"
 
     assert source_summary["source_report_station_reservation_count"] == 0
     assert source_summary["source_report_station_reservation_row_count"] == 0
@@ -92,11 +92,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
   test "station reservation source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "station_reservation_report" => %{
-            "contract" => "station_reservation_report.v1",
+            "contract" => "station_reservation_report.v2",
             "count" => 1,
             "row_count" => 2
           }
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_station_reservation_contract"] ==
-             "station_reservation_report.v1"
+             "station_reservation_report.v2"
 
     assert source_summary["source_report_station_reservation_count"] == 1
     assert source_summary["source_report_station_reservation_row_count"] == 2
@@ -116,11 +116,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
   test "station reservation source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "station_reservation_report" => %{
-            "contract" => "station_reservation_report.v1",
+            "contract" => "station_reservation_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_station_reservation_contract"] ==
-             "station_reservation_report.v1"
+             "station_reservation_report.v2"
 
     assert source_summary["source_report_station_reservation_count"] == 1
     assert source_summary["source_report_station_reservation_row_count"] == 2
@@ -141,11 +141,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
   test "station reservation replay treats preserved provider-contention maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "station_reservation_report" => %{
-            "contract" => "station_reservation_report.v1",
+            "contract" => "station_reservation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_station_reservation_report"],
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
   test "station reservation replay treats preserved expiration evidence as family pressure" do
     base_summary = %{
-      "contract" => "station_reservation_report.v1",
+      "contract" => "station_reservation_report.v2",
       "count" => 1,
       "row_count" => 0,
       "paths" => ["source_station_reservation_report"],
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationSourceIdentityRepla
 
     for {label, evidence} <- cases do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "station_reservation_report" => Map.merge(base_summary, evidence)

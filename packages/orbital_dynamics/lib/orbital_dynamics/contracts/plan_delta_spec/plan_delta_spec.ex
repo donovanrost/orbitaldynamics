@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanDeltaSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "plan_delta.v1",
+    contract: "plan_delta.v2",
     family: "plan_delta",
-    version: 1,
-    nested_contracts: ["planned_activity.v1", "realized_activity.v1"]
+    version: 2,
+    nested_contracts: ["planned_activity.v2", "realized_activity.v1"]
 
   schema_contract_field()
   field :activity_id, :stable_id, required: true

@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.HandoffManifest do
   def capabilities, do: capability()
 
   @doc """
-  Builds a `scheduler_handoff_manifest.v1` from a supported artifact.
+  Builds a `scheduler_handoff_manifest.v2` from a supported artifact.
   """
   def manifest(artifact, opts \\ []) do
     ManifestRouter.route(artifact, opts)

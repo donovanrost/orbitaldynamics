@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
       "source_timeline_activity_precondition_summary" => summary,
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "provenance" => %{"trust_boundary" => "ops_activity_precondition"},
           "timeline_activity_precondition_summary" => invalid_summary
         }
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
            } = CandidateRefresh.timeline_activity_precondition_replay_summary(row_only_refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -319,7 +319,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
 
   test "timeline activity precondition replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -466,7 +466,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "timeline_activity_precondition_summary" =>
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
 
   test "timeline activity precondition source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_activity_precondition_summary" => %{
@@ -525,7 +525,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
 
   test "timeline activity precondition source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_activity_precondition_summary" => %{
@@ -549,7 +549,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
 
   test "timeline activity precondition source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_activity_precondition_summary" => %{

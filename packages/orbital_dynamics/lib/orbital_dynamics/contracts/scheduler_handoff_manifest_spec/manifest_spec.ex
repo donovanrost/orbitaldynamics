@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.HandoffManifest.ManifestSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "scheduler_handoff_manifest.v1",
+    contract: "scheduler_handoff_manifest.v2",
     family: "scheduler_handoff_manifest",
-    version: 1,
-    nested_contracts: ["policy_decision.v1", "authority_context.v1"]
+    version: 2,
+    nested_contracts: ["policy_decision.v2", "authority_context.v1"]
 
   @rows_schema_path Path.join(__DIR__, "rows.schema.json")
   @external_resource @rows_schema_path

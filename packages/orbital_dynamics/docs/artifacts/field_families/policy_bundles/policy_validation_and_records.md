@@ -23,7 +23,7 @@ policy artifacts cannot silently drift from the runtime acceptance boundary.
 The exported JSON Schema constrains those known limits as an exact string set
 as well, making the backend trust boundary machine-readable for non-Elixir
 import tooling.
-The `result_artifact.v1` and `execution_report.v1`
+The `result_artifact.v2` and `execution_report.v1`
 JSON Schemas expose the nested backend-selection and backend-acceptance evidence
 fields under `assumptions`, so downstream gates do not have to treat those trust
 fields as an opaque assumptions blob. Executable validation also checks that
@@ -31,7 +31,7 @@ top-level backend-selection flags match the nested evidence and that
 acceptance-tier requirement booleans match the evidence row.
 `refreshed_window.v1` is exported as a standalone executable contract for the
 access, target-visibility, and eclipse windows embedded under
-`candidate_refresh.v1.refreshed_windows`, with stable window/scenario/target or
+`candidate_refresh.v2.refreshed_windows`, with stable window/scenario/target or
 ground-station IDs, interval timing, event-detector assumptions, optional
 source-window boundary refinement details, and type-specific target or
 ground-station evidence.
@@ -192,7 +192,7 @@ must declare a trust boundary either as `trust_boundary` or
 `provenance.trust_boundary` before import-gate validation accepts them, and
 normalized affected-contact rows preserve the provider provenance and trust
 boundary for review/import queues.
-`station_calendar_report.v1` affected-contact rows carry
+`station_calendar_report.v2` affected-contact rows carry
 `station_calendar_trust_boundary_status`, and the report summarizes those rows
 in `station_calendar_trust_boundary_status_counts`, so review/import consumers
 can distinguish declared provider boundaries from missing provenance without
@@ -203,7 +203,7 @@ evidence before those rows flow into operator-review or scheduler-handoff queues
 out-of-range confidence is preserved as invalid feedback evidence on the
 station-calendar review/import row instead of being clamped into policy
 context.
-`station_calendar_report.v1` affected-contact rows also carry
+`station_calendar_report.v2` affected-contact rows also carry
 the applied highest-priority calendar entry plus the full overlapping entry ID
 and availability set, so reserved time does not hide concurrent reduced-capacity
 or maintenance context in review packages. When multiple overlapping entries
@@ -222,7 +222,7 @@ overlap review when declared reserved time also overlaps. Contact-allocation
 approval context preserves the same applied reservation ID, owner, status, and
 overlap lists so policy decisions archive the exact declared reservation
 boundary. When supplied an approval policy, affected-contact rows also carry
-`approval_requirements`, approval-rule matches, and `policy_decision.v1`
+`approval_requirements`, approval-rule matches, and `policy_decision.v2`
 evidence for unavailable, reserved, or severely reduced-capacity station
 boundaries.
 
@@ -231,8 +231,8 @@ boundaries.
 `remaining_horizon.v1` is exported as a standalone executable contract for the
 planning window used by repair and candidate-refresh artifacts, with interval
 ordering validation and optional output-step cadence.
-`candidate_activity.v1` is exported as a standalone executable contract for the
-same observe/downlink candidate rows embedded in `candidate_refresh.v1`, with
+`candidate_activity.v2` is exported as a standalone executable contract for the
+same observe/downlink candidate rows embedded in `candidate_refresh.v2`, with
 stable IDs, timing, score terms, source-window provenance, schema-visible
 spacecraft/collection/payload/instrument/product identity, optional observation
 feedback evidence, optional contact handoff fields, and reusable

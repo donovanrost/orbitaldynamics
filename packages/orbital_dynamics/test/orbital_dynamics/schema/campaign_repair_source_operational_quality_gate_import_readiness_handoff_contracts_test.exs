@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateImpor
 
   setup_all do
     summary =
-      read_json!("study_results/operational_quality_gate_import_readiness_summary_v1.json")
+      read_json!("study_results/operational_quality_gate_import_readiness_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshScoreTermTest do
 
   test "candidate refresh source score term reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_score_term_review:001",
       "source_score_term_report" => [
         %{
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshScoreTermTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_score_term_review:001",
              "review_count" => 1,
              "score_term_review_count" => 1
@@ -50,16 +50,16 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshScoreTermTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact score term reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_score_term_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "score_term_report" => %{
           "schema_contract" => "score_term_report.v1",
           "source" => "wrapped.score_term_report",
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshScoreTermTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_score_term_review:001",
              "review_count" => 1,
              "score_term_review_count" => 1
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshScoreTermTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

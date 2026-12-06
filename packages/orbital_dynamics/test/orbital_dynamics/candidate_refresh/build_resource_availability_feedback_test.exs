@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
              "missing" => 1
            }
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -272,13 +272,13 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
                    "cadence_operational_feedback")
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2", "status" => "pass"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -325,7 +325,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -379,7 +379,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
@@ -461,7 +461,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -494,7 +494,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceAvailabilityFeedbackTest
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -21,8 +21,8 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSchedulerHandoffContracts do
     |> validate_equal(
       "$.scheduler_handoff_manifest.source_artifact_type",
       Map.get(manifest, "source_artifact_type"),
-      "campaign_repair.v2",
-      "must identify campaign_repair.v2"
+      "campaign_repair.v3",
+      "must identify campaign_repair.v3"
     )
     |> validate_equal(
       "$.scheduler_handoff_manifest.source_artifact_id",

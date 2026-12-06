@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignSuppressionTest do
       "plan_id" => "campaign_plan:resource_filter",
       "contact_contention_resolution_report" => %{"recommendations" => []},
       "contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "model" => "ground_station_availability_filter",
         "input_contact_count" => 2,
         "kept_candidate_count" => 1,
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignSuppressionTest do
         ]
       },
       "resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "model" => "resource_summary_availability_and_margin_filter",
         "input_candidate_count" => 2,
         "kept_candidate_count" => 1,
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignSuppressionTest do
     package = OperatorReview.from_campaign_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "campaign_plan.v1",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => "campaign_plan:resource_filter",
              "review_count" => 2,
              "contact_suppression_count" => 1,
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignSuppressionTest do
              }
            } = Enum.find(package["rows"], &(&1["review_type"] == "resource_suppression"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

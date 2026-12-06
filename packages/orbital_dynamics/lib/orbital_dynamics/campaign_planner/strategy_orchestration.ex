@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOrchestration do
 
   alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
-  @schema_version 3
+  @schema_version 4
 
   def run(%{branches: branches} = request) do
     cond do

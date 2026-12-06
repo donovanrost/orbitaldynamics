@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplication.Summary do
   @moduledoc """
-  The summary declaration of the `timeline_transition_application_report.v1` reports of a
+  The summary declaration of the `timeline_transition_application_report.v2` reports of a
   candidate refresh (see `Orbital.Lineage.Summary`). `__MODULE__.Report` reads one report and
   its application rows.
   """
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
   def declaration do
     %{
       header: %{
-        contract: {:derived, "timeline_transition_application_report.v1"},
+        contract: {:derived, "timeline_transition_application_report.v2"},
         trust: %{row: [], report: [{:fun, &Report.trust_boundaries/1}]},
         counts: false
       },

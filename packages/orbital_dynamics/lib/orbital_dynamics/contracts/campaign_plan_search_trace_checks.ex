@@ -1689,9 +1689,9 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks do
       "must match the selected plan"
     )
     |> ensure(
-      is_map(review_package) and review_package["source_artifact_type"] == "campaign_plan.v1",
+      is_map(review_package) and review_package["source_artifact_type"] == "campaign_plan.v2",
       "$.operator_review_package.source_artifact_type",
-      "must identify campaign_plan.v1"
+      "must identify campaign_plan.v2"
     )
     |> ensure(
       review_package == expected_review_package,
@@ -1712,9 +1712,9 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks do
     )
     |> ensure(
       is_map(scheduler_handoff_manifest) and
-        scheduler_handoff_manifest["source_artifact_type"] == "campaign_plan.v1",
+        scheduler_handoff_manifest["source_artifact_type"] == "campaign_plan.v2",
       "$.scheduler_handoff_manifest.source_artifact_type",
-      "must identify campaign_plan.v1"
+      "must identify campaign_plan.v2"
     )
     |> ensure(
       is_map(scheduler_handoff_manifest) and

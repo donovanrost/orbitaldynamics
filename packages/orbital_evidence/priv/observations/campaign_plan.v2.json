@@ -1,0 +1,25 @@
+{
+  "contract": "campaign_plan.v2",
+  "observations": {
+    "activity_count": {
+      "count": ["$.","activities"]
+    },
+    "candidate_activity_count": {
+      "count": ["$.","candidate_activities"]
+    },
+    "contact_intent_count": {
+      "count": ["$.","contact_intents"]
+    },
+    "planner": "planner",
+    "proposed_contact_count": {
+      "count": ["$.","proposed_contacts"]
+    },
+    "ranked_timeline_count": {
+      "count": ["$.","ranked_timelines"]
+    },
+    "schema_version": "schema_version",
+    "warning_count": {
+      "count": ["$.","warnings"]
+    }
+  }
+}

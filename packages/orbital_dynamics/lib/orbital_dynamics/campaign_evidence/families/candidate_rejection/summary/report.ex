@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Summary.Report do
   @moduledoc false
-  # Values read from one `candidate_rejection_report.v1` and its rows: why
+  # Values read from one `candidate_rejection_report.v2` and its rows: why
   # candidates were rejected, the operator actions they require, which candidates
   # and ground stations they name and the trust boundaries they declare. Explicit
   # report fields are used when the report has no rows.

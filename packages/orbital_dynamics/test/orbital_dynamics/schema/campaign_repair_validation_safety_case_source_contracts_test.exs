@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairValidationSafetyCaseSourceContrac
 
   setup do
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
-    source_summary = read_json!("study_results/validation_safety_case_summary_v1.json")
+    source_summary = read_json!("study_results/validation_safety_case_summary_v2.json")
 
     artifact =
       artifact
@@ -16,15 +16,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairValidationSafetyCaseSourceContrac
   end
 
   test "validates the optional V2 source validation-safety-case summary", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
              artifact
              |> Map.fetch!("source_validation_safety_case_summary")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_validation_safety_case_summary")
              |> Schema.validate_artifact()
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairValidationSafetyCaseSourceContrac
   end
 
   test "exports the source validation-safety-case property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, [
              "properties",
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairValidationSafetyCaseSourceContrac
              "type"
            ]) == "object"
 
-    assert get_in(schema, ["$defs", "validation_safety_case_summary.v1", "type"]) ==
+    assert get_in(schema, ["$defs", "validation_safety_case_summary.v2", "type"]) ==
              "object"
   end
 

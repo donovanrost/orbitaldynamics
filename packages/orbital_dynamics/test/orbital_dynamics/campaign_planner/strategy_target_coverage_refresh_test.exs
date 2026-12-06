@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
              "coverage_objective_id" => "coverage_north"
            } = List.first(coverage["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              coverage["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
                  get_in(&1, ["repair", "reason"]) == "target_coverage_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
              "target_branch_identity" => "coverage_morning"
            } = morning_comparison
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     morning_index =
@@ -243,7 +243,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
 
     refute branch(artifact, "derived_target_coverage_target_a")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -289,7 +289,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
              }
            ] = coverage["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -336,7 +336,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
              }
            ] = coverage["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -387,7 +387,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
              }
            ] = coverage["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -433,7 +433,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
              }
            ] = coverage["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -475,7 +475,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
     assert event["latitude_deg"] == 0.0
     assert event["longitude_deg"] == 0.0
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              coverage["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -490,7 +490,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
                  get_in(&1, ["repair", "reason"]) == "target_coverage_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -534,7 +534,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
              "target_id" => "target_a"
            } = List.first(branch(artifact, "derived_target_coverage_target_a")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -574,7 +574,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetCoverageRefreshTest do
     refute branch(artifact, "derived_target_coverage_target_a")
     assert branch(artifact, "derived_target_coverage_target_b")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

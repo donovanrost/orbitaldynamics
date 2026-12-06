@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchemaValidationSourceContractsTe
   end
 
   test "validates the optional V2 source schema-validation report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "schema_validation_report.v1"}} =
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchemaValidationSourceContractsTe
              |> Map.fetch!("source_schema_validation_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_schema_validation_report")
              |> Schema.validate_artifact()
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchemaValidationSourceContractsTe
   end
 
   test "exports the source schema-validation property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "source_schema_validation_report", "type"]) ==
              "object"

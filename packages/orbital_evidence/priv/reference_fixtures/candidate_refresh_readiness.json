@@ -12,10 +12,10 @@
       "candidate_rejection_operational_readiness_filter_candidate_id_keys": "leo_1_observe_target_a_1",
       "candidate_rejection_operational_readiness_filter_selection_scope_keys": "candidate_artifact",
       "candidate_rejection_operational_readiness_filter_source_artifact_id_keys": "leo_1_observe_target_a_1",
-      "candidate_rejection_operational_readiness_filter_source_artifact_type_keys": "planned_activity.v1",
-      "candidate_rejection_operational_readiness_filter_source_report_id_keys": "operational_readiness:planned_activity.v1:leo_1_observe_target_a_1",
+      "candidate_rejection_operational_readiness_filter_source_artifact_type_keys": "planned_activity.v2",
+      "candidate_rejection_operational_readiness_filter_source_report_id_keys": "operational_readiness:planned_activity.v2:leo_1_observe_target_a_1",
       "candidate_rejection_operational_readiness_filter_source_report_path_keys": "accepted_planning_state.operational_readiness_report",
-      "candidate_rejection_operational_readiness_filter_source_schema_contract_keys": "operational_readiness_report.v1",
+      "candidate_rejection_operational_readiness_filter_source_schema_contract_keys": "operational_readiness_report.v2",
       "candidate_rejection_operational_readiness_filter_status_keys": "blocked",
       "candidate_rejection_operational_readiness_filter_trust_boundary_keys": "generated_candidate_scoped_readiness_selection_challenge",
       "candidate_rejection_reason_counts": {
@@ -33,9 +33,9 @@
       "invalidated_candidate_reason_counts": {
         "dropped_by_candidate_scoped_operational_readiness": 1
       },
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_operational_readiness_blocked_gate_count": 1,
       "source_operational_readiness_gate_count": 5,
       "source_operational_readiness_import_classification_counts": {
@@ -59,14 +59,14 @@
     "fixture_type": "curated_internal_artifact_challenge",
     "id": "fixture.artifact.candidate_refresh.candidate_scoped_operational_readiness_selection_challenge",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_candidate_scoped_operational_readiness_selection_challenge"
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
       "proves exact planned-activity readiness identity without granting execution, operator authority, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "schema-valid blocked readiness rejects only its exact planned-activity candidate",
     "tolerances": {
       "access_window_count": 0,
@@ -103,10 +103,10 @@
       "candidate_rejection_quality_gate_filter_candidate_id_keys": "leo_1_observe_target_a_1",
       "candidate_rejection_quality_gate_filter_selection_scope_keys": "candidate_artifact",
       "candidate_rejection_quality_gate_filter_source_artifact_id_keys": "leo_1_observe_target_a_1",
-      "candidate_rejection_quality_gate_filter_source_artifact_type_keys": "planned_activity.v1",
-      "candidate_rejection_quality_gate_filter_source_report_id_keys": "quality_gate:planned_activity.v1:leo_1_observe_target_a_1",
+      "candidate_rejection_quality_gate_filter_source_artifact_type_keys": "planned_activity.v2",
+      "candidate_rejection_quality_gate_filter_source_report_id_keys": "quality_gate:planned_activity.v2:leo_1_observe_target_a_1",
       "candidate_rejection_quality_gate_filter_source_report_path_keys": "accepted_planning_state.quality_gate_report",
-      "candidate_rejection_quality_gate_filter_source_schema_contract_keys": "quality_gate_report.v1",
+      "candidate_rejection_quality_gate_filter_source_schema_contract_keys": "quality_gate_report.v2",
       "candidate_rejection_quality_gate_filter_status_keys": "blocked",
       "candidate_rejection_quality_gate_filter_trust_boundary_keys": "generated_candidate_scoped_quality_gate_selection_challenge",
       "candidate_rejection_reason_counts": {
@@ -124,9 +124,9 @@
       "invalidated_candidate_reason_counts": {
         "dropped_by_candidate_scoped_quality_gate": 1
       },
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_quality_gate_blocked_gate_count": 1,
       "source_quality_gate_gate_count": 5,
       "source_quality_gate_import_classification_counts": {
@@ -150,14 +150,14 @@
     "fixture_type": "curated_internal_artifact_challenge",
     "id": "fixture.artifact.candidate_refresh.candidate_scoped_quality_gate_selection_challenge",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_candidate_scoped_quality_gate_selection_challenge"
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
       "proves exact planned-activity quality-gate identity without granting execution, operator authority, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "schema-valid blocked quality gate rejects only its exact planned-activity candidate",
     "tolerances": {
       "access_window_count": 0,
@@ -191,9 +191,9 @@
       "candidate_count": 0,
       "contact_intent_count": 0,
       "eclipse_interval_count": 0,
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_operational_readiness_analysis_gate_count": 0,
       "source_operational_readiness_blocked_gate_count": 0,
       "source_operational_readiness_branch_local_import_pressure": true,
@@ -227,14 +227,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.candidate_refresh.operational_readiness_replay",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_operational_readiness_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not external operations validation",
       "checks candidate-refresh replay of operational-readiness provenance without granting execution, operator authority, candidate selection, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "generated candidate refresh replay of operational-readiness resource pressure evidence",
     "tolerances": {
       "access_window_count": 0,
@@ -280,9 +280,9 @@
       "invalidated_candidate_reason_counts": {
         "dropped_by_operational_readiness_unavailable_resource": 1
       },
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_operational_readiness_report_count": 1,
       "source_operational_readiness_row_count": 1,
       "source_operational_readiness_trust_boundary_status": "declared",
@@ -294,14 +294,14 @@
     "fixture_type": "curated_internal_artifact_challenge",
     "id": "fixture.artifact.candidate_refresh.operational_readiness_selection_challenge",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_operational_readiness_selection_challenge"
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
       "proves exact candidate and spacecraft scope without granting execution, operator authority, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "canonical readiness rejects an exact contact without cross-spacecraft leakage",
     "tolerances": {
       "access_window_count": 0,
@@ -332,9 +332,9 @@
       "candidate_count": 0,
       "contact_intent_count": 0,
       "eclipse_interval_count": 0,
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_quality_gate_analysis_gate_count": 0,
       "source_quality_gate_blocked_gate_count": 0,
       "source_quality_gate_branch_local_import_pressure": false,
@@ -377,14 +377,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.candidate_refresh.quality_gate_replay",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_quality_gate_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not external readiness validation",
       "checks candidate-refresh replay of quality-gate resource-pressure provenance without granting operator authority, candidate selection, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "generated candidate refresh replay of quality-gate resource pressure evidence",
     "tolerances": {
       "access_window_count": 0,
@@ -431,9 +431,9 @@
       "invalidated_candidate_reason_counts": {
         "dropped_by_quality_gate_unavailable_resource": 1
       },
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_quality_gate_branch_local_import_pressure": false,
       "source_quality_gate_branch_local_resource_pressure": true,
       "source_quality_gate_branch_local_review_pressure": true,
@@ -469,14 +469,14 @@
     "fixture_type": "curated_internal_artifact_challenge",
     "id": "fixture.artifact.candidate_refresh.quality_gate_unavailable_resource_selection_challenge",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_quality_gate_unavailable_resource_selection_challenge"
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
       "proves exact quality-gate candidate and spacecraft scope without granting execution, operator authority, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "unavailable-resource quality gate rejects an exact contact without cross-spacecraft leakage",
     "tolerances": {
       "access_window_count": 0,
@@ -510,9 +510,9 @@
       "candidate_count": 0,
       "contact_intent_count": 0,
       "eclipse_interval_count": 0,
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_report_family_count": 1,
       "source_report_row_count": 4,
       "source_resource_projection_invalid_activity_input_count": 1,
@@ -552,14 +552,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.candidate_refresh.resource_projection_replay",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_resource_projection_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not resource execution validation",
       "checks candidate-refresh replay of resource-projection pressure provenance without resource mutation, candidate selection, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "generated candidate refresh replay of resource-projection pressure evidence",
     "tolerances": {
       "access_window_count": 0,

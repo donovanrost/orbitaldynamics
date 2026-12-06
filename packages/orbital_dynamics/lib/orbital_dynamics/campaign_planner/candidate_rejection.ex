@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
   @moduledoc """
-  Builds the `candidate_rejection_report.v1` artifact from campaign candidates.
+  Builds the `candidate_rejection_report.v2` artifact from campaign candidates.
   """
 
   alias Orbital.Artifact.Encoding
@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
   @candidate_rejection_reasons OrbitalDynamics.Timeline.Model.candidate_rejection_reasons()
 
   @doc """
-  Builds a `candidate_rejection_report.v1` from candidate activities.
+  Builds a `candidate_rejection_report.v2` from candidate activities.
 
   The report is an explanation artifact. It preserves declared and safely
   derived rejection reasons without selecting replacements, mutating schedules,

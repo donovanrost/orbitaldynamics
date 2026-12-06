@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
   end
 
   test "validates checked-in file-backed V1 provenance", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -41,12 +41,12 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProvenanceContractsTest do
     assert Map.take(artifact["provenance"], @required_fields) ==
              Map.new(@required_fields, &{&1, nil})
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "exports required nullable V1 provenance fields" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
     provenance = get_in(schema, ["properties", "provenance"])
 
     assert provenance["type"] == "object"

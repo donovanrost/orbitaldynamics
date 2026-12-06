@@ -1,0 +1,87 @@
+{
+  "contract": "timeline_dependency_impact_summary.v2",
+  "observations": {
+    "changed_source_activity_count": "changed_source_activity_count",
+    "changed_source_timeline_count": "changed_source_timeline_count",
+    "dependency_impact_row_count": {
+      "length": ["$rows"]
+    },
+    "dependency_impact_status": "dependency_impact_status",
+    "dependent_activity_count": "dependent_activity_count",
+    "dependent_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","dependent_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "execution_boundary": "assumptions.execution_boundary",
+    "impacted_dependency_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","impacted_dependency_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "impacted_exclusive_with_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","impacted_exclusive_with_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "impacted_source_activity_keys": {
+      "join": [
+        {
+          "list_values": ["$.","impacted_source_activity_ids"]
+        },
+        "|"
+      ]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "replacement_activity_count": "replacement_activity_count",
+    "replacement_dependent_activity_count": "replacement_dependent_activity_count",
+    "row_derived_activity_type_counts": {
+      "count_rows_by_value": ["$rows","activity_type"]
+    },
+    "row_derived_dependency_impact_status_counts": {
+      "count_rows_by_value": ["$rows","dependency_impact_status"]
+    },
+    "row_derived_operator_action_reason_counts": {
+      "count_rows_by_value": ["$rows","operator_action_reason"]
+    },
+    "row_derived_required_operator_action_counts": {
+      "count_rows_by_value": ["$rows","required_operator_action"]
+    },
+    "row_derived_scope_counts": {
+      "count_rows_by_value": ["$rows","scope"]
+    },
+    "row_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","required_operator_action","id"]
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_activity_count": "source_activity_count",
+    "source_dependent_activity_count": "source_dependent_activity_count",
+    "validation_level": "validation_level"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","dependency_impact_rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

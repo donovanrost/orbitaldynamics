@@ -17,8 +17,8 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   alias OrbitalDynamics.Communications.ProviderResult
   alias OrbitalDynamics.Communications.ContactIntent.Summary
 
-  @schema_contract "contact_intent.v1"
-  @summary_schema_contract "contact_intent_summary.v1"
+  @schema_contract "contact_intent.v2"
+  @summary_schema_contract "contact_intent_summary.v2"
   @directions ["downlink", "uplink", "command", "tracking", "health_check"]
   @source_activity_types [
     "downlink",
@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   end
 
   @doc """
-  Converts downlink/contact-like activity maps into `contact_intent.v1` rows.
+  Converts downlink/contact-like activity maps into `contact_intent.v2` rows.
   """
   def from_activities(activities, opts \\ []) when is_list(activities) do
     approval_policy = Keyword.get(opts, :approval_policy)
@@ -310,7 +310,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
     end
 
     %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => id,
       "activity_id" => id,
       "activity_type" => Map.get(activity, "type"),
@@ -534,7 +534,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
     activity_type = intent["activity_type"] || contact_activity_type(intent["direction"])
 
     %{
-      "schema_contract" => "approval_requirement.v1",
+      "schema_contract" => "approval_requirement.v2",
       "id" => "approval:#{intent["id"]}",
       "activity_id" => intent["activity_id"],
       "activity_type" => activity_type,
@@ -960,7 +960,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
       "approval_status" => "operator_review_required",
       "approval_requirements" => [
         %{
-          "schema_contract" => "approval_requirement.v1",
+          "schema_contract" => "approval_requirement.v2",
           "id" => "approval:invalid_contact_intent:#{id}",
           "activity_id" => id,
           "activity_type" => "invalid_activity_input",
@@ -1005,7 +1005,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
           "approval_status" => "operator_review_required",
           "approval_requirements" => [
             %{
-              "schema_contract" => "approval_requirement.v1",
+              "schema_contract" => "approval_requirement.v2",
               "id" => "approval:invalid_contact_intent:#{id}",
               "activity_id" => id,
               "activity_type" => "invalid_activity_input",

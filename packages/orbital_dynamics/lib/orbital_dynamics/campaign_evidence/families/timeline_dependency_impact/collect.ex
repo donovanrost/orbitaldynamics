@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Collect do
   @moduledoc """
-  Timeline dependency impact summaries (`timeline_dependency_impact_summary.v1`); the review
+  Timeline dependency impact summaries (`timeline_dependency_impact_summary.v2`); the review
   rows of a package or manifest are rebuilt into one summary.
   """
 
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Col
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common
 
-  @contract "timeline_dependency_impact_summary.v1"
+  @contract "timeline_dependency_impact_summary.v2"
   @review %{
     type: "timeline_dependency_impact_review",
     action: "review_timeline_dependency_impact"

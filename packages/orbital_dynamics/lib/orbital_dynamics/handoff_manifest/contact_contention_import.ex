@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.HandoffManifest.ContactContentionImport do
       opts,
       &(Map.get(&1, "operator_review_package") ||
           OperatorReview.from_contact_contention_report(&1)),
-      "contact_contention_report.v1",
+      "contact_contention_report.v2",
       "contact_contention_report"
     )
   end
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.HandoffManifest.ContactContentionImport do
       opts,
       &(Map.get(&1, "operator_review_package") ||
           OperatorReview.from_contact_contention_resolution_report(&1)),
-      "contact_contention_resolution_report.v1",
+      "contact_contention_resolution_report.v2",
       "contact_contention_resolution_report"
     )
   end

@@ -6,7 +6,7 @@ Models availability/capacity intervals.
 
 - `StationCalendar`, `OrbitalDynamics.station_calendar_ground_network/1`, and `OrbitalDynamics.station_calendar_report/3` can normalize declared provider calendar artifacts — including list-valued provider handoffs — into ground-network intervals.
 - They build the same schema-validated, artifact-only overlay from declared provider or ground-network intervals.
-- Existing `station_calendar_report.v1` artifacts are accepted by
+- Existing `station_calendar_report.v2` artifacts are accepted by
   `StationCalendar.report/1` and `OrbitalDynamics.station_calendar_report/1` as
   idempotent handoff inputs before any raw contact/calendar overlay is derived.
 
@@ -14,11 +14,11 @@ Models availability/capacity intervals.
 
 - V2 repair and V3 branch repair preserve source contact intents and source contact-filter reports from candidate-refresh artifacts.
 - V2 repair can also consume repair-time `ground_network` or `station_calendar` intervals, annotate source contact candidates, and emit a `source_station_calendar_report` — **without suppressing candidates or reserving station time**.
-- Declared `station_calendar_provider.v1` artifacts can be normalized into the same repair-time station-calendar interval shape **without network calls or provider reservations**, and now have executable schema/export contracts for both provider input entries and `station_calendar_report.v1` overlay output.
-- `station_calendar_report.v1` runtime validation and schema export pin the
+- Declared `station_calendar_provider.v1` artifacts can be normalized into the same repair-time station-calendar interval shape **without network calls or provider reservations**, and now have executable schema/export contracts for both provider input entries and `station_calendar_report.v2` overlay output.
+- `station_calendar_report.v2` runtime validation and schema export pin the
   artifact-only overlay model, so stale model identifiers fail before
   reservation-overlap rows or provider-contention evidence are trusted.
-- `campaign_plan.v1` declares its optional embedded station-calendar report as
+- `campaign_plan.v2` declares its optional embedded station-calendar report as
   a direct nested contract, exposing the already-validated artifact-only overlay
   in the exported plan schema.
 - Direct adapter normalization enforces the same stable-ID and unit-interval capacity boundaries as the provider schema, including provider `capacity_pack_capacity_fraction` evidence normalized into canonical station capacity.
@@ -39,7 +39,7 @@ Models availability/capacity intervals.
 
 ## Replay of embedded prior reports
 
-- Prior `source_station_calendar_report`, canonical `station_calendar_report`, or `station_calendar_report.v1` sections embedded in prior `source_result_artifact` / `result_artifact` wrappers now derive the same branch-local outage, reservation, provider-contention, or reduced-capacity refreshes.
+- Prior `source_station_calendar_report`, canonical `station_calendar_report`, or `station_calendar_report.v2` sections embedded in prior `source_result_artifact` / `result_artifact` wrappers now derive the same branch-local outage, reservation, provider-contention, or reduced-capacity refreshes.
 - Station-calendar entry, reservation, capacity, trust-boundary, and source-report lineage is preserved.
 - Station-calendar replay summaries preserve affected contact IDs and contact-ID maps by station-calendar status, ground station, and availability alongside the aggregate status/station/availability counts.
 - Affected-contact replay summaries preserve station-calendar entry IDs and entry-ID maps by status, ground station, and availability, so the pressure row can be traced back to the causing calendar entry.
@@ -53,7 +53,7 @@ Models availability/capacity intervals.
 - Provider-contention replay summaries preserve direction counts plus contention group, source-entry, and capacity-fraction maps by direction, so multi-provider pressure can be scoped to uplink/downlink/tracking families.
 - Case, whitespace, hyphen, atom, and outage/down/offline availability variants are canonicalized before branch-event typing, so provider-shaped station-calendar evidence cannot miss branch-local candidate refresh.
 - The default V3 approval policy classifies direct `ground_station_outage` risks and positive canonical unavailable/maintenance station-calendar replay counts as `station_calendar_unavailable_blocked`; reserved, reduced-capacity, and unknown provider-status replay remains reviewable.
-- Prior `operator_review_package.v1` `station_calendar_review` rows and `scheduler_handoff_manifest.v1` `review_station_calendar` rows that preserve `source_station_calendar_review` evidence replay the same branch-local pressure derivation with review/import queue source paths and trust boundaries.
+- Prior `operator_review_package.v2` `station_calendar_review` rows and `scheduler_handoff_manifest.v2` `review_station_calendar` rows that preserve `source_station_calendar_review` evidence replay the same branch-local pressure derivation with review/import queue source paths and trust boundaries.
 
 ## Operator-review counters
 
@@ -96,19 +96,19 @@ Models availability/capacity intervals.
   treating the artifact as provider reservation authority.
 - Expiration evidence is summarized as normalized reservation expiration seconds
   and the earliest expiration deadline through the validated
-  `station_reservation_review_summary.v1` contract with exact StationCalendar
+  `station_reservation_review_summary.v2` contract with exact StationCalendar
   `model_limits`, so review queues can sort deadline pressure without
   recalculating provider rows.
-- `StationCalendar.reservation_hold_summary/1`/`2`/`3` and `OrbitalDynamics.station_reservation_hold_summary/1`/`2`/`3` publish the validated `station_reservation_hold_summary.v1` contract with exact StationCalendar `model_limits`, reservation-hold-only counts, hold IDs, owner/status maps, expiration routing, and review contact IDs derived from station-reservation rows without provider writes or schedule mutation.
-- `StationCalendar.reservation_hold_import_readiness_summary/1`/`2`/`3` and `OrbitalDynamics.station_reservation_hold_import_readiness_summary/1`/`2`/`3` publish the validated `station_reservation_hold_import_readiness_summary.v1` contract with exact StationCalendar `model_limits`, reservation-hold review-only import-readiness counts, action/status/expiration/owner routing, contact routing, readiness rows, and explicit no-provider-write/no-Cadence-write/no-reservation-acceptance assumptions derived from rows.
+- `StationCalendar.reservation_hold_summary/1`/`2`/`3` and `OrbitalDynamics.station_reservation_hold_summary/1`/`2`/`3` publish the validated `station_reservation_hold_summary.v2` contract with exact StationCalendar `model_limits`, reservation-hold-only counts, hold IDs, owner/status maps, expiration routing, and review contact IDs derived from station-reservation rows without provider writes or schedule mutation.
+- `StationCalendar.reservation_hold_import_readiness_summary/1`/`2`/`3` and `OrbitalDynamics.station_reservation_hold_import_readiness_summary/1`/`2`/`3` publish the validated `station_reservation_hold_import_readiness_summary.v2` contract with exact StationCalendar `model_limits`, reservation-hold review-only import-readiness counts, action/status/expiration/owner routing, contact routing, readiness rows, and explicit no-provider-write/no-Cadence-write/no-reservation-acceptance assumptions derived from rows.
 - Provider counteroffer review summaries now publish the validated `provider_counteroffer_review_summary.v1` contract, deriving review status, counteroffer status maps, negotiation-state maps, lock-deadline routing, and review rows from normalized counteroffer rows.
 - Provider counteroffer reports expose `StationCalendar.provider_counteroffer_import_readiness_summary/1`/`2` and `OrbitalDynamics.provider_counteroffer_import_readiness_summary/1`/`2`, a compact review-only import-readiness view with action/status counts, counteroffer ID routing, lock-deadline routing, and explicit no-provider-write/no-Cadence-write/no-offer-acceptance assumptions. These summaries publish the validated `provider_counteroffer_import_readiness_summary.v1` contract so readiness counts, import classification, and ID routing are row-derived.
 - Provider counteroffer plan-impact summaries now publish the validated `provider_counteroffer_plan_impact_summary.v1` contract, deriving timing-shift counts, cost-delta totals, affected station/provider entry ID sets, impact rows, and lock-deadline routing from normalized counteroffer rows.
-- Direct `provider_counteroffer_report.v1` summary inputs normalize row aliases and numeric-string cost/deadline/offered-time values through the same row path before review, import-readiness, or plan-impact summaries derive counts and ID maps; malformed numeric evidence is omitted from schema-visible numeric fields instead of leaking invalid rows.
-- Existing compact StationCalendar summaries are accepted as idempotent handoff inputs by their public facades, including `station_calendar_precedence_summary.v1`, `station_reservation_review_summary.v1`, `station_reservation_hold_summary.v1`, `station_reservation_hold_import_readiness_summary.v1`, `provider_counteroffer_review_summary.v1`, `provider_counteroffer_import_readiness_summary.v1`, and `provider_counteroffer_plan_impact_summary.v1`.
-- CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `station_reservation_review_summary.v1` handoffs as compact station-reservation provenance, preserving review rows, source paths, reservation counts, owner/status maps, expiration evidence, and branch-local replay pressure without rerunning reservation matching or mutating station calendars. Compact hold import-readiness handoffs derive import-status, required-action, and direction routing maps from `import_readiness_rows` when present, so stale top-level hold-routing maps cannot steer branch-local import-review queues.
+- Direct `provider_counteroffer_report.v2` summary inputs normalize row aliases and numeric-string cost/deadline/offered-time values through the same row path before review, import-readiness, or plan-impact summaries derive counts and ID maps; malformed numeric evidence is omitted from schema-visible numeric fields instead of leaking invalid rows.
+- Existing compact StationCalendar summaries are accepted as idempotent handoff inputs by their public facades, including `station_calendar_precedence_summary.v2`, `station_reservation_review_summary.v2`, `station_reservation_hold_summary.v2`, `station_reservation_hold_import_readiness_summary.v2`, `provider_counteroffer_review_summary.v1`, `provider_counteroffer_import_readiness_summary.v1`, and `provider_counteroffer_plan_impact_summary.v1`.
+- CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `station_reservation_review_summary.v2` handoffs as compact station-reservation provenance, preserving review rows, source paths, reservation counts, owner/status maps, expiration evidence, and branch-local replay pressure without rerunning reservation matching or mutating station calendars. Compact hold import-readiness handoffs derive import-status, required-action, and direction routing maps from `import_readiness_rows` when present, so stale top-level hold-routing maps cannot steer branch-local import-review queues.
 - CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `provider_counteroffer_review_summary.v1` handoffs as compact provider-counteroffer provenance, preserving review rows, source paths, review status, negotiation-state maps, lock-deadline evidence, and branch-local replay pressure without accepting offers or mutating schedules.
-- Existing `provider_counteroffer_report.v1` artifacts are accepted by `StationCalendar.provider_counteroffer_report/1` and `OrbitalDynamics.provider_counteroffer_report/1` as idempotent handoff inputs before any station-calendar or provider rows are replayed.
+- Existing `provider_counteroffer_report.v2` artifacts are accepted by `StationCalendar.provider_counteroffer_report/1` and `OrbitalDynamics.provider_counteroffer_report/1` as idempotent handoff inputs before any station-calendar or provider rows are replayed.
 - Contact-allocation provider-counteroffer rows preserve the same offered
   start/end seconds and start/end/duration timing deltas through allocation
   review/import handoff, without accepting offers or mutating schedules.
@@ -118,9 +118,9 @@ Models availability/capacity intervals.
 ## Precedence and affected-contact rows
 
 - Affected-contact rows expose the applied precedence rank and availability token, so review queues can route unavailable-over-reserved conflicts without replaying provider-calendar ordering.
-- `StationCalendar.precedence_summary/1`/`3` and `OrbitalDynamics.station_calendar_precedence_summary/1`/`3` publish the validated `station_calendar_precedence_summary.v1` contract with applied/overlap availability counts, applied-status counts, contact ID maps, and reserved-under-higher-precedence availability/status routing from `station_calendar_report.v1` affected rows without provider reservation or schedule mutation.
+- `StationCalendar.precedence_summary/1`/`3` and `OrbitalDynamics.station_calendar_precedence_summary/1`/`3` publish the validated `station_calendar_precedence_summary.v2` contract with applied/overlap availability counts, applied-status counts, contact ID maps, and reserved-under-higher-precedence availability/status routing from `station_calendar_report.v2` affected rows without provider reservation or schedule mutation.
 - Precedence summaries also carry row-derived suppressed reservation IDs, reservation-status maps, and reserved-by owner maps for reserved-under-outage or reserved-under-maintenance contacts, so compact review/replay queues can route the provider reservation evidence without reopening every affected-contact row.
-- Station calendar reports can be normalized into `operator_review_package.v1` `station_calendar_review` rows for affected contact review/import queues, and now preserve the full overlapping calendar entry IDs/availability set while applying the highest-priority event to each contact.
+- Station calendar reports can be normalized into `operator_review_package.v2` `station_calendar_review` rows for affected contact review/import queues, and now preserve the full overlapping calendar entry IDs/availability set while applying the highest-priority event to each contact.
 - Candidate-refresh-generated downlink candidates classify reserved station overlaps with `station_reservation_match_status` before contact/resource filtering, allocation, review, or import handoff.
 
 ## Confidence evidence
@@ -142,7 +142,7 @@ Models availability/capacity intervals.
 
 ## Approval policy classification
 
-- Supplying an approval policy classifies affected contacts with `approval_requirements`, approval-rule matches, and `policy_decision.v1` evidence for unavailable station time, reserved overlaps, and severe capacity reductions.
+- Supplying an approval policy classifies affected contacts with `approval_requirements`, approval-rule matches, and `policy_decision.v2` evidence for unavailable station time, reserved overlaps, and severe capacity reductions.
 - `command`/`uplink` affected contacts use `command_review` requirements for command-authority policy bundles.
 - V1 campaign and repair-time station-calendar reports pass their approval policy into the same classification path.
 - Repair-time overlays now annotate station-backed `planned_contact` rows consistently with the standalone adapter, with schema-validated `model_limits` copied from `StationCalendar.capabilities/0`.

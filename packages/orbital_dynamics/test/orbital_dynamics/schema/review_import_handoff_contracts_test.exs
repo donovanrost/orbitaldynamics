@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
   test "exports dependency-impact handoff fields on review and import row schemas" do
     stable_id_pattern = Schema.identity_policy()["stable_id_pattern"]
 
-    for contract <- ["operator_review_package.v1", "scheduler_handoff_manifest.v1"] do
+    for contract <- ["operator_review_package.v2", "scheduler_handoff_manifest.v2"] do
       assert {:ok, schema} = Schema.json_schema(contract)
       row_properties = get_in(schema, ["properties", "rows", "items", "properties"])
 
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
                "properties",
                "schema_contract",
                "const"
-             ]) == "timeline_publication_summary.v1"
+             ]) == "timeline_publication_summary.v2"
     end
   end
 
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
              ]) == ["string", "number", "boolean", "object"]
     end
 
-    for contract <- ["operator_review_package.v1", "scheduler_handoff_manifest.v1"] do
+    for contract <- ["operator_review_package.v2", "scheduler_handoff_manifest.v2"] do
       assert {:ok, schema} = Schema.json_schema(contract)
       row_properties = get_in(schema, ["properties", "rows", "items", "properties"])
 
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
       assert_precondition_handoff_schema.(source_operational_timeline_properties)
     end
 
-    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
+    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
 
     source_review_row_properties =
       get_in(cadence_schema, [
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
       "command_safety_checked"
     ]
 
-    for contract <- ["operator_review_package.v1", "scheduler_handoff_manifest.v1"] do
+    for contract <- ["operator_review_package.v2", "scheduler_handoff_manifest.v2"] do
       assert {:ok, schema} = Schema.json_schema(contract)
       row_properties = get_in(schema, ["properties", "rows", "items", "properties"])
 
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
       end)
     end
 
-    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
+    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
 
     source_review_row_properties =
       get_in(cadence_schema, [
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
       "realized_degraded"
     ]
 
-    for contract <- ["operator_review_package.v1", "scheduler_handoff_manifest.v1"] do
+    for contract <- ["operator_review_package.v2", "scheduler_handoff_manifest.v2"] do
       assert {:ok, schema} = Schema.json_schema(contract)
       row_properties = get_in(schema, ["properties", "rows", "items", "properties"])
 
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.Schema.ReviewImportHandoffContractsTest do
       end)
     end
 
-    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
+    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
 
     source_review_row_properties =
       get_in(cadence_schema, [

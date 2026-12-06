@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffManifestContracts do
     rows = Map.get(manifest, "rows", [])
 
     issues
-    |> expect_equal(path, manifest, "schema_contract", "scheduler_handoff_manifest.v1")
+    |> expect_equal(path, manifest, "schema_contract", "scheduler_handoff_manifest.v2")
     |> expect_equal(path, manifest, "model", "artifact_only_scheduler_handoff_manifest")
     |> validate_stable_ids(path, manifest, ["manifest_id", "source_artifact_id"])
     |> validate_scalar_counts(path, manifest, scalar_fields)

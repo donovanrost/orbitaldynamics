@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineFeedback do
   @moduledoc false
-  # Describes where one `timeline_feedback_report.v1` report's operational feedback came from.
+  # Describes where one `timeline_feedback_report.v2` report's operational feedback came from.
   # The summary is `Families.TimelineFeedback.Summary`.
 
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineFeedback 
     source = %{
       "source" => "timeline_feedback_report.rows",
       "source_report_contract" =>
-        Map.get(report, "schema_contract", "timeline_feedback_report.v1"),
+        Map.get(report, "schema_contract", "timeline_feedback_report.v2"),
       "source_report_count" => 1,
       "source_report_row_count" => Report.row_count(report),
       "input_keys" => OperationalFeedback.data_keys(feedback),

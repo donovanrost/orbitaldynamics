@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Policy.ApprovalRequirementSpec.Checks do
     |> validate_optional_schema_contract(
       path,
       requirement,
-      "approval_requirement.v1"
+      "approval_requirement.v2"
     )
     |> expect_optional_type(path, requirement, "activity_context", :map)
     |> validate_optional_activity_context(path, requirement, "activity_context")

@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operational_execution_boundary_summary.v1",
+    contract: "operational_execution_boundary_summary.v2",
     family: "operational_execution_boundary_summary",
-    version: 1,
-    nested_contracts: ["operational_readiness_report.v1"]
+    version: 2,
+    nested_contracts: ["operational_readiness_report.v2"]
 
   schema_contract_field()
 
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec do
     required: true,
     const: "artifact_only_operational_execution_boundary_summary"
 
-  field :source, enum(["operational_readiness_report.v1"]), required: true
+  field :source, enum(["operational_readiness_report.v2"]), required: true
   field :source_artifact_type, :string, required: true
   field :source_artifact_id, :stable_id, required: true
 

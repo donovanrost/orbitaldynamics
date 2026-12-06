@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
   alias OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.Common
 
   def pressure_rows_for_report(
-        %{"schema_contract" => "operational_quality_gate_operator_training_summary.v1"} = summary
+        %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"} = summary
       ) do
     summary = Encoding.stringify_keys(summary)
 

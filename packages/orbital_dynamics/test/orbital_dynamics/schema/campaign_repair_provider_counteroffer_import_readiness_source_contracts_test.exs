@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferImportReadine
   test "validates the optional V2 source provider-counteroffer import-readiness summary", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_import_readiness_summary.v1"}} =
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferImportReadine
              |> Map.fetch!("source_provider_counteroffer_import_readiness_summary")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_provider_counteroffer_import_readiness_summary")
              |> Schema.validate_artifact()
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferImportReadine
   end
 
   test "exports the source provider-counteroffer import-readiness property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(
              schema,

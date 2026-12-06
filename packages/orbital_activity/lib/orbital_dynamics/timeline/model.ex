@@ -5,23 +5,23 @@ defmodule OrbitalDynamics.Timeline.Model do
 
   alias OrbitalDynamics.Timeline.RevisionIdentity
 
-  @schema_contract "operational_timeline_report.v1"
-  @diff_schema_contract "timeline_diff_report.v1"
+  @schema_contract "operational_timeline_report.v2"
+  @diff_schema_contract "timeline_diff_report.v2"
   @diff_summary_schema_contract "timeline_diff_summary.v1"
-  @integrity_report_schema_contract "timeline_integrity_report.v1"
-  @dependency_impact_summary_schema_contract "timeline_dependency_impact_summary.v1"
-  @publication_summary_schema_contract "timeline_publication_summary.v1"
-  @activity_state_schema_contract "timeline_activity_state.v1"
+  @integrity_report_schema_contract "timeline_integrity_report.v2"
+  @dependency_impact_summary_schema_contract "timeline_dependency_impact_summary.v2"
+  @publication_summary_schema_contract "timeline_publication_summary.v2"
+  @activity_state_schema_contract "timeline_activity_state.v2"
   @activity_precondition_summary_schema_contract "timeline_activity_precondition_summary.v1"
   @activity_status_state_schema_contract "timeline_activity_status_state.v1"
   @activity_approval_state_schema_contract "timeline_activity_approval_state.v1"
-  @activity_lifecycle_state_schema_contract "timeline_activity_lifecycle_state.v1"
+  @activity_lifecycle_state_schema_contract "timeline_activity_lifecycle_state.v2"
   @preservation_report_schema_contract "timeline_preservation_report.v1"
   @preservation_status_schema_contract "timeline_preservation_status.v1"
   @lifecycle_state_summary_schema_contract "timeline_lifecycle_state_summary.v1"
-  @transition_application_schema_contract "timeline_transition_application_report.v1"
-  @transition_application_summary_schema_contract "timeline_transition_application_summary.v1"
-  @candidate_rejection_schema_contract "candidate_rejection_report.v1"
+  @transition_application_schema_contract "timeline_transition_application_report.v2"
+  @transition_application_summary_schema_contract "timeline_transition_application_summary.v2"
+  @candidate_rejection_schema_contract "candidate_rejection_report.v2"
   @executed_statuses OrbitalDynamics.Activity.Lifecycle.executed_statuses(:string)
   @approval_statuses OrbitalDynamics.Activity.Lifecycle.approval_statuses(:string)
   @activity_statuses OrbitalDynamics.Activity.Lifecycle.activity_statuses(:string)

@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
       "scheduler_handoff" => %{
         "activity_type" => contact_candidate_scheduler_handoff_type(type),
         "external_id" => id,
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       }
     }
     |> Map.merge(activity_precondition_context(event.metadata))

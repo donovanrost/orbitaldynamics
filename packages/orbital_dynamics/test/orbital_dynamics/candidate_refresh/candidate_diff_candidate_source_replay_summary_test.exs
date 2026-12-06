@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffCandidateSourceReplaySum
 
   test "candidate diff replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffCandidateSourceReplaySum
 
   test "candidate diff replay falls back when branch summary is empty" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{"candidate_diff_report" => %{}}
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffCandidateSourceReplaySum
 
   test "candidate diff replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{

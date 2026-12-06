@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintSourceRepor
       |> Map.put("source_score_term_report", score_term_report.("source"))
       |> Map.put("score_term_report", score_term_report.("canonical"))
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "constraint_report" => constraint_report.("wrapped"),
         "objective_satisfaction_report" => objective_satisfaction_report.("wrapped"),
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintSourceRepor
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintSourceRepor
              "mission_state.source_score_term_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

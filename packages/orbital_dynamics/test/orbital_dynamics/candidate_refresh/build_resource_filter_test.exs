@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
              ]
            } = artifact["resource_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
              ]
            } = artifact["resource_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
                row["resource_source_qualities"] == ["ops_console", "partner_report"]
            end)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
            ]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "input_candidate_count" => 2,
              "kept_candidate_count" => 1,
              "suppressed_candidate_count" => 1,
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
 
     assert "resource summary filters suppressed refreshed candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
            ]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "suppressed_candidate_count" => 1,
              "suppressed_candidates" => [
                %{
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
              ]
            } = artifact["resource_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -332,7 +332,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
       )
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "model" => "resource_summary_availability_and_margin_filter",
              "policy" => %{"min_downlink_margin" => 0.2},
              "model_limits" => model_limits,
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
 
     refute "resource summary filters suppressed refreshed candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -409,12 +409,12 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
     assert "resource summary inputs require operator review" in artifact["warnings"]
     refute "resource summary filters suppressed refreshed candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
     assert Enum.any?(
@@ -426,7 +426,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
 
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(
@@ -470,7 +470,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
     assert artifact["contact_intents"] == []
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "model" => "resource_summary_availability_and_margin_filter",
              "policy" => %{
                "min_observe_storage_margin" => 0.2,
@@ -506,7 +506,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
 
     assert "resource summary filters suppressed refreshed candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

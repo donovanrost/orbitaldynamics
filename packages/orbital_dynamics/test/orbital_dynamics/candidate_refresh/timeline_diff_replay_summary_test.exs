@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplaySummaryTest do
   test "source report summary aggregates timeline diff feedback routing maps" do
     refresh = %{
       "source_timeline_diff_report" => %{
-        "schema_contract" => "timeline_diff_report.v1",
+        "schema_contract" => "timeline_diff_report.v2",
         "rows" => [
           %{
             "id" => "duplicate_source",
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplaySummaryTest do
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_timeline_diff_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.timeline_diff_report",
-      "contract" => "timeline_diff_report.v1",
+      "contract" => "timeline_diff_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 8,
       "source_report_paths" => ["source_timeline_diff_report"],
@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplaySummaryTest do
 
   test "timeline diff replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -297,11 +297,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplaySummaryTest do
 
   test "timeline diff replay treats duplicate scope maps as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_diff_report" => %{
-            "contract" => "timeline_diff_report.v1",
+            "contract" => "timeline_diff_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_timeline_diff_report"],
@@ -467,7 +467,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplaySummaryTest do
     refute replay_summary["branch_local_changed_activity_pressure"]
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 

@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     direct_summary =
       [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "summary_downlink_contact",
           "activity_id" => "summary_downlink_contact",
           "ground_station_id" => "equator_prime",
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
           "required_capacity_fraction" => 0.25
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "summary_command_contact",
           "activity_id" => "summary_command_contact",
           "ground_station_id" => "dss_43",
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     wrapped_summary =
       [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "summary_tracking_contact",
           "activity_id" => "summary_tracking_contact",
           "ground_station_id" => "dss_43",
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     refresh = %{
       "source_contact_intent_summary" => direct_summary,
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "provenance" => %{"trust_boundary" => "wrapped_contact_summary"},
         "contact_intent_summary" => wrapped_summary
       }
@@ -107,9 +107,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
              "source_report_family_count" => 1,
              "source_report_count" => 2,
              "source_report_row_count" => 3,
-             "source_report_counts_by_contract" => %{"contact_intent_summary.v1" => 2},
-             "source_report_row_counts_by_contract" => %{"contact_intent_summary.v1" => 3},
-             "source_report_contact_intent_contract" => "contact_intent_summary.v1",
+             "source_report_counts_by_contract" => %{"contact_intent_summary.v2" => 2},
+             "source_report_row_counts_by_contract" => %{"contact_intent_summary.v2" => 3},
+             "source_report_contact_intent_contract" => "contact_intent_summary.v2",
              "source_report_contact_intent_count" => 2,
              "source_report_contact_intent_row_count" => 3,
              "source_report_contact_intent_paths" => [
@@ -176,14 +176,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
              },
              "source_reports" => %{
                "contact_intent" => %{
-                 "contract" => "contact_intent_summary.v1",
+                 "contract" => "contact_intent_summary.v2",
                  "source_summary_model_counts" => %{
                    "artifact_only_contact_intent_summary" => 2
                  },
                  "source_summary_schema_contract_counts" => %{
-                   "contact_intent_summary.v1" => 2
+                   "contact_intent_summary.v2" => 2
                  },
-                 "source_artifact_type_counts" => %{"contact_intent.v1" => 2},
+                 "source_artifact_type_counts" => %{"contact_intent.v2" => 2},
                  "paths" => [
                    "source_contact_intent_summary",
                    "source_result_artifact.contact_intent_summary"
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     replay_summary = CandidateRefresh.contact_intent_replay_summary(refresh)
 
     assert %{
-             "contract" => "contact_intent_summary.v1",
+             "contract" => "contact_intent_summary.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 3,
              "source_report_paths" => [
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
            } = replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
   test "compact contact intent source summaries derive stale aggregate routing from rows" do
     rows = [
       %{
-        "schema_contract" => "contact_intent.v1",
+        "schema_contract" => "contact_intent.v2",
         "id" => "row_downlink_contact",
         "activity_id" => "row_downlink_contact",
         "ground_station_id" => "equator_prime",
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
         "required_capacity_fraction" => 0.4
       },
       %{
-        "schema_contract" => "contact_intent.v1",
+        "schema_contract" => "contact_intent.v2",
         "id" => "row_command_contact",
         "activity_id" => "row_command_contact",
         "ground_station_id" => "dss_43",
@@ -407,7 +407,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     intent_summary = fn source, prefix ->
       [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "#{prefix}_downlink_contact",
           "activity_id" => "#{prefix}_downlink_contact",
           "ground_station_id" => "#{prefix}_station",
@@ -415,7 +415,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
           "required_capacity_fraction" => 0.25
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "#{prefix}_command_contact",
           "activity_id" => "#{prefix}_command_contact",
           "ground_station_id" => "#{prefix}_station",
@@ -433,14 +433,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     nested_summary = intent_summary.("unit_test.contact_intent_summary.nested", "nested")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:contact_intent_summary_handoff",
       "source_contact_intent_summary" => [direct_summary],
       "contact_intent_summary" => canonical_summary,
       "source_result_artifact" => [
         wrapped_summary,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "contact_intent_summary" => nested_summary
         }
       ]
@@ -455,7 +455,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     assert length(intent_rows) == 8
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:contact_intent_summary_handoff",
              "contact_intent_review_count" => 8,
              "review_type_counts" => %{"contact_intent_review" => 8}
@@ -479,9 +479,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
                  "capacity_pack_required_capacity_fraction" => 0.25,
                  "capacity_pack_contact_ids" => ["canonical_downlink_contact"],
                  "contact_ids" => ["canonical_downlink_contact"],
-                 "source_summary_schema_contract" => "contact_intent_summary.v1",
+                 "source_summary_schema_contract" => "contact_intent_summary.v2",
                  "source_contact_intent_summary" => %{
-                   "schema_contract" => "contact_intent_summary.v1",
+                   "schema_contract" => "contact_intent_summary.v2",
                    "source" => "unit_test.contact_intent_summary.canonical",
                    "contact_intent_count" => 2,
                    "direction_routing" => %{
@@ -492,9 +492,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
                    }
                  },
                  "source_contact_intent" => %{
-                   "schema_contract" => "contact_intent_summary.v1",
+                   "schema_contract" => "contact_intent_summary.v2",
                    "source_contact_intent_summary" => %{
-                     "schema_contract" => "contact_intent_summary.v1"
+                     "schema_contract" => "contact_intent_summary.v2"
                    }
                  }
                },
@@ -529,25 +529,25 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
              import_rows,
              &(&1["import_action"] == "review_contact_intent" and
                  &1["source_contact_intent_summary"]["schema_contract"] ==
-                   "contact_intent_summary.v1" and
+                   "contact_intent_summary.v2" and
                  &1["source_review_row"]["source_contact_intent_summary"]["schema_contract"] ==
-                   "contact_intent_summary.v1")
+                   "contact_intent_summary.v2")
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
   test "contact intent replay treats capacity-pack routing maps as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_contact_intent"],
@@ -630,11 +630,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
 
   test "contact intent replay preserves all-contact station routing as contact pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_contact_intent"],
@@ -681,7 +681,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     refresh = %{
       "source_contact_intents" => [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_reserved_station",
           "activity_id" => "intent_reserved_station",
           "scenario_id" => "leo_1",
@@ -695,7 +695,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_unavailable_station",
           "activity_id" => "intent_unavailable_station",
           "scenario_id" => "leo_1",
@@ -709,7 +709,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_zero_capacity_station",
           "activity_id" => "intent_zero_capacity_station",
           "scenario_id" => "leo_1",
@@ -759,7 +759,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
            } = summary = CandidateRefresh.source_report_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 

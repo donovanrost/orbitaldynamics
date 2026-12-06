@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
       )
 
     assert %{
-             "schema_contract" => "candidate_rejection_report.v1",
+             "schema_contract" => "candidate_rejection_report.v2",
              "source" => "candidate_refresh",
              "candidate_count" => 4,
              "row_count" => 4,
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
              "required_operator_action" => "none"
            } = ready_row
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(report) ==
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
 
     assert OrbitalDynamics.candidate_rejection_report([%{id: :dl_reserved, type: :downlink}])[
              "schema_contract"
-           ] == "candidate_rejection_report.v1"
+           ] == "candidate_rejection_report.v2"
   end
 
   test "derives candidate rejections from nested station-calendar capacity evidence" do
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
 
     assert Enum.all?(report["rows"], &("station_capacity_reduced" in &1["rejection_reasons"]))
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
     assert "station_unavailable" in unavailable_row["rejection_reasons"]
     assert "station_reserved" in reserved_row["rejection_reasons"]
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 end

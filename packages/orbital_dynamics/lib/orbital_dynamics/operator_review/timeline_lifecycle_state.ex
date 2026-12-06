@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleState do
   def activity_state_package(state) do
     activity_package(
       state,
-      "timeline_activity_state.v1",
+      "timeline_activity_state.v2",
       "timeline_activity_state.state",
       "timeline_activity_state"
     )
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleState do
   def activity_lifecycle_state_package(state) do
     activity_package(
       state,
-      "timeline_activity_lifecycle_state.v1",
+      "timeline_activity_lifecycle_state.v2",
       "timeline_activity_lifecycle_state.state",
       "timeline_activity_lifecycle_state"
     )
@@ -290,7 +290,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleState do
          source
        )
        when schema_contract in [
-              "timeline_activity_state.v1",
+              "timeline_activity_state.v2",
               "timeline_activity_status_state.v1",
               "timeline_activity_approval_state.v1"
             ] do
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleState do
   end
 
   defp result_artifact_activity_lifecycle_state_rows(
-         %{"schema_contract" => "timeline_activity_lifecycle_state.v1"} = state,
+         %{"schema_contract" => "timeline_activity_lifecycle_state.v2"} = state,
          source
        ) do
     source_activity_lifecycle_state_rows(state, source)
@@ -484,7 +484,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleState do
   defp activity_state_source_contract(%{
          "model" => "artifact_only_timeline_activity_state"
        }),
-       do: "timeline_activity_state.v1"
+       do: "timeline_activity_state.v2"
 
   defp activity_state_source_contract(%{
          "model" => "artifact_only_timeline_activity_status_state"
@@ -499,11 +499,11 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleState do
   defp activity_state_source_contract(%{
          "model" => "artifact_only_timeline_activity_lifecycle_state"
        }),
-       do: "timeline_activity_lifecycle_state.v1"
+       do: "timeline_activity_lifecycle_state.v2"
 
   defp activity_state_source_contract(_row), do: nil
 
-  defp activity_state_source_field(%{"schema_contract" => "timeline_activity_state.v1"}),
+  defp activity_state_source_field(%{"schema_contract" => "timeline_activity_state.v2"}),
     do: "source_timeline_activity_state"
 
   defp activity_state_source_field(%{

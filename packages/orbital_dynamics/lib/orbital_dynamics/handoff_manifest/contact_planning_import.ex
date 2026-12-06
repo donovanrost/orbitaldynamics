@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.HandoffManifest.ContactPlanningImport do
       report,
       opts,
       &OperatorReview.from_link_capacity_report/1,
-      "link_capacity_report.v1",
+      "link_capacity_report.v2",
       "link_capacity_report"
     )
   end
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.HandoffManifest.ContactPlanningImport do
       report,
       opts,
       &OperatorReview.from_contact_allocation_report/1,
-      "contact_allocation_report.v1",
+      "contact_allocation_report.v2",
       "contact_allocation_report"
     )
   end
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.HandoffManifest.ContactPlanningImport do
       summary,
       opts,
       &OperatorReview.from_contact_allocation_capacity_pack_summary/1,
-      "contact_allocation_capacity_pack_summary.v1",
+      "contact_allocation_capacity_pack_summary.v2",
       "contact_allocation_capacity_pack_summary"
     )
   end
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.HandoffManifest.ContactPlanningImport do
       summary,
       opts,
       &OperatorReview.from_contact_allocation_reservation_conflict_summary/1,
-      "contact_allocation_reservation_conflict_summary.v1",
+      "contact_allocation_reservation_conflict_summary.v2",
       "contact_allocation_reservation_conflict_summary"
     )
   end
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.HandoffManifest.ContactPlanningImport do
       intent,
       opts,
       &OperatorReview.from_contact_intent/1,
-      "contact_intent.v1",
+      "contact_intent.v2",
       &(&1["id"] || &1["activity_id"]),
       "contact_intent"
     )

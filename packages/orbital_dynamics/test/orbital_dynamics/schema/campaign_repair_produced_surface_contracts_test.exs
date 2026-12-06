@@ -20,11 +20,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProducedSurfaceContractsTest do
   end
 
   test "validates the complete checked V2 produced surface", context do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     declared_fields = schema["properties"] |> Map.keys() |> MapSet.new()
 
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
 
       assert artifact
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProducedSurfaceContractsTest do
         &Map.drop(&1, ["candidate_source", "source_plan_id"])
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProducedSurfaceContractsTest do
         "source_freshness_report"
       ])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProducedSurfaceContractsTest do
   end
 
   test "exports every produced-surface field with its runtime type" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "study_id", "type"]) == "string"
     assert get_in(schema, ["properties", "source_planner", "type"]) == "string"

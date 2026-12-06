@@ -2,16 +2,16 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "contact_allocation_report.v1",
+    contract: "contact_allocation_report.v2",
     family: "contact_allocation_report",
-    version: 1,
+    version: 2,
     nested_contracts: [
-      "policy_decision.v1",
-      "approval_requirement.v1",
-      "station_calendar_report.v1",
-      "contact_filter_report.v1",
-      "contact_contention_report.v1",
-      "contact_contention_resolution_report.v1"
+      "policy_decision.v2",
+      "approval_requirement.v2",
+      "station_calendar_report.v2",
+      "contact_filter_report.v2",
+      "contact_contention_report.v2",
+      "contact_contention_resolution_report.v2"
     ]
 
   alias OrbitalDynamics.Communications.ContactAllocation
@@ -147,6 +147,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.ReportSpec do
         [],
         path,
         artifact,
-        "contact_allocation_report.v1"
+        "contact_allocation_report.v2"
       )
 end

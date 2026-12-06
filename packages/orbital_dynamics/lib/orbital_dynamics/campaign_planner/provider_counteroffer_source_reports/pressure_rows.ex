@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ProviderCounterofferSourceReports.Pres
 
   alias Orbital.Artifact.Encoding
 
-  @report_contract "provider_counteroffer_report.v1"
+  @report_contract "provider_counteroffer_report.v2"
   @import_readiness_summary_contract "provider_counteroffer_import_readiness_summary.v1"
   @plan_impact_summary_contract "provider_counteroffer_plan_impact_summary.v1"
 

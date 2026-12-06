@@ -406,12 +406,12 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.accepted_planning_state.simple" =>
         accepted_planning_state_fixture_observations(),
       "fixture.artifact.activity_template.v1" => activity_template_fixture_observations(),
-      "fixture.artifact.approval_requirement.v1" => approval_requirement_fixture_observations(),
+      "fixture.artifact.approval_requirement.v2" => approval_requirement_fixture_observations(),
       "fixture.artifact.backend_acceptance_policy.v1" =>
         backend_acceptance_policy_fixture_observations(),
       "fixture.artifact.branch_comparison_report.v1" =>
         branch_comparison_report_fixture_observations(),
-      "fixture.artifact.scheduler_handoff_manifest.v1" =>
+      "fixture.artifact.scheduler_handoff_manifest.v2" =>
         scheduler_handoff_manifest_fixture_observations(),
       "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1" =>
         scheduler_handoff_resource_pressure_fixture_observations(),
@@ -425,10 +425,10 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.campaign_strategy.leo_constellation_v3" =>
         campaign_strategy_fixture_observations(),
       "fixture.artifact.capability_catalog.v1" => capability_catalog_fixture_observations(),
-      "fixture.artifact.candidate_activity.v1" => candidate_activity_fixture_observations(),
+      "fixture.artifact.candidate_activity.v2" => candidate_activity_fixture_observations(),
       "fixture.artifact.candidate_diff_report.v1" => candidate_diff_report_fixture_observations(),
       "fixture.artifact.candidate_diff_row.v1" => candidate_diff_row_fixture_observations(),
-      "fixture.artifact.candidate_refresh.v1" => candidate_refresh_fixture_observations(),
+      "fixture.artifact.candidate_refresh.v2" => candidate_refresh_fixture_observations(),
       "fixture.artifact.candidate_refresh.candidate_rejection_replay" =>
         candidate_refresh_candidate_rejection_fixture_observations(),
       "fixture.artifact.candidate_refresh.candidate_scoped_quality_gate_selection_challenge" =>
@@ -479,35 +479,35 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
         candidate_refresh_station_calendar_fixture_observations(),
       "fixture.artifact.candidate_refresh.resource_provenance_v1" =>
         candidate_refresh_resource_provenance_fixture_observations(),
-      "fixture.artifact.candidate_rejection_report.v1" =>
+      "fixture.artifact.candidate_rejection_report.v2" =>
         candidate_rejection_report_fixture_observations(),
-      "fixture.artifact.command_window_report.v1" => command_window_report_fixture_observations(),
+      "fixture.artifact.command_window_report.v2" => command_window_report_fixture_observations(),
       "fixture.artifact.constraint_report.v1" => constraint_report_fixture_observations(),
       "fixture.artifact.contact_allocation_report.reduced_capacity_pack" =>
         contact_allocation_capacity_pack_report_fixture_observations(),
-      "fixture.artifact.contact_allocation_capacity_pack_summary.v1" =>
+      "fixture.artifact.contact_allocation_capacity_pack_summary.v2" =>
         contact_allocation_capacity_pack_summary_fixture_observations(),
-      "fixture.artifact.contact_allocation_summary.v1" =>
+      "fixture.artifact.contact_allocation_summary.v2" =>
         contact_allocation_summary_fixture_observations(),
-      "fixture.artifact.contact_allocation_report.v1" =>
+      "fixture.artifact.contact_allocation_report.v2" =>
         contact_allocation_report_fixture_observations(),
-      "fixture.artifact.contact_allocation_reservation_conflict_summary.v1" =>
+      "fixture.artifact.contact_allocation_reservation_conflict_summary.v2" =>
         contact_allocation_reservation_conflict_summary_fixture_observations(),
-      "fixture.artifact.contact_allocation_station_pressure_summary.v1" =>
+      "fixture.artifact.contact_allocation_station_pressure_summary.v2" =>
         contact_allocation_station_pressure_summary_fixture_observations(),
-      "fixture.artifact.contact_allocation_provider_reservation_request_summary.v1" =>
+      "fixture.artifact.contact_allocation_provider_reservation_request_summary.v2" =>
         contact_allocation_provider_reservation_request_summary_fixture_observations(),
-      "fixture.artifact.contact_contention_report.v1" =>
+      "fixture.artifact.contact_contention_report.v2" =>
         contact_contention_report_fixture_observations(),
       "fixture.artifact.contact_contention_report.cross_station_spacecraft" =>
         contact_contention_cross_station_fixture_observations(),
-      "fixture.artifact.contact_contention_resolution_report.v1" =>
+      "fixture.artifact.contact_contention_resolution_report.v2" =>
         contact_contention_resolution_report_fixture_observations(),
-      "fixture.artifact.contact_contention_resolution_summary.v1" =>
+      "fixture.artifact.contact_contention_resolution_summary.v2" =>
         contact_contention_resolution_summary_fixture_observations(),
-      "fixture.artifact.contact_filter_report.v1" => contact_filter_report_fixture_observations(),
-      "fixture.artifact.contact_intent.v1" => contact_intent_fixture_observations(),
-      "fixture.artifact.contact_intent_summary.v1" =>
+      "fixture.artifact.contact_filter_report.v2" => contact_filter_report_fixture_observations(),
+      "fixture.artifact.contact_intent.v2" => contact_intent_fixture_observations(),
+      "fixture.artifact.contact_intent_summary.v2" =>
         contact_intent_summary_fixture_observations(),
       "fixture.artifact.environment_model_capability.constant_earth_rotation" =>
         environment_model_capability_constant_earth_rotation_fixture_observations(),
@@ -524,13 +524,13 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.execution_report.v1" => execution_report_fixture_observations(),
       "fixture.artifact.freshness_report.v1" => freshness_report_fixture_observations(),
       "fixture.artifact.invalidated_candidate.v1" => invalidated_candidate_fixture_observations(),
-      "fixture.artifact.link_capacity_report.v1" => link_capacity_report_fixture_observations(),
-      "fixture.artifact.link_capacity_summary.v1" => link_capacity_summary_fixture_observations(),
+      "fixture.artifact.link_capacity_report.v2" => link_capacity_report_fixture_observations(),
+      "fixture.artifact.link_capacity_summary.v2" => link_capacity_summary_fixture_observations(),
       "fixture.artifact.relay_data_path_summary.v1" =>
         relay_data_path_summary_fixture_observations(),
       "fixture.artifact.maneuver_execution_delta.v1" =>
         maneuver_execution_delta_fixture_observations(),
-      "fixture.artifact.maneuver_review_report.v1" =>
+      "fixture.artifact.maneuver_review_report.v2" =>
         maneuver_review_report_fixture_observations(),
       "fixture.artifact.maneuver_recommendation.v1" =>
         maneuver_recommendation_fixture_observations(),
@@ -547,15 +547,15 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.ranking_comparison_report.v1" =>
         ranking_comparison_report_fixture_observations(),
       "fixture.artifact.realized_activity.v1" => realized_activity_fixture_observations(),
-      "fixture.artifact.realized_state_snapshot.v1" =>
+      "fixture.artifact.realized_state_snapshot.v2" =>
         realized_state_snapshot_fixture_observations(),
       "fixture.artifact.refresh_budget_report.v1" => refresh_budget_report_fixture_observations(),
       "fixture.artifact.refreshed_window.v1" => refreshed_window_fixture_observations(),
       "fixture.artifact.remaining_horizon.v1" => remaining_horizon_fixture_observations(),
       "fixture.artifact.pareto_frontier_report.v1" =>
         pareto_frontier_report_fixture_observations(),
-      "fixture.artifact.plan_delta.v1" => plan_delta_fixture_observations(),
-      "fixture.artifact.planned_activity.v1" => planned_activity_fixture_observations(),
+      "fixture.artifact.plan_delta.v2" => plan_delta_fixture_observations(),
+      "fixture.artifact.planned_activity.v2" => planned_activity_fixture_observations(),
       "fixture.artifact.policy_bundle.command_contact_authority" =>
         command_contact_policy_bundle_fixture_observations(),
       "fixture.artifact.policy_bundle.conservative_ops" =>
@@ -577,62 +577,62 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
         resource_projection_authority_policy_bundle_fixture_observations(),
       "fixture.artifact.policy_bundle.timeline_protection" =>
         timeline_protection_policy_bundle_fixture_observations(),
-      "fixture.artifact.policy_bundle.v1" => policy_bundle_fixture_observations(),
-      "fixture.artifact.policy_decision.v1" => policy_decision_fixture_observations(),
-      "fixture.artifact.proposed_contact.v1" => proposed_contact_fixture_observations(),
-      "fixture.artifact.validation_safety_case_summary.v1" =>
+      "fixture.artifact.policy_bundle.v2" => policy_bundle_fixture_observations(),
+      "fixture.artifact.policy_decision.v2" => policy_decision_fixture_observations(),
+      "fixture.artifact.proposed_contact.v2" => proposed_contact_fixture_observations(),
+      "fixture.artifact.validation_safety_case_summary.v2" =>
         validation_safety_case_summary_fixture_observations(),
-      "fixture.artifact.operator_review_package.v1" =>
+      "fixture.artifact.operator_review_package.v2" =>
         operator_review_package_fixture_observations(),
       "fixture.artifact.operator_review_package.resource_pressure_v1" =>
         operator_review_resource_pressure_fixture_observations(),
       "fixture.artifact.operator_review_package.resource_projection_battery_handoff_v1" =>
         operator_review_resource_projection_battery_handoff_fixture_observations(),
-      "fixture.artifact.operational_execution_boundary_summary.v1" =>
+      "fixture.artifact.operational_execution_boundary_summary.v2" =>
         operational_execution_boundary_summary_fixture_observations(),
-      "fixture.artifact.operational_import_eligibility_summary.v1" =>
+      "fixture.artifact.operational_import_eligibility_summary.v2" =>
         operational_import_eligibility_summary_fixture_observations(),
-      "fixture.artifact.operational_readiness_report.v1" =>
+      "fixture.artifact.operational_readiness_report.v2" =>
         operational_readiness_report_fixture_observations(),
       "fixture.artifact.operational_readiness_report.resource_pressure_v1" =>
         operational_readiness_resource_pressure_fixture_observations(),
-      "fixture.artifact.operational_readiness_gate_summary.v1" =>
+      "fixture.artifact.operational_readiness_gate_summary.v2" =>
         operational_readiness_gate_summary_fixture_observations(),
-      "fixture.artifact.operational_quality_gate_summary.v1" =>
+      "fixture.artifact.operational_quality_gate_summary.v2" =>
         operational_quality_gate_summary_fixture_observations(),
-      "fixture.artifact.operational_quality_gate_import_readiness_summary.v1" =>
+      "fixture.artifact.operational_quality_gate_import_readiness_summary.v2" =>
         operational_quality_gate_import_readiness_summary_fixture_observations(),
-      "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v1" =>
+      "fixture.artifact.operational_quality_gate_unavailable_resource_summary.v2" =>
         operational_quality_gate_unavailable_resource_summary_fixture_observations(),
       "fixture.artifact.operational_quality_gate_unavailable_resource_summary.resource_projection_v1" =>
         operational_quality_gate_unavailable_resource_summary_checked_in_observations(),
-      "fixture.artifact.operational_quality_gate_operator_training_summary.v1" =>
+      "fixture.artifact.operational_quality_gate_operator_training_summary.v2" =>
         operational_quality_gate_operator_training_summary_fixture_observations(),
-      "fixture.artifact.operational_quality_gate_schema_validation_summary.v1" =>
+      "fixture.artifact.operational_quality_gate_schema_validation_summary.v2" =>
         operational_quality_gate_schema_validation_summary_fixture_observations(),
-      "fixture.artifact.operational_timeline_report.v1" =>
+      "fixture.artifact.operational_timeline_report.v2" =>
         operational_timeline_report_fixture_observations(),
       "fixture.artifact.optimizer_contract.v1" => optimizer_contract_fixture_observations(),
       "fixture.artifact.provider_counteroffer_import_readiness_summary.v1" =>
         provider_counteroffer_import_readiness_summary_fixture_observations(),
       "fixture.artifact.provider_counteroffer_plan_impact_summary.v1" =>
         provider_counteroffer_plan_impact_summary_fixture_observations(),
-      "fixture.artifact.provider_counteroffer_report.v1" =>
+      "fixture.artifact.provider_counteroffer_report.v2" =>
         provider_counteroffer_report_fixture_observations(),
       "fixture.artifact.provider_counteroffer_review_summary.v1" =>
         provider_counteroffer_review_summary_fixture_observations(),
-      "fixture.artifact.quality_gate_report.v1" => quality_gate_report_fixture_observations(),
+      "fixture.artifact.quality_gate_report.v2" => quality_gate_report_fixture_observations(),
       "fixture.artifact.quality_gate_report.resource_pressure_v1" =>
         quality_gate_resource_pressure_fixture_observations(),
-      "fixture.artifact.resource_filter_report.v1" =>
+      "fixture.artifact.resource_filter_report.v2" =>
         resource_filter_report_fixture_observations(),
-      "fixture.artifact.resource_filter_summary.v1" =>
+      "fixture.artifact.resource_filter_summary.v2" =>
         resource_filter_summary_fixture_observations(),
       "fixture.artifact.resource_filter_report.stale_resource_summary_margins" =>
         resource_filter_stale_margin_fixture_observations(),
-      "fixture.artifact.resource_projection_report.v1" =>
+      "fixture.artifact.resource_projection_report.v2" =>
         resource_projection_report_fixture_observations(),
-      "fixture.artifact.resource_projection_flow_summary.v1" =>
+      "fixture.artifact.resource_projection_flow_summary.v2" =>
         resource_projection_flow_summary_fixture_observations(),
       "fixture.artifact.resource_projection_report.battery_handoff_v1" =>
         resource_projection_battery_handoff_fixture_observations(),
@@ -669,24 +669,24 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.source_window_lineage.v1" => source_window_lineage_fixture_observations(),
       "fixture.artifact.spacecraft_state_estimate.v1" =>
         spacecraft_state_estimate_fixture_observations(),
-      "fixture.artifact.station_calendar_precedence_summary.v1" =>
+      "fixture.artifact.station_calendar_precedence_summary.v2" =>
         station_calendar_precedence_summary_fixture_observations(),
       "fixture.artifact.station_calendar_provider.v1" =>
         station_calendar_provider_fixture_observations(),
       "fixture.artifact.station_calendar_report.stale_provider_reservation_hold" =>
         station_calendar_report_fixture_observations(),
-      "fixture.artifact.station_reservation_review_summary.v1" =>
+      "fixture.artifact.station_reservation_review_summary.v2" =>
         station_reservation_review_summary_fixture_observations(),
-      "fixture.artifact.station_reservation_hold_summary.v1" =>
+      "fixture.artifact.station_reservation_hold_summary.v2" =>
         station_reservation_hold_summary_fixture_observations(),
-      "fixture.artifact.station_reservation_hold_import_readiness_summary.v1" =>
+      "fixture.artifact.station_reservation_hold_import_readiness_summary.v2" =>
         station_reservation_hold_import_readiness_summary_fixture_observations(),
       "fixture.artifact.station_reservation_report.stale_provider_reservation_hold" =>
         station_reservation_report_fixture_observations(),
-      "fixture.artifact.station_calendar_report.v1" =>
+      "fixture.artifact.station_calendar_report.v2" =>
         checked_in_station_calendar_report_fixture_observations(),
-      "fixture.artifact.strategy_branch.v1" => strategy_branch_fixture_observations(),
-      "fixture.artifact.strategy_recommendation.v1" =>
+      "fixture.artifact.strategy_branch.v2" => strategy_branch_fixture_observations(),
+      "fixture.artifact.strategy_recommendation.v2" =>
         strategy_recommendation_fixture_observations(),
       "fixture.artifact.study_benchmark.distributed_concurrency_sweep" =>
         distributed_concurrency_benchmark_fixture_observations(),
@@ -710,21 +710,21 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
         subsystem_model_capability_storage_fixture_observations(),
       "fixture.artifact.timeline_activity_approval_state.v1" =>
         timeline_activity_approval_state_fixture_observations(),
-      "fixture.artifact.timeline_activity_lifecycle_state.v1" =>
+      "fixture.artifact.timeline_activity_lifecycle_state.v2" =>
         timeline_activity_lifecycle_state_fixture_observations(),
       "fixture.artifact.timeline_activity_precondition_summary.v1" =>
         timeline_activity_precondition_summary_fixture_observations(),
-      "fixture.artifact.timeline_activity_state.v1" =>
+      "fixture.artifact.timeline_activity_state.v2" =>
         timeline_activity_state_fixture_observations(),
       "fixture.artifact.timeline_activity_status_state.v1" =>
         timeline_activity_status_state_fixture_observations(),
-      "fixture.artifact.timeline_dependency_impact_summary.v1" =>
+      "fixture.artifact.timeline_dependency_impact_summary.v2" =>
         timeline_dependency_impact_summary_fixture_observations(),
-      "fixture.artifact.timeline_diff_report.v1" => timeline_diff_report_fixture_observations(),
+      "fixture.artifact.timeline_diff_report.v2" => timeline_diff_report_fixture_observations(),
       "fixture.artifact.timeline_diff_summary.v1" => timeline_diff_summary_fixture_observations(),
-      "fixture.artifact.timeline_feedback_report.v1" =>
+      "fixture.artifact.timeline_feedback_report.v2" =>
         timeline_feedback_report_fixture_observations(),
-      "fixture.artifact.timeline_integrity_report.v1" =>
+      "fixture.artifact.timeline_integrity_report.v2" =>
         timeline_integrity_report_fixture_observations(),
       "fixture.artifact.timeline_lifecycle_state_summary.v1" =>
         timeline_lifecycle_state_summary_fixture_observations(),
@@ -732,15 +732,15 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
         timeline_preservation_report_fixture_observations(),
       "fixture.artifact.timeline_preservation_status.v1" =>
         timeline_preservation_status_fixture_observations(),
-      "fixture.artifact.timeline_publication_summary.v1" =>
+      "fixture.artifact.timeline_publication_summary.v2" =>
         timeline_publication_summary_fixture_observations(),
-      "fixture.artifact.timeline_transition_application_report.v1" =>
+      "fixture.artifact.timeline_transition_application_report.v2" =>
         timeline_transition_application_report_fixture_observations(),
       "fixture.artifact.timeline_transition_application_selected_integrity.v1" =>
         timeline_transition_application_selected_integrity_fixture_observations(),
       "fixture.artifact.timeline_transition_application_selected_integrity_summary.v1" =>
         timeline_transition_application_selected_integrity_summary_fixture_observations(),
-      "fixture.artifact.timeline_transition_application_summary.v1" =>
+      "fixture.artifact.timeline_transition_application_summary.v2" =>
         timeline_transition_application_summary_fixture_observations(),
       "fixture.artifact.validation_check.v1" => validation_check_fixture_observations(),
       "fixture.artifact.validation_record.v1" => validation_record_fixture_observations(),

@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.HandoffManifest.ResourceProjectionImport do
       report,
       opts,
       &OperatorReview.from_resource_projection_report/1,
-      "resource_projection_report.v1",
+      "resource_projection_report.v2",
       &(&1["id"] || get_in(&1, ["assumptions", "source"])),
       "resource_projection_report"
     )
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.HandoffManifest.ResourceProjectionImport do
       summary,
       opts,
       &OperatorReview.from_resource_projection_flow_summary/1,
-      "resource_projection_flow_summary.v1",
+      "resource_projection_flow_summary.v2",
       &(&1["id"] || &1["source"] || get_in(&1, ["assumptions", "source"])),
       "resource_projection_flow_summary"
     )

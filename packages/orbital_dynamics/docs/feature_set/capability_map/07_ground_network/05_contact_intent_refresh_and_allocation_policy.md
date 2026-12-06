@@ -6,11 +6,11 @@
 
 - Supported directions.
 - Source activity types, including provider `contact` rows and typed health-check rows.
-- An optional `policy_decision.v1` approval boundary.
+- An optional `policy_decision.v2` approval boundary.
 - Artifact-only limits.
 - Public generation and summary facades for adapter discovery.
 
-Executable validation checks standalone `contact_intent.v1` `model_limits` against those capabilities.
+Executable validation checks standalone `contact_intent.v2` `model_limits` against those capabilities.
 
 ## Intent generation from activities
 
@@ -23,23 +23,23 @@ Executable validation checks standalone `contact_intent.v1` `model_limits` again
   - Provider-shaped `planned_contact` rows with `direction: health_check`.
 
 `ContactIntent.summary/1`/`2` and `OrbitalDynamics.contact_intent_summary/1`/`2`
-publish the validated `contact_intent_summary.v1` capacity-demand summary. The
+publish the validated `contact_intent_summary.v2` capacity-demand summary. The
 summary derives required-capacity totals, source counts, station and direction
 capacity maps, all-contact station/direction contact-ID routing, capacity-pack
 station/direction contact-ID maps, ground-station IDs, and direction sets from
-`contact_intent.v1` rows without provider reservation, schedule mutation, or
+`contact_intent.v2` rows without provider reservation, schedule mutation, or
 allocation authority. Generated summaries also carry the exact station-capacity
 and required-capacity alias path assumptions from `ContactIntent.capabilities/0`,
 so adapters can verify which declared capacity fields fed the demand evidence
 without reopening the capability catalog. Existing
-`contact_intent_summary.v1` artifacts are accepted as idempotent compact
+`contact_intent_summary.v2` artifacts are accepted as idempotent compact
 handoff inputs when adapters already hold the summary.
 Candidate-refresh contact-intent replay preserves the all-contact station map
 and those direction maps as compact branch-local routing evidence, grouping
 direction contact count, contact IDs, capacity-pack contact IDs, and
 required-capacity fraction without reopening raw contact-intent rows. Candidate
 refresh accepts direct and result-artifact-wrapped raw contact-intent rows plus
-`contact_intent_summary.v1` inputs as the same artifact-only replay family,
+`contact_intent_summary.v2` inputs as the same artifact-only replay family,
 preserving source paths, row counts, capacity-demand maps, all-contact station
 and direction routing, and trust-boundary evidence without generating contacts
 or allocating station time. When a compact contact-intent summary carries
@@ -100,7 +100,7 @@ So contact-review handoff rows carry policy evidence plus schema-constrained con
 
 V2 repair also makes exact selected downlink intent pressure visible in scoring.
 Its optional `source_contact_intents` array is declared with the direct
-`contact_intent.v1` item contract in the V2 schema export, while the existing
+`contact_intent.v2` item contract in the V2 schema export, while the existing
 runtime row validator rejects malformed intent evidence before scoring.
 It reuses the V3 contact-intent identity classifier and emits one
 `contact_intent_pressure_penalty` risk-weight unit per unique pressured contact

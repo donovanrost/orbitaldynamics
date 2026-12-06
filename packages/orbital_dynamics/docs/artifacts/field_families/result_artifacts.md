@@ -8,7 +8,7 @@ propagation outputs plus run metadata:
   `--run-id` alongside `--generated-at` for repeatable checked-in artifact
   refreshes, `--format json` for machine-readable generation summaries, and
   `--resume` to reuse a checked result only when it validates as
-  `result_artifact.v1`, matches the manifest SHA, and matches the requested
+  `result_artifact.v2`, matches the manifest SHA, and matches the requested
   run ID when one is supplied; the same reusable preflight is exposed as
   `Orbital.Studies.ResultArtifact.resume_check/2`
 - opt-in interrupted local execution through `--checkpoint PATH` followed by
@@ -50,7 +50,7 @@ propagation outputs plus run metadata:
   and provider capability contracts also require that trust boundary whenever
   `network_access` is declared true, and their supported-body, known-limit, and
   provider-output arrays are validated as string arrays.
-- schema lint preserves plain result wrappers as `result_artifact.v1` by
+- schema lint preserves plain result wrappers as `result_artifact.v2` by
   default; only wrappers with embedded `campaign_plan` or `candidate_refresh`
   are unwrapped to the nested product artifact unless `--contract` is supplied.
 - trajectory summaries with row-level `propagation_backend`, `force_model`,
@@ -72,9 +72,9 @@ propagation outputs plus run metadata:
 - optional search and reproducibility outputs such as
   `monte_carlo_reproducibility_report`
 
-`result_artifact.v1` is the explicit top-level compatibility contract for the
+`result_artifact.v2` is the explicit top-level compatibility contract for the
 full study result wrapper. Default linting still validates promoted embedded
-contracts, while `--contract result_artifact.v1` validates the wrapper fields,
+contracts, while `--contract result_artifact.v2` validates the wrapper fields,
 execution report, payload metrics, trajectory summary rows, and typed event rows.
 Trajectory summary rows validate `model_limits` against
 `StudyResultArtifact.trajectory_model_limits/1`, keeping the persisted
@@ -94,7 +94,7 @@ typed row shape as standalone `maneuver_recommendation.v1`, including
 delta-v vector shape and recommendation model-limit metadata. Embedded
 `constraint_report`, `maneuver_review_report`, and
 `monte_carlo_reproducibility_report` sections now export their declared nested
-contract schemas inside `result_artifact.v1`, and executable result-artifact
+contract schemas inside `result_artifact.v2`, and executable result-artifact
 validation checks their report-level model-limit metadata at embedded paths.
 `ResultSet.Report.compare/2` emits a `ranking_comparison_report.v1` when both
 saved artifacts include compatible declared `scenario_rankings`, making ranking
@@ -136,13 +136,13 @@ description so run-review tooling can consume them without parsing opaque
 assumption maps. Failed-scenario rows from an execution report can
 now be normalized into `execution_review` operator-review rows and
 `review_execution` scheduler handoff gates, while completed reports with no failed
-scenarios produce an empty review package. Top-level `result_artifact.v1`
+scenarios produce an empty review package. Top-level `result_artifact.v2`
 wrappers now use the same public review/import facades before the generic V1
 campaign fallback, preserving the result artifact ID and routing embedded
 execution failures, constraint report rows, and maneuver review rows to the
 same `execution_review`, `constraint_review`, and `maneuver_review`
 operator-review and scheduler-handoff gates.
-`result_artifact.v1` executable validation now also recomputes the emitted `result_payload_metrics.v1`
+`result_artifact.v2` executable validation now also recomputes the emitted `result_payload_metrics.v1`
 `artifact_body_bytes`, top-level key count, and per-section byte/row counts
 against the submitted artifact body, excluding the metrics block itself, so
 payload-cost evidence cannot silently drift from regenerated result artifacts.
@@ -155,7 +155,7 @@ validation treats the seed plus requested/generated scenario counts as integers
 and checks both `known_limits` and `model_limits` against
 `Orbital.Optimization.Search.MonteCarlo.capabilities/0`; the exported JSON Schema now
 exposes the same typed reproducibility-report shape when embedded in a full
-`result_artifact.v1`, including generated-scenario IDs, sigma triplets, and
+`result_artifact.v2`, including generated-scenario IDs, sigma triplets, and
 capability-exact `model_limits`, and matches the string-valued source
 provenance used by generated reports.
 `study_benchmark.v1` is the executable contract for persisted benchmark histories
@@ -187,7 +187,7 @@ strings for scenario counts, sample counts, failure counts, elapsed timings, and
 sample-rate metadata before computing median runtime and speedup groups.
 `manifest_field_reference.v1` validates the generated study-manifest reference
 artifact used by docs and import-gate automation. The artifact keeps
-`schema_contract: study_manifest.v1` to identify the schema it describes, while
+`schema_contract: study_manifest.v2` to identify the schema it describes, while
 schema lint infers the reference contract from `reference_mode` and checks field
 paths, parent paths, top-level sections, array-item flags, required flags,
 supported values, object-level required-child lists, `anyOf` required

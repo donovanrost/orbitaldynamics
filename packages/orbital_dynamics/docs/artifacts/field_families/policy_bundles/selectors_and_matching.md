@@ -37,12 +37,12 @@ selectors plus plural-list variants. `timeline_protection_v1` uses these
 selectors to route source-preserved transition applications,
 executed/locked planned-protection evidence, dependency/exclusivity integrity
 issues, and locked/approved source-protection decisions to mission-planning
-review. `policy_decision.v1` rule matches retain the matched scalar and
+review. `policy_decision.v2` rule matches retain the matched scalar and
 list-valued transition/protection/integrity values for adapter queues.
 
 ## Policy Bundle Schema and Rule Matching
 
-The `policy_bundle.v1` JSON Schema exports the nested approval-policy and
+The `policy_bundle.v2` JSON Schema exports the nested approval-policy and
 action-rule field types used by these bundles, including contact `direction`,
 direction-list evidence, station-calendar direction evidence,
 `ground_station_id`, station availability, reservation, capacity-fraction, and
@@ -96,14 +96,14 @@ target, and direction evidence from the suppressed row so scoped risk rules can
 classify resource suppressions without crossing assets.
 Feasibility-status rules use the same station, spacecraft, and target scope
 fields when matching strategic additions.
-`policy_decision.v1` can carry
+`policy_decision.v2` can carry
 an optional `policy_bundle_provenance` map for organization-adapter policy
 source evidence and optional `escalations`
 summary derived from matched rules. New policy decisions also carry
 schema-validated `model_limits` copied from `Policy.capabilities/0`, keeping the
 classification-only and no-execution boundary visible on the decision artifact
 itself. The exported
-`policy_decision.v1` JSON Schema also types the nested `rule_matches` and
+`policy_decision.v2` JSON Schema also types the nested `rule_matches` and
 `escalations` rows plus the provenance map so downstream import gates can
 inspect authority context, SLA metadata, and adapter source evidence without
 relying on free-form arrays. Rule matches are ordered by rule, activity,

@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
 
-    build_package(rows, "timeline_feedback_report.v1", source_artifact_id, provenance)
+    build_package(rows, "timeline_feedback_report.v2", source_artifact_id, provenance)
   end
 
   def package_input(report) do
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
   @walk %{
     stringify: true,
     direct: [["source_timeline_feedback_report"], ["timeline_feedback_report"]],
-    result_contract: "timeline_feedback_report.v1",
+    result_contract: "timeline_feedback_report.v2",
     result_keys: [["source_timeline_feedback_report"], ["timeline_feedback_report"]]
   }
 

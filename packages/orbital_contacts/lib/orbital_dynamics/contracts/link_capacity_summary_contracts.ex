@@ -28,9 +28,9 @@ defmodule OrbitalDynamics.Contracts.LinkCapacitySummaryContracts do
 
   def validate_summary(issues, path, summary) do
     issues
-    |> expect_equal(path, summary, "schema_contract", "link_capacity_summary.v1")
+    |> expect_equal(path, summary, "schema_contract", "link_capacity_summary.v2")
     |> expect_equal(path, summary, "model", "artifact_only_link_capacity_summary")
-    |> expect_equal(path, summary, "source_artifact_type", "link_capacity_report.v1")
+    |> expect_equal(path, summary, "source_artifact_type", "link_capacity_report.v2")
     |> expect_type(path, summary, "source", :binary)
     |> expect_optional_type(path, summary, "model_limits", :list)
     |> validate_string_list_items(path, summary, "model_limits")
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.Contracts.LinkCapacitySummaryContracts do
           path <> ".assumptions",
           assumptions,
           "source",
-          "link_capacity_report.v1"
+          "link_capacity_report.v2"
         )
         |> expect_equal(
           path <> ".assumptions",

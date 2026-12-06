@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Contracts.StationCalendarReportContracts do
       "affected_contact_count",
       "affected_contacts"
     ])
-    |> expect_equal(path, report, "schema_contract", "station_calendar_report.v1")
+    |> expect_equal(path, report, "schema_contract", "station_calendar_report.v2")
     |> expect_equal(path, report, "model", model)
     |> expect_non_negative_integer(path, report, "input_contact_count")
     |> expect_non_negative_integer(path, report, "calendar_entry_count")

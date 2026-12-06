@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedFeedbackFractionTest d
     assert ops_confidence["feedback_adjustments"]["command_success_factor"] == 0.4
     assert ops_confidence["score_terms"]["feedback_adjustment_score"] < 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedFeedbackFractionTest d
     assert ops_fraction["feedback_adjustments"]["command_success_factor"] == 0.4
     assert ops_fraction["score_terms"]["feedback_adjustment_score"] < 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

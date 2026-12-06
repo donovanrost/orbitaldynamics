@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Summary do
   @moduledoc """
-  The summary declaration of the `candidate_rejection_report.v1` reports of a candidate refresh
+  The summary declaration of the `candidate_rejection_report.v2` reports of a candidate refresh
   (see `Orbital.Lineage.Summary`). `__MODULE__.Report` reads one report and its rows.
   """
 
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Summary d
   def declaration do
     %{
       header: %{
-        contract: {:constant, "candidate_rejection_report.v1"},
+        contract: {:constant, "candidate_rejection_report.v2"},
         trust: {:report, [{:fun, &Report.trust_boundaries/1}]},
         counts: false
       },

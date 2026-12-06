@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
            ]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "model" => "resource_summary_availability_and_margin_filter",
              "input_candidate_count" => 2,
              "kept_candidate_count" => 1,
@@ -74,9 +74,9 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
              timeline["score_terms"]["selected_observation_count"] > 0
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} = Schema.validate_artifact(artifact)
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} = Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "resource_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
              Schema.validate_artifact(artifact["resource_filter_report"])
   end
 
@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
     assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
 
     assert %{
-             "schema_contract" => "station_calendar_report.v1",
+             "schema_contract" => "station_calendar_report.v2",
              "model" => "campaign_ground_network_interval_overlay",
              "input_contact_count" => 2,
              "calendar_entry_count" => 2,
@@ -337,7 +337,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
     assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
 
     assert %{
-             "schema_contract" => "station_calendar_report.v1",
+             "schema_contract" => "station_calendar_report.v2",
              "input_contact_count" => 2,
              "calendar_entry_count" => 2,
              "affected_contact_count" => 1,
@@ -698,7 +698,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
                  "suppressed_reason" => "ground_station_reserved",
                  "approval_status" => "operator_review_required",
                  "policy_decision" => %{
-                   "schema_contract" => "policy_decision.v1",
+                   "schema_contract" => "policy_decision.v2",
                    "policy_bundle_id" => "ground_network_allocation_v1",
                    "classification" => "operator_review_required"
                  },

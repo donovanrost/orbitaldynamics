@@ -76,13 +76,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackBuildTest 
              "source_operational_timeline_trust_boundaries"
            ]) == ["timeline_ops_review"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "preserves dependency and exclusivity integrity evidence from source operational timeline reports" do
     report = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "source" => "ops.timeline",
       "rows" => [
         %{
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackBuildTest 
              "equator_prime" => 0.4
            }
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

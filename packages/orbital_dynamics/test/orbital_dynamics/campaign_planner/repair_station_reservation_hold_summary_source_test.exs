@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationReservationHoldSummarySou
 
   test "resolves source, collected, and canonical station reservation hold summaries" do
     summary = %{
-      "schema_contract" => "station_reservation_hold_summary.v1",
+      "schema_contract" => "station_reservation_hold_summary.v2",
       "reservation_hold_count" => 2,
       "reservation_hold_review_status" => "review_required"
     }

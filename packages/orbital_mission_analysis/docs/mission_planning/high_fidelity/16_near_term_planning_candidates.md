@@ -66,7 +66,7 @@ Candidate artifacts:
 - `activity_template.v1`
 - `plan_lifecycle.v1`
 - timeline transition validation rows
-- `candidate_rejection_report.v1`
+- `candidate_rejection_report.v2`
 
 Why this matters:
 Resources, policy, quality gates, and optimizer behavior all depend on knowing
@@ -75,13 +75,13 @@ what an activity requires, consumes, produces, blocks, or changes.
 ## Lane 4: Review, Readiness, And Safety
 
 First useful slice:
-add `quality_gate_report.v1` or `operational_readiness_report.v1` and wire it
+add `quality_gate_report.v2` or `operational_readiness_report.v2` and wire it
 to one existing operator-review path.
 
 Candidate artifacts:
 
-- `quality_gate_report.v1`
-- `operational_readiness_report.v1`
+- `quality_gate_report.v2`
+- `operational_readiness_report.v2`
 - `safety_case_report.v1`
 - `runbook_reference.v1`
 - `automation_guardrail_report.v1`

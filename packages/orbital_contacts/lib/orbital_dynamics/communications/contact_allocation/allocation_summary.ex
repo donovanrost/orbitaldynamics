@@ -6,12 +6,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
-  @summary_schema_contract "contact_allocation_summary.v1"
-  @schema_contract "contact_allocation_report.v1"
-  @station_pressure_summary_schema_contract "contact_allocation_station_pressure_summary.v1"
-  @capacity_pack_summary_schema_contract "contact_allocation_capacity_pack_summary.v1"
-  @reservation_conflict_summary_schema_contract "contact_allocation_reservation_conflict_summary.v1"
-  @provider_reservation_request_summary_schema_contract "contact_allocation_provider_reservation_request_summary.v1"
+  @summary_schema_contract "contact_allocation_summary.v2"
+  @schema_contract "contact_allocation_report.v2"
+  @station_pressure_summary_schema_contract "contact_allocation_station_pressure_summary.v2"
+  @capacity_pack_summary_schema_contract "contact_allocation_capacity_pack_summary.v2"
+  @reservation_conflict_summary_schema_contract "contact_allocation_reservation_conflict_summary.v2"
+  @provider_reservation_request_summary_schema_contract "contact_allocation_provider_reservation_request_summary.v2"
   @unavailable_aliases ["outage", "down", "offline"]
   @provider_direction_aliases ContactDirection.aliases()
 
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
         Map.merge(
           %{
             "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-            "source" => "contact_allocation_report.v1",
+            "source" => "contact_allocation_report.v2",
             "operator_authority" => "not_granted_by_summary"
           },
           capability_assumptions
@@ -450,7 +450,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
         Map.merge(
           %{
             "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-            "source" => "contact_allocation_report.v1",
+            "source" => "contact_allocation_report.v2",
             "operator_authority" => "not_granted_by_station_pressure_summary"
           },
           capability_assumptions
@@ -546,7 +546,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
         Map.merge(
           %{
             "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-            "source" => "contact_allocation_report.v1",
+            "source" => "contact_allocation_report.v2",
             "operator_authority" => "not_granted_by_capacity_pack_summary"
           },
           capability_assumptions
@@ -634,7 +634,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
         Map.merge(
           %{
             "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-            "source" => "contact_allocation_report.v1",
+            "source" => "contact_allocation_report.v2",
             "operator_authority" => "not_granted_by_reservation_conflict_summary"
           },
           capability_assumptions
@@ -712,7 +712,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
         Map.merge(
           %{
             "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-            "source" => "contact_allocation_report.v1",
+            "source" => "contact_allocation_report.v2",
             "provider_reservation_execution" => "not_performed_by_summary",
             "operator_authority" => "not_granted_by_provider_reservation_request_summary"
           },

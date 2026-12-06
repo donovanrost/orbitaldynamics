@@ -14,7 +14,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Schema.ExportTest do
         "orbital_dynamics_manifest_schema_export_#{System.unique_integer([:positive])}"
       )
 
-    output_path = Path.join([output_root, "nested", "study_manifest.v1.schema.json"])
+    output_path = Path.join([output_root, "nested", "study_manifest.v2.schema.json"])
 
     on_exit(fn ->
       File.rm_rf(output_root)
@@ -63,7 +63,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Schema.ExportTest do
                }
              },
              "x-orbital-dynamics" => %{
-               "schema_contract" => "study_manifest.v1",
+               "schema_contract" => "study_manifest.v2",
                "executable_validator" =>
                  "study_manifest.from_map + study_runner.validate_run_inputs",
                "lint_error_codes" => lint_error_codes,
@@ -247,7 +247,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Schema.ExportTest do
         "orbital_dynamics_manifest_schema_directory_target_#{System.unique_integer([:positive])}"
       )
 
-    output_path = Path.join(output_root, "study_manifest.v1.schema.json")
+    output_path = Path.join(output_root, "study_manifest.v2.schema.json")
 
     on_exit(fn ->
       File.rm_rf(output_root)

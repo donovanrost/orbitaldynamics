@@ -7,13 +7,13 @@ defmodule OrbitalDynamics.OperationalReadiness.Capability do
   alias OrbitalDynamics.OperationalReadiness.QualityGateSchemaValidationSummary
   alias OrbitalDynamics.OperationalReadiness.QualityGateSummary
 
-  @schema_contract "operational_readiness_report.v1"
-  @gate_summary_schema_contract "operational_readiness_gate_summary.v1"
-  @execution_boundary_summary_schema_contract "operational_execution_boundary_summary.v1"
-  @quality_gate_schema_contract "quality_gate_report.v1"
-  @quality_gate_unavailable_resource_summary_schema_contract "operational_quality_gate_unavailable_resource_summary.v1"
-  @quality_gate_operator_training_summary_schema_contract "operational_quality_gate_operator_training_summary.v1"
-  @quality_gate_import_readiness_summary_schema_contract "operational_quality_gate_import_readiness_summary.v1"
+  @schema_contract "operational_readiness_report.v2"
+  @gate_summary_schema_contract "operational_readiness_gate_summary.v2"
+  @execution_boundary_summary_schema_contract "operational_execution_boundary_summary.v2"
+  @quality_gate_schema_contract "quality_gate_report.v2"
+  @quality_gate_unavailable_resource_summary_schema_contract "operational_quality_gate_unavailable_resource_summary.v2"
+  @quality_gate_operator_training_summary_schema_contract "operational_quality_gate_operator_training_summary.v2"
+  @quality_gate_import_readiness_summary_schema_contract "operational_quality_gate_import_readiness_summary.v2"
   @import_classifications ~w(importable review_only analysis_only blocked)
   @readiness_levels ~w(import_eligible operator_review analysis_only blocked)
   @gate_statuses ~w(passed review_required analysis_only blocked)
@@ -138,8 +138,8 @@ defmodule OrbitalDynamics.OperationalReadiness.Capability do
       ],
       quality_gate_contract: @quality_gate_schema_contract,
       handoff_artifacts: [
-        "operator_review_package.v1",
-        "scheduler_handoff_manifest.v1"
+        "operator_review_package.v2",
+        "scheduler_handoff_manifest.v2"
       ],
       handoff_review_type: "operational_readiness_review",
       handoff_import_action: "review_operational_readiness",

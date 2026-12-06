@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairFeasibilitySourceContractsTest do
   end
 
   test "validates checked V2 feasibility source reports", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     for key <- [
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairFeasibilitySourceContractsTest do
   test "keeps feasibility source reports optional" do
     artifact = read_json!("study_results/campaign_repair_readiness_source_handoff_v2.json")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -54,12 +54,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairFeasibilitySourceContractsTest do
   end
 
   test "exports nested feasibility source contracts" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     for {field, contract} <- [
-          {"source_contact_filter_report", "contact_filter_report.v1"},
-          {"source_resource_filter_report", "resource_filter_report.v1"},
-          {"source_resource_projection_report", "resource_projection_report.v1"}
+          {"source_contact_filter_report", "contact_filter_report.v2"},
+          {"source_resource_filter_report", "resource_filter_report.v2"},
+          {"source_resource_projection_report", "resource_projection_report.v2"}
         ] do
       assert get_in(schema, ["properties", field, "type"]) == "object"
       assert get_in(schema, ["$defs", contract, "type"]) == "object"

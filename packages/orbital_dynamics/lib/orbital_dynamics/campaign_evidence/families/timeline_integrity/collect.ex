@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineIntegrity.Collect do
   @moduledoc """
-  Timeline integrity reports (`timeline_integrity_report.v1`).
+  Timeline integrity reports (`timeline_integrity_report.v2`).
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
@@ -13,9 +13,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineIntegrity.Collect do
       refresh: %{
         direct: keys,
         artifact_fields: [:artifact | keys],
-        rules: [{:report, [{:rows, [nil, "timeline_integrity_report.v1"]}]}]
+        rules: [{:report, [{:rows, [nil, "timeline_integrity_report.v2"]}]}]
       },
-      planner: %{prior_lists: true, keys: keys, self: {"timeline_integrity_report.v1", :as_is}}
+      planner: %{prior_lists: true, keys: keys, self: {"timeline_integrity_report.v2", :as_is}}
     }
   end
 end

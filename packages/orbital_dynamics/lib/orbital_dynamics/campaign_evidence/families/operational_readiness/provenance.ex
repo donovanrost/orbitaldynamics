@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Provena
       key: "operational_readiness_report",
       name: "operational_readiness",
       replay: %{
-        contract: "operational_readiness_report.v1",
+        contract: "operational_readiness_report.v2",
         steps:
           [
             {:copy,

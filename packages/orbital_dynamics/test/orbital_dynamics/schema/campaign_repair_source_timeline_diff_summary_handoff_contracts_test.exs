@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffSummaryHandoffC
     source_summary = read_json!("study_results/timeline_diff_summary_v1.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(["candidate_refresh", "source_timeline_diff_summary"], source_summary)
 

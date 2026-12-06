@@ -5,13 +5,13 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
 
   test "candidate refresh import preserves wrapped resource filter reports" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_resource_filter_import:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "resource_filter_report" => %{
-            "schema_contract" => "resource_filter_report.v1",
+            "schema_contract" => "resource_filter_report.v2",
             "model" => "resource_summary_availability_and_margin_filter",
             "invalid_resource_summary_inputs" => [
               %{
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
                   }
                 ],
                 "policy_decision" => %{
-                  "schema_contract" => "policy_decision.v1",
+                  "schema_contract" => "policy_decision.v2",
                   "policy_bundle_id" => "resource_filter_input_guard_v1"
                 },
                 "source_resource_summary" => %{
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
                   }
                 ],
                 "policy_decision" => %{
-                  "schema_contract" => "policy_decision.v1",
+                  "schema_contract" => "policy_decision.v2",
                   "policy_bundle_id" => "degraded_payload_guard_v1",
                   "escalations" => [
                     %{
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_resource_filter_import:001",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -187,19 +187,19 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
                &(&1["required_operator_action"] == "review_suppressed_observation")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh import preserves wrapped contact filter reports" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_contact_filter_import:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_contact_filter_report" => %{
-            "schema_contract" => "contact_filter_report.v1",
+            "schema_contract" => "contact_filter_report.v2",
             "model" => "thin_ground_network_availability_filter",
             "suppressed_candidates" => [
               %{
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
                   %{"rule_id" => "reserved_station_contact_review"}
                 ],
                 "policy_decision" => %{
-                  "schema_contract" => "policy_decision.v1",
+                  "schema_contract" => "policy_decision.v2",
                   "policy_bundle_id" => "ground_network_allocation_v1",
                   "escalations" => [
                     %{
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_contact_filter_import:001",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -355,7 +355,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest do
              "policy_bundle_id"
            ]) == "ground_network_allocation_v1"
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 end

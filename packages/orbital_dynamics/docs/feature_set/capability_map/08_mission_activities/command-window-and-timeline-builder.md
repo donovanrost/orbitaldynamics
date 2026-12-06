@@ -2,7 +2,7 @@
 
 ## Command-window report builders
 
-`CommandWindow.report/2` and `OrbitalDynamics.command_window_report/2` produce schema-validated `command_window_report.v1` rows for command, tracking, health-check, and uplink contact windows. This includes provider-shaped `planned_contact` rows that declare `direction: health_check`.
+`CommandWindow.report/2` and `OrbitalDynamics.command_window_report/2` produce schema-validated `command_window_report.v2` rows for command, tracking, health-check, and uplink contact windows. This includes provider-shaped `planned_contact` rows that declare `direction: health_check`.
 
 Each row carries:
 
@@ -32,7 +32,7 @@ Command-window rows also preserve:
 
 Direct `availability` / `station_calendar_status` outage or maintenance evidence is canonicalized into unavailable station context before operator-action and approval-policy classification.
 
-Command-window reports can now consume declared station-calendar overlays directly, including singular or list-valued `station_calendar_provider.v1` artifacts, and emit the nested `station_calendar_report.v1`. They promote otherwise monitor-only command/tracking/uplink/health windows to `review_command_window_station_calendar` when unavailable, maintenance, reserved, or reduced-capacity station time affects the window.
+Command-window reports can now consume declared station-calendar overlays directly, including singular or list-valued `station_calendar_provider.v1` artifacts, and emit the nested `station_calendar_report.v2`. They promote otherwise monitor-only command/tracking/uplink/health windows to `review_command_window_station_calendar` when unavailable, maintenance, reserved, or reduced-capacity station time affects the window.
 
 That station-calendar review also supersedes generic missing scheduler-handoff preparation, while preserving the superseded action and reason for adapters.
 
@@ -61,7 +61,7 @@ Provider-shaped command/tracking rows that use `station_id` still produce canoni
 
 ## Operator-review packaging and scheduler handoff routing
 
-Command-window reports can be normalized into `operator_review_package.v1` `command_window_review` rows for windows that require operator review/import action, while preserving:
+Command-window reports can be normalized into `operator_review_package.v2` `command_window_review` rows for windows that require operator review/import action, while preserving:
 
 - Source policy decisions.
 - Dependency/exclusivity context.
@@ -78,7 +78,7 @@ Direct operator-review and scheduler-handoff builders flatten list- or map-value
 
 ## Operational timeline report builder
 
-`OrbitalDynamics.Timeline` provides a reusable artifact-only `operational_timeline_report.v1` builder, public facade, and `normalize_activity/2` and `normalize_activities/2` typed activity normalizers for planned activities.
+`OrbitalDynamics.Timeline` provides a reusable artifact-only `operational_timeline_report.v2` builder, public facade, and `normalize_activity/2` and `normalize_activities/2` typed activity normalizers for planned activities.
 `Timeline.capabilities/0` advertises the top-level `operational_timeline_report` facade alongside those normalization helpers, so adapters can discover the root report-builder entry point without depending on module-specific helper names.
 
 It includes:
@@ -99,8 +99,8 @@ It classifies command- and uplink-directed planned contacts with command boundar
 
 Standalone operational timeline reports can now normalize rows that require command review, activity approval review, conflict resolution, or missing scheduler handoff preparation into:
 
-- `operator_review_package.v1` `operational_timeline_review` rows.
-- `scheduler_handoff_manifest.v1` `review_operational_timeline` rows.
+- `operator_review_package.v2` `operational_timeline_review` rows.
+- `scheduler_handoff_manifest.v2` `review_operational_timeline` rows.
 
 This happens **without executing approvals or schedule writes**.
 

@@ -14,10 +14,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshModelLimitsContra
   end
 
   test "validates the exact source limits and keeps the field optional", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -56,8 +56,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshModelLimitsContra
   end
 
   test "exports the same exact list schema as CandidateRefresh" do
-    assert {:ok, repair_schema} = Schema.json_schema("campaign_repair.v2")
-    assert {:ok, refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, repair_schema} = Schema.json_schema("campaign_repair.v3")
+    assert {:ok, refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     assert get_in(repair_schema, ["properties", @source_field]) ==
              get_in(refresh_schema, ["properties", "model_limits"])

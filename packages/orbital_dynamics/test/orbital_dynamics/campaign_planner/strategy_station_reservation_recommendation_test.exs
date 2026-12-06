@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationRecommendati
                  &1["station_reservation_expiration_status"] == "expired")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationRecommendati
                  &1["station_reservation_expiration_status"] == "active")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 end

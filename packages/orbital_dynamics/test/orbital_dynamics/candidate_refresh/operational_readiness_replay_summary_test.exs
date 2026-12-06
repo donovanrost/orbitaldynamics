@@ -11,11 +11,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
 
   test "replays operational-readiness source reports from review and import containers" do
     readiness_report = %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
-      "report_id" => "operational_readiness:contact_allocation_report.v1:allocation_1",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "report_id" => "operational_readiness:contact_allocation_report.v2:allocation_1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source_artifact_id" => "allocation_1",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
 
       assert %{
                "paths" => [^expected_path],
-               "contract" => "operational_readiness_report.v1",
+               "contract" => "operational_readiness_report.v2",
                "count" => 1,
                "row_count" => 1,
                "readiness_level_counts" => %{"operator_review" => 1},
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
                  "operational_readiness_report"
                ])
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
 
       invalid_source_report_count =
@@ -134,8 +134,8 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     blocked_contact_id = "leo_1_downlink_equator_prime_1"
 
     review_source = %{
-      "schema_contract" => "operator_review_package.v1",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "schema_contract" => "operator_review_package.v2",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "package_id" => "allocation_resource_review",
       "rows" => [
         %{
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
              "activity_context" => %{
                "provenance" => %{
                  "operational_readiness_candidate_filter" => %{
-                   "source_schema_contract" => "operational_readiness_report.v1",
+                   "source_schema_contract" => "operational_readiness_report.v2",
                    "source_report_paths" => [
                      "accepted_planning_state.source_operational_readiness_report"
                    ],
@@ -237,20 +237,20 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
              Schema.validate_artifact(readiness_report)
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(rejection_report)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     stale_lineage_report =
       Map.put(
         readiness_report,
         "report_id",
-        "operational_readiness:contact_allocation_report.v1:stale_allocation"
+        "operational_readiness:contact_allocation_report.v2:stale_allocation"
       )
 
     assert {:error, %{"errors" => stale_lineage_errors}} =
@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     blocked_candidate_id = "leo_1_observe_target_a_1"
     readiness_report = candidate_readiness_report(blocked_candidate_id, :blocked)
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_report.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_report.v2", "status" => "pass"}} =
              Schema.validate_artifact(readiness_report)
 
     artifact =
@@ -328,11 +328,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
              "activity_context" => %{
                "provenance" => %{
                  "operational_readiness_candidate_filter" => %{
-                   "source_schema_contract" => "operational_readiness_report.v1",
+                   "source_schema_contract" => "operational_readiness_report.v2",
                    "source_report_paths" => [
                      "accepted_planning_state.operational_readiness_report"
                    ],
-                   "source_artifact_types" => ["planned_activity.v1"],
+                   "source_artifact_types" => ["planned_activity.v2"],
                    "source_artifact_ids" => [^blocked_candidate_id],
                    "blocked_candidate_ids" => [^blocked_candidate_id],
                    "operational_readiness_statuses" => ["blocked"],
@@ -377,16 +377,16 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
                    &1["subject_id"] == blocked_candidate_id)
              )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(rejection_report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -401,14 +401,14 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     review_only_report = candidate_readiness_report(candidate_id, :review_required)
 
     wrong_source_type_report =
-      candidate_readiness_report(candidate_id, :blocked, "campaign_plan.v1")
+      candidate_readiness_report(candidate_id, :blocked, "campaign_plan.v2")
 
     compact_summary =
       candidate_id
       |> candidate_readiness_report(:blocked)
       |> OrbitalDynamics.operational_readiness_gate_summary()
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
              Schema.validate_artifact(compact_summary)
 
     invalid_report =
@@ -416,7 +416,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
       |> candidate_readiness_report(:blocked)
       |> Map.put("model", "unvalidated_readiness_fixture")
 
-    assert {:error, %{"schema_contract" => "operational_readiness_report.v1", "status" => "fail"}} =
+    assert {:error, %{"schema_contract" => "operational_readiness_report.v2", "status" => "fail"}} =
              Schema.validate_artifact(invalid_report)
 
     stale_lineage_report =
@@ -424,7 +424,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
       |> candidate_readiness_report(:blocked)
       |> Map.put(
         "report_id",
-        "operational_readiness:planned_activity.v1:stale_observe_target_a_1"
+        "operational_readiness:planned_activity.v2:stale_observe_target_a_1"
       )
 
     assert {:error, %{"errors" => stale_lineage_errors}} =
@@ -455,7 +455,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
                "warnings"
              ]
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
 
@@ -652,7 +652,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
   defp candidate_readiness_report(
          candidate_id,
          status,
-         source_artifact_type \\ "planned_activity.v1"
+         source_artifact_type \\ "planned_activity.v2"
        ) do
     {import_status, scheduler_handoff_status} =
       case status do
@@ -661,7 +661,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
       end
 
     %{
-      "schema_contract" => "scheduler_handoff_manifest.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
       "model" => "candidate_readiness_manifest_fixture",
       "manifest_id" => "manifest:#{candidate_id}",
       "source_artifact_type" => source_artifact_type,
@@ -752,7 +752,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     reason_counts = %{"ground_station_reserved" => 1, "payload_unavailable" => 1}
 
     readiness_report = %{
-      "schema_contract" => "operational_readiness_report.v1",
+      "schema_contract" => "operational_readiness_report.v2",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
       "status" => "review_required",
@@ -776,7 +776,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     }
 
     quality_gate_report = %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
       "status" => "review_required",
@@ -846,7 +846,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
 
     refute Map.has_key?(artifact, "candidate_rejection_report")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
     assert get_in(artifact, [

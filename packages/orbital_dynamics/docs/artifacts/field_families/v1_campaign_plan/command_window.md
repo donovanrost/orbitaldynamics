@@ -1,7 +1,7 @@
 # Command Window Report
 
 `OrbitalDynamics.command_window_report/2` builds
-`command_window_report.v1` rows for command, tracking, health-check, and uplink
+`command_window_report.v2` rows for command, tracking, health-check, and uplink
 contact windows, including provider-shaped `planned_contact` rows that declare
 `direction: health_check`. Rows carry stable IDs, timing, direction, approval status,
 required operator action, scheduler handoff status, source-window lineage, optional
@@ -24,7 +24,7 @@ provider capacity percent aliases such as `capacity_percent`,
 `station_capacity_percent`, and nested throughput/capacity/activity context
 variants before timeline normalization. List-valued provider result labels are flattened to
 deterministic comma-joined strings in command-window rows and activity-context
-handoffs, so provider and adapter handoffs reach `command_window_report.v1` as
+handoffs, so provider and adapter handoffs reach `command_window_report.v2` as
 schema-valid review evidence while malformed numeric strings remain missing
 numeric evidence. It also canonicalizes
 direct station-calendar `availability` and `station_calendar_status` outage or
@@ -51,7 +51,7 @@ Declared station-calendar overlays may be supplied as direct calendar rows,
 singular provider artifacts, or lists containing multiple
 `station_calendar_provider.v1` artifacts; command-window reports preserve the
 matched provider ID, provider entry ID, reservation IDs, and nested
-`station_calendar_report.v1` counts through report, operator-review, and
+`station_calendar_report.v2` counts through report, operator-review, and
 scheduler-handoff rows. When station-calendar evidence requires command-window
 review, it takes precedence over generic missing scheduler-handoff preparation
 while preserving the superseded action and reason in the row.
@@ -78,9 +78,9 @@ context without executing commands. When a command-window report is embedded in
 a V2 repair result inside a V3 strategy branch, the exported schema now exposes
 the same nested row, timeline identity, command-success, and count shapes
 instead of an opaque nested object. Prior `source_command_window_report`,
-`command_window_report`, result-artifact-embedded `command_window_report.v1`,
-or preserved command-window review/import rows from `operator_review_package.v1`
-and `scheduler_handoff_manifest.v1` with command-success factors or provider
+`command_window_report`, result-artifact-embedded `command_window_report.v2`,
+or preserved command-window review/import rows from `operator_review_package.v2`
+and `scheduler_handoff_manifest.v2` with command-success factors or provider
 command-result evidence are also normalized into strategy
 `operational_feedback.command_success_rate`, allowing low-confidence command
 windows to derive branch-local command-success review branches without
@@ -117,7 +117,7 @@ over-threshold timing / delta-v 3-sigma values derive
 `maneuver_execution_uncertainty_feedback` branches, preserving the raw
 uncertainty map, thresholds, source label, feedback key, and trust boundary for
 branch-local review without changing maneuver execution semantics. Prior
-`operator_review_package.v1`
+`operator_review_package.v2`
 command-window or maneuver-review rows that preserve those source rows feed the
 same command/maneuver feedback path without requiring the original source
 reports to be resubmitted. Operational-timeline review and realized-feedback
@@ -125,11 +125,11 @@ rows now copy the same maneuver execution-uncertainty fields into that feedback
 handoff, so timeline review/import wrappers can regenerate uncertainty review
 branches as well as maneuver-success branches; row-specific operational-timeline
 branches preserve the concrete uncertainty feedback event and source path for
-adapter review, including top-level `scheduler_handoff_manifest.v1`
+adapter review, including top-level `scheduler_handoff_manifest.v2`
 `review_operational_timeline` rows. Realized-feedback maneuver rows preserve
 the same row-specific uncertainty events alongside maneuver-success feedback,
 so completed maneuver telemetry does not lose its execution-uncertainty review
-reason, including top-level `scheduler_handoff_manifest.v1` realized-feedback rows
+reason, including top-level `scheduler_handoff_manifest.v2` realized-feedback rows
 that flatten the source review row. Direct maneuver-review source rows also
 preserve row-specific uncertainty events, including uncertainty-only review
 rows, so maneuver-review imports retain the concrete covariance review reason
@@ -142,7 +142,7 @@ feedback branches retain station-calendar
 provider IDs, reservation identity and status, reservation-match evidence,
 station availability, and direction from the preserved source row so
 branch-comparison rows can expose the ground-network reason behind low
-command-success confidence. Prior `operator_review_package.v1`
+command-success confidence. Prior `operator_review_package.v2`
 operational-timeline review rows that preserve source timeline rows also feed
 contact success, station throughput, observation success, command success, and
 maneuver success into strategy `operational_feedback`, allowing those review
@@ -150,7 +150,7 @@ queues to drive branch-local contact, observation, command, and maneuver review
 branches without resubmitting raw timeline feedback reports. Feedback and
 confidence weight aliases from the preserved source timeline rows are applied
 to those deterministic feedback averages. Matched,
-non-invalid `operator_review_package.v1` realized-feedback
+non-invalid `operator_review_package.v2` realized-feedback
 rows also feed contact, station-throughput, downlink-demand shortfall,
 observation, command, and maneuver confidence into strategy
 `operational_feedback`; provider `realized_status` is interpreted as execution
@@ -174,7 +174,7 @@ also derive branch-local feedback branches directly, retaining the review or
 scheduler handoff source path and trust boundary on contact, throughput,
 observation, command, and maneuver feedback events. The same preserved
 `source_feedback` evidence is exported and executable-validated as a
-`timeline_feedback_report.v1` row on operator-review rows, scheduler handoff rows,
+`timeline_feedback_report.v2` row on operator-review rows, scheduler handoff rows,
 and embedded `source_review_row` copies, keeping realized feedback identity
 checks intact for adapter handoff.
 Operator-review contact/resource suppression rows that preserve

@@ -18,7 +18,7 @@ Status: **`partial`**.
 ## Explicit resource summaries and branch events
 
 - Explicit resource summaries also drive the corresponding low fuel, storage, downlink, power, thermal-margin, degraded-state, payload-availability, and antenna-availability branch derivation and branch-comparison resource risks.
-- Explicit branch `resource_margin_pressure`, `resource_availability_constraint`, and `degraded_spacecraft` events are carried into branch-generated `candidate_refresh.v1` operational-feedback overrides, so refreshed resource filters preserve feedback input-key and trust-boundary evidence.
+- Explicit branch `resource_margin_pressure`, `resource_availability_constraint`, and `degraded_spacecraft` events are carried into branch-generated `candidate_refresh.v2` operational-feedback overrides, so refreshed resource filters preserve feedback input-key and trust-boundary evidence.
 
 ### Normalization of scalar values and labels
 
@@ -33,7 +33,7 @@ Status: **`partial`**.
 - **Observation-success and target-priority feedback branches** — including target-priority overrides derived from realized observation telemetry rather than planned activity context alone.
 - **Mission-state embedded operational-feedback branch derivation** — with top-level request feedback taking precedence.
   - The public `%MissionState{}` struct now carries the same target/station catalogs, accepted planning state, candidate-refresh defaults, and timeline-feedback handoff fields as map-shaped strategy requests.
-  - Mission-state embedded `timeline_feedback_report.v1` artifacts can now feed the same `operational_feedback` merge/provenance path, preserving the source report's nested operational-feedback trust-boundary provenance, without requiring callers to wrap realized feedback in a prior repair artifact first.
+  - Mission-state embedded `timeline_feedback_report.v2` artifacts can now feed the same `operational_feedback` merge/provenance path, preserving the source report's nested operational-feedback trust-boundary provenance, without requiring callers to wrap realized feedback in a prior repair artifact first.
 - **Resource-availability feedback branches.**
 - **Thermal-margin feedback branches** — from clean numeric-string operational-feedback overrides, source timeline-feedback reports, and realized resource-telemetry rows when a thermal branch-generation threshold is declared.
 - **Maneuver-execution delta provenance.**
@@ -56,7 +56,7 @@ Status: **`partial`**.
 
 ### Event schemas
 
-- `strategy_branch.v1` / nested `campaign_strategy.v3` event schemas type the provider result, realized status, source activity identity arrays, missed downlink identity, contact-count, downlink-volume, and latency evidence fields.
+- `strategy_branch.v2` / nested `campaign_strategy.v4` event schemas type the provider result, realized status, source activity identity arrays, missed downlink identity, contact-count, downlink-volume, and latency evidence fields.
 
 ## Objectives and gap derivation
 

@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
 
     assert downlink["score_terms"]["downlink_completion_value"] == 25.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
     assert downlink["downlink_completion_source"] ==
              "candidate_refresh.objectives.downlink_completion"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
     assert get_in(downlink, ["throughput_model", "required_downlink_mb"]) == 720.0
     assert get_in(downlink, ["activity_context", "required_downlink_mb"]) == 720.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
     refute Map.has_key?(leo_2_downlink, "required_downlink_mb")
     refute Map.has_key?(leo_2_downlink["throughput_model"], "required_downlink_mb")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
              "downlink_completion_source" => "candidate_refresh.objectives.downlink_completion"
            } = downlink
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
     refute Map.has_key?(leo_2_downlink, "required_downlink_mb")
     refute Map.has_key?(leo_2_downlink["throughput_model"], "required_downlink_mb")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -387,7 +387,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
     assert downlink_lineage["selected_downlink_shortfall_mb"] == 0.0
     assert diff_downlink["selected_downlink_shortfall_mb"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -425,7 +425,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
 
     assert get_in(downlink, ["activity_context", "required_downlink_mb"]) == 240.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -474,7 +474,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
     assert "station_capacity_fraction_changed" in semantic_change_reasons
     assert "station_throughput_factor_changed" in semantic_change_reasons
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -506,7 +506,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkObjectiveBuildTest do
     assert get_in(downlink, ["throughput_model", "station_throughput_factor"]) == 1.0
     refute Map.has_key?(downlink["throughput_model"], "station_throughput_factor_source")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

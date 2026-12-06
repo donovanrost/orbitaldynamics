@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferPlanImpactSou
   test "validates the optional V2 source provider-counteroffer plan-impact summary", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_plan_impact_summary.v1"}} =
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferPlanImpactSou
              |> Map.fetch!("source_provider_counteroffer_plan_impact_summary")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_provider_counteroffer_plan_impact_summary")
              |> Schema.validate_artifact()
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferPlanImpactSou
   end
 
   test "exports the source provider-counteroffer plan-impact property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(
              schema,

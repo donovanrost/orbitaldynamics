@@ -29,10 +29,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSummaryReplaySummary
                    "artifact_only_contact_allocation_summary" => 1
                  },
                  "source_summary_schema_contract_counts" => %{
-                   "contact_allocation_summary.v1" => 1
+                   "contact_allocation_summary.v2" => 1
                  },
-                 "source_artifact_type_counts" => %{"contact_allocation_report.v1" => 1},
-                 "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v1"
+                 "source_artifact_type_counts" => %{"contact_allocation_report.v2" => 1},
+                 "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v2"
                }
              }
            } = CandidateRefresh.source_report_summary(refresh)
@@ -45,11 +45,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSummaryReplaySummary
 
     assert source_summary[
              "source_report_contact_allocation_source_summary_schema_contract_counts"
-           ] == %{"contact_allocation_summary.v1" => 1}
+           ] == %{"contact_allocation_summary.v2" => 1}
 
     assert source_summary[
              "source_report_contact_allocation_source_artifact_type_counts"
-           ] == %{"contact_allocation_report.v1" => 1}
+           ] == %{"contact_allocation_report.v2" => 1}
 
     assert %{
              "source_report_count" => 1,
@@ -62,10 +62,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSummaryReplaySummary
                "artifact_only_contact_allocation_summary" => 1
              },
              "source_summary_schema_contract_counts" => %{
-               "contact_allocation_summary.v1" => 1
+               "contact_allocation_summary.v2" => 1
              },
-             "source_artifact_type_counts" => %{"contact_allocation_report.v1" => 1},
-             "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v1",
+             "source_artifact_type_counts" => %{"contact_allocation_report.v2" => 1},
+             "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v2",
              "branch_local_contact_allocation_pressure" => true,
              "assumptions" => %{
                "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSummaryReplaySummary
   test "source report summary replays contact allocation summaries from result artifact wrappers" do
     refresh = %{
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "source_contact_allocation_summary" =>
           contact_allocation_summary_fixture()
           |> Map.delete("provenance"),
@@ -97,10 +97,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSummaryReplaySummary
                    "artifact_only_contact_allocation_summary" => 1
                  },
                  "source_summary_schema_contract_counts" => %{
-                   "contact_allocation_summary.v1" => 1
+                   "contact_allocation_summary.v2" => 1
                  },
-                 "source_artifact_type_counts" => %{"contact_allocation_report.v1" => 1},
-                 "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v1",
+                 "source_artifact_type_counts" => %{"contact_allocation_report.v2" => 1},
+                 "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v2",
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ground_partner_api"]
                }
@@ -113,10 +113,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSummaryReplaySummary
                "artifact_only_contact_allocation_summary" => 1
              },
              "source_summary_schema_contract_counts" => %{
-               "contact_allocation_summary.v1" => 1
+               "contact_allocation_summary.v2" => 1
              },
-             "source_artifact_type_counts" => %{"contact_allocation_report.v1" => 1},
-             "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v1",
+             "source_artifact_type_counts" => %{"contact_allocation_report.v2" => 1},
+             "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v2",
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["ground_partner_api"],
              "branch_local_contact_allocation_pressure" => true,
@@ -147,9 +147,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSummaryReplaySummary
     }
 
     %{
-      "schema_contract" => "contact_allocation_summary.v1",
+      "schema_contract" => "contact_allocation_summary.v2",
       "model" => "artifact_only_contact_allocation_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.contact_allocation_summary",
       "input_contact_count" => 2,
       "allocated_contact_count" => 1,

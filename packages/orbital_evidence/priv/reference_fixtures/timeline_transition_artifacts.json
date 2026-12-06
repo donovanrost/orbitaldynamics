@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.timeline_transition_application_report.v1": {
+  "fixture.artifact.timeline_transition_application_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -75,7 +75,7 @@
         "preserve_source": 1,
         "review": 2
       },
-      "schema_contract": "timeline_transition_application_report.v1",
+      "schema_contract": "timeline_transition_application_report.v2",
       "selected_activity_count": 2,
       "selected_timeline_integrity_issue_count": 0,
       "selected_timeline_integrity_review_count": 0,
@@ -97,16 +97,16 @@
       "withheld_review_count": 2
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.timeline_transition_application_report.v1",
+    "id": "fixture.artifact.timeline_transition_application_report.v2",
     "inputs": {
-      "artifact_path": "study_results/timeline_transition_application_report_v1.json",
-      "contract": "timeline_transition_application_report.v1"
+      "artifact_path": "study_results/timeline_transition_application_report_v2.json",
+      "contract": "timeline_transition_application_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external timeline mutation validation",
       "checks transition application counts, review-gate routing, selected-activity counts, and no-schedule-mutation boundary only"
     ],
-    "model_id": "artifact.timeline_transition_application_report.v1",
+    "model_id": "artifact.timeline_transition_application_report.v2",
     "reference_case": "checked-in timeline transition application artifact",
     "tolerances": {
       "application_count": 0,
@@ -172,7 +172,7 @@
       "row_derived_selected_timeline_integrity_issue_type_counts": {
         "missing_dependency_activity": 1
       },
-      "schema_contract": "timeline_transition_application_report.v1",
+      "schema_contract": "timeline_transition_application_report.v2",
       "selected_activity_count": 1,
       "selected_timeline_integrity_issue_count": 1,
       "selected_timeline_integrity_issue_type_counts": {
@@ -187,13 +187,13 @@
     "id": "fixture.artifact.timeline_transition_application_selected_integrity.v1",
     "inputs": {
       "artifact_path": "study_results/timeline_transition_application_selected_integrity_v1.json",
-      "contract": "timeline_transition_application_report.v1"
+      "contract": "timeline_transition_application_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external timeline mutation validation",
       "checks selected-activity integrity review routing and no-schedule-mutation boundary only"
     ],
-    "model_id": "artifact.timeline_transition_application_report.v1",
+    "model_id": "artifact.timeline_transition_application_report.v2",
     "reference_case": "checked-in transition application selected-integrity review artifact",
     "tolerances": {
       "application_count": 0,
@@ -275,7 +275,7 @@
         "preserve_source": 1,
         "review": 1
       },
-      "schema_contract": "timeline_transition_application_summary.v1",
+      "schema_contract": "timeline_transition_application_summary.v2",
       "selected_activity_count": 1,
       "selected_activity_keys": "cmd_lock",
       "selected_timeline_integrity_issue_count": 1,
@@ -286,7 +286,7 @@
       "selected_timeline_keys": "timeline:cmd_lock",
       "source": "fixture.timeline.transition_application.selected_integrity",
       "source_activity_count": 2,
-      "source_artifact_type": "timeline_transition_application_report.v1",
+      "source_artifact_type": "timeline_transition_application_report.v2",
       "status_transition_category_counts": {
         "status_removed": 1
       },
@@ -302,13 +302,13 @@
     "id": "fixture.artifact.timeline_transition_application_selected_integrity_summary.v1",
     "inputs": {
       "artifact_path": "study_results/timeline_transition_application_selected_integrity_summary_v1.json",
-      "contract": "timeline_transition_application_summary.v1"
+      "contract": "timeline_transition_application_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external transition validation evidence",
       "checks compact selected-integrity summary routing and no-authority assumptions"
     ],
-    "model_id": "artifact.timeline_transition_application_summary.v1",
+    "model_id": "artifact.timeline_transition_application_summary.v2",
     "reference_case": "checked-in transition application selected-integrity summary artifact",
     "tolerances": {
       "application_count": 0,
@@ -326,7 +326,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.timeline_transition_application_summary.v1": {
+  "fixture.artifact.timeline_transition_application_summary.v2": {
     "evidence": [
       "generated by OrbitalDynamics.Timeline.transition_application_summary/3",
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
@@ -383,13 +383,13 @@
         "preserve_source": 1,
         "review": 1
       },
-      "schema_contract": "timeline_transition_application_summary.v1",
+      "schema_contract": "timeline_transition_application_summary.v2",
       "selected_activity_count": 2,
       "selected_activity_keys": "cmd_lock|obs_keep",
       "selected_timeline_keys": "timeline:cmd_lock|timeline:obs_keep",
       "source": "timeline.activities",
       "source_activity_count": 2,
-      "source_artifact_type": "timeline_transition_application_report.v1",
+      "source_artifact_type": "timeline_transition_application_report.v2",
       "status_transition_category_counts": {
         "status_added": 1
       },
@@ -403,16 +403,16 @@
       "withheld_review_timeline_keys": "timeline:new_cmd"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.timeline_transition_application_summary.v1",
+    "id": "fixture.artifact.timeline_transition_application_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/timeline_transition_application_summary_v1.json",
-      "contract": "timeline_transition_application_summary.v1"
+      "artifact_path": "study_results/timeline_transition_application_summary_v2.json",
+      "contract": "timeline_transition_application_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external transition validation evidence",
       "checks transition-application summary counts, review routing, and no-authority assumptions"
     ],
-    "model_id": "artifact.timeline_transition_application_summary.v1",
+    "model_id": "artifact.timeline_transition_application_summary.v2",
     "reference_case": "checked-in timeline transition application summary artifact",
     "tolerances": {
       "application_count": 0,

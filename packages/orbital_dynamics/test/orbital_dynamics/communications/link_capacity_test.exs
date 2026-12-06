@@ -8,8 +8,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
   test "declares link capacity capabilities" do
     assert %{
-             artifact_contract: "link_capacity_report.v1",
-             summary_artifact_contract: "link_capacity_summary.v1",
+             artifact_contract: "link_capacity_report.v2",
+             summary_artifact_contract: "link_capacity_summary.v2",
              relay_data_path_summary_artifact_contract: "relay_data_path_summary.v1",
              validation_level: :artifact_contract,
              model: :fixed_rate_downlink_capacity_summary,
@@ -590,7 +590,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     expected_capability_assumptions = link_capacity_capability_assumptions()
@@ -611,9 +611,9 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
       expected_capability_assumptions["provider_direction_aliases"]
 
     assert %{
-             "schema_contract" => "link_capacity_summary.v1",
+             "schema_contract" => "link_capacity_summary.v2",
              "model" => "artifact_only_link_capacity_summary",
-             "source_artifact_type" => "link_capacity_report.v1",
+             "source_artifact_type" => "link_capacity_report.v2",
              "source" => "timeline_feedback",
              "model_limits" => summary_model_limits,
              "station_count" => 1,
@@ -670,7 +670,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              "assumptions" => %{
                "execution_boundary" =>
                  "artifact_only_no_provider_reservation_or_schedule_mutation",
-               "source" => "link_capacity_report.v1",
+               "source" => "link_capacity_report.v2",
                "operator_authority" => "not_granted_by_summary",
                "station_unavailable_aliases" => ^expected_station_unavailable_aliases,
                "station_availability_precedence" => ^expected_station_availability_precedence,
@@ -682,7 +682,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
            } = summary = LinkCapacity.summary(report)
 
     assert OrbitalDynamics.link_capacity_summary(report) == summary
-    assert read_json!("study_results/link_capacity_summary_v1.json") == summary
+    assert read_json!("study_results/link_capacity_summary_v2.json") == summary
 
     expected_model_limits =
       LinkCapacity.capabilities()
@@ -691,10 +691,10 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert summary_model_limits == expected_model_limits
 
-    assert {:ok, %{"schema_contract" => "link_capacity_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_summary.v2"}} =
              Schema.validate_artifact(summary)
 
-    assert {:ok, link_capacity_summary_schema} = Schema.json_schema("link_capacity_summary.v1")
+    assert {:ok, link_capacity_summary_schema} = Schema.json_schema("link_capacity_summary.v2")
 
     assert get_in(link_capacity_summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_link_capacity_summary"
@@ -740,7 +740,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     summary_without_optional_capability_assumptions =
       drop_link_capacity_capability_assumptions(summary)
 
-    assert {:ok, %{"schema_contract" => "link_capacity_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_summary.v2"}} =
              Schema.validate_artifact(summary_without_optional_capability_assumptions)
 
     stale_summary_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
@@ -905,7 +905,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -952,7 +952,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1006,7 +1006,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1072,7 +1072,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1141,7 +1141,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert data_rate_throughput_model =~ "data_rate_mbps"
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1226,7 +1226,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -1295,7 +1295,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     mismatched_reason_counts =
@@ -1362,7 +1362,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert capacity_fraction_min == 0.0
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1397,7 +1397,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1511,7 +1511,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            } = Enum.find(invalid_selected_inputs, &(&1["contact_id"] == "missing_contact_id:3"))
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -1635,7 +1635,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
                  &1["invalid_contact_input_reason"] == "invalid_contact_completion_fraction")
            )
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -1795,7 +1795,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            } = Enum.find(invalid_selected_inputs, &(&1["contact_id"] == "bad_selected_station"))
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     stale_invalid_policy_summary_report =
@@ -1934,7 +1934,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            } = hd(invalid_selected_inputs)
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -2039,7 +2039,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     report = LinkCapacity.report(candidates, selected)
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_contact_count = Map.put(report, "contact_count", 99)
@@ -2143,7 +2143,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
       expected_capability_assumptions["provider_direction_aliases"]
 
     assert %{
-             "schema_contract" => "link_capacity_report.v1",
+             "schema_contract" => "link_capacity_report.v2",
              "model" => "fixed_rate_downlink_capacity_summary",
              "source" => "unit_test.contacts",
              "contact_count" => 2,
@@ -2197,10 +2197,10 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert model_limits == expected_model_limits
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, link_capacity_report_schema} = Schema.json_schema("link_capacity_report.v1")
+    assert {:ok, link_capacity_report_schema} = Schema.json_schema("link_capacity_report.v2")
 
     assert get_in(link_capacity_report_schema, ["properties", "model_limits", "oneOf"]) == [
              %{"const" => expected_model_limits},
@@ -2247,7 +2247,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     report_without_optional_capability_assumptions =
       drop_link_capacity_capability_assumptions(report)
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report_without_optional_capability_assumptions)
 
     stale_report_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
@@ -2329,7 +2329,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2375,7 +2375,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2491,7 +2491,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     stale_summary_report =
@@ -2584,7 +2584,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert report["unused_capacity_adjusted_throughput_mb"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2628,7 +2628,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2718,7 +2718,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert_in_delta report["selected_capacity_utilization_fraction"], 10.0 / 135.0, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     stale_ambiguous_summary_report =
@@ -2785,7 +2785,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = review["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
     manifest = HandoffManifest.from_link_capacity_report(report)
@@ -2810,7 +2810,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2882,7 +2882,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
                  }
                ],
                "policy_decision" => %{
-                 "schema_contract" => "policy_decision.v1",
+                 "schema_contract" => "policy_decision.v2",
                  "policy_bundle_id" => "ground_network_allocation_v1"
                }
              }
@@ -2890,7 +2890,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert hd(report["rows"])["selected_capacity_utilization_fraction"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -3001,7 +3001,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     assert get_in(report, ["assumptions", "reservation_model"]) ==
              "provider_reservation_identity_context_only"
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -3248,13 +3248,13 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3311,14 +3311,14 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     assert row["capacity_fraction_min"] == 0.0
     assert row["capacity_fraction_max"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
   test "summary derives station reservation routing from source station-calendar provenance" do
     summary =
       LinkCapacity.summary(%{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "source" => "unit_test.source_station_calendar_provenance",
         "rows" => [
           %{
@@ -3468,14 +3468,14 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              "polar_prime" => ["reservation_2"]
            }
 
-    assert {:ok, %{"schema_contract" => "link_capacity_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_summary.v2"}} =
              Schema.validate_artifact(summary)
   end
 
   test "summary canonicalizes maintenance availability before reduced capacity" do
     summary =
       LinkCapacity.summary(%{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "rows" => [
           %{
             "ground_station_id" => "equator_prime",
@@ -3568,7 +3568,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
                    "operational_feedback_contact_success")
            )
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -3673,7 +3673,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = report["rows"]
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -3753,7 +3753,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              "downlink_requirement_status" => "shortfall"
            } = hawaii_row
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -3826,7 +3826,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = report["rows"]
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -3955,7 +3955,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              "downlink_requirement_status" => "shortfall"
            } = new_mexico_row
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -4146,7 +4146,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert_in_delta actual_completion_fraction, 0.7, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_link_capacity_report(report)
@@ -4195,10 +4195,10 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
                     0.7,
                     1.0e-12
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4247,7 +4247,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              "actual_downlink_requirement_status" => "shortfall"
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4298,7 +4298,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4396,7 +4396,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = report["rows"]
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     stale_unresolved_summary_report =
@@ -4609,10 +4609,10 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              )
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4656,7 +4656,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     refute Map.has_key?(row, "ambiguous_actual_completion_contact_count")
     refute Map.has_key?(row, "ambiguous_actual_completion_contact_ids")
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4684,7 +4684,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     refute Enum.any?(report, fn {_key, value} -> is_nil(value) end)
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert LinkCapacity.report(report) == report
@@ -4715,7 +4715,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     assert report["selection_utilization_status"] == "no_downlink_capacity"
     assert report["rows"] == []
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4742,7 +4742,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
   end
 

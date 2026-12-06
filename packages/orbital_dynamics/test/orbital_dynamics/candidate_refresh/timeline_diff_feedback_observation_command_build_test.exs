@@ -74,13 +74,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackObservationComman
     assert context_objective_id == objective_id
     assert String.starts_with?(objective_id, "timeline_diff:target_revisit:target_a:")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "derives observation quality feedback from changed observation rows in source timeline diff reports" do
     diff_report = %{
-      "schema_contract" => "timeline_diff_report.v1",
+      "schema_contract" => "timeline_diff_report.v2",
       "source" => "candidate_refresh.prior_timeline_diff",
       "row_count" => 1,
       "provenance" => %{"trust_boundary" => "ops_timeline_diff"},
@@ -165,7 +165,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackObservationComman
              "changed_observation_quality_feedback_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffFeedbackObservationComman
              "source_timeline_diff_changed_command_feedback_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

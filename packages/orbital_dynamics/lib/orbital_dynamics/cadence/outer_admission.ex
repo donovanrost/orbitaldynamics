@@ -21,8 +21,8 @@ defmodule OrbitalDynamics.Cadence.OuterAdmission do
 
   alias Orbital.Artifact.JsonSafety
 
-  @campaign_contract "campaign_strategy.v3"
-  @manifest_contract "scheduler_handoff_manifest.v1"
+  @campaign_contract "campaign_strategy.v4"
+  @manifest_contract "scheduler_handoff_manifest.v2"
   @max_external_size_bytes 67_108_864
   @max_top_level_fields 64
   @max_campaign_branches 64

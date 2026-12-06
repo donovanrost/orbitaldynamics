@@ -47,13 +47,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
     assert downlink["downlink_completion_source"] ==
              "candidate_refresh.objectives.downlink_completion"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays list-valued source constraint report aliases from result artifact wrappers" do
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "mission_planning"},
       "source_constraint_report" => [
         %{
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
              "trust_boundaries" => ["mission_planning"]
            } = get_in(artifact, ["provenance", "source_reports", "constraint_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

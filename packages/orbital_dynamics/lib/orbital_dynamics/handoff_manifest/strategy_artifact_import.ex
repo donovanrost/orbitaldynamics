@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.HandoffManifest.StrategyArtifactImport do
       rows ++ review_rows,
       %{
         "source" => "scheduler_handoff.from_strategy_artifact",
-        "source_artifact_type" => "campaign_strategy.v3",
+        "source_artifact_type" => "campaign_strategy.v4",
         "source_artifact_id" => source_id,
         "source_plan_id" => artifact["source_plan_id"],
         "source_repair_id" => artifact["source_repair_id"],
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.HandoffManifest.StrategyArtifactImport do
       }
       |> Map.merge(summary_context),
       %{
-        "source_artifact_type" => "campaign_strategy.v3",
+        "source_artifact_type" => "campaign_strategy.v4",
         "source_artifact_id" => source_id,
         "eligibility_status" => recommendation["eligibility_status"],
         "authority_context" => recommendation["authority_context"],

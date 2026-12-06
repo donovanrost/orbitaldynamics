@@ -9,14 +9,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreContractsTest do
   end
 
   test "validates the checked-in aggregate repair score explanation", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the score-term report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "score_term_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 

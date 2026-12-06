@@ -173,11 +173,11 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
   end
 
   test "verifies curated validation safety-case summary reference fixtures" do
-    fixture_id = "fixture.artifact.validation_safety_case_summary.v1"
+    fixture_id = "fixture.artifact.validation_safety_case_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.validation_safety_case_summary.v1"
+    assert fixture["model_id"] == "artifact.validation_safety_case_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = validation_safety_case_summary_fixture()
@@ -191,16 +191,16 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
-    assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     stale_model_limits = Map.put(report, "model_limits", ["artifact_only"])
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert Enum.any?(
@@ -231,10 +231,10 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
            }
 
     assert observations["evidence_refs_by_status"] == %{
-             "accepted_for_use" => ["schema_validation_report.v1:candidate_refresh.v1"],
+             "accepted_for_use" => ["schema_validation_report.v1:candidate_refresh.v2"],
              "blocked" => [
-               "schema_validation_report.v1:candidate_refresh.v1",
-               "schema_validation_report.v1:candidate_refresh.v1"
+               "schema_validation_report.v1:candidate_refresh.v2",
+               "schema_validation_report.v1:candidate_refresh.v2"
              ],
              "review_required" => [
                "model_acceptance_report.v1:model_acceptance:operational_import:orbit_data.simple_json__event.access_windows"
@@ -246,9 +246,9 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
                "model_acceptance_report.v1:model_acceptance:operational_import:orbit_data.simple_json__event.access_windows"
              ],
              "schema_validation_report.v1" => [
-               "schema_validation_report.v1:candidate_refresh.v1",
-               "schema_validation_report.v1:candidate_refresh.v1",
-               "schema_validation_report.v1:candidate_refresh.v1"
+               "schema_validation_report.v1:candidate_refresh.v2",
+               "schema_validation_report.v1:candidate_refresh.v2",
+               "schema_validation_report.v1:candidate_refresh.v2"
              ]
            }
 
@@ -312,7 +312,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
 
     assert {:error, stale_copied_model_acceptance_ids_report} =
              Schema.validate_artifact(stale_copied_model_acceptance_ids,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert Enum.any?(
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
 
     assert {:error, stale_schema_validation_evidence_report} =
              Schema.validate_artifact(stale_schema_validation_evidence,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert Enum.any?(
@@ -352,7 +352,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
 
     stale_observed_refs_by_contract =
       put_in(observations, ["evidence_refs_by_contract", "schema_validation_report.v1"], [
-        "schema_validation_report.v1:candidate_refresh.v1"
+        "schema_validation_report.v1:candidate_refresh.v2"
       ])
 
     assert {:ok, stale_observed_refs_by_contract_report} =
@@ -369,7 +369,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
 
     assert {:error, stale_status_counts_report} =
              Schema.validate_artifact(stale_status_counts,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert Enum.any?(
@@ -379,12 +379,12 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
 
     stale_refs_by_status =
       put_in(report, ["evidence_refs_by_status", "blocked"], [
-        "schema_validation_report.v1:candidate_refresh.v1"
+        "schema_validation_report.v1:candidate_refresh.v2"
       ])
 
     assert {:error, stale_refs_by_status_report} =
              Schema.validate_artifact(stale_refs_by_status,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert Enum.any?(
@@ -394,12 +394,12 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
 
     stale_refs_by_contract =
       put_in(report, ["evidence_refs_by_contract", "schema_validation_report.v1"], [
-        "schema_validation_report.v1:candidate_refresh.v1"
+        "schema_validation_report.v1:candidate_refresh.v2"
       ])
 
     assert {:error, stale_refs_by_contract_report} =
              Schema.validate_artifact(stale_refs_by_contract,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert Enum.any?(
@@ -411,7 +411,7 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtureTest do
 
     assert {:error, stale_fixture_failed_count_report} =
              Schema.validate_artifact(stale_fixture_failed_count,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert Enum.any?(

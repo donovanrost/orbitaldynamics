@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
   test "source report summary aggregates contact contention capacity-pack demand" do
     refresh = %{
       "source_contact_contention_resolution_report" => %{
-        "schema_contract" => "contact_contention_resolution_report.v1",
+        "schema_contract" => "contact_contention_resolution_report.v2",
         "recommendations" => [
           %{
             "group_id" => "equator_prime:contention:1",
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     assert %{
              "source_report_family_count" => 1,
              "source_report_contact_contention_resolution_contract" =>
-               "contact_contention_resolution_report.v1",
+               "contact_contention_resolution_report.v2",
              "source_report_contact_contention_resolution_count" => 1,
              "source_report_contact_contention_resolution_row_count" => 1,
              "source_report_contact_contention_resolution_paths" => [
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
       "model" => "artifact_only_candidate_refresh_contact_contention_resolution_replay_summary",
       "source" =>
         "candidate_refresh.source_report_provenance.contact_contention_resolution_report",
-      "contract" => "contact_contention_resolution_report.v1",
+      "contract" => "contact_contention_resolution_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 1,
       "source_report_paths" => ["source_contact_contention_resolution_report"],
@@ -216,13 +216,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
              "source_report_contact_contention_resolution_contract" =>
-               "contact_contention_resolution_report.v1",
+               "contact_contention_resolution_report.v2",
              "source_report_contact_contention_resolution_count" => 1,
              "source_report_contact_contention_resolution_row_count" => 1,
              "source_report_contact_contention_resolution_paths" => [
@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
 
   test "station and direction routing filters substituted contact identity" do
     first_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "recommendation_count" => 1,
       "selected_contact_ids" => ["selected_a"],
       "deferred_contact_ids" => ["deferred_a"],
@@ -300,7 +300,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     }
 
     second_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "recommendation_count" => 1,
       "selected_contact_ids" => ["selected_b"],
       "deferred_contact_ids" => ["deferred_b"],
@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     }
 
     refresh = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "source_contact_contention_resolution_summary" => first_summary,
       "mission_state" => %{
         "source_contact_contention_resolution_summary" => second_summary
@@ -369,11 +369,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
            }
 
     preserved_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_resolution_report" =>
-            Map.put(first_summary, "contract", "contact_contention_resolution_summary.v1")
+            Map.put(first_summary, "contract", "contact_contention_resolution_summary.v2")
         }
       }
     }
@@ -405,7 +405,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
 
   test "capacity-source routing filters zero-count and substituted contact identity" do
     first_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "selected_contact_ids" => ["selected_a"],
       "deferred_contact_ids" => ["deferred_a"],
       "required_capacity_fraction_source_counts" => %{
@@ -424,14 +424,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     }
 
     second_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "selected_contact_ids" => ["selected_b"],
       "deferred_contact_ids" => ["deferred_b"],
       "required_capacity_fraction_source_counts" => %{"capacity_model" => 2}
     }
 
     refresh = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "source_contact_contention_resolution_summary" => first_summary,
       "mission_state" => %{
         "source_contact_contention_resolution_summary" => second_summary
@@ -464,11 +464,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     assert replay_summary["branch_local_capacity_pack_pressure"]
 
     preserved_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_resolution_report" =>
-            Map.put(first_summary, "contract", "contact_contention_resolution_summary.v1")
+            Map.put(first_summary, "contract", "contact_contention_resolution_summary.v2")
         }
       }
     }
@@ -488,7 +488,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
 
   test "capacity-pack replay rejects unsupported status and mismatched numeric maps" do
     resolution_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "capacity_pack_required_capacity_fraction" => 0.5,
       "capacity_pack_selected_required_capacity_fraction" => 0.2,
       "capacity_pack_deferred_required_capacity_fraction" => 0.3,
@@ -509,7 +509,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     }
 
     refresh = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "source_contact_contention_resolution_summary" => resolution_summary
     }
 
@@ -568,11 +568,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionCapacityPa
     assert replay_summary["branch_local_capacity_pack_pressure"]
 
     preserved_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_resolution_report" =>
-            Map.put(resolution_summary, "contract", "contact_contention_resolution_summary.v1")
+            Map.put(resolution_summary, "contract", "contact_contention_resolution_summary.v2")
         }
       }
     }

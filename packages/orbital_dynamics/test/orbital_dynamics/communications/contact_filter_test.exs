@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
 
   test "declares contact filter capabilities" do
     assert %{
-             artifact_contract: "contact_filter_report.v1",
+             artifact_contract: "contact_filter_report.v2",
              validation_level: :artifact_contract,
              model: :thin_ground_network_availability_filter,
              suppressed_directions: suppressed_directions,
@@ -268,13 +268,13 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -364,13 +364,13 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -457,7 +457,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              "suppressed_reason" => "ground_station_unavailable"
            } = Enum.find(suppressed, &(&1["id"] == "valid_suppressed"))
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_kept_count = Map.put(report, "kept_candidate_count", 99)
@@ -617,7 +617,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
 
     refute Map.has_key?(bad_source_window, "source_window_id")
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_filter_report(report)
@@ -656,7 +656,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert Enum.map(kept, & &1["id"]) == ["obs_1"]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "model" => "thin_ground_network_availability_filter",
              "model_limits" => model_limits,
              "input_candidate_count" => 2,
@@ -697,7 +697,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
 
     assert model_limits == expected_model_limits
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     stale_assumptions = [
@@ -729,7 +729,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
 
     compatible_report = drop_contact_filter_report_capability_assumptions(report)
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(compatible_report)
   end
 
@@ -778,7 +778,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = report["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -827,7 +827,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = report["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -891,7 +891,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = report["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     for field <- [
@@ -991,7 +991,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = report["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     facade_report = OrbitalDynamics.contact_filter_report(candidates, station_calendar_provider)
@@ -1069,7 +1069,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = report["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1111,7 +1111,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1142,7 +1142,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
 
     assert suppressed["capacity_fraction"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1183,7 +1183,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     refute Map.has_key?(suppressed, "provider_counteroffer_negotiation_state")
     refute Map.has_key?(suppressed, "provider_counteroffer_id")
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1229,7 +1229,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_match_ids =
@@ -1287,7 +1287,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1363,7 +1363,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
                  &1["classification"] == "blocked_by_policy")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1415,7 +1415,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     mismatched_overlap_count =
@@ -1526,7 +1526,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     refute Map.has_key?(suppressed, "station_reserved_by")
     refute Map.has_key?(suppressed, "station_reservation_status")
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1581,7 +1581,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1659,7 +1659,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
 
     assert capacity_fraction == 0.0
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1688,7 +1688,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert report["suppressed_candidate_count"] == 0
     assert report["suppressed_candidates"] == []
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1741,7 +1741,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = get_in(report, ["suppressed_candidates", Access.at(0), "approval_requirements"])
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_filter_report(report)
@@ -1845,7 +1845,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
                    "operational_feedback_contact_success")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_filter_report(report)
@@ -1960,7 +1960,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
                  &1["invalid_contact_input_reason"] == "invalid_contact_success_factor")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2000,7 +2000,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert Enum.map(suppressed_candidates, & &1["duplicate_suppressed_candidate_index"]) == [1, 2]
     assert Enum.all?(suppressed_candidates, &(&1["duplicate_suppressed_candidate_count"] == 2))
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     missing_duplicate_evidence =
@@ -2144,7 +2144,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
 
     assert rows["dl_zero"]["capacity_fraction"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2340,7 +2340,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              "source_review_action" => "review_suppressed_contact"
            } = import_rows["provider_tracking"]
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2372,7 +2372,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2407,7 +2407,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2456,7 +2456,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
                    "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2516,7 +2516,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            } = Enum.find(suppressed, &(&1["id"] == "missing_contact_id:2"))
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2549,7 +2549,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2621,7 +2621,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
                  &1["station_availability"] == "unavailable")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2682,7 +2682,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              "suppressed_reason" => "ground_station_unavailable"
            } = Enum.find(report["suppressed_candidates"], &(&1["id"] == "provider_health_check"))
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2729,7 +2729,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = report["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_filter_report(report)
@@ -2749,7 +2749,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = review["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
     manifest = HandoffManifest.from_contact_filter_report(report)
@@ -2767,7 +2767,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2840,13 +2840,13 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 

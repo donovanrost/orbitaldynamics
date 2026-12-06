@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineActivityStateHan
     end)
   end
 
-  defp source_copy_field(%{"schema_contract" => "timeline_activity_state.v1"}),
+  defp source_copy_field(%{"schema_contract" => "timeline_activity_state.v2"}),
     do: "source_timeline_activity_state"
 
   defp source_copy_field(%{"model" => "artifact_only_timeline_activity_state"}),

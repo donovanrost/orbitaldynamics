@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineDiffSourceTest do
 
   test "resolves source, collected, and canonical timeline-diff reports" do
     report = %{
-      "schema_contract" => "timeline_diff_report.v1",
+      "schema_contract" => "timeline_diff_report.v2",
       "rows" => [%{"timeline_id" => "timeline:obs_1", "diff_status" => "changed"}]
     }
 

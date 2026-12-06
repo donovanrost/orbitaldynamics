@@ -4,16 +4,16 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   alias Orbital.Evidence
 
   def policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(policy_bundle_fixture())
   end
 
   def policy_bundle_fixture do
-    read_json!("study_results/policy_bundle_v1.json")
+    read_json!("study_results/policy_bundle_v2.json")
   end
 
   def ground_network_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(ground_network_policy_bundle_fixture())
   end
 
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def operator_review_queue_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(operator_review_queue_policy_bundle_fixture())
   end
 
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def command_contact_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(command_contact_policy_bundle_fixture())
   end
 
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def conservative_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(conservative_policy_bundle_fixture())
   end
 
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def contact_command_review_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(contact_command_review_policy_bundle_fixture())
   end
 
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def default_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(default_policy_bundle_fixture())
   end
 
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def degraded_payload_guard_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(degraded_payload_guard_policy_bundle_fixture())
   end
 
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def maneuver_authority_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(maneuver_authority_policy_bundle_fixture())
   end
 
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def resource_projection_authority_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(resource_projection_authority_policy_bundle_fixture())
   end
 
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def timeline_protection_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(timeline_protection_policy_bundle_fixture())
   end
 
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtures do
   end
 
   def organization_adapter_policy_bundle_fixture_observations do
-    "policy_bundle.v1"
+    "policy_bundle.v2"
     |> Evidence.artifact_observations(organization_adapter_policy_bundle_fixture())
   end
 

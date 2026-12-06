@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
           downlink("dl_1", 300.0, 360.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
                  &1["source_activity_ids"] == ["cmd_changed", "cmd_source"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
           downlink("dl_1", 300.0, 360.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
     assert List.first(branch["events"])["command_success_factor"] == 0.0
     assert branch["feedback_adjustments"]["command_success_factor"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
           downlink("dl_1", 300.0, 360.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -294,7 +294,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
           downlink("dl_1", 300.0, 360.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -424,7 +424,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
                    &1["branch_id"] == "derived_timeline_diff_changed_cmd_transition_source")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -436,7 +436,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
           downlink("dl_1", 300.0, 360.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 2,
@@ -531,7 +531,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
                  String.contains?(&1["branch_id"], "policy_rejection"))
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -539,7 +539,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
     prior_plan =
       base_plan(%{
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -575,7 +575,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
 
     refute branch(artifact, "derived_timeline_diff_changed_cmd_success_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -587,8 +587,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
           downlink("dl_1", 300.0, 360.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "timeline_diff_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "timeline_diff_report.v2",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_timeline_review_queue"},
           "rows" => [
@@ -656,7 +656,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -665,7 +665,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
       base_plan(%{
         "activities" => [maneuver("burn_source", 100.0)],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -739,7 +739,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
 
     assert_execution_feedback_pressure_score_terms(branch, artifact, "maneuver_success_rate_low")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -748,7 +748,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
       base_plan(%{
         "activities" => [maneuver("burn_uncertain_source", 100.0)],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -854,7 +854,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
                &(&1["branch_id"] == "derived_timeline_diff_changed_burn_uncertain_source")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -863,7 +863,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
       base_plan(%{
         "activities" => [maneuver("burn_missing_source", 100.0)],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 1,
@@ -949,7 +949,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffCommandManeuverPre
                &(&1["branch_id"] == "derived_timeline_diff_changed_burn_missing_source")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

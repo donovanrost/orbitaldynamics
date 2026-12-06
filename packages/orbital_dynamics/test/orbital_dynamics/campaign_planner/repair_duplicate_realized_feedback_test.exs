@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDuplicateRealizedFeedbackTest do
                    &1["repair_action"] == "review_realized_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

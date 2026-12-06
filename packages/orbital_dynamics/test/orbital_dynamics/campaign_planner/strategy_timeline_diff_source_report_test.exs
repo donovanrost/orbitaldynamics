@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
           |> Map.merge(row_overrides)
 
         %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "campaign_planner_test.#{prefix}.timeline_diff_report",
           "rows" => [row],
@@ -70,13 +70,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
       |> Map.put("source_timeline_diff_report", direct_report)
       |> Map.put("timeline_diff_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_diff_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_timeline_diff_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_timeline_diff_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_timeline_diff_boundary"}
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
     assert %{
              "source" =>
                "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_diff_report",
-             "contract" => "timeline_diff_report.v1",
+             "contract" => "timeline_diff_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => replay_source_paths,
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
              "source_wrapped_timeline_diff_row_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
       |> Map.put("source_timeline_diff_summary", source_summary)
       |> Map.put("timeline_diff_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_diff_summary" => Map.delete(source_wrapped_summary, "provenance"),
         "provenance" => %{
@@ -291,7 +291,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
         }
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_diff_summary" => Map.delete(result_wrapped_summary, "provenance"),
         "provenance" => %{
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -433,7 +433,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
     assert urgent_row["branch_timeline_diff_trust_boundaries"] ==
              Enum.sort(replay_trust_boundaries)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

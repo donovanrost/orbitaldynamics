@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.StationPressureReport do
   @moduledoc false
-  # Values read from one `contact_allocation_report.v1` about ground station pressure:
+  # Values read from one `contact_allocation_report.v2` about ground station pressure:
   # the rows that overlap station calendar entries, reservations or outages, grouped by
   # station, availability, calendar precedence, status and direction. Explicit report
   # fields are used when the report has no such rows.

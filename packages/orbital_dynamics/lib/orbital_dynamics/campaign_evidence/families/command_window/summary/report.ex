@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Summary.Report
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Reads values out of one `command_window_report.v1` or `maneuver_review_report.v1`
+  # Reads values out of one `command_window_report.v2` or `maneuver_review_report.v2`
   # input: its feedback rows and the directions its activities and windows route.
 
   alias OrbitalDynamics.CandidateRefresh.OperationalFeedback

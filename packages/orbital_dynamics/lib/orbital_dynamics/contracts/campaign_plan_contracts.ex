@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanContracts do
     |> call(callbacks, :require_fields, ["$", artifact, required_fields])
     |> call(callbacks, :validate_stable_ids, ["$", artifact, ["plan_id", "study_id"]])
     |> CampaignPlanIdentityContracts.validate(artifact)
-    |> call(callbacks, :expect_equal, ["$", artifact, "schema_version", 1])
+    |> call(callbacks, :expect_equal, ["$", artifact, "schema_version", 2])
     |> call(callbacks, :expect_equal, [
       "$",
       artifact,

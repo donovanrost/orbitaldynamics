@@ -2,19 +2,19 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "candidate_refresh.v1",
+    contract: "candidate_refresh.v2",
     family: "candidate_refresh",
-    version: 1,
+    version: 2,
     nested_contracts: [
-      "candidate_activity.v1",
+      "candidate_activity.v2",
       "refreshed_window.v1",
       "invalidated_candidate.v1",
       "candidate_diff_report.v1",
-      "candidate_rejection_report.v1",
+      "candidate_rejection_report.v2",
       "freshness_report.v1",
-      "contact_allocation_report.v1",
-      "contact_filter_report.v1",
-      "resource_filter_report.v1",
+      "contact_allocation_report.v2",
+      "contact_filter_report.v2",
+      "resource_filter_report.v2",
       "refresh_budget_report.v1",
       "candidate_refresh_execution.v1"
     ]

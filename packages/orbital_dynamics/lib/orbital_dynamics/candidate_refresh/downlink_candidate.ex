@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCandidate do
       "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       }
     }
     |> Map.merge(station_context)

@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Collect do
     Profile.new(
       scopes: ["accepted_planning_state", "mission_state"],
       artifact_keys: ["source_result_artifact", "result_artifact"],
-      artifact_contract: "result_artifact.v1",
+      artifact_contract: "result_artifact.v2",
       container_kinds: [
         {"operator_review_package", &package_row?/2},
         {"scheduler_handoff_manifest", &manifest_row?/2}

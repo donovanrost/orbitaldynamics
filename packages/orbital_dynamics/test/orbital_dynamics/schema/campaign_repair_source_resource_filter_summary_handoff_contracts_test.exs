@@ -12,10 +12,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
   @source @source_prefix <> ".review_rows"
 
   setup_all do
-    resource_filter_summary = read_json!("study_results/resource_filter_summary_v1.json")
+    resource_filter_summary = read_json!("study_results/resource_filter_summary_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_resource_filter_summary"],
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
   test "preserves invalid-summary rows before suppression review rows" do
     resource_filter_summary =
       %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "input_candidate_count" => 2,
         "kept_candidate_count" => 1,
         "suppressed_candidates" => [
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
       |> ResourceFilter.summary()
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_resource_filter_summary"],

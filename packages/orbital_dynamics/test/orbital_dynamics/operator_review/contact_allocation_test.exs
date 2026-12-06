@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
 
   test "candidate refresh source contact allocation reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:contact_allocation_review:001",
       "source_contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "id" => "source_contact_allocation:mission_state",
         "calendar_entry_trust_boundary_status_counts" => %{"declared" => 1},
         "station_reservation_match_status_counts" => %{"matched" => 1},
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:contact_allocation_review:001",
              "review_count" => 2,
              "contact_allocation_review_count" => 1,
@@ -158,24 +158,24 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                &(&1["review_type"] == "contact_allocation_capacity_pack_review")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh accepted planning state contact allocation summaries become review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:accepted_contact_allocation_summary:001",
       "accepted_planning_state" => %{
         "source_contact_allocation_summary" =>
-          study_result_fixture("contact_allocation_summary_v1.json")
+          study_result_fixture("contact_allocation_summary_v2.json")
       }
     }
 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:accepted_contact_allocation_summary:001",
              "review_count" => 3,
              "contact_allocation_review_count" => 3
@@ -193,10 +193,10 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                "candidate_refresh.accepted_planning_state.source_contact_allocation_summary.review_rows",
              "required_operator_action" => "review_contact_allocation",
              "source_contact_allocation" => %{
-               "source_summary_schema_contract" => "contact_allocation_summary.v1",
+               "source_summary_schema_contract" => "contact_allocation_summary.v2",
                "source_summary_model" => "artifact_only_contact_allocation_summary",
                "source_contact_allocation_summary" => %{
-                 "schema_contract" => "contact_allocation_summary.v1",
+                 "schema_contract" => "contact_allocation_summary.v2",
                  "model" => "artifact_only_contact_allocation_summary"
                }
              }
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:accepted_contact_allocation_summary:001",
              "row_count" => 3,
              "source_review_type_counts" => %{"contact_allocation_review" => 3},
@@ -219,34 +219,34 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                  "candidate_refresh.accepted_planning_state.source_contact_allocation_summary.review_rows",
                "source_contact_allocation" => %{
                  "source_contact_allocation_summary" => %{
-                   "schema_contract" => "contact_allocation_summary.v1",
+                   "schema_contract" => "contact_allocation_summary.v2",
                    "model" => "artifact_only_contact_allocation_summary"
                  }
                }
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh mission state contact allocation summaries become review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:mission_contact_allocation_summary:001",
       "mission_state" => %{
         "contact_allocation_reservation_conflict_summary" =>
-          study_result_fixture("contact_allocation_reservation_conflict_summary_v1.json")
+          study_result_fixture("contact_allocation_reservation_conflict_summary_v2.json")
       }
     }
 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:mission_contact_allocation_summary:001",
              "review_count" => 1,
              "contact_allocation_review_count" => 1
@@ -260,22 +260,22 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                "required_operator_action" => "review_contact_allocation",
                "source_contact_allocation" => %{
                  "source_summary_schema_contract" =>
-                   "contact_allocation_reservation_conflict_summary.v1",
+                   "contact_allocation_reservation_conflict_summary.v2",
                  "source_contact_allocation_summary" => %{
-                   "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+                   "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
                    "model" => "artifact_only_contact_allocation_reservation_conflict_summary"
                  }
                }
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "standalone contact allocation summaries become operator review rows" do
     capacity_pack_summary =
-      study_result_fixture("contact_allocation_capacity_pack_summary_v1.json")
+      study_result_fixture("contact_allocation_capacity_pack_summary_v2.json")
 
     capacity_pack_package =
       OperatorReview.from_contact_allocation_capacity_pack_summary(capacity_pack_summary)
@@ -284,7 +284,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              capacity_pack_package
 
     assert %{
-             "source_artifact_type" => "contact_allocation_capacity_pack_summary.v1",
+             "source_artifact_type" => "contact_allocation_capacity_pack_summary.v2",
              "source_artifact_id" => "validation.contact_allocation_capacity_pack_summary",
              "review_count" => 4,
              "contact_allocation_review_count" => 3,
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                  ]
                },
                "source_contact_allocation_summary" => %{
-                 "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+                 "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
                  "model" => "artifact_only_contact_allocation_capacity_pack_summary"
                }
              }
@@ -339,7 +339,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              )
 
     reservation_conflict_summary =
-      study_result_fixture("contact_allocation_reservation_conflict_summary_v1.json")
+      study_result_fixture("contact_allocation_reservation_conflict_summary_v2.json")
 
     reservation_conflict_package =
       OperatorReview.from_contact_allocation_reservation_conflict_summary(
@@ -350,7 +350,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              reservation_conflict_package
 
     assert %{
-             "source_artifact_type" => "contact_allocation_reservation_conflict_summary.v1",
+             "source_artifact_type" => "contact_allocation_reservation_conflict_summary.v2",
              "source_artifact_id" => "validation.contact_allocation_reservation_conflict_summary",
              "review_count" => 1,
              "contact_allocation_review_count" => 1,
@@ -369,31 +369,31 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                "station_reservation_id" => "reservation_1",
                "source_contact_allocation" => %{
                  "source_summary_schema_contract" =>
-                   "contact_allocation_reservation_conflict_summary.v1",
+                   "contact_allocation_reservation_conflict_summary.v2",
                  "source_contact_allocation_summary" => %{
-                   "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+                   "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
                    "model" => "artifact_only_contact_allocation_reservation_conflict_summary"
                  }
                }
              }
            ] = reservation_conflict_package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(capacity_pack_package)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(reservation_conflict_package)
   end
 
   test "candidate refresh result artifact contact allocation reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_contact_allocation_review:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "contact_allocation_report" => %{
-            "schema_contract" => "contact_allocation_report.v1",
+            "schema_contract" => "contact_allocation_report.v2",
             "rows" => [
               %{
                 "id" => "allocation:dl_wrapped_deferred",
@@ -442,7 +442,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_contact_allocation_review:001",
              "review_count" => 2,
              "contact_allocation_review_count" => 1,
@@ -490,7 +490,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                &(&1["review_type"] == "contact_allocation_capacity_pack_review")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -504,7 +504,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:provider_reservation_handoff",
              "review_count" => 2,
              "contact_allocation_review_count" => 2,
@@ -593,12 +593,12 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              "provider_reservation_request_summary_model" =>
                "artifact_only_contact_allocation_provider_reservation_request_summary",
              "provider_reservation_request_summary_schema_contract" =>
-               "contact_allocation_provider_reservation_request_summary.v1",
+               "contact_allocation_provider_reservation_request_summary.v2",
              "provider_reservation_request_execution_boundary" =>
                "artifact_only_no_provider_reservation_or_schedule_mutation",
              "provider_reservation_execution" => "not_performed_by_summary",
              "source_provider_reservation_request_summary" => %{
-               "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+               "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
                "provider_reservation_request_status" => "review_required"
              },
              "source_contact_allocation" => %{
@@ -623,7 +623,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              }
            } = review_row
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -645,7 +645,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
       "source_result_artifact" => [
         source_result_summary,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "contact_allocation_provider_reservation_request_summary" => nested_summary
         }
       ],
@@ -659,7 +659,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
       Enum.filter(
         review["rows"],
         &(&1["source_provider_reservation_request_summary"]["schema_contract"] ==
-            "contact_allocation_provider_reservation_request_summary.v1")
+            "contact_allocation_provider_reservation_request_summary.v2")
       )
 
     assert length(provider_rows) == 6
@@ -704,7 +704,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
             "source_review_row",
             "source_provider_reservation_request_summary",
             "schema_contract"
-          ]) == "contact_allocation_provider_reservation_request_summary.v1")
+          ]) == "contact_allocation_provider_reservation_request_summary.v2")
       )
 
     assert length(import_rows) == 6
@@ -715,10 +715,10 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                  "not_performed_by_summary")
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -735,7 +735,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     package = OperatorReview.from_contact_allocation_report(report)
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source_artifact_id" => "fixture.contact_allocation.capacity_pack",
              "review_count" => 4,
              "contact_allocation_review_count" => 3,
@@ -790,7 +790,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
                &(&1["review_type"] == "contact_allocation_capacity_pack_review")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =
@@ -862,7 +862,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
 
   test "builds review package from standalone contact allocation report rows" do
     report =
-      "study_results/contact_allocation_report_v1.json"
+      "study_results/contact_allocation_report_v2.json"
       |> File.read!()
       |> :json.decode()
 
@@ -871,7 +871,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source_artifact_id" => "fixture.contact_allocation",
              "review_count" => 5,
              "contact_allocation_review_count" => 5,
@@ -922,7 +922,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              }
            } = Enum.find(package["rows"], &(&1["contact_id"] == "dl_resource_blocked"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =
@@ -1047,9 +1047,9 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
 
   defp provider_reservation_request_summary do
     %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.provider_reservation_request_summary",
       "provider_reservation_candidate_contact_count" => 2,
       "provider_reservation_request_contact_count" => 1,

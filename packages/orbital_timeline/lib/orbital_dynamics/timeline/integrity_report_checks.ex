@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityReportSpec.Checks do
       |> Enum.filter(&is_map/1)
 
     issues
-    |> expect_equal(path, report, "schema_contract", "timeline_integrity_report.v1")
+    |> expect_equal(path, report, "schema_contract", "timeline_integrity_report.v2")
     |> expect_equal(path, report, "model", "artifact_only_timeline_integrity_summary")
     |> expect_equal(path, report, "validation_level", "artifact_contract")
     |> expect_type(path, report, "source", :binary)

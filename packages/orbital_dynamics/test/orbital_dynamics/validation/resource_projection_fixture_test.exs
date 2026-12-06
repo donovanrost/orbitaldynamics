@@ -14,11 +14,11 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated resource projection report reference fixtures" do
-    fixture_id = "fixture.artifact.resource_projection_report.v1"
+    fixture_id = "fixture.artifact.resource_projection_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.resource_projection_report.v1"
+    assert fixture["model_id"] == "artifact.resource_projection_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = resource_projection_report_fixture()
@@ -46,9 +46,9 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
              &(&1["field"] == "downlink_shortfall_row_count" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     stale_scalar_fields = [
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
 
       assert {:error, stale_validation_report} =
                Schema.validate_artifact(stale_report,
-                 schema_contract: "resource_projection_report.v1"
+                 schema_contract: "resource_projection_report.v2"
                )
 
       assert Enum.any?(stale_validation_report["errors"], &(&1["path"] == "$.#{field}"))
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
 
     assert {:error, stale_warnings_report} =
              Schema.validate_artifact(stale_warnings,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(stale_warnings_report["errors"], &(&1["path"] == "$.warnings"))
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
 
     assert {:error, stale_source_quality_counts_report} =
              Schema.validate_artifact(stale_source_quality_counts,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
 
     assert {:error, stale_trust_boundary_counts_report} =
              Schema.validate_artifact(stale_trust_boundary_counts,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -109,18 +109,18 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
 
     assert {:error, stale_limits_report} =
              Schema.validate_artifact(stale_limits,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(stale_limits_report["errors"], &(&1["path"] == "$.model_limits"))
   end
 
   test "verifies curated resource projection flow summary reference fixtures" do
-    fixture_id = "fixture.artifact.resource_projection_flow_summary.v1"
+    fixture_id = "fixture.artifact.resource_projection_flow_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.resource_projection_flow_summary.v1"
+    assert fixture["model_id"] == "artifact.resource_projection_flow_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     summary = resource_projection_flow_summary_fixture()
@@ -148,9 +148,9 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
              &(&1["field"] == "total_battery_energy_consumed_wh" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(summary,
-               schema_contract: "resource_projection_flow_summary.v1"
+               schema_contract: "resource_projection_flow_summary.v2"
              )
   end
 end

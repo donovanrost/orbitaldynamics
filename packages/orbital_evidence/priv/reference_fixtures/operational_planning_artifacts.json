@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.command_window_report.v1": {
+  "fixture.artifact.command_window_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -54,7 +54,7 @@
         "tracking_window": 1,
         "uplink_window": 1
       },
-      "schema_contract": "command_window_report.v1",
+      "schema_contract": "command_window_report.v2",
       "source": "fixture.command_window.activities",
       "source_window_lineage_count": 1,
       "tracking_count": 1,
@@ -73,16 +73,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.command_window_report.v1",
+    "id": "fixture.artifact.command_window_report.v2",
     "inputs": {
-      "artifact_path": "study_results/command_window_report_v1.json",
-      "contract": "command_window_report.v1"
+      "artifact_path": "study_results/command_window_report_v2.json",
+      "contract": "command_window_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external command execution validation",
       "checks command-window counts, operator action routing, and artifact-only boundary only"
     ],
-    "model_id": "artifact.command_window_report.v1",
+    "model_id": "artifact.command_window_report.v2",
     "reference_case": "checked-in command window artifact",
     "tolerances": {
       "command_count": 0,
@@ -167,7 +167,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.operational_timeline_report.v1": {
+  "fixture.artifact.operational_timeline_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -246,7 +246,7 @@
         "monitor_activity": ["timeline_row:1:health_1"],
         "review_timeline_integrity": ["timeline_row:2:cmd_1","timeline_row:3:dl_1"]
       },
-      "schema_contract": "operational_timeline_report.v1",
+      "schema_contract": "operational_timeline_report.v2",
       "source": "mission_plan.activities",
       "source_window_lineage_count": 2,
       "terminal_exception_count": 0,
@@ -268,16 +268,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.operational_timeline_report.v1",
+    "id": "fixture.artifact.operational_timeline_report.v2",
     "inputs": {
-      "artifact_path": "study_results/operational_timeline_report_v1.json",
-      "contract": "operational_timeline_report.v1"
+      "artifact_path": "study_results/operational_timeline_report_v2.json",
+      "contract": "operational_timeline_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks operational timeline counts, integrity review routing, and no-command boundary only"
     ],
-    "model_id": "artifact.operational_timeline_report.v1",
+    "model_id": "artifact.operational_timeline_report.v2",
     "reference_case": "checked-in operational timeline artifact",
     "tolerances": {
       "activity_count": 0,

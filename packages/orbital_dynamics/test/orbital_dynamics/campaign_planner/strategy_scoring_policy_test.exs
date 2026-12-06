@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoringPolicyTest do
                &(&1["branch_id"] == "baseline" and &1["term_key"] == "mission_value_score")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -27,9 +27,9 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "quality_gate_report.v1",
+             "source_artifact_type" => "quality_gate_report.v2",
              "source_artifact_id" =>
-               "quality_gate:planned_activity.v1:activity_resource_pressure",
+               "quality_gate:planned_activity.v2:activity_resource_pressure",
              "review_count" => 1,
              "quality_gate_review_count" => 1,
              "review_type_counts" => %{"quality_gate_review" => 1},
@@ -89,13 +89,13 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
                  ]
                },
                "source_quality_gate_report" => %{
-                 "schema_contract" => "quality_gate_report.v1",
-                 "source_artifact_type" => "planned_activity.v1"
+                 "schema_contract" => "quality_gate_report.v2",
+                 "source_artifact_type" => "planned_activity.v2"
                }
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -243,17 +243,17 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   defp operational_readiness_resource_report do
     %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
       "report_id" => "operational_readiness:resource_pressure",
-      "source_artifact_type" => "planned_activity.v1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_resource_pressure",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",

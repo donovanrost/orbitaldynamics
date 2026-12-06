@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCommandWindowReviewImportTest do
       )
 
     assert %{
-             "schema_contract" => "command_window_report.v1",
+             "schema_contract" => "command_window_report.v2",
              "source" => "campaign_repair.activities",
              "window_count" => 1,
              "command_count" => 1,
@@ -57,10 +57,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCommandWindowReviewImportTest do
              "scheduler_handoff_type" => "command_window"
            } = Enum.find(import_rows, &(&1["source_review_type"] == "command_window_review"))
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact["command_window_report"])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

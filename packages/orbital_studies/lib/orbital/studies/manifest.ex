@@ -56,7 +56,7 @@ defmodule Orbital.Studies.Manifest do
     "ground_track_crossings" => :ground_track_crossings
   }
   @json_schema_draft "https://json-schema.org/draft/2020-12/schema"
-  @json_schema_contract "study_manifest.v1"
+  @json_schema_contract "study_manifest.v2"
   @lint_schema_contract "study_manifest_lint.v1"
   @semantic_validator "study_manifest.from_map + study_runner.validate_run_inputs"
   @lint_error_codes [
@@ -228,7 +228,7 @@ defmodule Orbital.Studies.Manifest do
       "semantic_validator" => @semantic_validator,
       "lint_task" => "mix orbital.study.lint --manifest PATH",
       "schema_export_command" =>
-        "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json",
+        "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
       "supported" => %{
         "lint_error_codes" => @lint_error_codes,
         "outputs" => Enum.sort(Map.keys(@outputs)),

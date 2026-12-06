@@ -2,18 +2,18 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtures do
   alias Orbital.Evidence
 
   def candidate_refresh_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_fixture())
   end
 
   def candidate_refresh_fixture do
-    "study_results/candidate_refresh_v1.json"
+    "study_results/candidate_refresh_v2.json"
     |> read_json!()
     |> Map.fetch!("candidate_refresh")
   end
 
   def candidate_refresh_resource_provenance_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_resource_provenance_fixture())
   end
 

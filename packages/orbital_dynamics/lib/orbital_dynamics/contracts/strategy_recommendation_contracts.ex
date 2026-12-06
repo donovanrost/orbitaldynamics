@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
     |> SchemaContractField.validate_optional(
       path,
       recommendation,
-      "strategy_recommendation.v1"
+      "strategy_recommendation.v2"
     )
     |> expect_optional_type(path, recommendation, "status", :binary)
     |> expect_optional_type(path, recommendation, "authority_context", :map)

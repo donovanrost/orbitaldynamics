@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
   end
 
   test "exports required typed Cadence identity on every V1 activity surface" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     for {schema_path, _artifact_path} <- activity_surfaces() do
       activity_schema = get_in(schema, schema_path)
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
   end
 
   test "exports current Cadence dispatch mappings on every V1 activity surface" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     expected =
       Enum.map(CampaignPlanActivitySchedulerHandoffContracts.activity_type_mappings(), fn
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
       |> Map.put("proposed_contacts", [])
       |> Map.put("contact_intents", [])
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

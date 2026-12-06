@@ -1,6 +1,6 @@
 # Timeline Diff Report
 
-`OrbitalDynamics.timeline_diff_report/3` builds `timeline_diff_report.v1` rows
+`OrbitalDynamics.timeline_diff_report/3` builds `timeline_diff_report.v2` rows
 by comparing source and replacement activities by timeline identity. Rows carry
 stable diff IDs, added/removed/changed/unchanged status, source and replacement
 activity IDs, source/replacement spacecraft IDs, ground-station IDs, target IDs,
@@ -13,7 +13,7 @@ transition category, and operator-review recommendation, and executable
 validation checks the same typed transition fields rather than treating
 transition objects as opaque maps, including after timeline-diff rows are lifted
 into operator-review and scheduler-handoff handoff rows. It also checks
-`timeline_diff_report.v1` report-level `model_limits` against
+`timeline_diff_report.v2` report-level `model_limits` against
 `OrbitalDynamics.Timeline.model_limits/0`. Dependency or exclusivity
 metadata changes are treated as reviewable changed fields and preserve source
 and replacement stable-ID arrays. Source and replacement dependency/exclusivity

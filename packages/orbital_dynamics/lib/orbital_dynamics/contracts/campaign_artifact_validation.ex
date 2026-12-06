@@ -24,9 +24,9 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     ValidationArtifactValidation
   }
 
-  @campaign_plan "campaign_plan.v1"
-  @strategy_recommendation "strategy_recommendation.v1"
-  @plan_delta "plan_delta.v1"
+  @campaign_plan "campaign_plan.v2"
+  @strategy_recommendation "strategy_recommendation.v2"
+  @plan_delta "plan_delta.v2"
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [require_fields: 4]

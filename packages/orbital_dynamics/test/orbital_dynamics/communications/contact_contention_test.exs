@@ -8,9 +8,9 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
 
   test "declares contact contention capabilities" do
     assert %{
-             artifact_contract: "contact_contention_report.v1",
-             resolution_artifact_contract: "contact_contention_resolution_report.v1",
-             resolution_summary_artifact_contract: "contact_contention_resolution_summary.v1",
+             artifact_contract: "contact_contention_report.v2",
+             resolution_artifact_contract: "contact_contention_resolution_report.v2",
+             resolution_summary_artifact_contract: "contact_contention_resolution_summary.v2",
              validation_level: :artifact_contract,
              contact_types: contact_types,
              public_facades: public_facades,
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = Enum.find(invalid_rows, &(&1["contact_id"] == "missing_contact_id:4"))
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_review_status =
@@ -434,7 +434,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     refute Map.has_key?(bad_scenario_row, "scenario_id")
     assert bad_scenario_row["scenario_ids"] == []
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_contention_report(report)
@@ -517,7 +517,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     refute Map.has_key?(List.last(annotated), "contention_group_ids")
 
     assert %{
-             "schema_contract" => "contact_contention_report.v1",
+             "schema_contract" => "contact_contention_report.v2",
              "model" => "single_station_interval_overlap",
              "input_contact_count" => 3,
              "conflicted_contact_count" => 2,
@@ -561,7 +561,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
 
     assert Map.take(report["assumptions"], Map.keys(expected_assumptions)) == expected_assumptions
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
     stale_assumptions = [
@@ -615,11 +615,11 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
 
     compatible_report = drop_contact_contention_report_capability_assumptions(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(compatible_report)
 
     assert {:ok, contact_contention_report_schema} =
-             Schema.json_schema("contact_contention_report.v1")
+             Schema.json_schema("contact_contention_report.v2")
 
     assert get_in(contact_contention_report_schema, ["properties", "model", "const"]) ==
              "single_station_interval_overlap"
@@ -647,7 +647,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = resolution["recommendations"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
     review = OperatorReview.from_contact_contention_report(report)
@@ -714,7 +714,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = report["conflict_groups"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -758,7 +758,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  }
                ],
                "policy_decision" => %{
-                 "schema_contract" => "policy_decision.v1",
+                 "schema_contract" => "policy_decision.v2",
                  "policy_bundle_id" => "ground_network_allocation_v1"
                }
              }
@@ -831,7 +831,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = resolution_import_row
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
     reordered_group_candidates =
@@ -841,7 +841,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
         &Enum.reverse/1
       )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(reordered_group_candidates)
 
     substituted_group_candidate =
@@ -882,13 +882,13 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  &1["message"] == "contact IDs must match contact_ids")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1057,10 +1057,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "approval_status" => "blocked_by_policy"
            } = resolution_import_row
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
     assert %{
@@ -1091,7 +1091,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = capacity_summary = ContactContention.resolution_summary(resolution)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v2"}} =
              Schema.validate_artifact(capacity_summary)
 
     stale_capacity_summary =
@@ -1112,10 +1112,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              )
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1245,7 +1245,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                }
              ],
              "policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "policy_bundle_id" => "ground_network_allocation_v1"
              }
            } = invalid_row
@@ -1278,7 +1278,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = invalid_import_row
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
     resolution =
@@ -1356,19 +1356,19 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(resolution_review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(resolution_manifest)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1405,7 +1405,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert Enum.all?(annotated, &(&1["schedule_conflict_status"] == "contention_detected"))
 
     assert %{
-             "schema_contract" => "contact_contention_resolution_report.v1",
+             "schema_contract" => "contact_contention_resolution_report.v2",
              "model" => "deterministic_contact_contention_recommendation",
              "policy" => %{
                "selection_rule" => "highest_score_earliest_start",
@@ -1444,7 +1444,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert model_limits == expected_model_limits
 
     assert {:ok, contact_contention_resolution_report_schema} =
-             Schema.json_schema("contact_contention_resolution_report.v1")
+             Schema.json_schema("contact_contention_resolution_report.v2")
 
     assert get_in(contact_contention_resolution_report_schema, ["properties", "model", "const"]) ==
              "deterministic_contact_contention_recommendation"
@@ -1465,9 +1465,9 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     summary = ContactContention.resolution_summary(resolution)
 
     assert %{
-             "schema_contract" => "contact_contention_resolution_summary.v1",
+             "schema_contract" => "contact_contention_resolution_summary.v2",
              "model" => "artifact_only_contact_contention_resolution_summary",
-             "source_artifact_type" => "contact_contention_resolution_report.v1",
+             "source_artifact_type" => "contact_contention_resolution_report.v2",
              "model_limits" => summary_model_limits,
              "conflict_group_count" => 1,
              "recommendation_count" => 1,
@@ -1509,11 +1509,11 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
 
     assert summary_model_limits == expected_model_limits
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert {:ok, contact_contention_resolution_summary_schema} =
-             Schema.json_schema("contact_contention_resolution_summary.v1")
+             Schema.json_schema("contact_contention_resolution_summary.v2")
 
     assert get_in(contact_contention_resolution_summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_contact_contention_resolution_summary"
@@ -1823,7 +1823,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert ContactContention.resolution_summary(atom_keyed_summary) == summary
     assert OrbitalDynamics.contact_contention_resolution_summary(atom_keyed_summary) == summary
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -1875,7 +1875,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              ]
            } = tie_breaker_resolution
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(tie_breaker_resolution)
   end
 
@@ -1976,13 +1976,13 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = hd(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2039,10 +2039,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              ]
            } = malformed_policy_resolution
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(keyword_policy_resolution)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(malformed_policy_resolution)
   end
 
@@ -2142,13 +2142,13 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2251,13 +2251,13 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2380,7 +2380,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
     invalid_policy_count = put_in(resolution, ["policy", "priority_override_count"], 99)
@@ -2417,10 +2417,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              &(&1["path"] == "$.recommendations[0].resolution_priority_override_count")
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2507,13 +2507,13 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2573,7 +2573,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert Enum.map(source_candidates, & &1["score"]) == [1.0, 99.0]
     assert Enum.map(source_candidates, & &1["priority"]) == [7.5, 5.0]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -2625,7 +2625,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
     resolution =
@@ -2722,13 +2722,13 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  &1["message"] == "must be a number")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2784,7 +2784,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "station_reservation_match_status" => "owner_matched"
            } = Enum.find(source_contact_candidates, &(&1["id"] == "owner_matched_candidate"))
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -2835,7 +2835,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     refute Map.has_key?(recommendation, "selected_priority_source")
     assert recommendation["deferred_contact_priorities"] == []
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -2901,7 +2901,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              ]
            } = resolution
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -2953,7 +2953,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              ]
            } = resolution
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -3064,16 +3064,16 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "contact_ids" => ["dl_equator", "dl_dsn"]
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3190,10 +3190,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     refute Map.has_key?(hd(resolution["recommendations"]), "selected_contact_id")
     assert Enum.map(duplicate_contact_candidates, & &1["id"]) == ["dup_contact", "dup_contact"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
     stale_ambiguous_summary_resolution =
@@ -3385,10 +3385,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = resolution["recommendations"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -3452,7 +3452,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  &1["directions"] == ["mixed", "command", "tracking"])
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3564,16 +3564,16 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  ]) == "health_check_review")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3658,10 +3658,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = resolution["recommendations"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
     review = OperatorReview.from_contact_contention_resolution_report(resolution)
@@ -3744,10 +3744,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = resolution["recommendations"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -3800,10 +3800,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = resolution["recommendations"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -3835,7 +3835,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3873,7 +3873,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = report["conflict_groups"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3946,10 +3946,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "contact_ids" => ["provider_string_a", "provider_string_b"]
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -4017,10 +4017,10 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "contact_ids" => ["provider_command_a", "provider_command_b"]
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
   end
 
@@ -4067,7 +4067,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  }
                ],
                "policy_decision" => %{
-                 "schema_contract" => "policy_decision.v1",
+                 "schema_contract" => "policy_decision.v2",
                  "policy_bundle_id" => "contact_command_review_v1"
                }
              }
@@ -4095,16 +4095,16 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  }
                ],
                "policy_decision" => %{
-                 "schema_contract" => "policy_decision.v1",
+                 "schema_contract" => "policy_decision.v2",
                  "policy_bundle_id" => "contact_command_review_v1"
                }
              }
            ] = resolution["recommendations"]
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
     stale_candidate_count =
@@ -4282,7 +4282,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  &1["contact_success_factor"] == 0.25)
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report)
 
     resolution =
@@ -4327,7 +4327,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  &1["contact_success"] == false)
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(resolution)
 
     review = OperatorReview.from_contact_contention_resolution_report(resolution)
@@ -4351,7 +4351,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = review["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
     manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
@@ -4375,7 +4375,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 

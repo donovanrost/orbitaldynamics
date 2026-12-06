@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.HandoffManifest.TimelineReviewImport do
       report,
       opts,
       &OperatorReview.from_timeline_diff_report/1,
-      "timeline_diff_report.v1",
+      "timeline_diff_report.v2",
       &(&1["id"] || &1["source"]),
       "timeline_diff_report"
     )
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.HandoffManifest.TimelineReviewImport do
       summary,
       opts,
       &OperatorReview.from_timeline_dependency_impact_summary/1,
-      "timeline_dependency_impact_summary.v1",
+      "timeline_dependency_impact_summary.v2",
       &(&1["id"] || &1["source"]),
       "timeline_dependency_impact_summary"
     )
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.HandoffManifest.TimelineReviewImport do
       summary,
       opts,
       &OperatorReview.from_timeline_publication_summary/1,
-      "timeline_publication_summary.v1",
+      "timeline_publication_summary.v2",
       &(&1["publication_id"] || &1["source_artifact_id"]),
       "timeline_publication_summary"
     )
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.HandoffManifest.TimelineReviewImport do
       state,
       opts,
       &OperatorReview.from_timeline_activity_state/1,
-      "timeline_activity_state.v1",
+      "timeline_activity_state.v2",
       "timeline_activity_state"
     )
   end
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.HandoffManifest.TimelineReviewImport do
       state,
       opts,
       &OperatorReview.from_timeline_activity_lifecycle_state/1,
-      "timeline_activity_lifecycle_state.v1",
+      "timeline_activity_lifecycle_state.v2",
       "timeline_activity_lifecycle_state"
     )
   end
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.HandoffManifest.TimelineReviewImport do
       report,
       opts,
       &OperatorReview.from_timeline_integrity_report/1,
-      "timeline_integrity_report.v1",
+      "timeline_integrity_report.v2",
       &(&1["id"] || &1["source"]),
       "timeline_integrity_report"
     )
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.HandoffManifest.TimelineReviewImport do
       &OperatorReview.from_timeline_transition_application_summary(&1,
         approval_policy: option(opts, :approval_policy)
       ),
-      "timeline_transition_application_summary.v1",
+      "timeline_transition_application_summary.v2",
       &(&1["id"] || &1["source"]),
       "timeline_transition_application_summary"
     )
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.HandoffManifest.TimelineReviewImport do
       &OperatorReview.from_timeline_transition_application_report(&1,
         approval_policy: option(opts, :approval_policy)
       ),
-      "timeline_transition_application_report.v1",
+      "timeline_transition_application_report.v2",
       &(&1["id"] || &1["source"]),
       "timeline_transition_application_report"
     )

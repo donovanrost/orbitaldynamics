@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
 
   test "candidate refresh source command window reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_command_window_review:001",
       "source_command_window_report" => [
         %{
-          "schema_contract" => "command_window_report.v1",
+          "schema_contract" => "command_window_report.v2",
           "source" => "mission_state.source_command_window_report",
           "rows" => [
             %{
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
                 }
               ],
               "policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "classification" => "operator_review_required",
                 "policy_bundle_id" => "contact_command_review_v1",
                 "escalations" => [
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_command_window_review:001",
              "review_count" => 1,
              "command_window_count" => 1
@@ -99,18 +99,18 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact command window reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_command_window_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "command_window_report" => %{
-          "schema_contract" => "command_window_report.v1",
+          "schema_contract" => "command_window_report.v2",
           "source" => "wrapped.command_window_report",
           "rows" => [
             %{
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
                 }
               ],
               "policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "classification" => "operator_review_required",
                 "policy_bundle_id" => "contact_command_review_v1",
                 "escalations" => [
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_command_window_review:001",
              "review_count" => 1,
              "command_window_count" => 1
@@ -200,7 +200,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewPackageContracts do
       )
       when is_list(source_artifact_types) and is_list(model_limits) and is_list(callbacks) do
     issues
-    |> expect_equal(path, package, "schema_contract", "operator_review_package.v1")
+    |> expect_equal(path, package, "schema_contract", "operator_review_package.v2")
     |> expect_equal(path, package, "model", "artifact_only_operator_review_package")
     |> expect_one_of(
       path,

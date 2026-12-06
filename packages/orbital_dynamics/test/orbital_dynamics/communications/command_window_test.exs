@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
 
   test "declares artifact-only command window capabilities" do
     assert %{
-             artifact_contract: "command_window_report.v1",
+             artifact_contract: "command_window_report.v2",
              validation_level: :artifact_contract,
              source_activity_types: source_activity_types,
              command_window_activity_types: command_window_activity_types,
@@ -233,7 +233,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
         source_assumption: "operator supplied mission-plan activities"
       )
 
-    assert report["schema_contract"] == "command_window_report.v1"
+    assert report["schema_contract"] == "command_window_report.v2"
     assert report["source"] == "mission_plan.activities"
     assert report["window_count"] == 4
     assert report["command_count"] == 1
@@ -324,10 +324,10 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "required_operator_action" => "monitor_activity"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "health_1"))
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, schema} = Schema.json_schema("command_window_report.v1")
+    assert {:ok, schema} = Schema.json_schema("command_window_report.v2")
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
              expected_model_limits
@@ -526,13 +526,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            } = import_rows["uplink_missing_type"]
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -649,13 +649,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -753,13 +753,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -824,7 +824,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            ] = report["rows"]
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -919,13 +919,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_reservation_match_status" => "matched"
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1048,13 +1048,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_reservation_match_status" => "overlap"
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1168,13 +1168,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_calendar_reservation_expires_at_s" => [420.0, 540.0]
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1244,7 +1244,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_1"))
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_command_window_report(report)
@@ -1284,10 +1284,10 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1350,7 +1350,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
                }
              ],
              "policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "policy_bundle_id" => "contact_command_review_v1"
              }
            } = command_row
@@ -1406,7 +1406,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
 
     refute Map.has_key?(tracking_row, "policy_decision")
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1457,13 +1457,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "required_operator_action" => "review_terminal_activity_exception"
            } = List.first(import["rows"])
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1534,13 +1534,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
                  &1["command_result"] == "rejected,timed out")
            )
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1629,13 +1629,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "import_status" => "blocked_missing_scheduler_handoff"
            } = import_rows["cmd_status_blocked"]
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1718,7 +1718,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
                  &1["required_authority"] == "command_authority")
            )
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1768,7 +1768,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1803,7 +1803,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1907,13 +1907,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1948,7 +1948,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
 
     assert %{
              "station_calendar_report" => %{
-               "schema_contract" => "station_calendar_report.v1",
+               "schema_contract" => "station_calendar_report.v2",
                "affected_contact_count" => 1
              },
              "review_required_count" => 1,
@@ -2018,13 +2018,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_calendar_entry_id" => "dss_14_maintenance"
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -2133,13 +2133,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_calendar_reservation_ids" => ["provider_cmd_reservation"]
            } = hd(import["rows"])
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -2215,13 +2215,13 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_calendar_provider_id" => "ops_calendar"
            } = hd(import["rows"])
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -2245,7 +2245,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
 
   test "rejects non-list activities" do
     assert_raise ArgumentError,
-                 ~r/command window report must be a command_window_report.v1 map/,
+                 ~r/command window report must be a command_window_report.v2 map/,
                  fn ->
                    CommandWindow.report(%{})
                  end

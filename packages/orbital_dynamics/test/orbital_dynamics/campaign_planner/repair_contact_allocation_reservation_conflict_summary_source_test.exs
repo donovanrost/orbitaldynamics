@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationReservationConf
 
   test "resolves source, collected, and canonical reservation-conflict summaries" do
     summary = %{
-      "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+      "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
       "reservation_review_contact_count" => 1
     }
 

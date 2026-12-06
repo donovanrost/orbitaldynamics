@@ -8,14 +8,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintContractsTest do
   end
 
   test "validates the checked-in V2 repair constraint report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the repair constraint report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "constraint_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintContractsTest do
              "rows" => [%{"constraint_id" => "campaign:max_timeline_activities"}]
            } = artifact["constraint_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     invalid = put_in(artifact, ["constraint_report", "constraint_count"], 0)
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintContractsTest do
   end
 
   test "exports the nested repair constraint contract" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "constraint_report", "type"]) == "object"
     assert get_in(schema, ["$defs", "constraint_report.v1", "type"]) == "object"

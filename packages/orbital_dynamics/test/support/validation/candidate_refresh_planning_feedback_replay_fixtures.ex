@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
     only: [result_set: 1]
 
   def candidate_refresh_objective_gap_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_objective_gap_fixture())
   end
 
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtu
   end
 
   def candidate_refresh_constraint_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_constraint_fixture())
   end
 

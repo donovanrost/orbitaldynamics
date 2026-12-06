@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceQualityGate
   field :review_gate_count, :integer, min: 0
   field :rule_id, :stable_id
   field :scenario_id, :stable_id
-  field :schema_contract, :string, const: "quality_gate_report.v1"
+  field :schema_contract, :string, const: "quality_gate_report.v2"
   field :selected_contact_id, :stable_id
   field :source_artifact_id, :stable_id
   field :source_artifact_type, :string

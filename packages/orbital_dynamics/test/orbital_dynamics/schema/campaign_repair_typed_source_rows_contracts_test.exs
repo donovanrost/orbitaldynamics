@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTypedSourceRowsContractsTest do
         "study_results/leo_constellation_campaign_repair_v2.json"
         |> read_json!()
         |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"]),
-      contact_intent: read_json!("study_results/contact_intent_v1.json"),
+      contact_intent: read_json!("study_results/contact_intent_v2.json"),
       resource_summary: read_json!("study_results/resource_summary_v1.json")
     }
   end
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTypedSourceRowsContractsTest do
       |> Map.put("source_contact_intents", [context.contact_intent])
       |> Map.put("source_resource_summaries", [context.resource_summary])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     for row <- artifact["source_contact_intents"] ++ artifact["source_resource_summaries"] do
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTypedSourceRowsContractsTest do
       |> Map.delete("source_contact_intents")
       |> Map.delete("source_resource_summaries")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -57,10 +57,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTypedSourceRowsContractsTest do
   end
 
   test "exports typed source arrays and item contracts" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     for {field, contract} <- [
-          {"source_contact_intents", "contact_intent.v1"},
+          {"source_contact_intents", "contact_intent.v2"},
           {"source_resource_summaries", "resource_summary.v1"}
         ] do
       assert get_in(schema, ["properties", field, "type"]) == "array"

@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplication do
 
     build_package(
       rows,
-      "timeline_transition_application_summary.v1",
+      "timeline_transition_application_summary.v2",
       source_artifact_id,
       provenance
     )
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplication do
 
     build_package(
       rows,
-      "timeline_transition_application_report.v1",
+      "timeline_transition_application_report.v2",
       source_artifact_id,
       provenance
     )
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplication do
     summary = stringify_keys(summary || %{})
 
     summary =
-      Map.put_new(summary, "schema_contract", "timeline_transition_application_summary.v1")
+      Map.put_new(summary, "schema_contract", "timeline_transition_application_summary.v2")
 
     {
       summary_rows(summary, opts),
@@ -160,14 +160,14 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplication do
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "timeline_transition_application_summary.v1"} = summary,
+         %{"schema_contract" => "timeline_transition_application_summary.v2"} = summary,
          source
        ) do
     source_summary_rows(summary, source)
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "timeline_transition_application_report.v1"} = report,
+         %{"schema_contract" => "timeline_transition_application_report.v2"} = report,
          source
        ) do
     source_report_rows(report, source)

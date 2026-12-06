@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalQualityGateImportRead
 
   test "resolves source, collected, and canonical import-readiness quality-gate summaries" do
     summary = %{
-      "schema_contract" => "operational_quality_gate_import_readiness_summary.v1",
+      "schema_contract" => "operational_quality_gate_import_readiness_summary.v2",
       "import_readiness_row_count" => 1,
       "freshness_review_required" => true
     }

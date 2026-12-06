@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationReservationReviewSummar
 
   defp source_rows(%{
          "source_station_reservation_review_summary" =>
-           %{"schema_contract" => "station_reservation_review_summary.v1"} = summary
+           %{"schema_contract" => "station_reservation_review_summary.v2"} = summary
        }) do
     StationReservation.source_report_rows(summary, @source)
   end

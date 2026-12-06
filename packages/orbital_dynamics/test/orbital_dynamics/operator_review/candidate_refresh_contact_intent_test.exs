@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
 
   test "candidate refresh source contact intents become operator review rows" do
     source_intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "review_source_downlink",
       "activity_id" => "review_source_downlink",
       "activity_type" => "downlink",
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
       "approval_status" => "operator_review_required",
       "approval_requirements" => [
         %{
-          "schema_contract" => "approval_requirement.v1",
+          "schema_contract" => "approval_requirement.v2",
           "action" => "review_contact_intent",
           "requirement_type" => "contact_schedule_change",
           "required_authority" => "contact_schedule_authority",
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
         }
       ],
       "policy_decision" => %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "policy_bundle_id" => "command_contact_authority_v1",
         "classification" => "operator_review_required"
       }
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_contact_intent_review:001",
       "source_contact_intents" => [source_intent, ignored_import_ready_intent],
       "contact_intent" => singular_intent
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_contact_intent_review:001",
              "review_count" => 2,
              "contact_intent_review_count" => 2
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                  "policy_bundle_id" => "command_contact_authority_v1"
                },
                "source_contact_intent" => %{
-                 "schema_contract" => "contact_intent.v1",
+                 "schema_contract" => "contact_intent.v2",
                  "activity_id" => "review_source_downlink"
                }
              },
@@ -90,19 +90,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                "required_operator_action" => "review_contact_intent",
                "approval_status" => "blocked_by_policy",
                "source_contact_intent" => %{
-                 "schema_contract" => "contact_intent.v1",
+                 "schema_contract" => "contact_intent.v2",
                  "activity_id" => "blocked_source_command"
                }
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh source contact intent containers become operator review rows" do
     reviewed_intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "reviewed_source_downlink",
       "activity_id" => "reviewed_source_downlink",
       "activity_type" => "downlink",
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
       "approval_status" => "operator_review_required",
       "approval_requirements" => [
         %{
-          "schema_contract" => "approval_requirement.v1",
+          "schema_contract" => "approval_requirement.v2",
           "action" => "review_contact_intent",
           "requirement_type" => "contact_schedule_change",
           "required_authority" => "contact_schedule_authority",
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
         }
       ],
       "policy_decision" => %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "policy_bundle_id" => "command_contact_authority_v1",
         "classification" => "operator_review_required"
       }
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:contact_intent_container_review:001",
       "source_operator_review_package" => OperatorReview.from_contact_intent(reviewed_intent),
       "source_scheduler_handoff_manifest" =>
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
         |> OperatorReview.from_contact_intent()
         |> HandoffManifest.from_operator_review_package(),
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "contact_intents" => [wrapper_intent]
       }
     }
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:contact_intent_container_review:001",
              "review_count" => 3,
              "contact_intent_review_count" => 3
@@ -192,15 +192,15 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh contact intent summaries become direction-scoped review rows" do
     summary = %{
-      "schema_contract" => "contact_intent_summary.v1",
+      "schema_contract" => "contact_intent_summary.v2",
       "model" => "artifact_only_contact_intent_summary",
-      "source_artifact_type" => "contact_intent.v1",
+      "source_artifact_type" => "contact_intent.v2",
       "source" => "operator_review_test.compact_contact_intent_summary",
       "contact_intent_count" => 3,
       "capacity_pack_required_contact_count" => 2,
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:compact_contact_intent_summary_review",
       "source_contact_intent_summary" => summary
     }
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:compact_contact_intent_summary_review",
              "review_count" => 3,
              "contact_intent_review_count" => 3
@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
              "required_capacity_fraction" => 0.25,
              "required_capacity_fraction_source" => "contact_intent_summary.direction_routing",
              "source_summary_model" => "artifact_only_contact_intent_summary",
-             "source_summary_schema_contract" => "contact_intent_summary.v1",
+             "source_summary_schema_contract" => "contact_intent_summary.v2",
              "source_summary_source" => "operator_review_test.compact_contact_intent_summary",
              "source_contact_intent_summary" => %{
                "direction_routing" => %{
@@ -299,15 +299,15 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
              }
            } = Enum.find(package["rows"], &(&1["direction"] == "downlink"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh accepted planning state contact intent summaries become review rows" do
     summary = %{
-      "schema_contract" => "contact_intent_summary.v1",
+      "schema_contract" => "contact_intent_summary.v2",
       "model" => "artifact_only_contact_intent_summary",
-      "source_artifact_type" => "contact_intent.v1",
+      "source_artifact_type" => "contact_intent.v2",
       "source" => "operator_review_test.accepted_contact_intent_summary",
       "contact_intent_count" => 2,
       "capacity_pack_required_contact_count" => 1,
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:accepted_contact_intent_summary_review",
       "accepted_planning_state" => %{
         "source_contact_intent_summary" => summary
@@ -351,7 +351,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:accepted_contact_intent_summary_review",
              "review_count" => 2,
              "contact_intent_review_count" => 2,
@@ -369,10 +369,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
              "contact_ids" => ["accepted_downlink_intent"],
              "capacity_pack_contact_ids" => ["accepted_downlink_intent"],
              "required_capacity_fraction" => 0.35,
-             "source_summary_schema_contract" => "contact_intent_summary.v1",
+             "source_summary_schema_contract" => "contact_intent_summary.v2",
              "source_summary_source" => "operator_review_test.accepted_contact_intent_summary",
              "source_contact_intent_summary" => %{
-               "schema_contract" => "contact_intent_summary.v1",
+               "schema_contract" => "contact_intent_summary.v2",
                "source" => "operator_review_test.accepted_contact_intent_summary",
                "direction_routing" => %{
                  "downlink" => %{
@@ -384,7 +384,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
              "source_contact_intent" => %{
                "direction" => "downlink",
                "source_contact_intent_summary" => %{
-                 "schema_contract" => "contact_intent_summary.v1"
+                 "schema_contract" => "contact_intent_summary.v2"
                }
              }
            } = Enum.find(package["rows"], &(&1["direction"] == "downlink"))
@@ -392,7 +392,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:accepted_contact_intent_summary_review",
              "row_count" => 2,
              "import_action_counts" => %{"review_contact_intent" => 2},
@@ -408,23 +408,23 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                "source" =>
                  "candidate_refresh.accepted_planning_state.source_contact_intent_summary.summary_contacts",
                "source_contact_intent_summary" => %{
-                 "schema_contract" => "contact_intent_summary.v1"
+                 "schema_contract" => "contact_intent_summary.v2"
                }
              }
            } = Enum.find(manifest["rows"], &(&1["direction"] == "downlink"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh mission state contact intent summaries become review rows" do
     summary = %{
-      "schema_contract" => "contact_intent_summary.v1",
+      "schema_contract" => "contact_intent_summary.v2",
       "model" => "artifact_only_contact_intent_summary",
-      "source_artifact_type" => "contact_intent.v1",
+      "source_artifact_type" => "contact_intent.v2",
       "source" => "operator_review_test.mission_contact_intent_summary",
       "contact_intent_count" => 1,
       "capacity_pack_required_contact_count" => 1,
@@ -451,7 +451,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:mission_contact_intent_summary_review",
       "mission_state" => %{
         "contact_intent_summary" => summary
@@ -461,7 +461,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:mission_contact_intent_summary_review",
              "review_count" => 1,
              "contact_intent_review_count" => 1,
@@ -479,10 +479,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                "contact_ids" => ["mission_tracking_intent"],
                "capacity_pack_contact_ids" => ["mission_tracking_intent"],
                "required_capacity_fraction" => 0.55,
-               "source_summary_schema_contract" => "contact_intent_summary.v1",
+               "source_summary_schema_contract" => "contact_intent_summary.v2",
                "source_summary_source" => "operator_review_test.mission_contact_intent_summary",
                "source_contact_intent_summary" => %{
-                 "schema_contract" => "contact_intent_summary.v1",
+                 "schema_contract" => "contact_intent_summary.v2",
                  "direction_routing" => %{
                    "tracking" => %{
                      "contact_ids" => ["mission_tracking_intent"],
@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:mission_contact_intent_summary_review",
              "row_count" => 1,
              "import_action_counts" => %{"review_contact_intent" => 1},
@@ -513,24 +513,24 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                  "source" =>
                    "candidate_refresh.mission_state.contact_intent_summary.summary_contacts",
                  "source_contact_intent_summary" => %{
-                   "schema_contract" => "contact_intent_summary.v1"
+                   "schema_contract" => "contact_intent_summary.v2"
                  }
                }
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh result-artifact contact intent summaries become review rows" do
     summary = %{
-      "schema_contract" => "contact_intent_summary.v1",
+      "schema_contract" => "contact_intent_summary.v2",
       "model" => "artifact_only_contact_intent_summary",
-      "source_artifact_type" => "contact_intent.v1",
+      "source_artifact_type" => "contact_intent.v2",
       "source" => "operator_review_test.result_contact_intent_summary",
       "contact_intent_count" => 2,
       "capacity_pack_required_contact_count" => 1,
@@ -568,7 +568,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
        "candidate_refresh.source_result_artifact_0"},
       {%{
          "result_artifact" => %{
-           "schema_contract" => "result_artifact.v1",
+           "schema_contract" => "result_artifact.v2",
            "contact_intent_summary" => summary
          }
        }, "candidate_refresh.result_artifact.contact_intent_summary.summary_contacts",
@@ -593,7 +593,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
       artifact =
         Map.merge(
           %{
-            "schema_contract" => "candidate_refresh.v1",
+            "schema_contract" => "candidate_refresh.v2",
             "refresh_id" => "candidate_refresh:result_contact_intent_summary_review"
           },
           artifact_fields
@@ -635,7 +635,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                  "capacity_pack_contact_ids" => ^capacity_pack_contact_ids,
                  "required_operator_action" => "review_contact_intent",
                  "source_contact_intent_summary" => %{
-                   "schema_contract" => "contact_intent_summary.v1",
+                   "schema_contract" => "contact_intent_summary.v2",
                    "direction_routing" => %{
                      ^direction => %{
                        "contact_ids" => ^contact_ids,
@@ -646,7 +646,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                  "source_contact_intent" => %{
                    "direction" => ^direction,
                    "source_contact_intent_summary" => %{
-                     "schema_contract" => "contact_intent_summary.v1"
+                     "schema_contract" => "contact_intent_summary.v2"
                    }
                  }
                } = package_rows_by_direction[direction]
@@ -660,7 +660,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                  "contact_ids" => ^contact_ids,
                  "capacity_pack_contact_ids" => ^capacity_pack_contact_ids,
                  "source_contact_intent_summary" => %{
-                   "schema_contract" => "contact_intent_summary.v1",
+                   "schema_contract" => "contact_intent_summary.v2",
                    "direction_routing" => %{
                      ^direction => %{
                        "contact_ids" => ^contact_ids,
@@ -671,7 +671,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                  "source_contact_intent" => %{
                    "direction" => ^direction,
                    "source_contact_intent_summary" => %{
-                     "schema_contract" => "contact_intent_summary.v1"
+                     "schema_contract" => "contact_intent_summary.v2"
                    }
                  },
                  "source_review_row" => %{
@@ -682,7 +682,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
                    "contact_ids" => ^contact_ids,
                    "capacity_pack_contact_ids" => ^capacity_pack_contact_ids,
                    "source_contact_intent_summary" => %{
-                     "schema_contract" => "contact_intent_summary.v1",
+                     "schema_contract" => "contact_intent_summary.v2",
                      "direction_routing" => %{
                        ^direction => %{
                          "contact_ids" => ^contact_ids,
@@ -723,10 +723,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
         end
       end)
 
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
 
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end)
   end

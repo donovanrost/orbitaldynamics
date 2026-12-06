@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
                  &1["policy_classification"] == "blocked_by_policy")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     missing_import_artifact =
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
                  &1["scheduler_handoff_status"] == "missing")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(missing_import_artifact)
   end
 
@@ -253,7 +253,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
                  &1["policy_classification"] == "blocked_by_policy")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     shortfall_artifact =
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRecommendationTest do
                  &1["downlink_requirement_status"] == "shortfall")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(shortfall_artifact)
   end
 end

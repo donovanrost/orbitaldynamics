@@ -44,8 +44,8 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProvenanceHandoffContracts do
     |> validate_equal(
       "$.operator_review_package.source_artifact_type",
       Map.get(review_package, "source_artifact_type"),
-      "campaign_repair.v2",
-      "must identify campaign_repair.v2"
+      "campaign_repair.v3",
+      "must identify campaign_repair.v3"
     )
     |> validate_operator_review_provenance(
       Map.get(artifact, "provenance"),
@@ -87,8 +87,8 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProvenanceHandoffContracts do
       "$.scheduler_handoff_manifest.provenance.source_artifact_type",
       provenance,
       "source_artifact_type",
-      "campaign_repair.v2",
-      "must identify campaign_repair.v2"
+      "campaign_repair.v3",
+      "must identify campaign_repair.v3"
     )
     |> validate_optional_copy(
       "$.scheduler_handoff_manifest.provenance.source_plan_id",

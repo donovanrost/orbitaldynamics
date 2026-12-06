@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
     {reports, source_paths} = reports_and_source_paths(reports_with_sources)
 
     feedback_source_metadata(
-      "command_window_report.v1",
+      "command_window_report.v2",
       reports,
       source_paths,
       report_row_count(reports),
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
       |> Map.merge(extra_metadata || %{})
 
     feedback_source_metadata(
-      "maneuver_review_report.v1",
+      "maneuver_review_report.v2",
       reports,
       source_paths,
       report_row_count(reports),
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata do
     {reports, source_paths} = reports_and_source_paths(reports_with_sources)
 
     feedback_source_metadata(
-      "operational_timeline_report.v1",
+      "operational_timeline_report.v2",
       reports,
       source_paths,
       length(feedback_rows),

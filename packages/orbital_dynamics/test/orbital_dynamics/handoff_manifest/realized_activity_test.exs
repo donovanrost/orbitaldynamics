@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -143,18 +143,18 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "builds import manifest from realized state snapshot activities" do
-    snapshot = read_json!("study_results/realized_state_snapshot_v1.json")
+    snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     manifest = HandoffManifest.from_realized_state_snapshot(snapshot)
     assert OrbitalDynamics.scheduler_handoff_manifest(snapshot) == manifest
 
     assert %{
-             "source_artifact_type" => "realized_state_snapshot.v1",
+             "source_artifact_type" => "realized_state_snapshot.v2",
              "source_artifact_id" => "realized-state-demo-2026-05-14T00:00:00Z",
              "row_count" => 2,
              "import_action_counts" => %{"review_realized_feedback" => 2},
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
              )
            )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 

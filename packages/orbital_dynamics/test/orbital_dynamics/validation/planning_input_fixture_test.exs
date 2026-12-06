@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
            ])
 
     assert fixture_observations["station_calendar_reservation_contract"] ==
-             "station_reservation_report.v1"
+             "station_reservation_report.v2"
 
     assert fixture_observations["candidate_refresh_input_count"] == 81
     assert fixture_observations["candidate_refresh_source_report_input_count"] == 64

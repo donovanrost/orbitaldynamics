@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Contracts.ContactContentionReportContracts do
       "conflict_group_count",
       "conflict_groups"
     ])
-    |> expect_equal(path, report, "schema_contract", "contact_contention_report.v1")
+    |> expect_equal(path, report, "schema_contract", "contact_contention_report.v2")
     |> expect_equal(path, report, "model", "single_station_interval_overlap")
     |> expect_non_negative_integer(path, report, "input_contact_count")
     |> expect_non_negative_integer(path, report, "conflicted_contact_count")
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.Contracts.ContactContentionReportContracts do
       path,
       report,
       "schema_contract",
-      "contact_contention_resolution_report.v1"
+      "contact_contention_resolution_report.v2"
     )
     |> expect_equal(
       path,

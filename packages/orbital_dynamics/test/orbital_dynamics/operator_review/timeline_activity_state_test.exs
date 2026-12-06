@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     activity_state_package = OperatorReview.from_timeline_activity_state(activity_state)
 
     assert %{
-             "source_artifact_type" => "timeline_activity_state.v1",
+             "source_artifact_type" => "timeline_activity_state.v2",
              "source_artifact_id" => "timeline:cmd_provider",
              "review_count" => 1,
              "timeline_lifecycle_state_review_count" => 1
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
                "approval_status" => "not_required",
                "source_lifecycle_state_review_required_count" => 0,
                "source_timeline_activity_state" => %{
-                 "schema_contract" => "timeline_activity_state.v1",
+                 "schema_contract" => "timeline_activity_state.v2",
                  "timeline_id" => "timeline:cmd_provider",
                  "state_status" => "matched",
                  "row_count" => 1
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     lifecycle_package = OperatorReview.from_timeline_activity_lifecycle_state(lifecycle_state)
 
     assert %{
-             "source_artifact_type" => "timeline_activity_lifecycle_state.v1",
+             "source_artifact_type" => "timeline_activity_lifecycle_state.v2",
              "source_artifact_id" => "timeline:cmd_provider",
              "review_count" => 1,
              "required_operator_action_counts" => %{"review_activity_approval" => 1}
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
                  "approval_grant_requires_operator_authority"
                ],
                "source_timeline_lifecycle_state" => %{
-                 "schema_contract" => "timeline_activity_lifecycle_state.v1"
+                 "schema_contract" => "timeline_activity_lifecycle_state.v2"
                }
              }
            ] = lifecycle_package["rows"]
@@ -160,10 +160,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
              Map.delete(atom_key_lifecycle_state, :schema_contract)
            ) == lifecycle_package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(lifecycle_package)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(activity_state_package)
 
     invalid_activity_state_source =
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
              }
            ] = invalid_status_package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(invalid_status_package)
 
     invalid_approval_state =
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
              }
            ] = invalid_approval_package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(invalid_approval_package)
 
     invalid_lifecycle_state =
@@ -269,14 +269,14 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
                "invalid_activity_input_count" => 1,
                "invalid_activity_input_reasons" => ["missing_activity_type"],
                "source_timeline_lifecycle_state" => %{
-                 "schema_contract" => "timeline_activity_lifecycle_state.v1",
+                 "schema_contract" => "timeline_activity_lifecycle_state.v2",
                  "invalid_activity_input" => true,
                  "invalid_activity_input_count" => 1
                }
              }
            ] = invalid_lifecycle_package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(invalid_lifecycle_package)
   end
 
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     state = Timeline.activity_status_state(planned, realized)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:accepted_activity_status_state_handoff",
       "accepted_planning_state" => %{
         "source_timeline_activity_status_state" => state
@@ -325,7 +325,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:accepted_activity_status_state_handoff",
              "review_count" => 1,
              "timeline_lifecycle_state_review_count" => 1,
@@ -371,10 +371,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -398,7 +398,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     state = OrbitalDynamics.timeline_activity_state(planned, realized)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:accepted_activity_state_handoff",
       "accepted_planning_state" => %{
         "timeline_activity_state" => state
@@ -409,7 +409,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:accepted_activity_state_handoff",
              "review_count" => 1,
              "timeline_lifecycle_state_review_count" => 1,
@@ -426,7 +426,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
                "required_operator_action" => "record_timeline_change",
                "approval_status" => "not_required",
                "source_timeline_lifecycle_state" => %{
-                 "schema_contract" => "timeline_activity_state.v1",
+                 "schema_contract" => "timeline_activity_state.v2",
                  "timeline_id" => "timeline:cmd_accepted_activity_state"
                }
              }
@@ -447,16 +447,16 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
                  "source" =>
                    "candidate_refresh.accepted_planning_state.timeline_activity_state.state",
                  "source_timeline_lifecycle_state" => %{
-                   "schema_contract" => "timeline_activity_state.v1"
+                   "schema_contract" => "timeline_activity_state.v2"
                  }
                }
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -480,7 +480,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     state = Timeline.activity_approval_state(planned, realized)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:mission_activity_approval_state_handoff",
       "mission_state" => %{
         "timeline_activity_approval_state" => state
@@ -491,7 +491,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:mission_activity_approval_state_handoff",
              "review_count" => 1,
              "timeline_lifecycle_state_review_count" => 1,
@@ -537,10 +537,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -565,7 +565,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     state = Timeline.activity_lifecycle_state(planned, realized)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:mission_activity_lifecycle_state_handoff",
       "mission_state" => %{
         "source_timeline_activity_lifecycle_state" => state
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:mission_activity_lifecycle_state_handoff",
              "review_count" => 1,
              "timeline_lifecycle_state_review_count" => 1,
@@ -594,7 +594,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
                "required_operator_action" => "review_activity_approval",
                "approval_status" => "operator_review_required",
                "source_timeline_lifecycle_state" => %{
-                 "schema_contract" => "timeline_activity_lifecycle_state.v1",
+                 "schema_contract" => "timeline_activity_lifecycle_state.v2",
                  "timeline_id" => "timeline:cmd_mission_lifecycle",
                  "planned_locked" => true
                }
@@ -616,17 +616,17 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityStateTest do
                  "source" =>
                    "candidate_refresh.mission_state.source_timeline_activity_lifecycle_state.state",
                  "source_timeline_lifecycle_state" => %{
-                   "schema_contract" => "timeline_activity_lifecycle_state.v1",
+                   "schema_contract" => "timeline_activity_lifecycle_state.v2",
                    "planned_locked" => true
                  }
                }
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 end

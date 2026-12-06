@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Collect do
   @moduledoc """
-  Timeline publication summaries (`timeline_publication_summary.v1`); a review or import row
+  Timeline publication summaries (`timeline_publication_summary.v2`); a review or import row
   carrying the publication is rebuilt into a summary.
   """
 
@@ -41,14 +41,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Collect 
         rules: [{:report, [&summary?/1]}],
         review: &review_summary/4
       },
-      planner: %{prior_lists: true, keys: keys, self: {"timeline_publication_summary.v1", :as_is}}
+      planner: %{prior_lists: true, keys: keys, self: {"timeline_publication_summary.v2", :as_is}}
     }
   end
 
   defp summary?(summary) do
     is_binary(summary["publication_id"]) and is_binary(summary["source_artifact_id"]) and
       (summary["model"] == "artifact_only_timeline_publication_summary" or
-         summary["schema_contract"] == "timeline_publication_summary.v1")
+         summary["schema_contract"] == "timeline_publication_summary.v2")
   end
 
   # The first handoff row of the container's row type gives the summary.
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Collect 
 
     summary =
       %{
-        "schema_contract" => "timeline_publication_summary.v1",
+        "schema_contract" => "timeline_publication_summary.v2",
         "model" => "artifact_only_timeline_publication_summary",
         "validation_level" => "artifact_contract",
         "source" => source_row["source_artifact_type"],

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.ContactIntents do
 
   use Orbital.Artifact.Spec, fragment: true
 
-  field :schema_contract, :string, required: true, const: "contact_intent.v1"
+  field :schema_contract, :string, required: true, const: "contact_intent.v2"
   field :id, :stable_id, required: true
   field :activity_id, :stable_id, required: true
   field :scenario_id, :stable_id, required: true

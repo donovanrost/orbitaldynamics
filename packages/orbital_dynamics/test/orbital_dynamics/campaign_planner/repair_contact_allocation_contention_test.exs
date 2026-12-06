@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationContentionTest 
       )
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "source" => "campaign_repair.activities",
              "input_contact_count" => 2,
              "allocated_contact_count" => 1,
@@ -87,10 +87,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationContentionTest 
                  &1["allocation_reason"] == "same_spacecraft_contention")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(artifact["contact_allocation_report"])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 end

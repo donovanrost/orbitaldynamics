@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary do
   defp non_empty_map(map), do: map
 
   defp source_reports_from_artifact(
-         %{"schema_contract" => "candidate_refresh.v1", "provenance" => %{} = provenance} =
+         %{"schema_contract" => "candidate_refresh.v2", "provenance" => %{} = provenance} =
            refresh,
          source_report_input_provenance
        ) do

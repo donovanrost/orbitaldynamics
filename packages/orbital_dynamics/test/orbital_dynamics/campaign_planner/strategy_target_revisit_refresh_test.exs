@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
              "required_observations" => 2
            } = List.first(revisit["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              revisit["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
                  get_in(&1, ["repair", "reason"]) == "target_revisit_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
 
     assert observation["label"] == "Derived target observation target_a"
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              observation["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
                  get_in(&1, ["repair", "reason"]) == "target_observation_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
                    "target_observation_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
                  get_in(&1, ["repair", "reason"]) == "target_revisit_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -361,7 +361,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
                    ])
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

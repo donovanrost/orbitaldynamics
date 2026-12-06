@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGatePressureReplaySummaryTest 
 
   test "quality gate replay treats status and import maps as pressure" do
     base_summary = %{
-      "contract" => "quality_gate_report.v1",
+      "contract" => "quality_gate_report.v2",
       "count" => 1,
       "row_count" => 1,
       "paths" => ["provenance.source_reports.quality_gate_report"],
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGatePressureReplaySummaryTest 
 
     for {label, evidence, expected_pressure} <- cases do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "quality_gate_report" => Map.merge(base_summary, evidence)
@@ -77,11 +77,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGatePressureReplaySummaryTest 
 
   test "quality gate replay treats resource routing maps as resource pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["provenance.source_reports.quality_gate_report"],

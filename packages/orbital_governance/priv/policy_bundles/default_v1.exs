@@ -8,5 +8,5 @@
   },
   "description" => "Default artifact-only branch approval fallback policy.",
   "id" => "default_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
     do: validate_registered_artifact(issues, path, artifact, contract_name)
 
   def validate_report_artifact(issues, path, artifact),
-    do: validate_artifact(issues, path, artifact, "station_reservation_report.v1")
+    do: validate_artifact(issues, path, artifact, "station_reservation_report.v2")
 
   def validate_optional_report(issues, _path, nil), do: issues
 
@@ -29,10 +29,10 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
     do: [error(path, "must be an object") | issues]
 
   def validate_review_artifact(issues, path, artifact),
-    do: validate_artifact(issues, path, artifact, "station_reservation_review_summary.v1")
+    do: validate_artifact(issues, path, artifact, "station_reservation_review_summary.v2")
 
   def validate_hold_artifact(issues, path, artifact),
-    do: validate_artifact(issues, path, artifact, "station_reservation_hold_summary.v1")
+    do: validate_artifact(issues, path, artifact, "station_reservation_hold_summary.v2")
 
   def validate_hold_import_artifact(issues, path, artifact),
     do:
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
         issues,
         path,
         artifact,
-        "station_reservation_hold_import_readiness_summary.v1"
+        "station_reservation_hold_import_readiness_summary.v2"
       )
 
   def validate_calendar_provider_artifact(issues, path, artifact),
@@ -55,10 +55,10 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
     do: [error(path, "must be an object") | issues]
 
   def validate_calendar_report_artifact(issues, path, artifact),
-    do: validate_artifact(issues, path, artifact, "station_calendar_report.v1")
+    do: validate_artifact(issues, path, artifact, "station_calendar_report.v2")
 
   def validate_calendar_precedence_artifact(issues, path, artifact),
-    do: validate_artifact(issues, path, artifact, "station_calendar_precedence_summary.v1")
+    do: validate_artifact(issues, path, artifact, "station_calendar_precedence_summary.v2")
 
   def validate_optional_calendar_precedence_summary(issues, _path, nil), do: issues
 
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
   def validate_optional_hold_import_readiness_summary(issues, path, _summary),
     do: [error(path, "must be an object") | issues]
 
-  defp validate_registered_artifact(issues, path, artifact, "station_reservation_report.v1") do
+  defp validate_registered_artifact(issues, path, artifact, "station_reservation_report.v2") do
     OrbitalDynamics.Contracts.StationReservationReportContracts.validate(
       issues,
       path,
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
          issues,
          path,
          artifact,
-         "station_reservation_review_summary.v1"
+         "station_reservation_review_summary.v2"
        ),
        do: validate_review_summary(issues, path, artifact)
 
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
          issues,
          path,
          artifact,
-         "station_reservation_hold_summary.v1"
+         "station_reservation_hold_summary.v2"
        ),
        do: validate_hold_summary(issues, path, artifact)
 
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
          issues,
          path,
          artifact,
-         "station_reservation_hold_import_readiness_summary.v1"
+         "station_reservation_hold_import_readiness_summary.v2"
        ),
        do: validate_hold_import_readiness_summary(issues, path, artifact)
 
@@ -177,14 +177,14 @@ defmodule OrbitalDynamics.Communications.StationCalendar.Checks do
     do:
       OrbitalDynamics.Contracts.StationCalendarProviderContracts.validate(issues, path, artifact)
 
-  defp validate_registered_artifact(issues, path, artifact, "station_calendar_report.v1"),
+  defp validate_registered_artifact(issues, path, artifact, "station_calendar_report.v2"),
     do: calendar_report_semantics(issues, path, artifact)
 
   defp validate_registered_artifact(
          issues,
          path,
          artifact,
-         "station_calendar_precedence_summary.v1"
+         "station_calendar_precedence_summary.v2"
        ) do
     OrbitalDynamics.Contracts.StationCalendarPrecedenceSummaryContracts.validate(
       issues,

@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
       "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       },
       "direction" => "downlink",
       "estimated_throughput_mb" => ends_at_s - starts_at_s

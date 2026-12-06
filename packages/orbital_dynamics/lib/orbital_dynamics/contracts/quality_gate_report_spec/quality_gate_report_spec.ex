@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "quality_gate_report.v1",
+    contract: "quality_gate_report.v2",
     family: "quality_gate_report",
-    version: 1,
-    nested_contracts: ["operational_readiness_report.v1"]
+    version: 2,
+    nested_contracts: ["operational_readiness_report.v2"]
 
   schema_contract_field()
   schema_version_field()

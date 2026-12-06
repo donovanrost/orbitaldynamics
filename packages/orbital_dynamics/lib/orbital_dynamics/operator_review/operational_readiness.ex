@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
     {rows, source_artifact_id, provenance} = package_input(report)
 
     rows
-    |> build_package("operational_readiness_report.v1", source_artifact_id, provenance)
+    |> build_package("operational_readiness_report.v2", source_artifact_id, provenance)
     |> put_report_summary(report)
   end
 
@@ -412,7 +412,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
 
     is_number(summary["gate_count"]) and
       (summary["model"] == "artifact_only_import_eligibility_summary" or
-         summary["schema_contract"] == "operational_import_eligibility_summary.v1")
+         summary["schema_contract"] == "operational_import_eligibility_summary.v2")
   end
 
   defp operational_readiness_gate_summary?(%{} = summary) do
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
 
     is_number(summary["gate_count"]) and
       (summary["model"] == "artifact_only_operational_readiness_gate_summary" or
-         summary["schema_contract"] == "operational_readiness_gate_summary.v1")
+         summary["schema_contract"] == "operational_readiness_gate_summary.v2")
   end
 
   defp operational_execution_boundary_summary?(%{} = summary) do
@@ -428,7 +428,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
 
     is_number(summary["gate_count"]) and
       (summary["model"] == "artifact_only_operational_execution_boundary_summary" or
-         summary["schema_contract"] == "operational_execution_boundary_summary.v1")
+         summary["schema_contract"] == "operational_execution_boundary_summary.v2")
   end
 
   defp candidate_refresh_result_artifact_rows(artifact) do
@@ -450,7 +450,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "operational_readiness_report.v1"} = report,
+         %{"schema_contract" => "operational_readiness_report.v2"} = report,
          source
        ) do
     source_report_rows(report, source)
@@ -509,7 +509,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
               operational_readiness_scheduler_handoff_status(classification),
             "reason" =>
               "candidate refresh included #{summary["count"] || 0} operational readiness source report(s) classified #{classification}",
-            "source_artifact_type" => "operational_readiness_report.v1",
+            "source_artifact_type" => "operational_readiness_report.v2",
             "source_artifact_id" => report_id,
             "readiness_level" => operational_readiness_summary_readiness_level(summary),
             "import_classification" => classification,
@@ -522,7 +522,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
             "evidence" => evidence,
             "source_operational_readiness_report" =>
               Map.merge(summary, %{
-                "schema_contract" => "operational_readiness_report.v1",
+                "schema_contract" => "operational_readiness_report.v2",
                 "summary_source" =>
                   "candidate_refresh.provenance.source_reports.operational_readiness_report"
               })

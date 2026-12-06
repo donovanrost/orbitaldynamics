@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
              }
            ] = artifact["candidate_diff_report"]["retained_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
              "input_keys"
            ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
              "input_keys"
            ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
     assert observe["observation_success_factor_source"] ==
              "operational_feedback.observation_success_rate.encoded"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -289,7 +289,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationFeedbackBuildTest do
     assert observe["observation_success_factor_source"] ==
              "operational_feedback.observation_success_rate.target"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

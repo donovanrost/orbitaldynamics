@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateOperatorTrainingSummar
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operational_quality_gate_operator_training_summary.v1",
+    contract: "operational_quality_gate_operator_training_summary.v2",
     family: "operational_quality_gate_operator_training_summary",
-    version: 1,
-    nested_contracts: ["quality_gate_report.v1"]
+    version: 2,
+    nested_contracts: ["quality_gate_report.v2"]
 
   schema_contract_field()
 
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateOperatorTrainingSummar
     required: true,
     const: "artifact_only_quality_gate_operator_training_summary"
 
-  field :source, enum(["quality_gate_report.v1"]), required: true
+  field :source, enum(["quality_gate_report.v2"]), required: true
   field :source_artifact_type, :string, required: true
   field :source_artifact_id, :stable_id, required: true
   field :source_quality_gate_report_id, :stable_id, required: true

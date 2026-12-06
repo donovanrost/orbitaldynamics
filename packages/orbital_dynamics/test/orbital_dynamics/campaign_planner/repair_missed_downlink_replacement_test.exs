@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
                  "scheduler_handoff" => %{
                    "activity_type" => "contact",
                    "external_id" => "dl_2",
-                   "schema_contract" => "proposed_contact.v1"
+                   "schema_contract" => "proposed_contact.v2"
                  },
                  "timeline_identity" => %{
                    "timeline_id" =>
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
     assert artifact["approval_policy"]["action_rules"] != []
 
     assert %{
-             "schema_contract" => "policy_decision.v1",
+             "schema_contract" => "policy_decision.v2",
              "classification" => "auto_approvable",
              "approval_requirement_count" => 0,
              "risk_count" => 0
@@ -259,7 +259,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
     assert import_score_delta == 0.0
 
     assert %{
-             "schema_contract" => "link_capacity_report.v1",
+             "schema_contract" => "link_capacity_report.v2",
              "source" => "campaign_repair.activities",
              "contact_count" => 1,
              "selected_contact_count" => 1,
@@ -274,11 +274,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              ]
            } = artifact["link_capacity_report"]
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(artifact["link_capacity_report"])
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "source" => "campaign_repair.activities",
              "input_contact_count" => 1,
              "allocated_contact_count" => 1,
@@ -294,11 +294,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              ]
            } = artifact["contact_allocation_report"]
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(artifact["contact_allocation_report"])
 
     assert %{
-             "schema_contract" => "timeline_feedback_report.v1",
+             "schema_contract" => "timeline_feedback_report.v2",
              "source" => "campaign_repair.realized_state_snapshot.activities",
              "status_counts" => %{"matched" => 1},
              "rows" => [
@@ -312,11 +312,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              ]
            } = artifact["source_timeline_feedback_report"]
 
-    assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
              Schema.validate_artifact(artifact["source_timeline_feedback_report"])
 
     assert %{
-             "schema_contract" => "timeline_transition_application_report.v1",
+             "schema_contract" => "timeline_transition_application_report.v2",
              "source" => "campaign_repair.timeline_transition_application",
              "source_activity_count" => 1,
              "replacement_activity_count" => 1,
@@ -360,12 +360,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
     assert artifact["repair_metadata"]["transition_selected_activity_count"] == 1
     assert artifact["repair_metadata"]["transition_application_review_required_count"] == 2
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
              Schema.validate_artifact(artifact["timeline_transition_application_report"])
 
     assert %{
-             "schema_contract" => "operator_review_package.v1",
-             "source_artifact_type" => "campaign_repair.v2",
+             "schema_contract" => "operator_review_package.v2",
+             "source_artifact_type" => "campaign_repair.v3",
              "review_count" => 13,
              "approval_requirement_count" => 1,
              "contact_allocation_review_count" => 1,
@@ -418,7 +418,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              "replacement_scheduler_handoff_status" => "present",
              "replacement_scheduler_handoff_type" => "contact",
              "replacement_scheduler_handoff_id" => "dl_2",
-             "replacement_scheduler_handoff_contract" => "proposed_contact.v1",
+             "replacement_scheduler_handoff_contract" => "proposed_contact.v2",
              "replacement_has_scheduler_handoff" => true
            } = Enum.find(review_rows, &(&1["review_type"] == "plan_delta_review"))
 
@@ -475,7 +475,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
                }
              ],
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "classification" => "operator_review_required"
              },
              "source_timeline_application" => %{
@@ -501,12 +501,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
                &(&1["application_status"] == "operator_review_required")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(artifact["operator_review_package"])
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "campaign_repair.v2",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "campaign_repair.v3",
              "source_artifact_id" => repair_id,
              "row_count" => 13,
              "ready_count" => 1,
@@ -541,7 +541,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              "scheduler_handoff_status" => "present",
              "scheduler_handoff_type" => "contact",
              "scheduler_handoff_id" => "dl_2",
-             "scheduler_handoff_contract" => "proposed_contact.v1"
+             "scheduler_handoff_contract" => "proposed_contact.v2"
            } = Enum.find(import_rows, &(&1["source_review_type"] == "plan_delta_review"))
 
     assert %{
@@ -625,7 +625,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
                }
              ],
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "classification" => "operator_review_required"
              },
              "source_timeline_application" => %{
@@ -639,10 +639,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
 
     assert repair_id == artifact["repair_metadata"]["repair_id"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     stale_timeline_protection =

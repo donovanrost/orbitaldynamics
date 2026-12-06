@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "contact_intent.v1",
+    contract: "contact_intent.v2",
     family: "contact_intent",
-    version: 1,
-    nested_contracts: ["approval_requirement.v1", "policy_decision.v1"]
+    version: 2,
+    nested_contracts: ["approval_requirement.v2", "policy_decision.v2"]
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
     |> expect_type(path, intent, "approval_rule_matches", :list)
     |> approval_requirements(path, intent)
     |> then(
-      &Catalog.validate_embedded(&1, path <> ".policy_decision", "policy_decision.v1", decision)
+      &Catalog.validate_embedded(&1, path <> ".policy_decision", "policy_decision.v2", decision)
     )
     |> expect_field_equals(
       path <> ".policy_decision",
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
         row_path = "#{path}.approval_requirements[#{index}]"
 
         acc
-        |> Catalog.validate_embedded(row_path, "approval_requirement.v1", requirement)
+        |> Catalog.validate_embedded(row_path, "approval_requirement.v2", requirement)
         |> expect_field_equals(
           row_path,
           requirement,

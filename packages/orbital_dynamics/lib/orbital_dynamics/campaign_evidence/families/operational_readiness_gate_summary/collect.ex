@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadinessGateSummary.Collect do
   @moduledoc """
-  Operational readiness gate summaries (`operational_readiness_gate_summary.v1`), planner only.
+  Operational readiness gate summaries (`operational_readiness_gate_summary.v2`), planner only.
   An artifact of that contract is itself the summary.
   """
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadinessGateSumm
         prior_lists: true,
         keys: keys,
         report_keys: [],
-        self: {"operational_readiness_gate_summary.v1", :inherit}
+        self: {"operational_readiness_gate_summary.v2", :inherit}
       }
     }
   end

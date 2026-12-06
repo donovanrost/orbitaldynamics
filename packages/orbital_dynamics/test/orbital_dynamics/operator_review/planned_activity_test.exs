@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
 
   test "builds standalone planned activity review package" do
     activity = %{
-      "schema_contract" => "planned_activity.v1",
+      "schema_contract" => "planned_activity.v2",
       "id" => "cmd_repoint",
       "type" => "command",
       "scenario_id" => "leo_1",
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
       "scheduler_handoff" => %{
         "external_id" => "cadence_cmd_repoint",
         "activity_type" => "command",
-        "schema_contract" => "planned_activity.v1"
+        "schema_contract" => "planned_activity.v2"
       }
     }
 
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
            ] = alias_package["rows"]
 
     assert %{
-             "source_artifact_type" => "planned_activity.v1",
+             "source_artifact_type" => "planned_activity.v2",
              "source_artifact_id" => "cmd_repoint",
              "review_count" => 1,
              "operational_timeline_count" => 1,
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
                  "scheduler_handoff_status" => "present",
                  "scheduler_handoff_type" => "command",
                  "scheduler_handoff_id" => "cadence_cmd_repoint",
-                 "scheduler_handoff_contract" => "planned_activity.v1",
+                 "scheduler_handoff_contract" => "planned_activity.v2",
                  "source_operational_timeline" => %{"activity_id" => "cmd_repoint"}
                }
              ]
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
 
     assert %{"review_count" => 0, "rows" => []} =
              OperatorReview.from_planned_activity(%{
-               "schema_contract" => "planned_activity.v1",
+               "schema_contract" => "planned_activity.v2",
                "id" => "observe_target",
                "type" => "observe",
                "scenario_id" => "leo_1",
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
                "approval_status" => "approved"
              })
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =

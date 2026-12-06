@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
            } = artifact["repair_metadata"]["timeline_protection"]
 
     assert %{
-             "schema_contract" => "operator_review_package.v1",
+             "schema_contract" => "operator_review_package.v2",
              "timeline_protection_count" => 1,
              "rows" => review_rows
            } = artifact["operator_review_package"]
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
              "approval_status" => "not_required"
            } = Enum.find(review_rows, &(&1["review_type"] == "timeline_protection"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(artifact["operator_review_package"])
   end
 
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
              }
            ] = artifact["deltas"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
                  &1["import_action"] == "record_preserved_executed_activity")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

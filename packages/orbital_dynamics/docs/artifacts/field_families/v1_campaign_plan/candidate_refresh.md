@@ -1,7 +1,7 @@
 # Candidate Refresh and Strategy Branch Derivation
 
 Candidate refresh also passes its approval policy into embedded
-`contact_filter_report.v1` and `resource_filter_report.v1` generation, keeping
+`contact_filter_report.v2` and `resource_filter_report.v2` generation, keeping
 suppression policy evidence consistent with the standalone filter artifacts.
 Generated downlink candidates that consume ground-network capacity,
 availability, or reservation overlays now preserve the station-calendar
@@ -9,14 +9,14 @@ trust-boundary status and source calendar evidence on the candidate row, so
 score and throughput changes remain traceable even when the contact is not
 suppressed.
 Campaign strategy branch derivation also treats prior
-`contact_filter_report.v1` suppressed downlink rows, including rows embedded in
+`contact_filter_report.v2` suppressed downlink rows, including rows embedded in
 prior `source_result_artifact` / `result_artifact` wrappers, as branch-local
 `downlink_completion_gap` pressure. The generated branch carries the suppressed
 contact identity, nested provider-shaped station identity, suppression reason,
 station-calendar/reservation evidence, exact downlink demand/completion source
 lineage, and declared or wrapper trust boundary into the candidate-refresh
 feasibility metadata before any operator-approved replacement contact can be staged.
-Prior `resource_filter_report.v1` suppressed rows, including rows embedded in
+Prior `resource_filter_report.v2` suppressed rows, including rows embedded in
 prior `source_result_artifact` / `result_artifact` wrappers, likewise become
 branch-local resource pressure when the suppression reason maps to a resource
 availability or margin. Availability suppressions such as payload, antenna, or
@@ -32,7 +32,7 @@ candidates without adding a subsystem simulator. The legacy
 `operational_feedback.availability_overrides` alias is merged with the
 canonical resource-availability map, with canonical keys winning on conflict,
 so empty canonical maps do not mask adapter-supplied alias entries.
-Source `resource_projection_report.v1` rows now feed that same
+Source `resource_projection_report.v2` rows now feed that same
 candidate-refresh resource-feedback path, including rows preserved in
 operator-review packages and scheduler-handoff manifests. Replayed review/import
 handoffs split projected resources from invalid projection activity or summary
@@ -45,7 +45,7 @@ activity/spacecraft ID maps by pressure type are derived from the projected rows
 so readiness and the scheduler handoffs can route resource pressure without reopening
 each flow row. Payload, antenna, spacecraft, or degraded availability fields
 become availability overrides before the shared resource filter runs.
-Prior `resource_filter_report.v1` suppressed rows also replay into the same
+Prior `resource_filter_report.v2` suppressed rows also replay into the same
 candidate-refresh resource-feedback path from direct source reports, wrapped
 result artifacts, operator-review packages, and scheduler-handoff manifests, so
 resource suppressions can affect regenerated candidates instead of remaining
@@ -53,7 +53,7 @@ review-only evidence. Replayed resource-filter review/import handoffs split
 invalid resource-summary inputs from suppressed candidates first, so invalid
 resource-state evidence is preserved in source-report provenance and warnings
 without being treated as operational feedback.
-Prior `contact_filter_report.v1` suppressed rows likewise replay into
+Prior `contact_filter_report.v2` suppressed rows likewise replay into
 candidate-refresh ground-network state from direct source reports, wrapped
 result artifacts, operator-review packages, and scheduler-handoff manifests,
 mapping unavailable, reserved, and zero-capacity station suppressions back onto
@@ -63,7 +63,7 @@ their adapter-facing `source_*_report` variants for resource-projection,
 resource-filter, contact-filter, contact-allocation, contact-contention
 resolution, link-capacity, and station-calendar replay; the chosen wrapper key
 is preserved in feedback-source paths for audit. Standalone
-`candidate_refresh.v1` builds follow the same wrapper rule for objective,
+`candidate_refresh.v2` builds follow the same wrapper rule for objective,
 constraint, score, resource, link, allocation, contention, and filter source
 reports, plus passive candidate-diff, freshness, and refresh-budget provenance
 reports, including list-valued embedded report keys with indexed source paths
@@ -79,7 +79,7 @@ reports that feed V3 operational feedback. Strategy provenance records the
 selected wrapper path and inherited wrapper trust boundary before deriving
 station-throughput, observation, command, maneuver-success, or maneuver
 execution-uncertainty branches.
-Prior `station_calendar_report.v1` affected-contact rows replay into the same
+Prior `station_calendar_report.v2` affected-contact rows replay into the same
 candidate-refresh ground-network state from direct source reports, wrapped
 result artifacts, operator-review packages, and scheduler-handoff manifests.
 Unavailable, reserved, and zero-capacity calendar rows become shared
@@ -91,7 +91,7 @@ result-artifact wrapper inherit the wrapper trust boundary before those
 station-calendar review rows are reconstructed, so suppression rows and
 source-report provenance keep the same review boundary as the containing
 bundle.
-Prior `station_calendar_report.v1` provider-calendar contention groups replay
+Prior `station_calendar_report.v2` provider-calendar contention groups replay
 through that same path. Candidate refresh derives the blocking station state
 from each group's source calendar entries, so reserved, unavailable, or
 zero-capacity provider overlap groups can suppress regenerated contacts while
@@ -102,7 +102,7 @@ contention status and reservation evidence remain flattened on the generated
 suppression row, so review/import consumers can distinguish provider-calendar
 overlap evidence from ordinary reservation overlap suppression without reopening
 nested source entries.
-Prior `contact_intent.v1` rows with unavailable, reserved, or zero-capacity
+Prior `contact_intent.v2` rows with unavailable, reserved, or zero-capacity
 station evidence replay into the same candidate-refresh ground-network path
 from direct source intents, wrapped result artifacts, operator-review packages,
 and scheduler-handoff manifests, preserving policy, reservation, timing, and
@@ -116,18 +116,18 @@ refresh provenance now also summarizes those replayed contact-intent inputs
 under `provenance.source_reports.contact_intent`, including source paths,
 station feedback counts, station-calendar status counts, scheduler handoff status
 counts, policy-classification counts, and trust-boundary status.
-Prior `contact_contention_resolution_report.v1` deferred downlink
+Prior `contact_contention_resolution_report.v2` deferred downlink
 recommendations replay into candidate-refresh downlink-completion objectives
 from direct source reports, wrapped result artifacts, operator-review packages,
 and scheduler-handoff manifests, preserving selected/deferred contact,
 source-window, selection-reason, policy, and trust-boundary evidence before
 regenerated downlinks are scored.
-Prior `contact_allocation_report.v1` deferred, blocked, or policy-blocked
+Prior `contact_allocation_report.v2` deferred, blocked, or policy-blocked
 downlink rows replay into candidate-refresh downlink-completion objectives from
 direct source reports, wrapped result artifacts, operator-review packages, and
 scheduler-handoff manifests, preserving station, contact, source-window, status,
 policy, and trust-boundary evidence before regenerated downlinks are scored.
-Prior `link_capacity_report.v1` selected or actual downlink shortfall rows
+Prior `link_capacity_report.v2` selected or actual downlink shortfall rows
 replay into candidate-refresh downlink-completion objectives from direct source
 reports, wrapped result artifacts, operator-review packages, and scheduler-handoff
 manifests, preserving station identity, source contacts/source windows, and
@@ -166,7 +166,7 @@ the branch. Malformed scalar feedback entries for contact-success,
 station-throughput, downlink-demand, or target-priority maps, plus negative
 downlink-demand and target-priority values, are excluded from effective feedback
 and preserved as invalid operational-feedback provenance, so the emitted
-`candidate_refresh.v1` artifact stays schema-valid while adapters can still
+`candidate_refresh.v2` artifact stays schema-valid while adapters can still
 review the rejected input values.
 Contact-filter suppressed rows disambiguate duplicate suppressed candidate IDs
 with deterministic suffixes and preserve the original candidate ID as
@@ -232,7 +232,7 @@ decisions without parsing the nested source requirement. Strategic-addition
 approval requirements also carry staged candidate activity context, so
 operator-review and scheduler-handoff rows retain source-window, score,
 target-priority, and observation-feedback evidence for review gates.
-Standalone `candidate_refresh.v1` artifacts also lift invalidated
+Standalone `candidate_refresh.v2` artifacts also lift invalidated
 `candidate_diff_report.v1` rows into typed `candidate_diff_review`
 operator-review rows and `review_candidate_diff` scheduler handoff rows, preserving
 replacement candidate IDs, semantic-change reasons, source-window lineage, and
@@ -329,7 +329,7 @@ rows, and refreshed contact intents so branch-local suppression and review
 evidence retains the strategy policy bundle context. Strategy-derived branches
 carry explicit `resource_margin_pressure`, `resource_availability_constraint`,
 and `degraded_spacecraft` events into generated
-`candidate_refresh.v1.operational_feedback` overrides as well as resource
+`candidate_refresh.v2.operational_feedback` overrides as well as resource
 summary overlays, preserving operational-feedback input-key and trust-boundary
 evidence for branch-local resource filters. Incompatible activity lists on
 those degraded branch events accept atom- or string-style inputs and normalize
@@ -345,13 +345,13 @@ candidate-refresh requests instead of being dropped as unknown strings. Candidat
 refresh canonicalizes ground-network availability, status, and contention tokens
 for case, whitespace, and hyphen differences before outage, reservation, and
 reduced-capacity filtering. The
-checked-in V3 strategy request includes a branch-specific `candidate_refresh.v1`
+checked-in V3 strategy request includes a branch-specific `candidate_refresh.v2`
 artifact and is covered by a JSON-input regression, so example branch refresh
 windows must remain valid against the current candidate-refresh contract.
 V1 campaign artifacts embed the report over
 `campaign_plan.candidate_activities`. The report can be normalized into
-`operator_review_package.v1`
-`contact_allocation_review` rows and then into `scheduler_handoff_manifest.v1`
+`operator_review_package.v2`
+`contact_allocation_review` rows and then into `scheduler_handoff_manifest.v2`
 typed `review_contact_allocation` rows so allocated, deferred, and blocked
 contact handoffs expose top-level allocation fields plus
 `source_contact_allocation`, suppression, contention, policy context, and

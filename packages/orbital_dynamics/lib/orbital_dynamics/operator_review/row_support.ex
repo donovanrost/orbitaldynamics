@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.OperatorReview.RowSupport do
   alias OrbitalDynamics.Communications.ProviderResult
   alias OrbitalDynamics.OperatorReview.{Capabilities, PackageBuilder}
 
-  @schema_contract "operator_review_package.v1"
+  @schema_contract "operator_review_package.v2"
 
   defdelegate encode_value(value), to: Encoding
   defdelegate stringify_keys(value), to: Encoding

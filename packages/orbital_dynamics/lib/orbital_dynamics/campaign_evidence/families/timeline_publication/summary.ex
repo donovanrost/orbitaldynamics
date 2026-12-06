@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Summary do
   @moduledoc """
-  The summary declaration of the `timeline_publication_summary.v1` summaries of a candidate
+  The summary declaration of the `timeline_publication_summary.v2` summaries of a candidate
   refresh (see `Orbital.Lineage.Summary`).
   """
 
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Summary 
   def declaration do
     %{
       header: %{
-        contract: {:constant, "timeline_publication_summary.v1"},
+        contract: {:constant, "timeline_publication_summary.v2"},
         trust: :report,
         counts: false
       },

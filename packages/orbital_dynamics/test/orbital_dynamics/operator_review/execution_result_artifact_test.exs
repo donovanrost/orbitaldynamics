@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
     assert %{"review_count" => 0, "execution_review_count" => 0, "rows" => []} =
              OperatorReview.from_execution_report(completed_report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_status =
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
     assert OrbitalDynamics.operator_review_package(artifact) == package
 
     assert %{
-             "source_artifact_type" => "result_artifact.v1",
+             "source_artifact_type" => "result_artifact.v2",
              "source_artifact_id" =>
                "result_artifact:ground_track_crossings:ground_track_crossings-20260514",
              "review_count" => 1,
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
     assert %{"review_count" => 0, "execution_review_count" => 0, "rows" => []} =
              OperatorReview.from_result_artifact(completed_artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -128,13 +128,13 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
       |> Map.put("constraint_report", constraint_report())
       |> Map.put(
         "maneuver_review_report",
-        read_json!("study_results/maneuver_review_report_v1.json")
+        read_json!("study_results/maneuver_review_report_v2.json")
       )
 
     package = OperatorReview.from_result_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "result_artifact.v1",
+             "source_artifact_type" => "result_artifact.v2",
              "review_count" => 3,
              "constraint_review_count" => 2,
              "maneuver_review_count" => 1,
@@ -157,12 +157,12 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
            } =
              Enum.find(package["rows"], &(&1["review_type"] == "maneuver_review"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "deduplicates result artifact maneuver recommendations when review report is embedded" do
-    maneuver_review_report = read_json!("study_results/maneuver_review_report_v1.json")
+    maneuver_review_report = read_json!("study_results/maneuver_review_report_v2.json")
 
     recommendation =
       maneuver_review_report["rows"] |> List.first() |> Map.fetch!("source_recommendation")
@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
     package = OperatorReview.from_result_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "result_artifact.v1",
+             "source_artifact_type" => "result_artifact.v2",
              "review_count" => 1,
              "maneuver_review_count" => 1,
              "review_type_counts" => %{"maneuver_review" => 1},
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
              &(&1["source"] == "result_artifact.maneuver_recommendations")
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

@@ -31,8 +31,8 @@ defmodule OrbitalDynamics.Contracts.StationReservationReportContracts do
 
   def validate(issues, path, report, report_models) do
     issues
-    |> expect_equal(path, report, "schema_contract", "station_reservation_report.v1")
-    |> expect_equal(path, report, "schema_version", 1)
+    |> expect_equal(path, report, "schema_contract", "station_reservation_report.v2")
+    |> expect_equal(path, report, "schema_version", 2)
     |> expect_one_of(
       path,
       report,

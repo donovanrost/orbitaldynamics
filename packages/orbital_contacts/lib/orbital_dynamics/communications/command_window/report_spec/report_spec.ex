@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.CommandWindow.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "command_window_report.v1",
+    contract: "command_window_report.v2",
     family: "command_window_report",
-    version: 1,
-    nested_contracts: ["operational_timeline_report.v1"]
+    version: 2,
+    nested_contracts: ["operational_timeline_report.v2"]
 
   alias OrbitalDynamics.Communications.CommandWindow
 

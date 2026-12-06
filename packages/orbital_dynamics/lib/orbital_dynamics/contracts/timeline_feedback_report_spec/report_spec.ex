@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "timeline_feedback_report.v1",
+    contract: "timeline_feedback_report.v2",
     family: "timeline_feedback_report",
-    version: 1,
-    nested_contracts: ["realized_activity.v1", "operator_review_package.v1"]
+    version: 2,
+    nested_contracts: ["realized_activity.v1", "operator_review_package.v2"]
 
   schema_contract_field()
   field :model, :string, required: true, const: "planned_vs_realized_activity_reconciliation"
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec do
       field :source_operational_feedback_excluded_count, :integer, min: 0
       field :source_planned_protection_decision_counts, map_of(integer(min: 0))
       field :source_realized_source_quality_counts, map_of(integer(min: 0))
-      field :source_report_contract, :string, const: "timeline_feedback_report.v1"
+      field :source_report_contract, :string, const: "timeline_feedback_report.v2"
       field :source_report_count, :integer, min: 0
       field :source_report_row_count, :integer, min: 0
       field :source_report_status_counts, map_of(integer(min: 0))

@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
 
   test "validates checked Repair timeline-transition review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
   test "keeps additive timeline-transition review handoffs optional", %{
     readiness_repair: repair
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
         end
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(older)
   end
 
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
     assert applications != []
     refute Enum.any?(applications, &Map.get(&1, "requires_operator_review", false))
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(repair)
   end
 

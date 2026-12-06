@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Contracts.DecisionSupportValidation do
   @ranking_comparison_report "ranking_comparison_report.v1"
   @pareto_frontier_report "pareto_frontier_report.v1"
   @maneuver_recommendation "maneuver_recommendation.v1"
-  @maneuver_review_report "maneuver_review_report.v1"
+  @maneuver_review_report "maneuver_review_report.v2"
 
   def validate_maneuver_recommendation_artifact(issues, path, maneuver) do
     issues

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalQualityGateOperatorTr
 
   test "resolves source, collected, and canonical operator-training quality-gate summaries" do
     summary = %{
-      "schema_contract" => "operational_quality_gate_operator_training_summary.v1",
+      "schema_contract" => "operational_quality_gate_operator_training_summary.v2",
       "operator_training_requirement_count" => 5,
       "required_operator_roles" => ["contact_operator", "mission_director"]
     }

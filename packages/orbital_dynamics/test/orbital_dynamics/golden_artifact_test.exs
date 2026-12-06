@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
       |> Map.fetch!("campaign_plan")
 
     assert %{
-             "schema_version" => 1,
+             "schema_version" => 2,
              "planner" => "campaign_planner.v1",
              "plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
              "study_id" => "leo_constellation_campaign",
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     assert %{
              "resource_projection_report" => %{
-               "schema_contract" => "resource_projection_report.v1",
+               "schema_contract" => "resource_projection_report.v2",
                "model" => "thin_campaign_selected_activity_resource_projection",
                "input_resource_summary_count" => 1,
                "activity_count" => 1,
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "warnings" => []
              },
              "operational_timeline_report" => %{
-               "schema_contract" => "operational_timeline_report.v1",
+               "schema_contract" => "operational_timeline_report.v2",
                "model" => "selected_activity_operational_context_summary",
                "activity_count" => 1,
                "row_count" => 1,
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                ]
              },
              "link_capacity_report" => %{
-               "schema_contract" => "link_capacity_report.v1",
+               "schema_contract" => "link_capacity_report.v2",
                "model" => "fixed_rate_downlink_capacity_summary",
                "contact_count" => 1,
                "selected_contact_count" => 0,
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "contact_ids" => [["leo_1_downlink_equator_prime_1"]]
              },
              "contact_allocation_report" => %{
-               "schema_contract" => "contact_allocation_report.v1",
+               "schema_contract" => "contact_allocation_report.v2",
                "model" => "deterministic_station_contact_allocation",
                "input_contact_count" => 1,
                "allocated_contact_count" => 1,
@@ -122,8 +122,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "row_statuses" => ["pass", "pass", "pass", "pass"]
              },
              "operator_review_package" => %{
-               "schema_contract" => "operator_review_package.v1",
-               "source_artifact_type" => "campaign_plan.v1",
+               "schema_contract" => "operator_review_package.v2",
+               "source_artifact_type" => "campaign_plan.v2",
                "review_count" => 17,
                "approval_requirement_count" => 0,
                "contention_recommendation_count" => 0,
@@ -152,8 +152,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                ]
              },
              "scheduler_handoff_manifest" => %{
-               "schema_contract" => "scheduler_handoff_manifest.v1",
-               "source_artifact_type" => "campaign_plan.v1",
+               "schema_contract" => "scheduler_handoff_manifest.v2",
+               "source_artifact_type" => "campaign_plan.v2",
                "row_count" => 18,
                "ready_count" => 2,
                "review_required_count" => 16,
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                ]
              },
              "command_window_report" => %{
-               "schema_contract" => "command_window_report.v1",
+               "schema_contract" => "command_window_report.v2",
                "source" => "campaign_plan.activities",
                "window_count" => 0,
                "command_count" => 0,
@@ -315,7 +315,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     repair = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     assert %{
-             "schema_version" => 2,
+             "schema_version" => 3,
              "planner" => "campaign_planner.v2",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
              "repair_id" => "2dfbce84968dc7f412706e96ad7616288728195d3ef1c20df4634338521b5107",
@@ -329,7 +329,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "delta_has_replacement_context" => [false],
              "review_delta_has_source_identity" => [true],
              "source_candidate_rejection_report" => %{
-               "schema_contract" => "candidate_rejection_report.v1",
+               "schema_contract" => "candidate_rejection_report.v2",
                "source" => "mission_state_candidate_rejections",
                "candidate_count" => 1,
                "row_count" => 1,
@@ -342,7 +342,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "approval_actions" => ["cancel"],
              "approval_classifications" => ["operator_review_required"],
              "operational_timeline_report" => %{
-               "schema_contract" => "operational_timeline_report.v1",
+               "schema_contract" => "operational_timeline_report.v2",
                "source" => "campaign_repair.activities",
                "activity_count" => 0,
                "row_count" => 0,
@@ -392,7 +392,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "row_statuses" => ["pass"]
              },
              "link_capacity_report" => %{
-               "schema_contract" => "link_capacity_report.v1",
+               "schema_contract" => "link_capacity_report.v2",
                "source" => "campaign_repair.activities",
                "contact_count" => 0,
                "selected_contact_count" => 0,
@@ -401,7 +401,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "rows" => []
              },
              "timeline_transition_application_report" => %{
-               "schema_contract" => "timeline_transition_application_report.v1",
+               "schema_contract" => "timeline_transition_application_report.v2",
                "source" => "campaign_repair.timeline_transition_application",
                "source_activity_count" => 1,
                "replacement_activity_count" => 0,
@@ -423,8 +423,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "selected_activity_ids" => []
              },
              "operator_review_package" => %{
-               "schema_contract" => "operator_review_package.v1",
-               "source_artifact_type" => "campaign_repair.v2",
+               "schema_contract" => "operator_review_package.v2",
+               "source_artifact_type" => "campaign_repair.v3",
                "review_count" => 15,
                "approval_requirement_count" => 1,
                "contention_recommendation_count" => 0,
@@ -454,8 +454,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                ]
              },
              "scheduler_handoff_manifest" => %{
-               "schema_contract" => "scheduler_handoff_manifest.v1",
-               "source_artifact_type" => "campaign_repair.v2",
+               "schema_contract" => "scheduler_handoff_manifest.v2",
+               "source_artifact_type" => "campaign_repair.v3",
                "row_count" => 15,
                "review_required_count" => 15,
                "candidate_rejection_import_count" => 1,
@@ -493,7 +493,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     surface = strategy_golden_surface(strategy)
 
     assert %{
-             "schema_version" => 3,
+             "schema_version" => 4,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
              "strategy_id" => "6e51e27bdb11d80968ef08d82d065c78fe3d17f0316ea5cf2b1dce06f2c4a297",

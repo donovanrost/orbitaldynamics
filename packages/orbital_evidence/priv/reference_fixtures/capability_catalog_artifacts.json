@@ -7,7 +7,7 @@
     "expected": {
       "artifact_contract_count": 129,
       "artifact_contract_list_count": 129,
-      "scheduler_handoff_contract": "scheduler_handoff_manifest.v1",
+      "scheduler_handoff_contract": "scheduler_handoff_manifest.v2",
       "candidate_refresh_input_count": 81,
       "candidate_refresh_source_report_helper_count": 40,
       "candidate_refresh_source_report_input_count": 64,
@@ -17,7 +17,7 @@
       "local_search_optimization_certificate_contract": "local_search_optimization_certificate.v1",
       "local_search_optimization_certificate_global_optimality_claimed": false,
       "model": "public_capability_catalog",
-      "operational_readiness_contract": "operational_readiness_report.v1",
+      "operational_readiness_contract": "operational_readiness_report.v2",
       "operations_capability_count": 19,
       "optimizer_contract": "optimizer_contract.v1",
       "optimizer_model": "per_spacecraft_greedy_non_overlapping",
@@ -26,7 +26,7 @@
       "public_validation_facade_count": 9,
       "schema_contract": "capability_catalog.v1",
       "schema_version": 1,
-      "station_calendar_reservation_contract": "station_reservation_report.v1",
+      "station_calendar_reservation_contract": "station_reservation_report.v2",
       "top_level_family_count": 7,
       "validation_family_count": 2
     },

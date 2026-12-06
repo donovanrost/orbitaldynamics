@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
              "source_timeline_diff_report_paths"
            ]) == ["source_operator_review_package.rows.source_timeline_diff"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
                "source_operator_review_package.rows.source_timeline_application",
                "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_application"
              ],
-             "contract" => "timeline_transition_application_report.v1",
+             "contract" => "timeline_transition_application_report.v2",
              "count" => 2,
              "application_count" => 2,
              "selected_activity_count" => 0,
@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
                "timeline_transition_application_report"
              ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
              "source_timeline_diff_report_paths"
            ]) == ["source_scheduler_handoff_manifest.rows.source_timeline_diff"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

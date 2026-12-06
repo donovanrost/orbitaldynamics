@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.ResourceProjection.ApprovalRequirements do
       risk_type = risk["type"]
 
       %{
-        "schema_contract" => "approval_requirement.v1",
+        "schema_contract" => "approval_requirement.v2",
         "id" => "approval:resource_projection:#{spacecraft_id}:#{risk_type}",
         "activity_id" => "resource_projection:#{spacecraft_id}",
         "activity_type" => "resource_projection",

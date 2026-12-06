@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounteroffer do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "provider_counteroffer_report.v1", source_artifact_id, provenance)
+    build_package(rows, "provider_counteroffer_report.v2", source_artifact_id, provenance)
   end
 
   def report_package_input(report) do
@@ -229,7 +229,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounteroffer do
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "provider_counteroffer_report.v1"} = report,
+         %{"schema_contract" => "provider_counteroffer_report.v2"} = report,
          source
        ) do
     source_report_rows(report, source)

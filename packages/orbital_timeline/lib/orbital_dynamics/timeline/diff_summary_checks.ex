@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Timeline.DiffSummarySpec.Checks do
     |> expect_equal(path, summary, "schema_contract", "timeline_diff_summary.v1")
     |> expect_equal(path, summary, "model", "artifact_only_timeline_diff_summary")
     |> expect_equal(path, summary, "validation_level", "artifact_contract")
-    |> expect_equal(path, summary, "source_artifact_type", "timeline_diff_report.v1")
+    |> expect_equal(path, summary, "source_artifact_type", "timeline_diff_report.v2")
     |> expect_type(path, summary, "source", :binary)
     |> validate_count_fields(path, summary)
     |> validate_id_fields(path, summary)

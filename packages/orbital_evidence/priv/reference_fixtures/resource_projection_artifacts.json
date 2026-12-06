@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.resource_projection_flow_summary.v1": {
+  "fixture.artifact.resource_projection_flow_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -24,7 +24,7 @@
       "resource_pressure_count": 0,
       "resource_pressure_status": "clear",
       "resource_pressure_types": [],
-      "schema_contract": "resource_projection_flow_summary.v1",
+      "schema_contract": "resource_projection_flow_summary.v2",
       "source": "campaign.resource_summaries",
       "total_battery_energy_consumed_wh": 120.0,
       "total_battery_energy_generated_wh": 0.0,
@@ -38,16 +38,16 @@
       "valid_resource_summary_count": 1
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.resource_projection_flow_summary.v1",
+    "id": "fixture.artifact.resource_projection_flow_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/resource_projection_flow_summary_v1.json",
-      "contract": "resource_projection_flow_summary.v1"
+      "artifact_path": "study_results/resource_projection_flow_summary_v2.json",
+      "contract": "resource_projection_flow_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external resource-model validation",
       "checks compact resource-flow row-derived storage, downlink, battery, and pressure evidence only"
     ],
-    "model_id": "artifact.resource_projection_flow_summary.v1",
+    "model_id": "artifact.resource_projection_flow_summary.v2",
     "reference_case": "checked-in compact selected-activity resource-flow summary artifact",
     "tolerances": {
       "activity_count": 0,
@@ -76,7 +76,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.resource_projection_report.v1": {
+  "fixture.artifact.resource_projection_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -99,22 +99,22 @@
       "resource_trust_boundary_status_counts": {
         "missing": 1
       },
-      "schema_contract": "resource_projection_report.v1",
+      "schema_contract": "resource_projection_report.v2",
       "storage_overflow_row_count": 0,
       "valid_activity_count": 1,
       "warning_count": 0
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.resource_projection_report.v1",
+    "id": "fixture.artifact.resource_projection_report.v2",
     "inputs": {
-      "artifact_path": "study_results/resource_projection_report_v1.json",
-      "contract": "resource_projection_report.v1"
+      "artifact_path": "study_results/resource_projection_report_v2.json",
+      "contract": "resource_projection_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external resource-model validation",
       "checks resource projection counts, pressure routing counts, and summary maps only"
     ],
-    "model_id": "artifact.resource_projection_report.v1",
+    "model_id": "artifact.resource_projection_report.v2",
     "reference_case": "checked-in selected-activity resource projection artifact",
     "tolerances": {
       "activity_count": 0,

@@ -6,7 +6,7 @@ used by repair, allocation, and station-calendar overlays, enforcing the same
 stable-ID, trust-boundary, and unit-interval capacity boundaries as the provider
 schema. Provider artifacts must declare either `trust_boundary` or
 `provenance.trust_boundary` before executable validation accepts them.
-`OrbitalDynamics.station_calendar_report/3` builds `station_calendar_report.v1`
+`OrbitalDynamics.station_calendar_report/3` builds `station_calendar_report.v2`
 rows by overlaying declared provider, provider-list, or ground network availability/capacity
 intervals onto contact candidates. Affected rows carry stable IDs,
 contact/scenario/station IDs, timing, calendar-entry lineage, flattened
@@ -14,7 +14,7 @@ provider/entry IDs when the calendar came from `station_calendar_provider.v1`,
 availability status, capacity fractions, and ambiguity markers when multiple
 same-priority provider rows overlap. The report is advisory and artifact-only;
 it does not call provider APIs or reserve station time. Direct
-`candidate_refresh.v1` requests merge declared `ground_network` intervals with
+`candidate_refresh.v2` requests merge declared `ground_network` intervals with
 `station_calendar_provider.v1` artifacts, preserving provider reservations and
 trust-boundary evidence when both inputs describe the same station window. When
 a provider-normalized row and a raw `ground_network` row carry the same explicit
@@ -38,13 +38,13 @@ entry ID as `station_calendar_entry_id`, falling back to the provider row's
 stable `id` when the canonical entry field is absent.
 V3 branch derivation can also consume prior `source_station_calendar_report`,
 canonical `station_calendar_report`, or result-artifact-embedded
-`station_calendar_report.v1` affected-contact and provider-contention rows
+`station_calendar_report.v2` affected-contact and provider-contention rows
 directly. Reserved, unavailable, and reduced-capacity affected rows become the
 same branch-local ground-station reservation, outage, or capacity events used by
 mission-state provider inputs, preserving contact timing, station-calendar
 entry identity, reservation owner/status, capacity fraction, source-report path,
-and report or wrapper trust-boundary evidence. Prior `operator_review_package.v1`
-`station_calendar_review` rows and `scheduler_handoff_manifest.v1`
+and report or wrapper trust-boundary evidence. Prior `operator_review_package.v2`
+`station_calendar_review` rows and `scheduler_handoff_manifest.v2`
 `review_station_calendar` rows replay the same branch-local derivation from
 their preserved `source_station_calendar_review` payloads, using the
 review/import queue trust boundary when the original report is no longer

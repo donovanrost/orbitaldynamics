@@ -16,7 +16,7 @@ status summaries, and the source summary rows preserved for operator-review and
 scheduler-handoff handoff.
 The filter remains a planning artifact only; it does not simulate subsystem
 state or mutate schedules. Its
-`resource_filter_report.v1` artifact emits a top-level `model_limits` array
+`resource_filter_report.v2` artifact emits a top-level `model_limits` array
 copied from `OrbitalDynamics.ResourceFilter.capabilities/0` so import gates can
 inspect those boundaries directly; executable validation checks the list
 against the same capability metadata so stale subsystem-simulation or
@@ -48,14 +48,14 @@ the filter, while each suppressed row carries its own
 candidate kind alias before invalid-input classification, matching operational
 timeline re-ingestion. Supplying an `approval_policy` classifies
 resource suppressions with row-level
-`approval_requirements`, `approval_rule_matches`, and `policy_decision.v1`
+`approval_requirements`, `approval_rule_matches`, and `policy_decision.v2`
 evidence, including payload/degraded-resource blockers and margin-pressure risk
 classifications. Suppressed resource rows always carry a deterministic
 `resource_blocking_dimension` (`fuel`, `payload`, `spacecraft_health`, `power`,
 `storage`, `antenna`, `thermal`, or `downlink`) so review queues and scheduler handoff
 adapters can group suppressions without requiring an approval-policy run.
 Invalid resource-filter summary rows can carry the same
-`approval_requirements`, `approval_rule_matches`, and `policy_decision.v1`
+`approval_requirements`, `approval_rule_matches`, and `policy_decision.v2`
 fields as suppressed candidate rows when an approval policy is supplied.
 Suppressed downlink/contact rows also preserve schema-safe provider result
 labels from scalar, list-valued, or map-valued provider payloads, source
@@ -117,7 +117,7 @@ consistent across standalone and planner-generated artifacts. Standalone
 
 ## Resource Projection Report
 
-`resource_projection_report.v1` exports a nested row schema for per-spacecraft
+`resource_projection_report.v2` exports a nested row schema for per-spacecraft
 projection summaries: spacecraft ID, activity/observation/downlink counts,
 effective/ignored activity counts plus ignored activity IDs,
 estimated storage produced and downlinked, optional storage/downlink margins,
@@ -161,7 +161,7 @@ relief.
 When an approval policy is supplied, rows with projected storage overflow,
 downlink shortfall, or battery depletion also carry `approval_status`, typed
 `approval_requirements`, `approval_rule_matches`, and an embedded
-`policy_decision.v1`; approval requirement context includes the first pressure
+`policy_decision.v2`; approval requirement context includes the first pressure
 activity fields, and the conservative operations bundle treats those pressure
 risks as blocked planning boundaries. Battery projection is still planning-grade:
 it only consumes explicitly declared activity energy estimates and does not
@@ -222,7 +222,7 @@ activities or compete with spacecraft-specific state.
 
 ## Resource Filter Report
 
-`resource_filter_report.v1` exports a nested suppressed-candidate schema for
+`resource_filter_report.v2` exports a nested suppressed-candidate schema for
 resource summary filters: candidate ID/type/scenario, suppression reason,
 resource blocking dimension, timing, optional source-window lineage, optional
 station context, optional `review_status` constrained to
@@ -237,7 +237,7 @@ rows. Invalid external summaries remain outside suppression decisions as
 `invalid_resource_summary_inputs` with stable review IDs, invalid reason, and
 `source_resource_summary` evidence; their `review_status` is constrained to
 `operator_review_required` by executable validation and exported JSON Schema.
-`contact_filter_report.v1` validates scalar summary counts, station-reservation
+`contact_filter_report.v2` validates scalar summary counts, station-reservation
 match-status count maps, station-calendar trust-boundary count maps, and
 suppressed-row station/duplicate counts as integers to match its exported schema
 and keep adapter queue totals discrete.

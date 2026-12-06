@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
     assert get_in(trace_schema, ["properties", "selection_contract", "const"]) ==
              "v1_outer_local_search_inner_greedy"
 
-    assert {:ok, plan_schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, plan_schema} = Schema.json_schema("campaign_plan.v2")
     assert get_in(plan_schema, ["properties", "optimizer_search_trace", "type"]) == "object"
     assert get_in(plan_schema, ["$defs", "campaign_plan_search_trace.v1", "type"]) == "object"
 

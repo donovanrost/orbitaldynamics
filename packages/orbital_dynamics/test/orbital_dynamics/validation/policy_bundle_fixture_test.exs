@@ -34,11 +34,11 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated policy bundle reference fixtures" do
-    fixture_id = "fixture.artifact.policy_bundle.v1"
+    fixture_id = "fixture.artifact.policy_bundle.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.policy_bundle.v1"
+    assert fixture["model_id"] == "artifact.policy_bundle.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = policy_bundle_fixture()
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report, schema_contract: "policy_bundle.v1")
+             Schema.validate_artifact(report, schema_contract: "policy_bundle.v2")
 
     first_rule_id = get_in(report, ["approval_policy", "action_rules", Access.at(0), "id"])
 
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:error, stale_duplicate_rule_id_report} =
              Schema.validate_artifact(stale_duplicate_rule_id,
-               schema_contract: "policy_bundle.v1"
+               schema_contract: "policy_bundle.v2"
              )
 
     assert Enum.any?(
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:error, stale_provenance_bundle_id_report} =
              Schema.validate_artifact(stale_provenance_bundle_id,
-               schema_contract: "policy_bundle.v1"
+               schema_contract: "policy_bundle.v2"
              )
 
     assert Enum.any?(
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:error, stale_authority_route_report} =
              Schema.validate_artifact(stale_authority_route,
-               schema_contract: "policy_bundle.v1"
+               schema_contract: "policy_bundle.v2"
              )
 
     assert Enum.any?(
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:error, stale_assumption_boundary_report} =
              Schema.validate_artifact(stale_assumption_boundary,
-               schema_contract: "policy_bundle.v1"
+               schema_contract: "policy_bundle.v2"
              )
 
     assert Enum.any?(
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "policy_bundle.v1"
+               schema_contract: "policy_bundle.v2"
              )
 
     assert Enum.any?(
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.policy_bundle.v1"
+    assert fixture["model_id"] == "artifact.policy_bundle.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = ground_network_policy_bundle_fixture()
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
            )
 
     assert {:ok, _validated_report} =
-             Schema.validate_artifact(report, schema_contract: "policy_bundle.v1")
+             Schema.validate_artifact(report, schema_contract: "policy_bundle.v2")
 
     missing_classification =
       update_in(
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:error, missing_classification_report} =
              Schema.validate_artifact(missing_classification,
-               schema_contract: "policy_bundle.v1"
+               schema_contract: "policy_bundle.v2"
              )
 
     assert Enum.any?(
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:error, missing_reason_report} =
              Schema.validate_artifact(missing_reason,
-               schema_contract: "policy_bundle.v1"
+               schema_contract: "policy_bundle.v2"
              )
 
     assert Enum.any?(
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.policy_bundle.v1"
+    assert fixture["model_id"] == "artifact.policy_bundle.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     _report = operator_review_queue_policy_bundle_fixture()
@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.policy_bundle.v1"
+    assert fixture["model_id"] == "artifact.policy_bundle.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     _report = command_contact_policy_bundle_fixture()
@@ -308,7 +308,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
     for {fixture_id, report, observations, stale_field, stale_value} <- fixtures do
       assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-      assert fixture["model_id"] == "artifact.policy_bundle.v1"
+      assert fixture["model_id"] == "artifact.policy_bundle.v2"
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
              )
 
       assert {:ok, _validated_report} =
-               Schema.validate_artifact(report, schema_contract: "policy_bundle.v1")
+               Schema.validate_artifact(report, schema_contract: "policy_bundle.v2")
     end
   end
 
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
     for {fixture_id, _report, observations, stale_field, stale_value} <- fixtures do
       assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-      assert fixture["model_id"] == "artifact.policy_bundle.v1"
+      assert fixture["model_id"] == "artifact.policy_bundle.v2"
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =

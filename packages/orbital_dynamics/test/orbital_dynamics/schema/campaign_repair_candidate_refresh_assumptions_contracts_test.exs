@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshAssumptionsContra
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     source_assumptions =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> get_in(["candidate_refresh", "assumptions"])
 
@@ -17,10 +17,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshAssumptionsContra
   end
 
   test "validates exact source assumptions and keeps the field optional", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshAssumptionsContra
   end
 
   test "exports the optional source assumptions property as an object" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "object"
   end
 

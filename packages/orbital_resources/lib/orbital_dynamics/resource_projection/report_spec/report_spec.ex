@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.ResourceProjection.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "resource_projection_report.v1",
+    contract: "resource_projection_report.v2",
     family: "resource_projection_report",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()

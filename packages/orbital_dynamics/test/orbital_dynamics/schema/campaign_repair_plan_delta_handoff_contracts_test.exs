@@ -15,13 +15,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairPlanDeltaHandoffContractsTest do
 
   test "validates checked Repair plan-delta review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "keeps additive plan-delta review handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairPlanDeltaHandoffContractsTest do
         &Map.delete(&1, "source_delta")
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(older)
   end
 

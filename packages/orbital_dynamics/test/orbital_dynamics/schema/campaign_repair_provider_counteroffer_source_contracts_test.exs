@@ -16,15 +16,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferSourceContrac
   end
 
   test "validates the optional V2 source provider-counteroffer report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "provider_counteroffer_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "provider_counteroffer_report.v2"}} =
              artifact
              |> Map.fetch!("source_provider_counteroffer_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_provider_counteroffer_report")
              |> Schema.validate_artifact()
@@ -58,12 +58,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferSourceContrac
   end
 
   test "exports the source provider-counteroffer property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "source_provider_counteroffer_report", "type"]) ==
              "object"
 
-    assert get_in(schema, ["$defs", "provider_counteroffer_report.v1", "type"]) ==
+    assert get_in(schema, ["$defs", "provider_counteroffer_report.v2", "type"]) ==
              "object"
   end
 

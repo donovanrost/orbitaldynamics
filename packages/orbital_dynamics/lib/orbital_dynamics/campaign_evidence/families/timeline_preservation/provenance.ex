@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePreservation.Provena
 
   Unlike the other families this stage reads review rows, not a report summary, and it reads
   them as data: the input is `%{"package" => review package, "branch_package" => review package
-  or nil}` (`operator_review_package.v1` maps; the branch package is the one built from the
+  or nil}` (`operator_review_package.v2` maps; the branch package is the one built from the
   candidate source of a refresh). Building the packages is the caller's job
   (`OrbitalDynamics.CandidateRefresh.TimelinePreservationInput`), so this module has no code
   dependency on operator review.

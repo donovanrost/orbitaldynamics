@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
 
   test "candidate refresh import preserves wrapped specialized quality gate summaries" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_specialized_quality_gate_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_quality_gate_operator_training_summary" =>
             operational_quality_gate_operator_training_summary(),
           "source_operational_quality_gate_schema_validation_summary" =>
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_specialized_quality_gate_import",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -55,9 +55,9 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
              "quality_gate_classification" => "review_only",
              "readiness_level" => "operator_review",
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
+               "schema_contract" => "quality_gate_report.v2",
                "source_summary_schema_contract" =>
-                 "operational_quality_gate_operator_training_summary.v1",
+                 "operational_quality_gate_operator_training_summary.v2",
                "source_summary_model" => "artifact_only_quality_gate_operator_training_summary",
                "quality_gate_row_ids_by_status" => %{
                  "review_required" => ["quality_gate:activity_1:operator_training"]
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
                "required_training_ids" => ["contact_replan_drill"],
                "source_quality_gate_report" => %{
                  "source_summary_schema_contract" =>
-                   "operational_quality_gate_operator_training_summary.v1"
+                   "operational_quality_gate_operator_training_summary.v2"
                },
                "source_quality_gate_row" => %{
                  "id" => "quality_gate:activity_1:operator_training",
@@ -108,9 +108,9 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
              "schema_validation_remediation_count" => 1,
              "schema_validation_status_counts" => %{"fail" => 1},
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
+               "schema_contract" => "quality_gate_report.v2",
                "source_summary_schema_contract" =>
-                 "operational_quality_gate_schema_validation_summary.v1",
+                 "operational_quality_gate_schema_validation_summary.v2",
                "source_summary_model" => "artifact_only_quality_gate_schema_validation_summary",
                "quality_gate_row_ids_by_status" => %{
                  "blocked" => ["quality_gate:activity_1:schema_validation"]
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
                  "candidate_refresh.source_result_artifact[0].source_operational_quality_gate_schema_validation_summary",
                "source_quality_gate_report" => %{
                  "source_summary_schema_contract" =>
-                   "operational_quality_gate_schema_validation_summary.v1"
+                   "operational_quality_gate_schema_validation_summary.v2"
                },
                "source_quality_gate_row" => %{
                  "id" => "quality_gate:activity_1:schema_validation",
@@ -140,17 +140,17 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
                &(&1["quality_gate_id"] == "scheduler_handoff")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh import preserves wrapped import-readiness quality gate summaries" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_import_readiness_quality_gate_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_quality_gate_import_readiness_summary" =>
             operational_quality_gate_import_readiness_summary()
         }
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_import_readiness_quality_gate_import",
              "row_count" => 2,
@@ -210,9 +210,9 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
                "present" => 1
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
+               "schema_contract" => "quality_gate_report.v2",
                "source_summary_schema_contract" =>
-                 "operational_quality_gate_import_readiness_summary.v1",
+                 "operational_quality_gate_import_readiness_summary.v2",
                "source_summary_model" => "artifact_only_quality_gate_import_readiness_summary",
                "quality_gate_row_ids_by_status" => %{
                  "blocked" => ["quality_gate:scheduler_handoff:blocked"],
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
                  "status" => "review_required",
                  "classification" => "review_only",
                  "source_summary_schema_contract" =>
-                   "operational_quality_gate_import_readiness_summary.v1"
+                   "operational_quality_gate_import_readiness_summary.v2"
                }
              }
            } =
@@ -261,16 +261,16 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
                &(&1["subject_id"] == "quality_gate:scheduler_handoff:blocked")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   defp operational_quality_gate_import_readiness_summary do
     %{
-      "schema_contract" => "operational_quality_gate_import_readiness_summary.v1",
+      "schema_contract" => "operational_quality_gate_import_readiness_summary.v2",
       "model" => "artifact_only_quality_gate_import_readiness_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "quality_gate_report.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "quality_gate_report.v2",
       "source_artifact_id" => "operational_timeline:import_ready",
       "source_quality_gate_report_id" => "quality_gate:ops_import_readiness",
       "source_readiness_report_id" => "operational_readiness:ops_import_readiness",
@@ -321,7 +321,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
       "blocked_import_quality_gate_row_ids" => ["quality_gate:scheduler_handoff:blocked"],
       "import_readiness_gate_ids" => ["scheduler_handoff"],
       "assumptions" => %{
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "execution_boundary" => "artifact_only_no_scheduler_write",
         "operator_authority" => "not_granted_by_quality_gate_import_readiness_summary",
         "scheduler_write" => "not_performed_by_summary",
@@ -333,13 +333,13 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
 
   defp operational_quality_gate_operator_training_summary do
     %{
-      "schema_contract" => "operational_quality_gate_operator_training_summary.v1",
+      "schema_contract" => "operational_quality_gate_operator_training_summary.v2",
       "model" => "artifact_only_quality_gate_operator_training_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
-      "source_quality_gate_report_id" => "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+      "source_quality_gate_report_id" => "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
       "operator_training_row_count" => 1,
       "operator_training_requirement_count" => 5,
       "operator_training_requirement_counts" => %{
@@ -377,7 +377,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
       "operator_training_review_required" => true,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_operator_training_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
@@ -388,13 +388,13 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
 
   defp operational_quality_gate_schema_validation_summary do
     %{
-      "schema_contract" => "operational_quality_gate_schema_validation_summary.v1",
+      "schema_contract" => "operational_quality_gate_schema_validation_summary.v2",
       "model" => "artifact_only_quality_gate_schema_validation_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
-      "source_quality_gate_report_id" => "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+      "source_quality_gate_report_id" => "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
       "schema_validation_row_count" => 1,
       "schema_validation_pass_count" => 0,
       "schema_validation_fail_count" => 1,
@@ -418,7 +418,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedSpecializedQualityGatesTest do
       "schema_validation_gate_ids" => ["scheduler_handoff"],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_schema_validation_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"

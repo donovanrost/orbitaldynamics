@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Collect do
   @moduledoc """
-  Maneuver review reports (`maneuver_review_report.v1`).
+  Maneuver review reports (`maneuver_review_report.v2`).
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Collect do
       refresh: %{
         direct: keys,
         artifact_fields: [:artifact | keys],
-        rules: [{:report, [{:rows, [nil, "maneuver_review_report.v1"]}]}],
+        rules: [{:report, [{:rows, [nil, "maneuver_review_report.v2"]}]}],
         build_order: :direct_first,
         review: %{
           type: "maneuver_review",
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ManeuverReview.Collect do
           row: &feedback_row/1,
           report: %{
             fields: %{
-              "schema_contract" => "maneuver_review_report.v1",
+              "schema_contract" => "maneuver_review_report.v2",
               "model" => "preserved_maneuver_review_rows"
             },
             rows: {"rows", "maneuver_count"},

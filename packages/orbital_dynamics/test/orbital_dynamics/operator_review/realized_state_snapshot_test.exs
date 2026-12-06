@@ -4,13 +4,13 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshotTest do
   alias OrbitalDynamics.{OperatorReview, Schema}
 
   test "builds realized state snapshot review package from activity rows" do
-    snapshot = read_json!("study_results/realized_state_snapshot_v1.json")
+    snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     package = OperatorReview.from_realized_state_snapshot(snapshot)
     assert OrbitalDynamics.operator_review_package(snapshot) == package
 
     assert %{
-             "source_artifact_type" => "realized_state_snapshot.v1",
+             "source_artifact_type" => "realized_state_snapshot.v2",
              "source_artifact_id" => "realized-state-demo-2026-05-14T00:00:00Z",
              "review_count" => 2,
              "realized_feedback_count" => 2,
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshotTest do
              )
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshotTest do
   end
 
   test "builds source-aware rows with exact snapshot context" do
-    snapshot = read_json!("study_results/realized_state_snapshot_v1.json")
+    snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     assert [first | _rest] =
              OrbitalDynamics.OperatorReview.RealizedStateSnapshot.source_rows(

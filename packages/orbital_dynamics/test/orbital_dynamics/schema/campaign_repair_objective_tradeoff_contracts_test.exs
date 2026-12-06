@@ -8,14 +8,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffContractsTest do
   end
 
   test "validates the checked-in repair objective explanation", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the repair objective explanation optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "objective_tradeoff_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 

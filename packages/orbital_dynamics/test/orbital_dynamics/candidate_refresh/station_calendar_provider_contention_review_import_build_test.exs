@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionRevi
                }
              ] = artifact["contact_filter_report"]["suppressed_candidates"]
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -225,7 +225,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionRevi
 
   defp station_calendar_provider_contention_report do
     %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [],
       "provider_calendar_contention_groups" => [
         %{

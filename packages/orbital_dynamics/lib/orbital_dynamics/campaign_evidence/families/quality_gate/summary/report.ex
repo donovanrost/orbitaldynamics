@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summary.Report d
 
   alias OrbitalDynamics.CampaignEvidence.AvailabilityReasons
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.StationAvailability
-  # Values read from one `quality_gate_report.v1`. Most values come from the
+  # Values read from one `quality_gate_report.v2`. Most values come from the
   # report's map rows when it has any, and from the report's own aggregate fields
   # otherwise; the `list/2` and `id_map/2` readers only read the aggregate fields.
 

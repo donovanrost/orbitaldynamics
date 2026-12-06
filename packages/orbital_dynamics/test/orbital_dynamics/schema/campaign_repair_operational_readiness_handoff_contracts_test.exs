@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
 
   test "validates checked Repair operational-readiness review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
   test "keeps additive operational-readiness handoff packages and copies optional", %{
     readiness_repair: repair
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
       |> drop_review_copies(review_indexes)
       |> drop_import_copies(cadence_indexes)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(older)
   end
 

@@ -9,10 +9,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
   @repair_source_timeline_diff "campaign_repair.source_timeline_diff_report.rows"
 
   setup_all do
-    source_report = read_json!("study_results/timeline_diff_report_v1.json")
+    source_report = read_json!("study_results/timeline_diff_report_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(["candidate_refresh", "source_timeline_diff_report"], source_report)
 

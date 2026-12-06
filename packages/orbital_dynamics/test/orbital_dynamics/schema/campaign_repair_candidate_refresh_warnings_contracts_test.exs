@@ -12,15 +12,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshWarningsContracts
   end
 
   test "validates exact source warning lists and keeps the field optional", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.put(@source_field, [])
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshWarningsContracts
   end
 
   test "exports the optional source warnings property as a string array" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "array"
     assert get_in(schema, ["properties", @source_field, "items", "type"]) == "string"
   end

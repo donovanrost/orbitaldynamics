@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.contact_allocation_capacity_pack_summary.v1": {
+  "fixture.artifact.contact_allocation_capacity_pack_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -51,21 +51,21 @@
         "capacity_limited": 1
       },
       "row_derived_reduced_capacity_packed_contact_keys": "dl_capacity_secondary",
-      "schema_contract": "contact_allocation_capacity_pack_summary.v1",
+      "schema_contract": "contact_allocation_capacity_pack_summary.v2",
       "source": "validation.contact_allocation_capacity_pack_summary",
-      "source_artifact_type": "contact_allocation_report.v1"
+      "source_artifact_type": "contact_allocation_report.v2"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.contact_allocation_capacity_pack_summary.v1",
+    "id": "fixture.artifact.contact_allocation_capacity_pack_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/contact_allocation_capacity_pack_summary_v1.json",
-      "contract": "contact_allocation_capacity_pack_summary.v1"
+      "artifact_path": "study_results/contact_allocation_capacity_pack_summary_v2.json",
+      "contract": "contact_allocation_capacity_pack_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external capacity validation",
       "checks capacity-pack counts, routing maps, and model-limit boundary only"
     ],
-    "model_id": "artifact.contact_allocation_capacity_pack_summary.v1",
+    "model_id": "artifact.contact_allocation_capacity_pack_summary.v2",
     "reference_case": "checked-in contact allocation capacity pack summary",
     "tolerances": {
       "capacity_pack_contact_count": 0,
@@ -78,7 +78,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.contact_allocation_report.v1": {
+  "fixture.artifact.contact_allocation_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -193,7 +193,7 @@
         "network_partner": 1
       },
       "row_derived_status_blocked_contact_count": 0,
-      "schema_contract": "contact_allocation_report.v1",
+      "schema_contract": "contact_allocation_report.v2",
       "station_calendar_trust_boundary_status_counts": {
         "missing": 2
       },
@@ -203,16 +203,16 @@
       "status_blocked_contact_count": 0
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.contact_allocation_report.v1",
+    "id": "fixture.artifact.contact_allocation_report.v2",
     "inputs": {
-      "artifact_path": "study_results/contact_allocation_report_v1.json",
-      "contract": "contact_allocation_report.v1"
+      "artifact_path": "study_results/contact_allocation_report_v2.json",
+      "contract": "contact_allocation_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external allocation validation",
       "checks contact allocation counts, routing maps, and model-limit boundary only"
     ],
-    "model_id": "artifact.contact_allocation_report.v1",
+    "model_id": "artifact.contact_allocation_report.v2",
     "reference_case": "checked-in contact allocation artifact",
     "tolerances": {
       "allocated_contact_count": 0,
@@ -239,7 +239,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.contact_allocation_reservation_conflict_summary.v1": {
+  "fixture.artifact.contact_allocation_reservation_conflict_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -295,9 +295,9 @@
       "row_derived_station_reserved_by_counts": {
         "ops_team_b": 2
       },
-      "schema_contract": "contact_allocation_reservation_conflict_summary.v1",
+      "schema_contract": "contact_allocation_reservation_conflict_summary.v2",
       "source": "validation.contact_allocation_reservation_conflict_summary",
-      "source_artifact_type": "contact_allocation_report.v1",
+      "source_artifact_type": "contact_allocation_report.v2",
       "station_reservation_contact_count": 2,
       "station_reservation_contact_ids_by_match_status": {
         "matched": ["dl_reserved_owner"],
@@ -319,16 +319,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.contact_allocation_reservation_conflict_summary.v1",
+    "id": "fixture.artifact.contact_allocation_reservation_conflict_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/contact_allocation_reservation_conflict_summary_v1.json",
-      "contract": "contact_allocation_reservation_conflict_summary.v1"
+      "artifact_path": "study_results/contact_allocation_reservation_conflict_summary_v2.json",
+      "contract": "contact_allocation_reservation_conflict_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external reservation validation",
       "checks reservation conflict counts, routing maps, and model-limit boundary only"
     ],
-    "model_id": "artifact.contact_allocation_reservation_conflict_summary.v1",
+    "model_id": "artifact.contact_allocation_reservation_conflict_summary.v2",
     "reference_case": "checked-in contact allocation reservation conflict summary",
     "tolerances": {
       "input_contact_count": 0,
@@ -343,7 +343,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.contact_allocation_station_pressure_summary.v1": {
+  "fixture.artifact.contact_allocation_station_pressure_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -380,9 +380,9 @@
       "row_derived_station_pressure_contact_keys": "dl_3",
       "row_derived_station_pressure_review_contact_count": 1,
       "row_derived_station_pressure_review_contact_keys": "dl_3",
-      "schema_contract": "contact_allocation_station_pressure_summary.v1",
+      "schema_contract": "contact_allocation_station_pressure_summary.v2",
       "source": "validation.contact_allocation_station_pressure_summary",
-      "source_artifact_type": "contact_allocation_report.v1",
+      "source_artifact_type": "contact_allocation_report.v2",
       "station_pressure_contact_count": 1,
       "station_pressure_contact_counts_by_status": {
         "reserved": 1
@@ -412,16 +412,16 @@
       "station_pressure_review_contact_keys": "dl_3"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.contact_allocation_station_pressure_summary.v1",
+    "id": "fixture.artifact.contact_allocation_station_pressure_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/contact_allocation_station_pressure_summary_v1.json",
-      "contract": "contact_allocation_station_pressure_summary.v1"
+      "artifact_path": "study_results/contact_allocation_station_pressure_summary_v2.json",
+      "contract": "contact_allocation_station_pressure_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external station validation",
       "checks station pressure counts, routing maps, and model-limit boundary only"
     ],
-    "model_id": "artifact.contact_allocation_station_pressure_summary.v1",
+    "model_id": "artifact.contact_allocation_station_pressure_summary.v2",
     "reference_case": "checked-in contact allocation station pressure summary",
     "tolerances": {
       "input_contact_count": 0,
@@ -434,7 +434,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.contact_allocation_summary.v1": {
+  "fixture.artifact.contact_allocation_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -499,9 +499,9 @@
       "row_derived_station_pressure_contact_ids_by_status": {
         "reserved": ["dl_3"]
       },
-      "schema_contract": "contact_allocation_summary.v1",
+      "schema_contract": "contact_allocation_summary.v2",
       "source": "validation.contact_allocation_summary",
-      "source_artifact_type": "contact_allocation_report.v1",
+      "source_artifact_type": "contact_allocation_report.v2",
       "station_pressure_contact_counts_by_status": {
         "reserved": 1
       },
@@ -516,16 +516,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.contact_allocation_summary.v1",
+    "id": "fixture.artifact.contact_allocation_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/contact_allocation_summary_v1.json",
-      "contract": "contact_allocation_summary.v1"
+      "artifact_path": "study_results/contact_allocation_summary_v2.json",
+      "contract": "contact_allocation_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external allocation validation",
       "checks compact allocation counts, routing maps, and model-limit boundary only"
     ],
-    "model_id": "artifact.contact_allocation_summary.v1",
+    "model_id": "artifact.contact_allocation_summary.v2",
     "reference_case": "checked-in contact allocation summary",
     "tolerances": {
       "allocated_contact_count": 0,

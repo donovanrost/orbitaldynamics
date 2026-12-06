@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.Collect do
   @moduledoc """
-  Contact contention resolution reports (`contact_contention_resolution_report.v1`) and their
+  Contact contention resolution reports (`contact_contention_resolution_report.v2`) and their
   summaries.
   """
 
@@ -24,10 +24,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
              {:all,
               [
                 {:list, ["recommendations"]},
-                {:contract, [nil, "contact_contention_resolution_report.v1"]}
+                {:contract, [nil, "contact_contention_resolution_report.v2"]}
               ]},
              {:field_in, "source_summary_schema_contract",
-              ["contact_contention_resolution_summary.v1"]}
+              ["contact_contention_resolution_summary.v2"]}
            ]}
         ],
         review: %{
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
           ],
           report: %{
             fields: %{
-              "schema_contract" => "contact_contention_resolution_report.v1",
+              "schema_contract" => "contact_contention_resolution_report.v2",
               "model" => "preserved_contact_contention_resolution_recommendations"
             },
             rows: {"recommendations", "recommendation_count"}
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContentionResolution.
 
   defp report_from_summary(report) do
     if report["model"] == "artifact_only_contact_contention_resolution_summary" or
-         report["schema_contract"] == "contact_contention_resolution_summary.v1" do
+         report["schema_contract"] == "contact_contention_resolution_summary.v2" do
       Summary.report_from_summary(report)
     end
   end

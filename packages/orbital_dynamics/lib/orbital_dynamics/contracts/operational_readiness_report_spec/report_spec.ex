@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.OperationalReadiness.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operational_readiness_report.v1",
+    contract: "operational_readiness_report.v2",
     family: "operational_readiness_report",
-    version: 1,
-    nested_contracts: ["operator_review_package.v1", "scheduler_handoff_manifest.v1"]
+    version: 2,
+    nested_contracts: ["operator_review_package.v2", "scheduler_handoff_manifest.v2"]
 
   schema_contract_field()
   schema_version_field()

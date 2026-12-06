@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
     assert [%{"id" => "dl_2", "repair" => %{"action" => "moved"}}] = artifact["activities"]
 
     assert %{
-             "schema_contract" => "station_calendar_report.v1",
+             "schema_contract" => "station_calendar_report.v2",
              "model" => "campaign_ground_network_interval_overlay",
              "input_contact_count" => 2,
              "calendar_entry_count" => 1,
@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
     assert annotated["station_capacity_fraction"] == 0.4
     assert get_in(annotated, ["throughput_model", "station_capacity_fraction"]) == 0.4
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -220,10 +220,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
                  &1["contact_id"] == "dl_reserved")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(nominal_artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(pressured_artifact)
 
     assert %{
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
 
     assert zero_station_penalty == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(zero_weight_artifact)
 
     wrong_penalty_artifact =
@@ -350,7 +350,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
              "score_term_keys"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -453,7 +453,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
     assert annotated["station_reserved_by"] == "ops_team_b"
     assert annotated["station_reservation_status"] == "reserved"
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 end

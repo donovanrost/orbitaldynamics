@@ -1,7 +1,7 @@
 # Contact Contention and Resolution
 
-`contact_contention_report.v1` and
-`contact_contention_resolution_report.v1` are standalone executable/exported
+`contact_contention_report.v2` and
+`contact_contention_resolution_report.v2` are standalone executable/exported
 contracts. Their schemas expose nested conflict-group and recommendation rows
 for station- and spacecraft-scoped contention import/review flows without
 granting reservation or schedule-mutation authority. Conflict groups carry
@@ -100,7 +100,7 @@ station, or timing fields are preserved in `invalid_contact_inputs` with
 scheduler-handoff handoff instead of being dropped before contention detection.
 When an approval policy is supplied, invalid contact-contention inputs also
 receive row-level `approval_requirements`, approval-rule matches, and
-`policy_decision.v1` evidence, keeping malformed handoff review under the same
+`policy_decision.v2` evidence, keeping malformed handoff review under the same
 ground-network authority routing as normal contention groups.
 Contact-contention invalid-input rows and contention-resolution recommendations
 constrain `review_status` to `operator_review_required` in executable

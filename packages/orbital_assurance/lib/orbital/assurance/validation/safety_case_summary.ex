@@ -10,7 +10,7 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
 
     %{
       "schema_contract" => context.schema_contract,
-      "schema_version" => 1,
+      "schema_version" => 2,
       "model" => "artifact_only_validation_safety_case_summary",
       "source" => "validation.safety_case_evidence",
       "summary_id" =>
@@ -98,8 +98,8 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
   defp safety_case_handoff_inputs(%{} = evidence) do
     direct =
       case Map.get(evidence, "schema_contract") do
-        "operator_review_package.v1" -> safety_case_handoff_container_inputs(evidence)
-        "scheduler_handoff_manifest.v1" -> safety_case_handoff_container_inputs(evidence)
+        "operator_review_package.v2" -> safety_case_handoff_container_inputs(evidence)
+        "scheduler_handoff_manifest.v2" -> safety_case_handoff_container_inputs(evidence)
         _contract -> []
       end
 
@@ -185,13 +185,13 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
   end
 
   defp safety_case_evidence_row(
-         %{"schema_contract" => "operational_readiness_report.v1"} = report
+         %{"schema_contract" => "operational_readiness_report.v2"} = report
        ) do
     evidence = Map.get(report, "evidence", %{})
     gates = map_rows(report, "gates")
 
     %{
-      "schema_contract" => "operational_readiness_report.v1",
+      "schema_contract" => "operational_readiness_report.v2",
       "status" => safety_case_readiness_status(report, gates),
       "report_id" => Map.get(report, "report_id"),
       "readiness_level" => Map.get(report, "readiness_level"),
@@ -218,11 +218,11 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
     |> compact_validation_map()
   end
 
-  defp safety_case_evidence_row(%{"schema_contract" => "quality_gate_report.v1"} = report) do
+  defp safety_case_evidence_row(%{"schema_contract" => "quality_gate_report.v2"} = report) do
     rows = map_rows(report, "rows")
 
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "status" => safety_case_quality_gate_status(report, rows),
       "report_id" => Map.get(report, "report_id"),
       "source_readiness_report_id" => Map.get(report, "source_readiness_report_id"),

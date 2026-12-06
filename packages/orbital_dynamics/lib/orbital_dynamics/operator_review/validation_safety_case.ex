@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCase do
   def package(summary) do
     {rows, source_artifact_id, provenance} = package_input(summary)
 
-    build_package(rows, "validation_safety_case_summary.v1", source_artifact_id, provenance)
+    build_package(rows, "validation_safety_case_summary.v2", source_artifact_id, provenance)
   end
 
   def package_input(summary) do
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCase do
       ["source_validation_safety_case_summary"],
       ["validation_safety_case_summary"]
     ],
-    result_contract: "validation_safety_case_summary.v1",
+    result_contract: "validation_safety_case_summary.v2",
     result_keys: [["source_validation_safety_case_summary"], ["validation_safety_case_summary"]]
   }
 

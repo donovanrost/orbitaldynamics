@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshResourceFilterTe
     assert artifact["source_suppressed_candidate_activities"] == [blocked_candidate]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "suppressed_candidate_count" => 1,
              "suppressed_candidates" => [
                %{
@@ -116,17 +116,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshResourceFilterTe
                    "dl_resource_blocked")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshResourceFilterTe
 
   defp resource_filter_report do
     %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "model" => "resource_summary_availability_and_margin_filter",
       "input_candidate_count" => 2,
       "kept_candidate_count" => 1,

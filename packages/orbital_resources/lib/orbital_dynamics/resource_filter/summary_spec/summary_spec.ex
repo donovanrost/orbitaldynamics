@@ -2,14 +2,14 @@ defmodule OrbitalDynamics.ResourceFilter.SummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "resource_filter_summary.v1",
+    contract: "resource_filter_summary.v2",
     family: "resource_filter_summary",
-    version: 1,
-    nested_contracts: ["resource_filter_report.v1"]
+    version: 2,
+    nested_contracts: ["resource_filter_report.v2"]
 
-  field(:schema_contract, :string, required: true, const: "resource_filter_summary.v1")
+  field(:schema_contract, :string, required: true, const: "resource_filter_summary.v2")
   field(:model, :string, required: true, const: "artifact_only_resource_filter_summary")
-  field(:source_artifact_type, :string, required: true, const: "resource_filter_report.v1")
+  field(:source_artifact_type, :string, required: true, const: "resource_filter_report.v2")
   field(:input_candidate_count, :integer, required: true, min: 0)
   field(:kept_candidate_count, :integer, required: true, min: 0)
   field(:suppressed_candidate_count, :integer, required: true, min: 0)

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CandidateRefresh do
   @moduledoc """
-  Builds `candidate_refresh.v1` artifacts from refreshed study results.
+  Builds `candidate_refresh.v2` artifacts from refreshed study results.
 
   V1 is deliberately a transparent vertical slice: accepted planning-state
   snapshots are propagated by the study pipeline, event windows are copied from

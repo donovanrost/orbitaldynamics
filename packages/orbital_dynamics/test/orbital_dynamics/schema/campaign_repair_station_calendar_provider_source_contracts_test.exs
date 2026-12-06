@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationCalendarProviderSourceCont
   end
 
   test "validates the optional V2 source station-calendar provider", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "station_calendar_provider.v1"}} =
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationCalendarProviderSourceCont
              |> Map.fetch!("source_station_calendar_provider")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_station_calendar_provider")
              |> Schema.validate_artifact()
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationCalendarProviderSourceCont
   end
 
   test "exports the source station-calendar provider property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "source_station_calendar_provider", "type"]) ==
              "object"

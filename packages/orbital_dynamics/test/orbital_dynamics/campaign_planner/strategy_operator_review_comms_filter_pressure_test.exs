@@ -7,14 +7,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
 
   alias OrbitalDynamics.Schema
 
-  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
   test "strategy derives communications refresh from operator review source rows" do
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "review_count" => 8,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -190,8 +190,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "provenance" => %{"trust_boundary" => "cadence_comms_import_queue"},
           "rows" => [
             %{
@@ -699,7 +699,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "trust_boundary" => "cadence_comms_import_queue"
            } = List.first(flat_cadence_contention_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -707,8 +707,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_repair.v2",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_repair.v3",
           "review_count" => 2,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -787,8 +787,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "campaign_repair.v2",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "campaign_repair.v3",
           "provenance" => %{"trust_boundary" => "cadence_filter_import_queue"},
           "rows" => [
             %{
@@ -1004,7 +1004,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "suppressed_candidate_count"
            ] >= 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1012,8 +1012,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "provenance" => %{"trust_boundary" => "ops_allocation_review"},
           "rows" => [
             %{
@@ -1049,8 +1049,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "provenance" => %{"trust_boundary" => "cadence_allocation_import"},
           "rows" => [
             %{
@@ -1160,7 +1160,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "suppressed_candidate_count"
            ] >= 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1168,8 +1168,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "provenance" => %{"trust_boundary" => "ops_allocation_review"},
           "rows" => [
             %{
@@ -1211,8 +1211,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "provenance" => %{"trust_boundary" => "cadence_allocation_import"},
           "rows" => [
             %{
@@ -1326,7 +1326,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "trust_boundary" => "cadence_allocation_import"
            } = List.first(cadence_filter_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildFallbackTest do
              ]
            } = artifact["contact_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildFallbackTest do
              ]
            } = artifact["contact_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildFallbackTest do
 
     assert artifact["freshness_report"]["horizon_start_offset_s"] == 300.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildFallbackTest do
 
     assert artifact["freshness_report"]["horizon_start_offset_s"] == 300.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildFallbackTest do
     assert artifact["current_epoch_s"] == 120.0
     assert artifact["freshness_report"]["horizon_start_offset_s"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildFallbackTest do
     assert artifact["current_epoch_s"] == 120.0
     assert artifact["freshness_report"]["horizon_start_offset_s"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

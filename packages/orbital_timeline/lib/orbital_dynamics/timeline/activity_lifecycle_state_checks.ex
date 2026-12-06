@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.Timeline.ActivityLifecycleStateChecks do
     |> validate_common(
       path,
       state,
-      "timeline_activity_lifecycle_state.v1",
+      "timeline_activity_lifecycle_state.v2",
       "artifact_only_timeline_activity_lifecycle_state",
       [
         "artifact_only",

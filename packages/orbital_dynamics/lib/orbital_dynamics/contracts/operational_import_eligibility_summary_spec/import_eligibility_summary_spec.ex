@@ -2,14 +2,14 @@ defmodule OrbitalDynamics.OperationalReadiness.ImportEligibilitySummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operational_import_eligibility_summary.v1",
+    contract: "operational_import_eligibility_summary.v2",
     family: "operational_import_eligibility_summary",
-    version: 1,
-    nested_contracts: ["operational_readiness_report.v1"]
+    version: 2,
+    nested_contracts: ["operational_readiness_report.v2"]
 
   schema_contract_field()
   field :model, :string, required: true, const: "artifact_only_import_eligibility_summary"
-  field :source, enum(["operational_readiness_report.v1"]), required: true
+  field :source, enum(["operational_readiness_report.v2"]), required: true
   field :source_artifact_type, :string, required: true
   field :source_artifact_id, :stable_id, required: true
 

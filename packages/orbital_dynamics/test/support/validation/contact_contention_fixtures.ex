@@ -6,25 +6,25 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtures do
   alias OrbitalDynamics.Communications.ContactContention
 
   def contact_filter_report_fixture_observations do
-    "contact_filter_report.v1"
+    "contact_filter_report.v2"
     |> Evidence.artifact_observations(contact_filter_report_fixture())
   end
 
   def contact_filter_report_fixture do
-    read_json!("study_results/contact_filter_report_v1.json")
+    read_json!("study_results/contact_filter_report_v2.json")
   end
 
   def contact_contention_report_fixture_observations do
-    "contact_contention_report.v1"
+    "contact_contention_report.v2"
     |> Evidence.artifact_observations(contact_contention_report_fixture())
   end
 
   def contact_contention_report_fixture do
-    read_json!("study_results/contact_contention_report_v1.json")
+    read_json!("study_results/contact_contention_report_v2.json")
   end
 
   def contact_contention_cross_station_fixture_observations do
-    "contact_contention_report.v1"
+    "contact_contention_report.v2"
     |> Evidence.artifact_observations(contact_contention_cross_station_fixture())
   end
 
@@ -65,21 +65,21 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtures do
   end
 
   def contact_contention_resolution_report_fixture_observations do
-    "contact_contention_resolution_report.v1"
+    "contact_contention_resolution_report.v2"
     |> Evidence.artifact_observations(contact_contention_resolution_report_fixture())
   end
 
   def contact_contention_resolution_report_fixture do
-    read_json!("study_results/contact_contention_resolution_report_v1.json")
+    read_json!("study_results/contact_contention_resolution_report_v2.json")
   end
 
   def contact_contention_resolution_summary_fixture_observations do
-    "contact_contention_resolution_summary.v1"
+    "contact_contention_resolution_summary.v2"
     |> Evidence.artifact_observations(contact_contention_resolution_summary_fixture())
   end
 
   def contact_contention_resolution_summary_fixture do
-    read_json!("study_results/contact_contention_resolution_summary_v1.json")
+    read_json!("study_results/contact_contention_resolution_summary_v2.json")
   end
 
   def read_json!(path) do

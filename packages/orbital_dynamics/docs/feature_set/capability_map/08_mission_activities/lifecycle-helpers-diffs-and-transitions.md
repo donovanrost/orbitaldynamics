@@ -89,10 +89,10 @@ counts.
 
 ## Timeline diff report
 
-A schema-validated `timeline_diff_report.v1` builder and the
+A schema-validated `timeline_diff_report.v2` builder and the
 `OrbitalDynamics.timeline_diff_report/3` facade compare source and replacement
 activities by timeline identity.
-Existing `timeline_diff_report.v1` artifacts are accepted as idempotent inputs
+Existing `timeline_diff_report.v2` artifacts are accepted as idempotent inputs
 by the diff-report facade, so repair or import queues that already hold the
 standalone diff artifact can reuse it without reopening source and replacement
 timelines.
@@ -112,7 +112,7 @@ timelines.
 
 `Timeline.diff_summary/1`/`3` and `OrbitalDynamics.timeline_diff_summary/1`/`3`
 emit `timeline_diff_summary.v1`, a compact artifact-only triage surface over
-`timeline_diff_report.v1`.
+`timeline_diff_report.v2`.
 
 - They preserve review-required diff rows, changed-field counts, transition
   decision counts, and review timeline ID maps by required action, transition
@@ -145,7 +145,7 @@ The reusable single-activity transition application helper now runs the same
 selected-activity dependency/exclusivity integrity gate as the batch
 transition-application report, including the existing explicit opt-out for
 selected dependency validation.
-Existing `timeline_transition_application_report.v1` artifacts are accepted as
+Existing `timeline_transition_application_report.v2` artifacts are accepted as
 idempotent inputs by the transition-application report facade, so repair or
 import queues that already hold the standalone transition artifact can reuse it
 without reopening source and replacement timelines.
@@ -208,7 +208,7 @@ duplicate timeline IDs.
 ### Compact transition-application summaries
 
 Compact transition-application summaries emit
-`timeline_transition_application_summary.v1` artifacts exposing:
+`timeline_transition_application_summary.v2` artifacts exposing:
 
 - selected activity IDs,
 - review-gated applications,
@@ -226,7 +226,7 @@ provenance, preserving the compact summary contract,
 selected/review/preserved/withheld counts, selected-subset integrity review and
 issue counts, selected-integrity issue-type counts, routing maps, source paths,
 and trust-boundary evidence without applying transitions or mutating timelines.
-Existing `timeline_transition_application_summary.v1` artifacts are accepted as
+Existing `timeline_transition_application_summary.v2` artifacts are accepted as
 idempotent inputs by the transition-application-summary facade when downstream
 queues already hold the compact summary artifact.
 
@@ -322,7 +322,7 @@ type become reviewable typed payloads instead of crashing in the single-row API.
 
 ## Operator-review package normalization
 
-Timeline diff reports can be normalized into `operator_review_package.v1`
+Timeline diff reports can be normalized into `operator_review_package.v2`
 `timeline_diff_review` rows for added, removed, or changed timeline identities
 that require operator review.
 
@@ -448,5 +448,5 @@ rows as typed activities without requiring an adapter rewrite.
 - `CommandWindow.capabilities/0` advertises the command-window activity-type
   classifier used by report rows.
 - Contact-shaped command, uplink, and tracking activities can be lifted into
-  artifact-only `contact_intent.v1` rows with direction, scheduler handoff metadata,
+  artifact-only `contact_intent.v2` rows with direction, scheduler handoff metadata,
   and timeline identity lineage.

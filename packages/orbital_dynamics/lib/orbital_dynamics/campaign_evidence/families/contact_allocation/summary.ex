@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary do
   @moduledoc false
-  # Summarizes the `contact_allocation_report.v1` inputs of a candidate refresh, and
+  # Summarizes the `contact_allocation_report.v2` inputs of a candidate refresh, and
   # turns contact allocation summary artifacts back into reports that can be
   # summarized the same way.
   #
@@ -285,13 +285,13 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary do
 
   @source_summary_schema_contracts [
     {"provider_reservation_request_summary_schema_contract",
-     "contact_allocation_provider_reservation_request_summary.v1"},
-    {"contact_allocation_summary_schema_contract", "contact_allocation_summary.v1"},
+     "contact_allocation_provider_reservation_request_summary.v2"},
+    {"contact_allocation_summary_schema_contract", "contact_allocation_summary.v2"},
     {"station_pressure_summary_schema_contract",
-     "contact_allocation_station_pressure_summary.v1"},
+     "contact_allocation_station_pressure_summary.v2"},
     {"reservation_conflict_summary_schema_contract",
-     "contact_allocation_reservation_conflict_summary.v1"},
-    {"capacity_pack_summary_schema_contract", "contact_allocation_capacity_pack_summary.v1"}
+     "contact_allocation_reservation_conflict_summary.v2"},
+    {"capacity_pack_summary_schema_contract", "contact_allocation_capacity_pack_summary.v2"}
   ]
 
   # Fields a preserved summary report copies from a summary artifact, as
@@ -453,7 +453,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary do
   def declaration do
     %{
       header: %{
-        contract: {:constant, "contact_allocation_report.v1"},
+        contract: {:constant, "contact_allocation_report.v2"},
         trust: @trust,
         source_contracts: @source_summary_schema_contracts
       },
@@ -525,7 +525,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary do
     review_rows = summary |> review_row_values() |> preserved_rows()
 
     %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "preserved_contact_allocation_summary",
       "source" => Map.get(summary, "source"),
       "source_summary_model" => Map.get(summary, "model"),
@@ -564,7 +564,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary do
       if full_rows? do
         derived =
           CommunicationsContactAllocation.provider_reservation_request_summary(%{
-            "schema_contract" => "contact_allocation_report.v1",
+            "schema_contract" => "contact_allocation_report.v2",
             "source" => Map.get(summary, "source"),
             "rows" => rows
           })
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary do
       end
 
     %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "preserved_contact_allocation_provider_reservation_request_summary",
       "source" => Map.get(summary, "source"),
       "source_summary_model" => Map.get(summary, "model"),

@@ -95,5 +95,5 @@
   },
   "description" => "Classify resource projection pressure, source-quality, and trust-boundary review evidence.",
   "id" => "resource_projection_authority_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

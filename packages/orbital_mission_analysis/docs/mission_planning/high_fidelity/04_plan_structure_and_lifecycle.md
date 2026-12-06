@@ -185,10 +185,10 @@ Candidate rejection reasons:
 
 Rejection rows should preserve candidate ID, affected activity type, source
 window, violated constraint, required margin, actual margin, and reviewability.
-Existing `operational_timeline_report.v1` artifacts are accepted as idempotent
+Existing `operational_timeline_report.v2` artifacts are accepted as idempotent
 inputs by the operational timeline report facade when downstream queues already
 hold the root timeline artifact.
-Current `candidate_rejection_report.v1` support is artifact-only: it preserves
+Current `candidate_rejection_report.v2` support is artifact-only: it preserves
 declared and locally derived rejection reasons, source-window/timeline identity,
 violated-constraint and margin evidence, reviewability, deterministic reason
 counts, and row-derived candidate ID sets for rejected, not-rejected,
@@ -197,20 +197,20 @@ can be derived from direct/nested station-capacity fractions or nested
 station-calendar reduced/degraded status evidence without selecting candidates
 or mutating schedules. Generated reports carry the exact candidate-rejection
 `model_limits` list, and runtime validation plus schema export pin that list for
-schema-only handoffs. Existing `candidate_rejection_report.v1` artifacts are
+schema-only handoffs. Existing `candidate_rejection_report.v2` artifacts are
 accepted as idempotent inputs by the candidate-rejection report facade when
 downstream queues already hold the standalone explanation artifact.
 Transition-application summaries are also artifact-only: they preserve selected
 activity IDs, selected/review/preserved/recorded/withheld timeline ID sets,
 review-gated application rows, decision counts, and selected timeline-integrity
-counts from `timeline_transition_application_report.v1` without approving
+counts from `timeline_transition_application_report.v2` without approving
 operators, writing schedules, or executing commands. Existing
-`timeline_transition_application_report.v1` artifacts are accepted as
+`timeline_transition_application_report.v2` artifacts are accepted as
 idempotent inputs by the transition-application report facade when downstream
 queues already hold the standalone transition artifact.
 Schema-backed transition-application summaries can also route through the public
 operator-review and scheduler-handoff facades as
-`timeline_transition_application_summary.v1` handoffs that preserve review
+`timeline_transition_application_summary.v2` handoffs that preserve review
 applications plus selected/review timeline ID maps without mutating schedules.
 Lifecycle preservation summaries are artifact-only as well: they preserve
 preserve/review-change/mutable activity ID sets, preservation-sensitive activity
@@ -231,16 +231,16 @@ approval, lock, executed, and protection evidence without applying a repair plan
 or mutating the schedule. The compact status, approval, and combined lifecycle
 handoffs are validated as `timeline_activity_status_state.v1`,
 `timeline_activity_approval_state.v1`, and
-`timeline_activity_lifecycle_state.v1`; generated status-state,
+`timeline_activity_lifecycle_state.v2`; generated status-state,
 approval-state, and lifecycle-state handoffs also carry the exact timeline
 `model_limits` list in runtime validation and schema export. The public
 operator-review and scheduler-handoff facades route those artifacts directly for
 adapter-only preflight review or ready-for-import classification.
 Timeline-diff summaries provide the same compact triage surface for
-`timeline_diff_report.v1`, preserving review rows, changed-field counts,
+`timeline_diff_report.v2`, preserving review rows, changed-field counts,
 transition decision counts, added/removed/changed/unchanged timeline ID sets,
 duplicate identity IDs, invalid source/replacement input IDs, and no-authority
-assumptions. Existing `timeline_diff_report.v1` artifacts are accepted as
+assumptions. Existing `timeline_diff_report.v2` artifacts are accepted as
 idempotent inputs by the diff-report facade when downstream queues already hold
 the standalone diff artifact. Schema-backed diff summaries can also route
 through the public operator-review and scheduler-handoff facades as
@@ -305,7 +305,7 @@ IDs for dependency/exclusivity integrity review, including review activity and
 timeline IDs, invalid-input IDs, issue-type counts, and flattened missing,
 self, cycle, order, and exclusivity evidence IDs without mutating schedules.
 Those schema-backed integrity reports can be promoted through the public
-operator-review and scheduler-handoff facades as `timeline_integrity_report.v1`
+operator-review and scheduler-handoff facades as `timeline_integrity_report.v2`
 source-artifact handoffs with `timeline_integrity_review` rows that preserve
 the source integrity row and dependency/exclusivity issue IDs without mutating
 schedules.
@@ -328,7 +328,7 @@ checks.
 
 `Timeline.publication_summary/2` and
 `OrbitalDynamics.timeline_publication_summary/2` emit schema-backed
-`timeline_publication_summary.v1` metadata for publication handoff. The summary
+`timeline_publication_summary.v2` metadata for publication handoff. The summary
 records deterministic publication ID and sequence, source artifact identity,
 superseded artifact IDs, downstream product IDs, invalidated downstream product
 IDs, optional dependency-impact status/counts, publication authority token,

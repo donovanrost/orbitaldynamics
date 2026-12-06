@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverReview do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "maneuver_review_report.v1", source_artifact_id, provenance)
+    build_package(rows, "maneuver_review_report.v2", source_artifact_id, provenance)
   end
 
   def recommendation_package(recommendation) do
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverReview do
   end
 
   defp result_artifact_report_rows(
-         %{"schema_contract" => "maneuver_review_report.v1"} = report,
+         %{"schema_contract" => "maneuver_review_report.v2"} = report,
          source
        ) do
     source_report_rows(report, source)

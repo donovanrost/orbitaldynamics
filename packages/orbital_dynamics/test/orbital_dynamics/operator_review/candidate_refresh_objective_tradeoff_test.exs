@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveTradeoffTest d
 
   test "candidate refresh source objective tradeoff reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_objective_tradeoff_review:001",
       "source_objective_tradeoff_report" => [
         %{
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveTradeoffTest d
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_objective_tradeoff_review:001",
              "review_count" => 1,
              "objective_tradeoff_review_count" => 1
@@ -56,16 +56,16 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveTradeoffTest d
 
     assert row["score_delta_from_selected"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact objective tradeoff reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_objective_tradeoff_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "objective_tradeoff_report" => %{
           "schema_contract" => "objective_tradeoff_report.v1",
           "source" => "wrapped.objective_tradeoff_report",
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveTradeoffTest d
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_objective_tradeoff_review:001",
              "review_count" => 1,
              "objective_tradeoff_review_count" => 1
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveTradeoffTest d
 
     assert row["score_delta_from_selected"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

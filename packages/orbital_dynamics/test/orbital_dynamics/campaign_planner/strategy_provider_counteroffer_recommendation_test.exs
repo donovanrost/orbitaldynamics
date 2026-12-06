@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferRecommenda
                  &1["provider_counteroffer_import_status"] == "review_required_before_import")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferRecommenda
                  &1["provider_counteroffer_import_status"] == "review_required_before_import")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 end

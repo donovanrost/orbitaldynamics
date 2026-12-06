@@ -7,8 +7,8 @@ defmodule OrbitalDynamics.ResourceFilter do
   simulator and does not propagate resource state over time.
   """
 
-  @schema_contract "resource_filter_report.v1"
-  @summary_schema_contract "resource_filter_summary.v1"
+  @schema_contract "resource_filter_report.v2"
+  @summary_schema_contract "resource_filter_summary.v2"
   @resource_availability_value_aliases %{
     "payload_available" => ["payload_available?"],
     "antenna_available" => ["antenna_available?"],
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.ResourceFilter do
     do: raise(ArgumentError, "candidates and summaries must be lists")
 
   @doc """
-  Builds only the `resource_filter_report.v1`, discarding kept candidates.
+  Builds only the `resource_filter_report.v2`, discarding kept candidates.
   """
   def report(resource_filter_report)
 
@@ -272,8 +272,8 @@ defmodule OrbitalDynamics.ResourceFilter do
   @doc """
   Builds a compact artifact-only resource suppression summary.
 
-  This helper accepts either an existing `resource_filter_report.v1`, an
-  existing `resource_filter_summary.v1`, or the candidate and resource-summary
+  This helper accepts either an existing `resource_filter_report.v2`, an
+  existing `resource_filter_summary.v2`, or the candidate and resource-summary
   inputs used to build one. It exposes suppressed-resource routing counts, ID
   maps, invalid-input evidence, and review rows without mutating schedules or
   propagating resource state.

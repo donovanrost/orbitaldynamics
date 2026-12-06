@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPolicyBuildTest do
     assert "resource summary filters suppressed refreshed candidates" in artifact["warnings"]
     refute "contact allocation excluded refreshed contact candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPolicyBuildTest do
 
     assert "contact allocation excluded refreshed contact candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

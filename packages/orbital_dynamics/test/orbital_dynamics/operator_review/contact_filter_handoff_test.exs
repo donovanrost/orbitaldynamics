@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
 
   test "schema validation rejects stale duplicate suppression handoff rows" do
     report = %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "id" => "contact_filter:duplicate_handoff",
       "model" => "thin_ground_network_availability_filter",
       "input_candidate_count" => 2,
@@ -37,16 +37,16 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
       ]
     }
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     package = OperatorReview.from_contact_filter_report(report)
     manifest = HandoffManifest.from_contact_filter_report(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_package_count =

@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
       base_plan(%{
         "planning_horizon" => %{"duration_s" => 600.0, "output_step_s" => 60.0},
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
+          "schema_contract" => "operator_review_package.v2",
           "source_artifact_type" => "score_term_report.v1",
           "review_count" => 2,
           "rows" => [
@@ -53,8 +53,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
           ]
         },
         "scheduler_handoff_manifest" => %{
-          "schema_contract" => "scheduler_handoff_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "manifest_id" => "scheduler_handoff_manifest:score_term_review",
           "row_count" => 3,
           "ready_count" => 0,
@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              "trust_boundary" => "cadence_score_import_queue"
            } = List.first(flat_import_score_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -331,7 +331,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_score_missed_obs")
            ) == 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -413,7 +413,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              }
            ] = score_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -540,7 +540,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_missed_alias")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -614,7 +614,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
 
     assert Enum.all?(revisit_additions, &(&1["target_id"] == "target_revisit_alias"))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -674,7 +674,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_alias")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -722,7 +722,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
     refute branch(artifact, "derived_score_term_pressure_score_gap:unrouted_downlink")
     refute branch(artifact, "derived_score_term_pressure_score_gap:unrouted_target")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

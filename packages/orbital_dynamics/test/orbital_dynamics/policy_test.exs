@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
   test "declares policy capabilities" do
     assert %{
-             artifact_contract: "policy_decision.v1",
+             artifact_contract: "policy_decision.v2",
              validation_level: :artifact_contract,
              classifications: classifications,
              scheduler_handoff_statuses: scheduler_handoff_statuses,
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
   test "exposes versioned approval policy bundles" do
     assert %{
-             "schema_contract" => "policy_bundle.v1",
+             "schema_contract" => "policy_bundle.v2",
              "id" => "contact_command_review_v1",
              "approval_policy" => %{
                "action_rules" => [_contact_rule, _command_rule, _invalid_input_rule]
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert Enum.all?(Policy.bundles(), fn bundle ->
              match?(
-               {:ok, %{"schema_contract" => "policy_bundle.v1"}},
+               {:ok, %{"schema_contract" => "policy_bundle.v2"}},
                Schema.validate_artifact(bundle)
              )
            end)
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.PolicyTest do
         %{bundle: "ground_network_allocation_v1"}
       )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
 
     assert decision["model_limits"] ==
@@ -315,7 +315,7 @@ defmodule OrbitalDynamics.PolicyTest do
         policy_source: "operator_config"
       )
 
-    assert {:ok, %{"schema_contract" => "policy_bundle.v1"}} = Schema.validate_artifact(bundle)
+    assert {:ok, %{"schema_contract" => "policy_bundle.v2"}} = Schema.validate_artifact(bundle)
 
     requirement = %{
       "activity_id" => "cmd_1",
@@ -348,7 +348,7 @@ defmodule OrbitalDynamics.PolicyTest do
            ] = matches
 
     assert %{
-             "schema_contract" => "policy_decision.v1",
+             "schema_contract" => "policy_decision.v2",
              "policy_bundle_id" => "org:mission_ops:authority:v1",
              "policy_bundle_provenance" => %{
                "source" => "organization_policy_adapter",
@@ -365,7 +365,7 @@ defmodule OrbitalDynamics.PolicyTest do
              ]
            } = decision
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -447,7 +447,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.PolicyTest do
         adapter: "example_policy_adapter"
       )
 
-    assert {:ok, %{"schema_contract" => "policy_bundle.v1"}} = Schema.validate_artifact(bundle)
+    assert {:ok, %{"schema_contract" => "policy_bundle.v2"}} = Schema.validate_artifact(bundle)
 
     assert %{
              "auto_approvable_risk_limit" => 0,
@@ -1189,7 +1189,7 @@ defmodule OrbitalDynamics.PolicyTest do
     assert status == "auto_approvable"
     assert [%{"policy_classification" => "auto_approvable"}] = requirements
     assert [%{"rule_id" => "contact_auto"}] = matches
-    assert decision["schema_contract"] == "policy_decision.v1"
+    assert decision["schema_contract"] == "policy_decision.v2"
     assert decision["classification"] == "auto_approvable"
   end
 
@@ -1243,12 +1243,12 @@ defmodule OrbitalDynamics.PolicyTest do
            ] = matches
 
     assert %{
-             "schema_contract" => "policy_decision.v1",
+             "schema_contract" => "policy_decision.v2",
              "classification" => "operator_review_required",
              "rule_matches" => ^matches
            } = decision
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -1298,12 +1298,12 @@ defmodule OrbitalDynamics.PolicyTest do
            ] = matches
 
     assert %{
-             "schema_contract" => "policy_decision.v1",
+             "schema_contract" => "policy_decision.v2",
              "classification" => "operator_review_required",
              "rule_matches" => ^matches
            } = decision
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -1361,7 +1361,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -1557,7 +1557,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["required_authority"] == "maneuver_authority")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -1693,7 +1693,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["observation_results"] == ["accepted", "failed"])
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -1983,7 +1983,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["escalation_queue"] == "tracking_operations")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -2062,7 +2062,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["required_authority"] == "contact_schedule_authority")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -2394,7 +2394,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["escalation_level"] == "flight_director")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -2454,7 +2454,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["escalation_level"] == "ops_lead")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -2525,7 +2525,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["escalation_queue"] == "ground_network_priority")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -2641,7 +2641,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -2692,7 +2692,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -3132,7 +3132,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["required_authority"] == "contact_schedule_authority")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -3184,7 +3184,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -3302,7 +3302,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["escalation_queue"] == "mission_operations")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -3406,7 +3406,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -3558,7 +3558,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["escalation_queue"] == "flight_dynamics")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4468,7 +4468,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4517,7 +4517,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4564,7 +4564,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4615,7 +4615,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4676,7 +4676,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert rule_matches == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4716,7 +4716,7 @@ defmodule OrbitalDynamics.PolicyTest do
     assert Enum.map(matches, & &1["target_id"]) == ["target_a", "target_b"]
     assert Enum.map(decision["rule_matches"], & &1["target_id"]) == ["target_a", "target_b"]
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4785,7 +4785,7 @@ defmodule OrbitalDynamics.PolicyTest do
              {"spacecraft", ["provider_z"]}
            ]
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4881,7 +4881,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert decision["classification"] == "operator_review_required"
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4923,7 +4923,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert decision["classification"] == "operator_review_required"
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -4965,7 +4965,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert decision["classification"] == "operator_review_required"
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5027,7 +5027,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5076,7 +5076,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5128,7 +5128,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5181,7 +5181,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5299,7 +5299,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     refute Enum.any?(matches, &(&1["activity_id"] == "dl_other"))
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5351,7 +5351,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5395,7 +5395,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5453,7 +5453,7 @@ defmodule OrbitalDynamics.PolicyTest do
              "policy_classification"
            ] == "operator_review_required"
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5514,7 +5514,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5687,7 +5687,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["station_calendar_directions"] == ["health_check"])
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5919,7 +5919,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["resolution_issue"] == "duplicate_contact_id")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -5986,7 +5986,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6085,7 +6085,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert rule_matches == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6120,7 +6120,7 @@ defmodule OrbitalDynamics.PolicyTest do
                  &1["required_authority"] == "contact_schedule_authority")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6211,7 +6211,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert decision["rule_matches"] == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6282,7 +6282,7 @@ defmodule OrbitalDynamics.PolicyTest do
              }
            ] = matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6344,7 +6344,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert rule_matches == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6418,7 +6418,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert rule_matches == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6480,7 +6480,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert rule_matches == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6575,7 +6575,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert rule_matches == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6641,7 +6641,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert rule_matches == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 
@@ -6708,7 +6708,7 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert rule_matches == matches
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(decision)
   end
 end

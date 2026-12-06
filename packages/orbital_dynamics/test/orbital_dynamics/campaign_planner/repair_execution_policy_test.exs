@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
     assert artifact["score_terms"]["schedule_churn_penalty"] < 0.0
     assert artifact["score_terms"]["schedule_move_penalty"] < 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     wrong_target =
@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
         ["observe"]
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(exempt_degraded_candidate)
 
     for invalid <- [wrong_target, wrong_kind, degraded_candidate] do
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
           end
         )
 
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(legacy)
     end
   end
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
              &(&1["candidate_id"] == "obs_degraded")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
     assert artifact["scoring_policy"]["schedule_move_cost_weight"] == 2.0
     assert artifact["score_terms"]["schedule_move_penalty"] == -200.0
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     invalid_ranking =
@@ -389,7 +389,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
              artifact["deltas"]
              |> Enum.filter(&(&1["activity_id"] == "obs_degraded"))
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

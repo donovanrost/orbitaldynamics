@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Collect do
   @moduledoc """
-  Contact allocation reports (`contact_allocation_report.v1`) and their summaries.
+  Contact allocation reports (`contact_allocation_report.v2`) and their summaries.
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Collect do
         direct: refresh_keys,
         artifact_fields: [:artifact | refresh_keys],
         rules: [
-          {:report, [{:rows, [nil, "contact_allocation_report.v1"]}]},
+          {:report, [{:rows, [nil, "contact_allocation_report.v2"]}]},
           {:fun, &ContactAllocation.Summary.report_from_summary_artifact/1}
         ],
         review: %{
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Collect do
           ],
           report: %{
             fields: %{
-              "schema_contract" => "contact_allocation_report.v1",
+              "schema_contract" => "contact_allocation_report.v2",
               "model" => "preserved_contact_allocation_rows"
             },
             counts: [

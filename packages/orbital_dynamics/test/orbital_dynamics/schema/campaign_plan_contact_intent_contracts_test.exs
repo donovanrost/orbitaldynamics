@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
   end
 
   test "accepts producer-derived contact intent base snapshots", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
         approval_policy: %{"policy_bundle_id" => "command_contact_authority_v1"}
       )
 
-    assert [%{"policy_decision" => %{"schema_contract" => "policy_decision.v1"}}] =
+    assert [%{"policy_decision" => %{"schema_contract" => "policy_decision.v2"}}] =
              policy_intents
 
     assert [] ==
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
         &Map.put(&1, "review_note", "intent reviewed")
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(enriched)
   end
 

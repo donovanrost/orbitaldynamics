@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
     assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_status, :schema_contract)) ==
              status_package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_preservation =
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:accepted_preservation_handoff",
       "accepted_planning_state" => %{
         "source_timeline_preservation_report" => report
@@ -200,7 +200,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:accepted_preservation_handoff",
              "review_count" => 1,
              "timeline_preservation_review_count" => 1,
@@ -247,10 +247,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
       })
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:mission_preservation_status_handoff",
       "mission_state" => %{
         "timeline_preservation_status" => status
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:mission_preservation_status_handoff",
              "review_count" => 1,
              "timeline_preservation_review_count" => 1,
@@ -320,10 +320,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -423,7 +423,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
       source = "candidate_refresh.#{state_key}.#{field}#{source_suffix}"
 
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "refresh_id" => "refresh:#{state_key}:#{field}",
         state_key => %{field => payload}
       }

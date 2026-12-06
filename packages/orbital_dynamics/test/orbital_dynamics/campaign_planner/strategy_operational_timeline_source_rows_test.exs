@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           observe("obs_timeline", "leo_1", "target_a", 300.0, 340.0, 8.0)
         ],
         "operational_timeline_report" => %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "source" => "cadence.operational_timeline",
           "row_count" => 3,
           "provenance" => %{"trust_boundary" => "cadence_timeline_export"},
@@ -215,14 +215,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "operational_timeline_report.v1",
+             "source_report_contract" => "operational_timeline_report.v2",
              "source_report_row_count" => 3,
              "weighted_feedback_row_count" => 1,
              "feedback_weight_sources" => ["cadence.timeline_sample_count"],
              "trust_boundaries" => ["cadence_timeline_export"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       })
 
     operational_timeline_report = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "source" => "cadence.live_operational_timeline",
       "row_count" => 2,
       "provenance" => %{"trust_boundary" => "cadence_live_timeline_export"},
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "operational_timeline_report.v1",
+             "source_report_contract" => "operational_timeline_report.v2",
              "source_report_row_count" => 2,
              "weighted_feedback_row_count" => 1,
              "feedback_weight_sources" => ["cadence.live_sample_count"],
@@ -381,7 +381,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
     assert %{
              "source" =>
                "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.operational_timeline_report",
-             "contract" => "operational_timeline_report.v1",
+             "contract" => "operational_timeline_report.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 2,
              "source_report_paths" => ["operational_timeline_report"],
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
     assert "contact_success_rate" in operational_timeline_input_keys
     assert "station_throughput_factor" in operational_timeline_input_keys
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -434,7 +434,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           |> Map.put("estimated_throughput_mb", 100.0)
         ],
         "planned_activity" => %{
-          "schema_contract" => "planned_activity.v1",
+          "schema_contract" => "planned_activity.v2",
           "id" => "cmd_planned_row",
           "type" => "command",
           "scenario_id" => "leo_1",
@@ -449,7 +449,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         },
         "planned_activities" => [
           %{
-            "schema_contract" => "planned_activity.v1",
+            "schema_contract" => "planned_activity.v2",
             "id" => "dl_planned_row",
             "type" => "downlink",
             "scenario_id" => "leo_1",
@@ -526,7 +526,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "planned_activity.v1",
+             "source_report_contract" => "planned_activity.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => [
@@ -537,7 +537,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "feedback_weight_sources" => ["planned_activity_sample_count"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -553,7 +553,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           |> Map.put("estimated_throughput_mb", 120.0)
         ],
         "proposed_contact" => %{
-          "schema_contract" => "proposed_contact.v1",
+          "schema_contract" => "proposed_contact.v2",
           "id" => "dl_proposed_row",
           "type" => "downlink",
           "scenario_id" => "leo_1",
@@ -571,7 +571,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           "scheduler_handoff" => %{
             "activity_type" => "contact",
             "external_id" => "dl_proposed_row",
-            "schema_contract" => "proposed_contact.v1"
+            "schema_contract" => "proposed_contact.v2"
           }
         },
         "proposed_contacts" => [
@@ -591,7 +591,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
             "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "dl_proposed_list_row",
-              "schema_contract" => "proposed_contact.v1"
+              "schema_contract" => "proposed_contact.v2"
             }
           }
         ]
@@ -656,7 +656,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "proposed_contact.v1",
+             "source_report_contract" => "proposed_contact.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => [
@@ -667,7 +667,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "feedback_weight_sources" => ["proposed_contact_sample_count"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -685,7 +685,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
     mission_state =
       mission_state_with_refresh_inputs()
       |> Map.put(:source_planned_activity, %{
-        "schema_contract" => "planned_activity.v1",
+        "schema_contract" => "planned_activity.v2",
         "id" => "cmd_mission_planned_row",
         "type" => "command",
         "scenario_id" => "leo_1",
@@ -701,7 +701,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         "feedback_weight_source" => "mission_planned_samples"
       })
       |> Map.put(:source_proposed_contact, %{
-        "schema_contract" => "proposed_contact.v1",
+        "schema_contract" => "proposed_contact.v2",
         "id" => "dl_mission_proposed_row",
         "type" => "downlink",
         "scenario_id" => "leo_1",
@@ -790,7 +790,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "planned_activity.v1",
+             "source_report_contract" => "planned_activity.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => ["mission_state.source_planned_activity"],
@@ -809,7 +809,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "proposed_contact.v1",
+             "source_report_contract" => "proposed_contact.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => ["mission_state.source_proposed_contact"],
@@ -821,7 +821,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "feedback_weight_sources" => ["mission_proposed_samples"]
            } = proposed_source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -949,7 +949,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "trust_boundaries" => ["cadence_execution_feedback"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -985,7 +985,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         "trust_boundary" => "live_execution_feedback"
       })
       |> Map.put(:source_realized_state_snapshot, %{
-        "schema_contract" => "realized_state_snapshot.v1",
+        "schema_contract" => "realized_state_snapshot.v2",
         "snapshot_id" => "realized_snapshot:mission_source",
         "provenance" => %{"trust_boundary" => "live_execution_snapshot"},
         "activities" => [
@@ -1081,7 +1081,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "trust_boundaries" => ["live_execution_feedback", "live_execution_snapshot"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1095,7 +1095,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           observe("obs_snapshot_row", "leo_1", "target_a", 300.0, 340.0, 8.0)
         ],
         "realized_state_snapshot" => %{
-          "schema_contract" => "realized_state_snapshot.v1",
+          "schema_contract" => "realized_state_snapshot.v2",
           "snapshot_id" => "cadence-snapshot-1",
           "trust_boundary" => "cadence_execution_snapshot",
           "activities" => [
@@ -1198,7 +1198,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "trust_boundaries" => ["cadence_execution_snapshot"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

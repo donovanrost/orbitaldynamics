@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayBuildTest do
 
   test "replays unavailable source contact intents into ground network state" do
     intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "prior_contact_intent_block",
       "activity_id" => "prior_contact_intent_block",
       "activity_type" => "downlink",
@@ -47,13 +47,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayBuildTest do
              }
            ] = artifact["contact_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays source contact intents from result artifact wrappers" do
     intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "prior_contact_intent_capacity",
       "activity_id" => "prior_contact_intent_capacity",
       "activity_type" => "downlink",
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayBuildTest do
     }
 
     nested_demand_intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "prior_contact_intent_nested_capacity",
       "activity_id" => "prior_contact_intent_nested_capacity",
       "activity_type" => "tracking",
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayBuildTest do
     }
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "contact_intents" => [intent, nested_demand_intent],
       "provenance" => %{"trust_boundary" => "mission_planning"}
     }
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayBuildTest do
                "source_result_artifact.contact_intents[0]",
                "source_result_artifact.contact_intents[1]"
              ],
-             "contract" => "contact_intent.v1",
+             "contract" => "contact_intent.v2",
              "count" => 2,
              "row_count" => 2,
              "station_feedback_count" => 1,
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayBuildTest do
              "trust_boundaries" => ["mission_planning"]
            } = get_in(artifact, ["provenance", "source_reports", "contact_intent"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

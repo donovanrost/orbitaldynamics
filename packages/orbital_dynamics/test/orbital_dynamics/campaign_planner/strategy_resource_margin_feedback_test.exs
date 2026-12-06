@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
              "trust_boundary" => "cadence_operational_feedback"
            } = List.first(resource_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              resource_branch["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
            )
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "projected_resources" => projected_resources
            } = resource_branch["resource_projection_report"]
 
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
              "leo_1" => %{"storage_margin" => 0.05}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
     assert resource_row["thermal_margin_c"] == 1.5
     assert "thermal_margin_low" in resource_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
     assert resource_row["power_margin"] == 0.05
     assert "power_margin_low" in resource_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
              &(&1["spacecraft_id"] == "leo_1" and &1["storage_margin"] == 0.05)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -357,7 +357,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
                &(&1["resource_field"] == "payload_available")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceMarginFeedbackTest do
                  &1["thermal_margin_c"] == 1.5)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

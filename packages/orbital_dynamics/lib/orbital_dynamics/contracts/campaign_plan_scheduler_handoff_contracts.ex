@@ -15,8 +15,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSchedulerHandoffContracts do
     |> validate_equal(
       "$.scheduler_handoff_manifest.source_artifact_type",
       Map.get(manifest, "source_artifact_type"),
-      "campaign_plan.v1",
-      "must identify campaign_plan.v1"
+      "campaign_plan.v2",
+      "must identify campaign_plan.v2"
     )
     |> validate_source_artifact_id(artifact, manifest)
   end

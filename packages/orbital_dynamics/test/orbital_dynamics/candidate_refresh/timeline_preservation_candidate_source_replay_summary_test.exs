@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationCandidateSourceRe
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{},
         "source_timeline_preservation_report" => branch_report
@@ -131,11 +131,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationCandidateSourceRe
       })
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{},
         "source_command_window_report" => %{
-          "schema_contract" => "command_window_report.v1",
+          "schema_contract" => "command_window_report.v2",
           "rows" => []
         }
       },
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationCandidateSourceRe
       })
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "source_timeline_preservation_status" => unmarked_branch_status
       },
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationCandidateSourceRe
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{},
         "source_timeline_preservation_status" => branch_status

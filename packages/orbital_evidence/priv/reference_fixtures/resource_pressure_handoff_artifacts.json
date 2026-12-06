@@ -20,7 +20,7 @@
       "import_status_counts": {
         "review_required_before_import": 4
       },
-      "manifest_id": "scheduler_handoff_manifest:operational_readiness:resource_projection_report.v1:resource_summaries",
+      "manifest_id": "scheduler_handoff_manifest:operational_readiness:resource_projection_report.v2:resource_summaries",
       "missing_import_count": 0,
       "model": "artifact_only_scheduler_handoff_manifest",
       "model_limit_count": 4,
@@ -62,9 +62,9 @@
         "operational_readiness_review": 4
       },
       "row_derived_unavailable_resource_reason_keys": "antenna_unavailable|payload_unavailable",
-      "schema_contract": "scheduler_handoff_manifest.v1",
-      "source_artifact_id": "operational_readiness:resource_projection_report.v1:resource_summaries",
-      "source_artifact_type": "operational_readiness_report.v1",
+      "schema_contract": "scheduler_handoff_manifest.v2",
+      "source_artifact_id": "operational_readiness:resource_projection_report.v2:resource_summaries",
+      "source_artifact_type": "operational_readiness_report.v2",
       "source_review_count": 4,
       "source_review_queue_counts": {
         "operational_readiness_review|review_operational_readiness|operator_review_required": 4
@@ -77,13 +77,13 @@
     "id": "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1",
     "inputs": {
       "artifact_path": "study_results/scheduler_handoff_resource_pressure_v1.json",
-      "contract": "scheduler_handoff_manifest.v1"
+      "contract": "scheduler_handoff_manifest.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external scheduler API validation",
       "checks resource-pressure import routing and no-write authorization boundary only"
     ],
-    "model_id": "artifact.scheduler_handoff_manifest.v1",
+    "model_id": "artifact.scheduler_handoff_manifest.v2",
     "reference_case": "checked-in resource-pressure scheduler handoff manifest artifact",
     "tolerances": {
       "blocked_count": 0,
@@ -128,7 +128,7 @@
       "passed_gate_count": 3,
       "readiness_level": "operator_review",
       "ready_for_import_count": 0,
-      "report_id": "operational_readiness:resource_projection_report.v1:resource_summaries",
+      "report_id": "operational_readiness:resource_projection_report.v2:resource_summaries",
       "resource_availability_pressure_count": 2,
       "resource_availability_reason_counts": {
         "antenna_unavailable": 1,
@@ -164,9 +164,9 @@
       "row_derived_resource_availability_reason_keys": "antenna_unavailable|payload_unavailable",
       "row_derived_review_gate_count": 3,
       "row_derived_unavailable_resource_reason_keys": "antenna_unavailable|payload_unavailable",
-      "schema_contract": "operational_readiness_report.v1",
+      "schema_contract": "operational_readiness_report.v2",
       "source_artifact_id": "resource_summaries",
-      "source_artifact_type": "resource_projection_report.v1",
+      "source_artifact_type": "resource_projection_report.v2",
       "source_model_count": 1,
       "source_model_limit_count": 9,
       "status": "review_required",
@@ -176,13 +176,13 @@
     "id": "fixture.artifact.operational_readiness_report.resource_pressure_v1",
     "inputs": {
       "artifact_path": "study_results/operational_readiness_resource_pressure_v1.json",
-      "contract": "operational_readiness_report.v1"
+      "contract": "operational_readiness_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks resource-pressure readiness classification and no-execution boundary only"
     ],
-    "model_id": "artifact.operational_readiness_report.v1",
+    "model_id": "artifact.operational_readiness_report.v2",
     "reference_case": "checked-in resource-pressure operational readiness artifact",
     "tolerances": {
       "gate_count": 0,
@@ -230,20 +230,20 @@
         "operational_readiness_review": 4
       },
       "row_derived_unavailable_resource_reason_keys": "antenna_unavailable|payload_unavailable",
-      "schema_contract": "operator_review_package.v1",
+      "schema_contract": "operator_review_package.v2",
       "timeline_diff_count": 0
     },
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.operator_review_package.resource_pressure_v1",
     "inputs": {
       "artifact_path": "study_results/operator_review_resource_pressure_v1.json",
-      "contract": "operator_review_package.v1"
+      "contract": "operator_review_package.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operator workflow validation",
       "checks resource-pressure review routing and artifact-only review boundary only"
     ],
-    "model_id": "artifact.operator_review_package.v1",
+    "model_id": "artifact.operator_review_package.v2",
     "reference_case": "checked-in resource-pressure operator review artifact",
     "tolerances": {
       "resource_availability_review_row_count": 0,
@@ -277,7 +277,7 @@
       "operator_authority": "not_granted_by_quality_gate_report",
       "passed_gate_count": 3,
       "readiness_level": "operator_review",
-      "report_id": "quality_gate:resource_projection_report.v1:resource_summaries",
+      "report_id": "quality_gate:resource_projection_report.v2:resource_summaries",
       "resource_availability_gate_count": 1,
       "review_gate_count": 3,
       "row_count": 6,
@@ -308,23 +308,23 @@
       "row_derived_resource_availability_reason_keys": "antenna_unavailable|payload_unavailable",
       "row_derived_review_gate_count": 3,
       "row_derived_unavailable_resource_reason_keys": "antenna_unavailable|payload_unavailable",
-      "schema_contract": "quality_gate_report.v1",
+      "schema_contract": "quality_gate_report.v2",
       "source_artifact_id": "resource_summaries",
-      "source_artifact_type": "resource_projection_report.v1",
-      "source_readiness_report_id": "operational_readiness:resource_projection_report.v1:resource_summaries",
+      "source_artifact_type": "resource_projection_report.v2",
+      "source_readiness_report_id": "operational_readiness:resource_projection_report.v2:resource_summaries",
       "status": "review_required"
     },
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.quality_gate_report.resource_pressure_v1",
     "inputs": {
       "artifact_path": "study_results/quality_gate_resource_pressure_v1.json",
-      "contract": "quality_gate_report.v1"
+      "contract": "quality_gate_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external operations validation",
       "checks resource-pressure gate routing and no-authority boundary only"
     ],
-    "model_id": "artifact.quality_gate_report.v1",
+    "model_id": "artifact.quality_gate_report.v2",
     "reference_case": "checked-in resource-pressure quality gate artifact",
     "tolerances": {
       "gate_count": 0,

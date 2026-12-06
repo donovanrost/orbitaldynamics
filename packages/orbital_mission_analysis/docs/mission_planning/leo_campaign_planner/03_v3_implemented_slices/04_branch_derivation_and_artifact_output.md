@@ -83,7 +83,7 @@ The V3 artifact includes:
   link capacity remains below the selected branch's required downlink volume,
   explanation rows also
   carry required volume, selected adjusted throughput, shortfall, requirement
-  status, and selected contact IDs. `strategy_recommendation.v1` executable
+  status, and selected contact IDs. `strategy_recommendation.v2` executable
   validation checks these explanation rows for stable IDs, typed numeric
   evidence, boolean risk values, and the stable activity/scenario,
   station/spacecraft/target IDs carried by risk-driver rows. Command-feedback

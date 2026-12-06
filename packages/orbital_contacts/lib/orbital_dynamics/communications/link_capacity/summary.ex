@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
   @moduledoc false
 
-  @schema_contract "link_capacity_report.v1"
-  @summary_schema_contract "link_capacity_summary.v1"
+  @schema_contract "link_capacity_report.v2"
+  @summary_schema_contract "link_capacity_summary.v2"
 
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.ContactNormalization
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Summary do
         row_ids_by_station(rows, "ambiguous_actual_completion_contact_ids"),
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "link_capacity_report.v1",
+        "source" => "link_capacity_report.v2",
         "operator_authority" => "not_granted_by_summary",
         "station_unavailable_aliases" => context.station_unavailable_aliases,
         "station_availability_precedence" => context.station_availability_precedence,

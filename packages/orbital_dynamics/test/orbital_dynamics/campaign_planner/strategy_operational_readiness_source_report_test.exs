@@ -15,11 +15,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
                           status,
                           gate_classification ->
       %{
-        "schema_contract" => "operational_readiness_report.v1",
-        "schema_version" => 1,
+        "schema_contract" => "operational_readiness_report.v2",
+        "schema_version" => 2,
         "model" => "operational_readiness.v1",
-        "report_id" => "operational_readiness:planned_activity.v1:#{prefix}",
-        "source_artifact_type" => "planned_activity.v1",
+        "report_id" => "operational_readiness:planned_activity.v2:#{prefix}",
+        "source_artifact_type" => "planned_activity.v2",
         "source_artifact_id" => "#{prefix}_activity",
         "readiness_level" => readiness_level,
         "import_classification" => import_classification,
@@ -88,13 +88,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
       |> Map.put("source_operational_readiness_report", direct_report)
       |> Map.put("operational_readiness_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "operational_readiness_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_operational_readiness_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_operational_readiness_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_operational_readiness_boundary"}
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "operational_readiness_report.v1",
+             "contract" => "operational_readiness_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => replay_source_paths,
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
              "mission_state.source_result_artifact.operational_readiness_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

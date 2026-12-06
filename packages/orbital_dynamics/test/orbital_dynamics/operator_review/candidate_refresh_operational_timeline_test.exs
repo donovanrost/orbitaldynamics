@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
 
   test "candidate refresh source operational timeline reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:ops_timeline_review:001",
       "source_operational_timeline_report" => %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "source" => "mission_state.source_operational_timeline_report",
         "rows" => [
           %{
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:ops_timeline_review:001",
              "review_count" => 1,
              "operational_timeline_count" => 1,
@@ -62,18 +62,18 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
              }
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact operational timeline reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_ops_timeline_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "operational_timeline_report" => %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "source" => "wrapped.operational_timeline_report",
           "rows" => [
             %{
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_ops_timeline_review:001",
              "review_count" => 1,
              "operational_timeline_count" => 1,
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
              }
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

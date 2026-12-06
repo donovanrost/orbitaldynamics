@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Checks do
       "source_timeline_id",
       "replacement_timeline_id"
     ])
-    |> validate_optional_schema_contract(path, delta, "plan_delta.v1")
+    |> validate_optional_schema_contract(path, delta, "plan_delta.v2")
     |> expect_optional_type(path, delta, "timeline_link", :map)
     |> validate_optional_timeline_link(path, delta, "timeline_link")
     |> expect_optional_type(path, delta, "reason", :binary)

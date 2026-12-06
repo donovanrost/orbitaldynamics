@@ -387,7 +387,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
       |> Enum.sort()
 
     %{
-      "source_report_contract" => "timeline_feedback_report.v1",
+      "source_report_contract" => "timeline_feedback_report.v2",
       "source_report_count" => length(sources),
       "source_report_row_count" => sum_source_count(sources, "source_report_row_count"),
       "input_keys" =>
@@ -423,7 +423,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
       |> Enum.sort()
 
     %{
-      "source_report_contract" => "timeline_diff_report.v1",
+      "source_report_contract" => "timeline_diff_report.v2",
       "source_report_count" => length(sources),
       "source_report_row_count" => sum_source_count(sources, "source_report_row_count"),
       "source_removed_downlink_count" =>
@@ -465,7 +465,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
       |> Enum.sort()
 
     %{
-      "source_report_contract" => "operational_timeline_report.v1",
+      "source_report_contract" => "operational_timeline_report.v2",
       "source_report_count" => length(sources),
       "source_report_row_count" => sum_source_count(sources, "source_report_row_count"),
       "source_contact_feedback_count" =>
@@ -509,7 +509,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
       |> Enum.sort()
 
     %{
-      "source_report_contract" => "command_window_report.v1",
+      "source_report_contract" => "command_window_report.v2",
       "source_report_count" => length(sources),
       "source_report_row_count" => sum_source_count(sources, "source_report_row_count"),
       "source_command_feedback_count" =>
@@ -535,7 +535,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
       |> Enum.sort()
 
     %{
-      "source_report_contract" => "maneuver_review_report.v1",
+      "source_report_contract" => "maneuver_review_report.v2",
       "source_report_count" => length(sources),
       "source_report_row_count" => sum_source_count(sources, "source_report_row_count"),
       "source_maneuver_success_feedback_count" =>

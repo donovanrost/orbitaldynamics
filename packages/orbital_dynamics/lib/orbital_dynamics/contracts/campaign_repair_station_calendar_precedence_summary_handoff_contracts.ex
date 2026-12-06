@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationCalendarPrecedenceSumma
   defp source_rows(%{
          "source_station_calendar_precedence_summary" =>
            %{
-             "schema_contract" => "station_calendar_precedence_summary.v1"
+             "schema_contract" => "station_calendar_precedence_summary.v2"
            } = summary
        }) do
     StationCalendar.source_report_rows(summary, @source)

@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Timeline.PublicationSummarySpec.Checks do
       path,
       summary,
       "schema_contract",
-      "timeline_publication_summary.v1"
+      "timeline_publication_summary.v2"
     )
     |> expect_equal(
       path,

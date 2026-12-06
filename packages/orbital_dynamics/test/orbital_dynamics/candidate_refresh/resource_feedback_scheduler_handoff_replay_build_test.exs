@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackSchedulerHandoffRepla
 
   test "scheduler-handoff battery margin replay supersedes stale base battery derivation inputs" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "spacecraft_id" => "leo_1",
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackSchedulerHandoffRepla
 
     assert %{
              "paths" => ["source_scheduler_handoff_manifest.rows.source_resource_projection"],
-             "contract" => "resource_projection_report.v1",
+             "contract" => "resource_projection_report.v2",
              "count" => 1,
              "row_count" => 1,
              "projected_resource_count" => 1,
@@ -64,13 +64,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackSchedulerHandoffRepla
              "trust_boundaries" => ["cadence_ops"]
            } = get_in(artifact, ["provenance", "source_reports", "resource_projection_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays resource filter margin suppressions from scheduler handoff manifests" do
     report = %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "suppressed_candidates" => [
         %{
           "id" => "prior_observe_storage_block",
@@ -117,13 +117,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackSchedulerHandoffRepla
              "storage_margin"
            ] == 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "imported resource filter battery suppressions supersede stale base battery derivation inputs" do
     report = %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "suppressed_candidates" => [
         %{
           "id" => "prior_observe_power_block",
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackSchedulerHandoffRepla
     refute Map.has_key?(summary, "battery_capacity_wh")
     refute Map.has_key?(summary, "battery_energy_used_wh")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackSchedulerHandoffRepla
 
     assert %{
              "paths" => ["source_scheduler_handoff_manifest.rows.source_resource_suppression"],
-             "contract" => "resource_filter_report.v1",
+             "contract" => "resource_filter_report.v2",
              "count" => 1,
              "row_count" => 1,
              "suppressed_candidate_count" => 0,
@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackSchedulerHandoffRepla
     refute get_in(artifact, ["operational_feedback", "resource_margin_overrides", "sat_1"])
     refute get_in(artifact, ["operational_feedback", "resource_availability_overrides", "sat_1"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

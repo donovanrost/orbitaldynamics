@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary do
   @moduledoc """
-  The summary declaration of the `operational_timeline_report.v1` reports of a candidate refresh
+  The summary declaration of the `operational_timeline_report.v2` reports of a candidate refresh
   (see `Orbital.Lineage.Summary`). `__MODULE__.Report` reads one report.
   """
 
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary 
   def declaration do
     %{
       header: %{
-        contract: {:constant, "operational_timeline_report.v1"},
+        contract: {:constant, "operational_timeline_report.v2"},
         trust: %{
           row: [],
           report: [{:fun, &TrustBoundaries.report_boundaries(&1, :operational_timeline)}]

@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Policy.PolicyDecisionSpec.Checks do
     issues
     |> require_fields(path, decision, ["schema_contract", "classification"])
     |> validate_stable_ids(path, decision, ["policy_bundle_id"])
-    |> expect_equal(path, decision, "schema_contract", "policy_decision.v1")
+    |> expect_equal(path, decision, "schema_contract", "policy_decision.v2")
     |> expect_one_of(path, decision, "classification", @classification_values)
     |> expect_optional_list(path, decision, "rule_matches")
     |> validate_optional_rows(

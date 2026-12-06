@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairArtifact do
 
   alias OrbitalDynamics.{HandoffManifest, OperatorReview, Timeline}
 
-  @schema_version 2
+  @schema_version 3
 
   def build(request, attrs) when is_map(request) and is_map(attrs) do
     prior_plan = Map.fetch!(attrs, :prior_plan)

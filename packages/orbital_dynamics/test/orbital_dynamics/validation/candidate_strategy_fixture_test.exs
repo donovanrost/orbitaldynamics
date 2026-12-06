@@ -22,11 +22,11 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
     ]
 
   test "verifies curated proposed contact reference fixtures" do
-    fixture_id = "fixture.artifact.proposed_contact.v1"
+    fixture_id = "fixture.artifact.proposed_contact.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.proposed_contact.v1"
+    assert fixture["model_id"] == "artifact.proposed_contact.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = proposed_contact_fixture()
@@ -55,14 +55,14 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "proposed_contact.v1")
+             Schema.validate_artifact(report, schema_contract: "proposed_contact.v2")
 
     stale_source_window_id =
       Map.put(report, "source_window_id", "window:leo_1:ground_station_access:equator_prime:2")
 
     assert {:error, stale_source_window_id_report} =
              Schema.validate_artifact(stale_source_window_id,
-               schema_contract: "proposed_contact.v1"
+               schema_contract: "proposed_contact.v2"
              )
 
     assert Enum.any?(
@@ -263,11 +263,11 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
   end
 
   test "verifies curated strategy branch reference fixtures" do
-    fixture_id = "fixture.artifact.strategy_branch.v1"
+    fixture_id = "fixture.artifact.strategy_branch.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.strategy_branch.v1"
+    assert fixture["model_id"] == "artifact.strategy_branch.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = strategy_branch_fixture()
@@ -296,24 +296,24 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "strategy_branch.v1")
+             Schema.validate_artifact(report, schema_contract: "strategy_branch.v2")
 
     stale_score = Map.put(report, "score", report["score"] + 1.0)
 
     assert {:error, stale_score_report} =
              Schema.validate_artifact(stale_score,
-               schema_contract: "strategy_branch.v1"
+               schema_contract: "strategy_branch.v2"
              )
 
     assert Enum.any?(stale_score_report["errors"], &(&1["path"] == "$.score"))
   end
 
   test "verifies curated strategy recommendation reference fixtures" do
-    fixture_id = "fixture.artifact.strategy_recommendation.v1"
+    fixture_id = "fixture.artifact.strategy_recommendation.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.strategy_recommendation.v1"
+    assert fixture["model_id"] == "artifact.strategy_recommendation.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = strategy_recommendation_fixture()
@@ -342,7 +342,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "strategy_recommendation.v1")
+             Schema.validate_artifact(report, schema_contract: "strategy_recommendation.v2")
 
     stale_ranked_branch_ids =
       Map.put(
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
 
     assert {:error, stale_rank_report} =
              Schema.validate_artifact(stale_ranked_branch_ids,
-               schema_contract: "strategy_recommendation.v1"
+               schema_contract: "strategy_recommendation.v2"
              )
 
     assert Enum.any?(stale_rank_report["errors"], &(&1["path"] == "$.recommended_branch_id"))

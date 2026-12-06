@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "candidate_rejection_report.v1",
+    contract: "candidate_rejection_report.v2",
     family: "candidate_rejection_report",
-    version: 1,
-    nested_contracts: ["planned_activity.v1"]
+    version: 2,
+    nested_contracts: ["planned_activity.v2"]
 
   schema_contract_field()
   field :model, :string, required: true, const: "artifact_only_candidate_rejection_explanation"

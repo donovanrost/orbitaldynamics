@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.contact_allocation_provider_reservation_request_summary.v1": {
+  "fixture.artifact.contact_allocation_provider_reservation_request_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -79,21 +79,21 @@
           "equator_prime": ["dl_review_overlap"]
         }
       },
-      "schema_contract": "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract": "contact_allocation_provider_reservation_request_summary.v2",
       "source": "validation.provider_reservation_request_summary",
-      "source_artifact_type": "contact_allocation_report.v1"
+      "source_artifact_type": "contact_allocation_report.v2"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.contact_allocation_provider_reservation_request_summary.v1",
+    "id": "fixture.artifact.contact_allocation_provider_reservation_request_summary.v2",
     "inputs": {
-      "contract": "contact_allocation_provider_reservation_request_summary.v1",
-      "source": "study_results/contact_allocation_provider_reservation_request_summary_v1.json"
+      "contract": "contact_allocation_provider_reservation_request_summary.v2",
+      "source": "study_results/contact_allocation_provider_reservation_request_summary_v2.json"
     },
     "known_limits": [
       "internal generated artifact regression, not external provider reservation validation",
       "checks provider-reservation request, review, no-request routing maps and no-provider-write boundary only"
     ],
-    "model_id": "artifact.contact_allocation_provider_reservation_request_summary.v1",
+    "model_id": "artifact.contact_allocation_provider_reservation_request_summary.v2",
     "reference_case": "checked-in provider reservation request summary fixture",
     "tolerances": {
       "input_contact_count": 0,
@@ -179,7 +179,7 @@
       "required_capacity_fraction_total": 0.75,
       "returned_allocated_contact_count": 2,
       "row_count": 3,
-      "schema_contract": "contact_allocation_report.v1",
+      "schema_contract": "contact_allocation_report.v2",
       "selected_contact_count": 2,
       "station_calendar_trust_boundary_status_counts": {
         "declared": 3
@@ -189,13 +189,13 @@
     "id": "fixture.artifact.contact_allocation_report.reduced_capacity_pack",
     "inputs": {
       "artifact_path": "study_results/contact_allocation_capacity_pack_report_v1.json",
-      "contract": "contact_allocation_report.v1"
+      "contract": "contact_allocation_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external allocation validation",
       "checks reduced-capacity station pack counts, contact routing, capacity fractions, and model-limit boundary only"
     ],
-    "model_id": "artifact.contact_allocation_report.v1",
+    "model_id": "artifact.contact_allocation_report.v2",
     "reference_case": "checked-in reduced-capacity contact allocation pack artifact",
     "tolerances": {
       "allocated_contact_count": 0,

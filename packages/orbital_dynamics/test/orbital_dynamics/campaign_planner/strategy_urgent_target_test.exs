@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
            |> get_in(["repair_result", "source_candidate_activities"])
            |> Enum.all?(&(&1["ends_at_s"] <= 250.0))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
              }
            ] = branch(artifact, "urgent")["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -412,7 +412,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
 
     refute Enum.any?(urgent["risk_indicators"], &(&1["type"] == "urgent_target_unvalidated"))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -454,7 +454,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
 
     refute Enum.any?(urgent["risk_indicators"], &(&1["type"] == "urgent_target_unvalidated"))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRejectionSourceReport
 
   test "strategy carries mission-state candidate-rejection reports into branch refresh requests" do
     direct_report = %{
-      "schema_contract" => "candidate_rejection_report.v1",
+      "schema_contract" => "candidate_rejection_report.v2",
       "rejected_count" => 2,
       "reviewable_count" => 1,
       "invalid_candidate_input_count" => 1,
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRejectionSourceReport
     }
 
     canonical_report = %{
-      "schema_contract" => "candidate_rejection_report.v1",
+      "schema_contract" => "candidate_rejection_report.v2",
       "rejected_count" => 1,
       "reviewable_count" => 1,
       "invalid_candidate_input_count" => 0,
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRejectionSourceReport
     }
 
     source_wrapped_report = %{
-      "schema_contract" => "candidate_rejection_report.v1",
+      "schema_contract" => "candidate_rejection_report.v2",
       "rejected_count" => 1,
       "reviewable_count" => 1,
       "invalid_candidate_input_count" => 1,
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRejectionSourceReport
     }
 
     result_wrapped_report = %{
-      "schema_contract" => "candidate_rejection_report.v1",
+      "schema_contract" => "candidate_rejection_report.v2",
       "rejected_count" => 1,
       "reviewable_count" => 0,
       "invalid_candidate_input_count" => 0,
@@ -99,13 +99,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRejectionSourceReport
       |> Map.put("source_candidate_rejection_report", direct_report)
       |> Map.put("candidate_rejection_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "candidate_rejection_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_candidate_rejection_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_candidate_rejection_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_candidate_rejection_boundary"}
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRejectionSourceReport
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRejectionSourceReport
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "candidate_rejection_report.v1",
+             "contract" => "candidate_rejection_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 5,
              "source_report_paths" => replay_source_paths,
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateRejectionSourceReport
                  &1["term_key"] == "candidate_rejection_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

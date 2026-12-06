@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Contracts.ContactContentionResolutionSummaryContracts 
       path,
       summary,
       "schema_contract",
-      "contact_contention_resolution_summary.v1"
+      "contact_contention_resolution_summary.v2"
     )
     |> expect_equal(
       path,
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.Contracts.ContactContentionResolutionSummaryContracts 
       path,
       summary,
       "source_artifact_type",
-      "contact_contention_resolution_report.v1"
+      "contact_contention_resolution_report.v2"
     )
     |> expect_type(path, summary, "policy", :map)
     |> validate_contact_contention_resolution_policy(
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.Contracts.ContactContentionResolutionSummaryContracts 
           path <> ".assumptions",
           assumptions,
           "source",
-          "contact_contention_resolution_report.v1"
+          "contact_contention_resolution_report.v2"
         )
 
       _assumptions ->

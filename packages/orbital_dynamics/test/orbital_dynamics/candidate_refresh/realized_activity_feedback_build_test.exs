@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
              "provenance",
              "operational_feedback",
              "source_timeline_feedback_report_contract"
-           ]) == "timeline_feedback_report.v1"
+           ]) == "timeline_feedback_report.v2"
 
     assert get_in(artifact, [
              "provenance",
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
              "source_execution_uncertainty_missing_count"
            ]) == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
               "trust_boundary" => "cadence_live_realized_feedback"
             },
             "source_realized_state_snapshot" => %{
-              "schema_contract" => "realized_state_snapshot.v1",
+              "schema_contract" => "realized_state_snapshot.v2",
               "snapshot_id" => "snapshot:ops",
               "provenance" => %{"trust_boundary" => "cadence_realized_snapshot"},
               "activities" => [
@@ -368,7 +368,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
               ]
             },
             "source_result_artifact" => %{
-              "schema_contract" => "result_artifact.v1",
+              "schema_contract" => "result_artifact.v2",
               "study_id" => "realized_wrapper",
               "metadata" => %{"trust_boundary" => "wrapped_realized_feedback"},
               "source_realized_activity" => %{
@@ -438,7 +438,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
     assert provenance["source_weighted_feedback_row_count"] == 1
     assert provenance["feedback_weight_sources"] == ["live_samples"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -478,8 +478,8 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
             }
           ])
           |> Map.put("operator_review_package", %{
-            "schema_contract" => "operator_review_package.v1",
-            "source_artifact_type" => "timeline_feedback_report.v1",
+            "schema_contract" => "operator_review_package.v2",
+            "source_artifact_type" => "timeline_feedback_report.v2",
             "provenance" => %{"trust_boundary" => "ops_review_queue"},
             "rows" => [
               %{
@@ -506,8 +506,8 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
             ]
           })
           |> Map.put("scheduler_handoff_manifest", %{
-            "schema_contract" => "scheduler_handoff_manifest.v1",
-            "source_artifact_type" => "operator_review_package.v1",
+            "schema_contract" => "scheduler_handoff_manifest.v2",
+            "source_artifact_type" => "operator_review_package.v2",
             "provenance" => %{"trust_boundary" => "cadence_review_queue"},
             "rows" => [
               %{
@@ -594,7 +594,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
     assert provenance["source_weighted_feedback_row_count"] == 1
     assert provenance["feedback_weight_sources"] == ["ops_sample_count"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

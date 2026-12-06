@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Provenanc
       key: "candidate_rejection_report",
       name: "candidate_rejection",
       replay: %{
-        contract: "candidate_rejection_report.v1",
+        contract: "candidate_rejection_report.v2",
         assumptions: ["candidate_selection", :import_approval],
         steps: [{:copy, Enum.map(@counts, &{&1, :integer}) ++ Enum.map(@maps, &{&1, :map})}],
         flags: [

@@ -104,10 +104,10 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
     issues
     |> require_fields("$", artifact, required_fields)
     |> validate_stable_ids("$", artifact, ["refresh_id", "study_id", "snapshot_id"])
-    |> expect_equal("$", artifact, "schema_version", 1)
-    |> expect_equal("$", artifact, "schema_contract", "candidate_refresh.v1")
+    |> expect_equal("$", artifact, "schema_version", 2)
+    |> expect_equal("$", artifact, "schema_contract", "candidate_refresh.v2")
     |> expect_equal("$", artifact, "artifact_type", "candidate_refresh")
-    |> expect_equal("$", artifact, "planner", "candidate_refresh.v1")
+    |> expect_equal("$", artifact, "planner", "candidate_refresh.v2")
     |> expect_number("$", artifact, "current_epoch_s")
     |> expect_type("$", artifact, "remaining_horizon", :map)
     |> expect_type("$", artifact, "accepted_planning_state", :map)

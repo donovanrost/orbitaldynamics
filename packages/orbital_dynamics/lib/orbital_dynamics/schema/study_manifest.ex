@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Schema.StudyManifest do
   @moduledoc """
-  JSON Schema export and field reference for `study_manifest.v1`.
+  JSON Schema export and field reference for `study_manifest.v2`.
 
   The schema is structural. `Orbital.Studies.Manifest.from_map/1` and the
   manifest lint task remain the executable semantic validators.

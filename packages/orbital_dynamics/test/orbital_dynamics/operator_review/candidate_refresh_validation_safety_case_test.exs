@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
       )
 
     quality_gate_report = %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "status" => "review_required",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_validation_safety_review:001",
       "source_validation_safety_case_summary" => [summary]
     }
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_validation_safety_review:001",
              "review_count" => 2,
              "validation_safety_case_review_count" => 2
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
                  "status" => "blocked"
                },
                "source_validation_safety_case_summary" => %{
-                 "schema_contract" => "validation_safety_case_summary.v1",
+                 "schema_contract" => "validation_safety_case_summary.v2",
                  "case_id" => "case:branch-refresh",
                  "status" => "blocked"
                }
@@ -64,11 +64,11 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
                "required_operator_action" => "review_validation_safety_case",
                "approval_status" => "operator_review_required",
                "validation_safety_case_evidence_status" => "review_required",
-               "validation_safety_case_input_contract" => "quality_gate_report.v1"
+               "validation_safety_case_input_contract" => "quality_gate_report.v2"
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
       )
 
     quality_gate_report = %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "status" => "review_required",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -94,10 +94,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_validation_safety_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "validation_safety_case_summary" => summary
       }
     }
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_validation_safety_review:001",
              "review_count" => 2,
              "validation_safety_case_review_count" => 2
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
                "validation_safety_case_evidence_status" => "blocked",
                "validation_safety_case_input_contract" => "model_acceptance_report.v1",
                "source_validation_safety_case_summary" => %{
-                 "schema_contract" => "validation_safety_case_summary.v1",
+                 "schema_contract" => "validation_safety_case_summary.v2",
                  "case_id" => "case:wrapped-refresh",
                  "status" => "blocked"
                }
@@ -133,11 +133,11 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
                "required_operator_action" => "review_validation_safety_case",
                "approval_status" => "operator_review_required",
                "validation_safety_case_evidence_status" => "review_required",
-               "validation_safety_case_input_contract" => "quality_gate_report.v1"
+               "validation_safety_case_input_contract" => "quality_gate_report.v2"
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
       )
 
     quality_gate_report = %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "status" => "review_required",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:state_validation_safety_review:001",
       "accepted_planning_state" => %{"source_validation_safety_case_summary" => summary},
       "mission_state" => %{"validation_safety_case_summary" => summary}
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:state_validation_safety_review:001",
              "review_count" => 4,
              "validation_safety_case_review_count" => 4
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
              "validation_safety_case_evidence_status" => "blocked",
              "validation_safety_case_input_contract" => "model_acceptance_report.v1",
              "source_validation_safety_case_summary" => %{
-               "schema_contract" => "validation_safety_case_summary.v1",
+               "schema_contract" => "validation_safety_case_summary.v2",
                "case_id" => "case:state-refresh",
                "status" => "blocked"
              }
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
     assert manifest["row_count"] == 0
     assert manifest["rows"] == []
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

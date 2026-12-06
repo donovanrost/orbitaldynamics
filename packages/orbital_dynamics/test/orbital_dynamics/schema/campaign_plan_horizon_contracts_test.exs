@@ -13,12 +13,12 @@ defmodule OrbitalDynamics.Schema.CampaignPlanHorizonContractsTest do
   end
 
   test "validates the checked-in V1 planning horizon", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "exports typed positive fields for a declared planning horizon" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
     horizon = get_in(schema, ["properties", "planning_horizon"])
 
     assert horizon["type"] == "object"
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanHorizonContractsTest do
   test "accepts omitted horizon fields for direct planner artifacts", %{artifact: artifact} do
     empty_horizon = Map.put(artifact, "planning_horizon", %{})
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(empty_horizon)
   end
 

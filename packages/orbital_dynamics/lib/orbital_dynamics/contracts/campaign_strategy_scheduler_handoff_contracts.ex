@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategySchedulerHandoffContracts do
     |> validate_equal(
       "$.scheduler_handoff_manifest.source_artifact_type",
       manifest["source_artifact_type"],
-      "campaign_strategy.v3",
+      "campaign_strategy.v4",
       "must identify the enclosing CampaignStrategy artifact type"
     )
     |> validate_equal(
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategySchedulerHandoffContracts do
     |> validate_equal(
       "$.scheduler_handoff_manifest.provenance.source_artifact_type",
       provenance["source_artifact_type"],
-      "campaign_strategy.v3",
+      "campaign_strategy.v4",
       "must identify the enclosing CampaignStrategy artifact type"
     )
     |> validate_equal(

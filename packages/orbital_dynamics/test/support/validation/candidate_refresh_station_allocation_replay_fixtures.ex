@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
     only: [result_set: 1]
 
   def candidate_refresh_station_calendar_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_station_calendar_fixture())
   end
 
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       "scoring_policy" => %{},
       "model_assumptions" => %{"refresh_level" => "sampled_v1"},
       "source_station_calendar_report" => %{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "affected_contacts" => [
           %{
             "id" => "station_calendar:dl_unavailable",
@@ -109,14 +109,14 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
   end
 
   def candidate_refresh_contact_allocation_contradiction_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(
       candidate_refresh_contact_allocation_contradiction_fixture()
     )
   end
 
   def candidate_refresh_contact_allocation_resource_selection_challenge_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(
       candidate_refresh_contact_allocation_resource_selection_challenge_fixture()
     )
@@ -266,15 +266,15 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       "scoring_policy" => %{},
       "model_assumptions" => %{"refresh_level" => "sampled_v1"},
       "source_station_calendar_report" =>
-        "study_results/station_calendar_report_v1.json"
+        "study_results/station_calendar_report_v2.json"
         |> read_json!()
         |> normalize_station_calendar_report(),
       "source_contact_allocation_reservation_conflict_summary" =>
-        "study_results/contact_allocation_reservation_conflict_summary_v1.json"
+        "study_results/contact_allocation_reservation_conflict_summary_v2.json"
         |> read_json!()
         |> normalize_reservation_conflict_summary(),
       "source_contact_allocation_provider_reservation_request_summary" =>
-        "study_results/contact_allocation_provider_reservation_request_summary_v1.json"
+        "study_results/contact_allocation_provider_reservation_request_summary_v2.json"
         |> read_json!()
         |> normalize_provider_reservation_request_summary()
     }
@@ -308,7 +308,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
   defp minimal_resource_selection_nested_reports do
     %{
       "station_calendar_report" => %{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "model" => "campaign_ground_network_interval_overlay",
         "input_contact_count" => 0,
         "calendar_entry_count" => 0,
@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
         "assumptions" => %{}
       },
       "contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "model" => "thin_ground_network_availability_filter",
         "input_candidate_count" => 0,
         "kept_candidate_count" => 0,
@@ -325,7 +325,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
         "suppressed_candidates" => []
       },
       "contact_contention_report" => %{
-        "schema_contract" => "contact_contention_report.v1",
+        "schema_contract" => "contact_contention_report.v2",
         "model" => "single_station_interval_overlap",
         "input_contact_count" => 0,
         "conflicted_contact_count" => 0,
@@ -333,7 +333,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
         "conflict_groups" => []
       },
       "contact_contention_resolution_report" => %{
-        "schema_contract" => "contact_contention_resolution_report.v1",
+        "schema_contract" => "contact_contention_resolution_report.v2",
         "model" => "deterministic_contact_contention_recommendation",
         "policy" => %{},
         "conflict_group_count" => 0,

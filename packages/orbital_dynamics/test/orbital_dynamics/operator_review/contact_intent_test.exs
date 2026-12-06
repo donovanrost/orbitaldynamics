@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
 
   test "builds standalone contact intent review package" do
     intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "refresh_downlink",
       "activity_id" => "refresh_downlink",
       "activity_type" => "downlink",
@@ -18,12 +18,12 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
       "scheduler_handoff" => %{
         "external_id" => "refresh_downlink",
         "activity_type" => "contact",
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       },
       "approval_status" => "operator_review_required",
       "approval_requirements" => [
         %{
-          "schema_contract" => "approval_requirement.v1",
+          "schema_contract" => "approval_requirement.v2",
           "id" => "approval:refresh_downlink",
           "activity_id" => "refresh_downlink",
           "activity_type" => "downlink",
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
         }
       ],
       "policy_decision" => %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "policy_bundle_id" => "command_contact_authority_v1",
         "classification" => "operator_review_required",
         "escalations" => [
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
     assert OrbitalDynamics.operator_review_package(intent) == package
 
     assert %{
-             "source_artifact_type" => "contact_intent.v1",
+             "source_artifact_type" => "contact_intent.v2",
              "source_artifact_id" => "refresh_downlink",
              "review_count" => 1,
              "contact_intent_review_count" => 1,
@@ -67,12 +67,12 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
                  "scheduler_handoff_status" => "present",
                  "scheduler_handoff_type" => "contact",
                  "scheduler_handoff_id" => "refresh_downlink",
-                 "scheduler_handoff_contract" => "proposed_contact.v1",
+                 "scheduler_handoff_contract" => "proposed_contact.v2",
                  "requirement_type" => "contact_schedule_change",
                  "required_authority" => "contact_schedule_authority",
                  "policy_bundle_id" => "command_contact_authority_v1",
                  "rule_id" => "downlink_schedule_authority_review",
-                 "source_contact_intent" => %{"schema_contract" => "contact_intent.v1"}
+                 "source_contact_intent" => %{"schema_contract" => "contact_intent.v2"}
                }
              ]
            } = package
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
                  "policy_decision" => nil
              })
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Timeline.Report do
   @moduledoc """
-  Builds the `operational_timeline_report.v1` artifact and classifies timeline rows.
+  Builds the `operational_timeline_report.v2` artifact and classifies timeline rows.
   """
 
   alias Orbital.Artifact.Encoding
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Timeline.Report do
   @command_contact_directions OrbitalDynamics.Timeline.Model.command_contact_directions()
 
   @doc """
-  Builds an `operational_timeline_report.v1` from planned activities.
+  Builds an `operational_timeline_report.v2` from planned activities.
   """
   def operational_report(activities, opts \\ [])
 

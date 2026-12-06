@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
 
   setup_all do
     source_report =
-      "study_results/station_calendar_report_v1.json"
+      "study_results/station_calendar_report_v2.json"
       |> read_json!()
       |> OrbitalDynamics.station_reservation_report()
 

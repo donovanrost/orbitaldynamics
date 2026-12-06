@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshConstraintTest do
 
   test "candidate refresh source constraint reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_constraint_review:001",
       "source_constraint_report" => [
         %{
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshConstraintTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_constraint_review:001",
              "review_count" => 1,
              "constraint_review_count" => 1
@@ -62,16 +62,16 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshConstraintTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact constraint reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_constraint_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "constraint_report" => %{
           "schema_contract" => "constraint_report.v1",
           "source" => "wrapped.constraint_report",
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshConstraintTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_constraint_review:001",
              "review_count" => 1,
              "constraint_review_count" => 1
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshConstraintTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

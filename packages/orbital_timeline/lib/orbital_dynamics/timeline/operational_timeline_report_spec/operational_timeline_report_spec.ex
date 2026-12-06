@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Timeline.OperationalTimelineReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operational_timeline_report.v1",
+    contract: "operational_timeline_report.v2",
     family: "operational_timeline_report",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()

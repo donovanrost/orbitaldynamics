@@ -1,7 +1,7 @@
 {
   "schema_contract": "validation_reference_report.v1",
   "fixture_id": "fixture.artifact.campaign_plan.leo_constellation_v1",
-  "model_id": "artifact.campaign_plan.v1",
+  "model_id": "artifact.campaign_plan.v2",
   "validation_level": "artifact_contract",
   "status": "pass",
   "status_counts": {"pass": 3},

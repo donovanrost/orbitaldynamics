@@ -150,7 +150,7 @@ accepted, review-required, blocked, and unknown-model rows.
 
 Current implementation note: `Validation.safety_case_summary/2` and
 `OrbitalDynamics.validation_safety_case_summary/2` now emit
-`validation_safety_case_summary.v1`, a lintable artifact-only rollup for
+`validation_safety_case_summary.v2`, a lintable artifact-only rollup for
 model-acceptance, operational-readiness, quality-gate, schema-validation, and
 validation-fixture evidence. The summary preserves blocked and review-required
 counts plus deterministic evidence references by status and input contract for

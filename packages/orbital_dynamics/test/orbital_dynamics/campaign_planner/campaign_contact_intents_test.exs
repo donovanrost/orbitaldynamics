@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
 
     assert [
              %{
-               "schema_contract" => "contact_intent.v1",
+               "schema_contract" => "contact_intent.v2",
                "activity_id" => "leo_1_downlink_equator_prime_1",
                "direction" => "downlink",
                "approval_status" => "operator_review_required",
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
                  }
                ],
                "policy_decision" => %{
-                 "schema_contract" => "policy_decision.v1",
+                 "schema_contract" => "policy_decision.v2",
                  "policy_bundle_id" => "command_contact_authority_v1",
                  "classification" => "operator_review_required"
                }
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
            ]) == 14.0
 
     assert %{
-             "schema_contract" => "operator_review_package.v1",
+             "schema_contract" => "operator_review_package.v2",
              "contact_intent_review_count" => 1,
              "review_type_counts" => %{"contact_intent_review" => 1},
              "required_operator_action_counts" => %{"review_contact_intent" => 1},
@@ -85,18 +85,18 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
                }
              ],
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "policy_bundle_id" => "command_contact_authority_v1",
                "classification" => "operator_review_required"
              },
              "source_contact_intent" => %{
-               "schema_contract" => "contact_intent.v1",
+               "schema_contract" => "contact_intent.v2",
                "activity_id" => "leo_1_downlink_equator_prime_1"
              }
            } = Enum.find(review_rows, &(&1["review_type"] == "contact_intent_review"))
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
              "import_action_counts" => %{
                "import_proposed_contact" => 1,
                "review_contact_intent" => 1,
@@ -120,17 +120,17 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
                }
              ],
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "policy_bundle_id" => "command_contact_authority_v1",
                "classification" => "operator_review_required"
              },
              "source_contact_intent" => %{
-               "schema_contract" => "contact_intent.v1",
+               "schema_contract" => "contact_intent.v2",
                "activity_id" => "leo_1_downlink_equator_prime_1"
              }
            } = Enum.find(import_rows, &(&1["import_action"] == "review_contact_intent"))
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
            ]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "input_candidate_count" => 4,
              "kept_candidate_count" => 4,
              "suppressed_candidate_count" => 0

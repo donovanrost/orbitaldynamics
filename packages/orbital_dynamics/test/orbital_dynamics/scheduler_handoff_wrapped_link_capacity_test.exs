@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
 
   test "candidate refresh import preserves wrapped link-capacity reports" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_link_capacity_import:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "link_capacity_report" => %{
-          "schema_contract" => "link_capacity_report.v1",
+          "schema_contract" => "link_capacity_report.v2",
           "model" => "fixed_rate_downlink_capacity_summary",
           "rows" => [
             %{
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
                 }
               ],
               "policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "policy_bundle_id" => "ground_network_allocation_v1"
               }
             }
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_link_capacity_import:001",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -145,19 +145,19 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
         }
       ],
       "policy_decision" => %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "policy_bundle_id" => "polar_link_capacity_guard_v1"
       }
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:list_wrapped_link_capacity_import:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "link_capacity_report" => %{
-            "schema_contract" => "link_capacity_report.v1",
+            "schema_contract" => "link_capacity_report.v2",
             "model" => "fixed_rate_downlink_capacity_summary",
             "rows" => [source_row]
           }
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:list_wrapped_link_capacity_import:001",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedLinkCapacityTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 end

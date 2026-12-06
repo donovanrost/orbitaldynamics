@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRelayDataPathSummaryHandoff
     source_summary = read_json!("study_results/relay_data_path_summary_v1.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_relay_data_path_summary"],

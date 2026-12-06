@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
       %{
         "schema_contract" => "schema_validation_report.v1",
         "validation_mode" => "artifact_file",
-        "validated_contract" => "candidate_refresh.v1",
+        "validated_contract" => "candidate_refresh.v2",
         "validated_artifact_family" => "candidate_refresh",
         "status" => "fail",
         "error_count" => 1,
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
       }
 
     contact_intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "contact_intent:mission_review_blocked",
       "activity_id" => "dl_mission_review_blocked",
       "activity_type" => "downlink",
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
              "source_report_row_count" => 2,
              "source_report_paths" => schema_validation_source_paths,
              "status_counts" => %{"fail" => 2},
-             "validated_contract_counts" => %{"candidate_refresh.v1" => 2},
+             "validated_contract_counts" => %{"candidate_refresh.v2" => 2},
              "validation_mode_counts" => %{"artifact_file" => 2},
              "error_count" => 2,
              "warning_count" => 0,
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
            ]
 
     assert %{
-             "contract" => "contact_intent.v1",
+             "contract" => "contact_intent.v2",
              "count" => 2,
              "row_count" => 2,
              "station_feedback_count" => 2,
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
              "branch_local_capacity_pack_pressure",
              "direction_routing"
            ]) == %{
-             "contract" => "contact_intent.v1",
+             "contract" => "contact_intent.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 1,
              "source_report_paths" => contact_intent_source_paths,
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
              "mission_state.source_operator_review_package.rows.source_contact_intent[0]"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

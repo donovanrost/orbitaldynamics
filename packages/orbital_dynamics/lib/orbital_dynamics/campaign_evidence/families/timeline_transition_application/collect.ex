@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplication.Collect do
   @moduledoc """
-  Timeline transition application reports (`timeline_transition_application_report.v1`) and
+  Timeline transition application reports (`timeline_transition_application_report.v2`) and
   the application summaries that are preserved as reports. The timeline diff family rebuilds
   diff reports from their applications (`timeline_diff_entries/3`).
   """
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
   alias Orbital.Lineage.Collect, as: Engine
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
-  @summary "timeline_transition_application_summary.v1"
+  @summary "timeline_transition_application_summary.v2"
   @review %{type: "timeline_diff_review", action: "review_timeline_diff"}
   @review_row_paths %{
     "operator_review_package" => "rows",
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
               [
                 {:list, ["applications"]},
                 [
-                  {:contract, [nil, "timeline_transition_application_report.v1", @summary]},
+                  {:contract, [nil, "timeline_transition_application_report.v2", @summary]},
                   {:field_in, "source_summary_schema_contract", [@summary]}
                 ]
               ]}
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
         {"#{entry_path}.applications.source_timeline_diff",
          Engine.with_provenance(
            %{
-             "schema_contract" => "timeline_diff_report.v1",
+             "schema_contract" => "timeline_diff_report.v2",
              "model" => "preserved_timeline_diff_rows",
              "source" => source,
              "rows" => rows,
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
 
   defp report_fields(source, applications) do
     %{
-      "schema_contract" => "timeline_transition_application_report.v1",
+      "schema_contract" => "timeline_transition_application_report.v2",
       "model" => "preserved_timeline_transition_application_rows",
       "source" => source,
       "applications" => applications,

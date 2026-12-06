@@ -9,21 +9,21 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 - V1 proposed contacts and planned activities are implemented.
 - V1 proposed contacts carry explicit direction, estimated throughput, source-window lineage, contact intents, and scheduler handoff IDs.
 - Executable contracts validate V1 campaign, V2 repair, and V3 strategy artifacts, plus the following standalone contracts:
-  - `planned_activity.v1`, `proposed_contact.v1`, `contact_intent.v1`
-  - `resource_summary.v1`, `realized_activity.v1`, `realized_state_snapshot.v1`
-  - `plan_delta.v1`, `approval_requirement.v1`, `policy_decision.v1`, `policy_bundle.v1`
-  - `operator_review_package.v1`, `strategy_recommendation.v1`
-  - `maneuver_recommendation.v1`, `maneuver_review_report.v1`, `branch_comparison_report.v1`
-  - `optimizer_contract.v1`, `link_capacity_report.v1`, `contact_allocation_report.v1`, `contact_filter_report.v1`
-  - `station_calendar_provider.v1`, `station_calendar_report.v1`
+  - `planned_activity.v2`, `proposed_contact.v2`, `contact_intent.v2`
+  - `resource_summary.v1`, `realized_activity.v1`, `realized_state_snapshot.v2`
+  - `plan_delta.v2`, `approval_requirement.v2`, `policy_decision.v2`, `policy_bundle.v2`
+  - `operator_review_package.v2`, `strategy_recommendation.v2`
+  - `maneuver_recommendation.v1`, `maneuver_review_report.v2`, `branch_comparison_report.v1`
+  - `optimizer_contract.v1`, `link_capacity_report.v2`, `contact_allocation_report.v2`, `contact_filter_report.v2`
+  - `station_calendar_provider.v1`, `station_calendar_report.v2`
   - `environment_model_capability.v1`, `environment_provider_capability.v1`
-  - `constraint_report.v1`, `command_window_report.v1`, `timeline_diff_report.v1`
+  - `constraint_report.v1`, `command_window_report.v2`, `timeline_diff_report.v2`
   - `score_term_report.v1`, `schema_validation_report.v1` rows
 
 ### Operator review and scheduler handoff capability boundaries
 
-- Executable validation and JSON Schema export check `operator_review_package.v1` package-level `model_limits` against `OrbitalDynamics.OperatorReview.capabilities/0`, keeping the Cadence review surface tied to the artifact-only no-mutation boundary and advertising the provider-result map keys flattened into schema-safe review rows.
-- Executable validation and JSON Schema export check `scheduler_handoff_manifest.v1` `model_limits` against `OrbitalDynamics.HandoffManifest.capability/0`, keeping adapter handoff manifests tied to the no-write/no-approval boundary and advertising the provider-result map keys flattened into schema-safe import rows.
+- Executable validation and JSON Schema export check `operator_review_package.v2` package-level `model_limits` against `OrbitalDynamics.OperatorReview.capabilities/0`, keeping the Cadence review surface tied to the artifact-only no-mutation boundary and advertising the provider-result map keys flattened into schema-safe review rows.
+- Executable validation and JSON Schema export check `scheduler_handoff_manifest.v2` `model_limits` against `OrbitalDynamics.HandoffManifest.capability/0`, keeping adapter handoff manifests tied to the no-write/no-approval boundary and advertising the provider-result map keys flattened into schema-safe import rows.
 - Operator review and scheduler handoff capability metadata also advertise the schema-validation and operational-readiness handoff row semantics used for:
   - issue/remediation context
   - nested batch report context
@@ -35,8 +35,8 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 
 - `OrbitalDynamics.Cadence.dry_run/3` and the opt-in
   `OrbitalDynamics.Cadence.bounded_dry_run/4` accept either a validated
-  `campaign_strategy.v3` artifact with its bound embedded manifest or that
-  validated `scheduler_handoff_manifest.v1` directly. Neither path rebuilds the
+  `campaign_strategy.v4` artifact with its bound embedded manifest or that
+  validated `scheduler_handoff_manifest.v2` directly. Neither path rebuilds the
   strategy, chooses a recommendation, or rereads ambient configuration.
 - The handwritten `OrbitalDynamics.Cadence.Adapter` contract exposes
   only `capabilities/0` and `dry_run/2`. Its exact capability surface permits
@@ -96,15 +96,15 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 
 ### Operational readiness classification
 
-- `operational_readiness_report.v1` classifies existing review/import handoff evidence as importable, review-only, analysis-only, or blocked without approving, writing, or executing anything.
+- `operational_readiness_report.v2` classifies existing review/import handoff evidence as importable, review-only, analysis-only, or blocked without approving, writing, or executing anything.
 - It preserves structured operational-mode gate evidence for supported analysis-only modes from options, artifact metadata, or direct artifact assumptions.
 - That classification plus gate/evidence counts are preserved through:
   - capability-published `operational_readiness_review` rows
   - `review_operational_readiness` scheduler handoff rows
   - top-level operator-review packages and scheduler handoff manifests derived
-    directly from `operational_readiness_report.v1`
+    directly from `operational_readiness_report.v2`
   - exposed alongside the public `OrbitalDynamics.operational_readiness_report/2` facade
-- `campaign_repair.v2` declares optional source readiness and quality-gate
+- `campaign_repair.v3` declares optional source readiness and quality-gate
   reports as direct nested contracts, applies their complete standalone
   validators, and reconciles the quality-gate source report ID/type/identity to
   its paired operational-readiness report. The checked repair handoff uses the
@@ -113,32 +113,32 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 
 **Readiness facades.**
 
-- `OrbitalDynamics.operational_import_eligibility/2` publishes the validated `operational_import_eligibility_summary.v1` no-write/no-authority eligibility summary with row-derived gate counts and the same non-passed gate evidence, for adapters that do not need the full report.
-- CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `operational_import_eligibility_summary.v1` handoffs as operational-readiness provenance, preserving source-summary identity, import eligibility counts, readiness/import/status routing, gate counts, non-passed gate evidence, wrapper-qualified paths, trust boundaries, and artifact-only no-import/no-write/no-operator-authority assumptions without reopening full readiness reports.
-- `OrbitalDynamics.operational_readiness_gate_summary/2` publishes the validated `operational_readiness_gate_summary.v1` contract with deterministic gate counts and gate-ID maps by status/classification for queue routing without granting import authority. V3 branch events prefer row-local `non_passed_gates` status for review/analysis/blocked/non-passed gate ID routing when compact summary fields disagree.
-- CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `operational_readiness_gate_summary.v1` handoffs as operational-readiness provenance, preserving source-summary identity, gate counts, status/classification maps, passed/review/analysis/blocked/non-passed gate IDs, wrapper-qualified paths, trust boundaries, and artifact-only no-import/no-write/no-operator-authority assumptions without reopening full readiness reports. When compact `non_passed_gates` rows include statuses, CandidateRefresh derives review/analysis/blocked/non-passed gate ID routing from those rows rather than stale summary-level ID lists.
-- `OrbitalDynamics.operational_execution_boundary_summary/2` publishes the validated `operational_execution_boundary_summary.v1` contract over the readiness report's execution boundary as a compact handoff-only summary that:
+- `OrbitalDynamics.operational_import_eligibility/2` publishes the validated `operational_import_eligibility_summary.v2` no-write/no-authority eligibility summary with row-derived gate counts and the same non-passed gate evidence, for adapters that do not need the full report.
+- CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `operational_import_eligibility_summary.v2` handoffs as operational-readiness provenance, preserving source-summary identity, import eligibility counts, readiness/import/status routing, gate counts, non-passed gate evidence, wrapper-qualified paths, trust boundaries, and artifact-only no-import/no-write/no-operator-authority assumptions without reopening full readiness reports.
+- `OrbitalDynamics.operational_readiness_gate_summary/2` publishes the validated `operational_readiness_gate_summary.v2` contract with deterministic gate counts and gate-ID maps by status/classification for queue routing without granting import authority. V3 branch events prefer row-local `non_passed_gates` status for review/analysis/blocked/non-passed gate ID routing when compact summary fields disagree.
+- CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `operational_readiness_gate_summary.v2` handoffs as operational-readiness provenance, preserving source-summary identity, gate counts, status/classification maps, passed/review/analysis/blocked/non-passed gate IDs, wrapper-qualified paths, trust boundaries, and artifact-only no-import/no-write/no-operator-authority assumptions without reopening full readiness reports. When compact `non_passed_gates` rows include statuses, CandidateRefresh derives review/analysis/blocked/non-passed gate ID routing from those rows rather than stale summary-level ID lists.
+- `OrbitalDynamics.operational_execution_boundary_summary/2` publishes the validated `operational_execution_boundary_summary.v2` contract over the readiness report's execution boundary as a compact handoff-only summary that:
   - derives gate counts from rows
   - preserves analysis-mode evidence
   - normalizes artifact not-for-execution markers from root fields, metadata, and assumptions, plus capability-published analysis-mode aliases such as `sim`, `tradeoff`, `no execution`, and `not for ops` for case/whitespace/separators
   - preserves whether the not-for-execution marker came from the root artifact, metadata, or assumptions
   - denies command execution, scheduler writes, and operator authority
-- CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `operational_execution_boundary_summary.v1` handoffs as operational-readiness provenance, preserving source-summary identity, execution boundary, handoff-only status, execution/write/authority denial counts, analysis-mode routing, gate counts, non-passed gate evidence, wrapper-qualified paths, trust boundaries, and artifact-only no-execution/no-import/no-write/no-operator-authority assumptions without reopening full readiness reports.
-- `OrbitalDynamics.operational_quality_gate_report/2` emits a standalone `quality_gate_report.v1` with deterministic row-level gate evidence and row-derived readiness classification/status, status/classification counts, gate ID maps, and explicit handoff-only/no-execution/no-write/no-authority boundary fields, plus a row-derived `execution_boundary` value for adapters that need a stable gate artifact. Existing `quality_gate_report.v1` artifacts are accepted as idempotent handoff inputs when queues already hold the compact gate artifact.
-- `OrbitalDynamics.operational_quality_gate_summary/2` publishes the validated `operational_quality_gate_summary.v1` contract over the standalone quality-gate rows as a compact triage summary with row-derived status/classification counts, gate IDs, quality-gate row IDs, and non-passed rows without granting import, execution, write, or operator authority.
-- Operator-review packages and scheduler handoff manifests derived from `quality_gate_report.v1` preserve the same gate counts, status/classification count maps, gate-ID maps, quality-gate row-ID maps, and passed/review/analysis/blocked gate ID sets as top-level adapter fields for import-readiness routing.
-- V1 `campaign_plan.v1` artifacts attach `operational_readiness_report.v1` and `quality_gate_report.v1` derived from their own operator-review package and scheduler handoff manifest. These nested reports classify the campaign handoff as importable, review-only, analysis-only, or blocked while preserving the artifact-only boundary: they do not write scheduler state, execute commands, approve operator actions, or mutate the schedule.
+- CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `operational_execution_boundary_summary.v2` handoffs as operational-readiness provenance, preserving source-summary identity, execution boundary, handoff-only status, execution/write/authority denial counts, analysis-mode routing, gate counts, non-passed gate evidence, wrapper-qualified paths, trust boundaries, and artifact-only no-execution/no-import/no-write/no-operator-authority assumptions without reopening full readiness reports.
+- `OrbitalDynamics.operational_quality_gate_report/2` emits a standalone `quality_gate_report.v2` with deterministic row-level gate evidence and row-derived readiness classification/status, status/classification counts, gate ID maps, and explicit handoff-only/no-execution/no-write/no-authority boundary fields, plus a row-derived `execution_boundary` value for adapters that need a stable gate artifact. Existing `quality_gate_report.v2` artifacts are accepted as idempotent handoff inputs when queues already hold the compact gate artifact.
+- `OrbitalDynamics.operational_quality_gate_summary/2` publishes the validated `operational_quality_gate_summary.v2` contract over the standalone quality-gate rows as a compact triage summary with row-derived status/classification counts, gate IDs, quality-gate row IDs, and non-passed rows without granting import, execution, write, or operator authority.
+- Operator-review packages and scheduler handoff manifests derived from `quality_gate_report.v2` preserve the same gate counts, status/classification count maps, gate-ID maps, quality-gate row-ID maps, and passed/review/analysis/blocked gate ID sets as top-level adapter fields for import-readiness routing.
+- V1 `campaign_plan.v2` artifacts attach `operational_readiness_report.v2` and `quality_gate_report.v2` derived from their own operator-review package and scheduler handoff manifest. These nested reports classify the campaign handoff as importable, review-only, analysis-only, or blocked while preserving the artifact-only boundary: they do not write scheduler state, execute commands, approve operator actions, or mutate the schedule.
 
 **Readiness capability metadata and gate expansion.**
 
 - Capability metadata advertises the readiness evidence count maps and quality-gate row contexts for freshness, schema validation, policy, adapter-boundary, scheduler-handoff, and resource-availability routing.
 - Non-passed readiness gates are expanded into deterministic review/import rows so blocked, review-required, and analysis-only gates can be routed independently. Analysis-only quality-gate rows preserve the no-execution boundary as `not_required` / `not_applicable` handoffs rather than implying operator approval or scheduler handoff readiness.
 - Resource-availability readiness gates lift pressure counts, reason counts, reason IDs, and unavailable-resource reason IDs directly onto those handoff rows.
-- Resource-availability quality-gate summaries publish the validated `operational_quality_gate_unavailable_resource_summary.v1` contract, and quality-gate/review/import rows also carry
+- Resource-availability quality-gate summaries publish the validated `operational_quality_gate_unavailable_resource_summary.v2` contract, and quality-gate/review/import rows also carry
   resource-blocked contact IDs by blocking dimension and spacecraft for
   unavailable-resource queue routing.
 - CandidateRefresh accepts compact
-  `operational_quality_gate_unavailable_resource_summary.v1` handoffs as
+  `operational_quality_gate_unavailable_resource_summary.v2` handoffs as
   quality-gate source-report provenance from direct, accepted-state,
   mission-state, and wrapped result-artifact inputs, preserving unavailable
   resource reason counts, station reason IDs, blocked contact routing maps,
@@ -148,12 +148,12 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
   pressure and blocked-contact maps remain compact-summary evidence.
 - scheduler-handoff readiness gates lift import-status, freshness, and schema-validation count maps onto quality-gate, review, and import rows for adapter routing.
 - Quality-gate schema-validation summaries publish the validated
-  `operational_quality_gate_schema_validation_summary.v1` contract and expose
+  `operational_quality_gate_schema_validation_summary.v2` contract and expose
   pass/fail and issue counts, blocked/failed quality-gate row IDs,
   status-grouped gate IDs, and no-authority assumptions so adapter queues can
   route schema blockers without reopening the full readiness report.
 - CandidateRefresh accepts compact
-  `operational_quality_gate_schema_validation_summary.v1` handoffs as
+  `operational_quality_gate_schema_validation_summary.v2` handoffs as
   quality-gate source-report provenance from direct, accepted-state,
   mission-state, and wrapped result-artifact inputs, preserving schema status
   maps, schema-validation status IDs, failed quality-gate row IDs,
@@ -163,7 +163,7 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
   when present, so stale compact schema-validation row counts cannot inflate
   branch-local quality-gate pressure.
 - Quality-gate import-readiness summaries publish the validated
-  `operational_quality_gate_import_readiness_summary.v1` contract and expose
+  `operational_quality_gate_import_readiness_summary.v2` contract and expose
   freshness status maps and status IDs, import-status maps and status IDs,
   scheduler-handoff status maps and status IDs, stale/unknown freshness row IDs,
   import-preparation row IDs, and blocked import row IDs from the same
@@ -171,14 +171,14 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
   rows are routed through explicit
   `analysis_only_quality_gate_row_ids` without making them import-ready.
 - CandidateRefresh accepts compact
-  `operational_quality_gate_import_readiness_summary.v1` handoffs as
+  `operational_quality_gate_import_readiness_summary.v2` handoffs as
   quality-gate source-report provenance from direct, accepted-state,
   mission-state, and wrapped result-artifact inputs, preserving freshness,
   import-status, and scheduler-handoff status-ID routing alongside reconstructed
   generic gate status, ready/review/analysis/blocked row routing, and row
   counts from `quality_gate_row_ids_by_status` when present instead of stale
   top-level routing arrays.
-- CandidateRefresh accepts compact `operational_quality_gate_summary.v1`
+- CandidateRefresh accepts compact `operational_quality_gate_summary.v2`
   handoffs as quality-gate source-report provenance from direct, accepted-state,
   mission-state, and wrapped result-artifact inputs, preserving status,
   classification, status-grouped and classification-grouped gate-ID and
@@ -189,7 +189,7 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
   routing come from `quality_gate_row_ids_by_status` / `gate_ids_by_status`
   when present instead of stale top-level summary fields.
 - CandidateRefresh build applies a blocked quality-gate report to selection only
-  when its canonical source type is `planned_activity.v1` and its non-empty
+  when its canonical source type is `planned_activity.v2` and its non-empty
   `source_artifact_id` exactly matches one regenerated candidate. The resulting
   candidate-rejection evidence preserves source report/summary identity, input
   path, exact candidate scope, and trust boundary for review/import routing.
@@ -197,25 +197,25 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
   provenance-only, and no Cadence write, approval, or execution authority is
   granted.
 - CandidateRefresh applies the symmetric rule to a schema-valid blocked
-  `operational_readiness_report.v1` only when its source type is
-  `planned_activity.v1` and its non-empty `source_artifact_id` exactly matches
+  `operational_readiness_report.v2` only when its source type is
+  `planned_activity.v2` and its non-empty `source_artifact_id` exactly matches
   the regenerated candidate. It preserves distinct readiness report identity,
   path, blocked status, exact scope, and trust evidence in the existing
   candidate-rejection review/import path. Compact readiness summaries,
   malformed reports, wrong-type or nonmatching source identity, and nonblocked
   reports remain provenance-only, without Cadence write, approval, or execution
   authority.
-- Quality-gate operator-training summaries publish the validated `operational_quality_gate_operator_training_summary.v1` contract and expose role, training,
+- Quality-gate operator-training summaries publish the validated `operational_quality_gate_operator_training_summary.v2` contract and expose role, training,
   certification, and qualification routing from `operator_training`
   quality-gate rows, including status/classification row IDs and explicit
   no-authority/no-write assumptions.
 - CandidateRefresh reconstructs generic quality-gate row counts for compact
-  `operational_quality_gate_operator_training_summary.v1` handoffs from
+  `operational_quality_gate_operator_training_summary.v2` handoffs from
   `quality_gate_row_ids_by_status` when present, while preserving
   operator-training requirement and role/training/certification/qualification
   evidence from the compact summary.
 - CandidateRefresh accepts compact
-  `operational_quality_gate_operator_training_summary.v1` handoffs as
+  `operational_quality_gate_operator_training_summary.v2` handoffs as
   quality-gate source-report provenance from direct, accepted-state,
   mission-state, and wrapped result-artifact inputs, preserving required roles,
   training IDs, certification IDs, qualification IDs, operator-training gate
@@ -240,20 +240,20 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 
 ### Candidate rejection ingress
 
-- scheduler handoff accepts `candidate_rejection_report.v1` as a supported artifact-only source, lifting reviewable rejected candidates into:
+- scheduler handoff accepts `candidate_rejection_report.v2` as a supported artifact-only source, lifting reviewable rejected candidates into:
   - `candidate_rejection_review` operator-review rows
   - `review_candidate_rejection` import rows
-- These rows carry candidate/activity/timeline identity, rejection reasons, margin evidence, and source row context, including when the report is embedded in a `candidate_refresh.v1` artifact.
+- These rows carry candidate/activity/timeline identity, rejection reasons, margin evidence, and source row context, including when the report is embedded in a `candidate_refresh.v2` artifact.
 - scheduler handoff `import_action`, `import_status`, `scheduler_handoff_status`, and `source_review_type` fields are capability-backed and schema-constrained for row import actions, row import statuses, flattened review-type fields, and embedded source review rows.
 - Source review queue keys are validated against their review type, queue, and approval status.
 
 ### Maneuver review and import
 
-- Result-set artifacts expose maneuver recommendation rows extracted from trajectory assumptions plus `maneuver_review_report.v1` review/import tables without command execution.
-- Maneuver review reports can be normalized into `operator_review_package.v1` `maneuver_review` rows and typed `review_maneuver` scheduler handoff gates for artifact-only burn review/import queues.
-- Supplying an approval policy classifies maneuver-review rows with `approval_requirements`, approval-rule matches, and `policy_decision.v1` evidence plus matched escalation level, queue, role, authority, and SLA metadata, with maneuver and uncertainty count evidence bounded as non-negative integers, so `maneuver_authority_v1` can be applied directly to standalone burn review tables.
+- Result-set artifacts expose maneuver recommendation rows extracted from trajectory assumptions plus `maneuver_review_report.v2` review/import tables without command execution.
+- Maneuver review reports can be normalized into `operator_review_package.v2` `maneuver_review` rows and typed `review_maneuver` scheduler handoff gates for artifact-only burn review/import queues.
+- Supplying an approval policy classifies maneuver-review rows with `approval_requirements`, approval-rule matches, and `policy_decision.v2` evidence plus matched escalation level, queue, role, authority, and SLA metadata, with maneuver and uncertainty count evidence bounded as non-negative integers, so `maneuver_authority_v1` can be applied directly to standalone burn review tables.
 - Standalone `maneuver_recommendation.v1` rows can also flow directly through `OrbitalDynamics.operator_review_package/1` and `OrbitalDynamics.scheduler_handoff_manifest/2` into the same `maneuver_review` / `review_maneuver` gates.
-- Result-artifact wrappers prefer an embedded `maneuver_review_report.v1` row when both the review report and its source `maneuver_recommendations` are present, so generated result-set artifacts do not double-queue the same burn for the scheduler review/import.
+- Result-artifact wrappers prefer an embedded `maneuver_review_report.v2` row when both the review report and its source `maneuver_recommendations` are present, so generated result-set artifacts do not double-queue the same burn for the scheduler review/import.
 
 **Malformed and uncertainty handling.**
 
@@ -266,15 +266,15 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 
 ### Exported schemas for contact intent and proposed contact
 
-- The exported `contact_intent.v1` JSON Schema includes optional scheduler handoff, contact metadata, timeline identity lineage, approval requirements, approval rule matches, `policy_decision.v1`, and `model_limits` fields without making them required.
-- `proposed_contact.v1` constrains optional standalone `model_limits`, source-window ID, timeline identity, station availability, and schedule-conflict status through executable validation and exported JSON Schema.
+- The exported `contact_intent.v2` JSON Schema includes optional scheduler handoff, contact metadata, timeline identity lineage, approval requirements, approval rule matches, `policy_decision.v2`, and `model_limits` fields without making them required.
+- `proposed_contact.v2` constrains optional standalone `model_limits`, source-window ID, timeline identity, station availability, and schedule-conflict status through executable validation and exported JSON Schema.
 - Proposed-contact scheduler handoff rows preserve station-calendar trust/source evidence so initial schedule-import handoff can distinguish declared provider state from missing-boundary station data without reopening nested reports.
 - Standalone planned-activity operational-timeline review/import rows preserve the same station-calendar overlap, reservation, trust-boundary, and source provider evidence for command/contact timeline queues.
 
 ### V1 campaign artifacts: optimizer and link capacity
 
 - V1 campaign artifacts include `optimizer_contract.v1` rows for the selected greedy ranking model.
-- V1 campaign artifacts include `link_capacity_report.v1` rows for fixed-rate downlink capacity and capacity-adjusted throughput, including `planned_contact` rows whose direction is `downlink`, and optional fixed downlink requirement shortfall evidence.
+- V1 campaign artifacts include `link_capacity_report.v2` rows for fixed-rate downlink capacity and capacity-adjusted throughput, including `planned_contact` rows whose direction is `downlink`, and optional fixed downlink requirement shortfall evidence.
 - Per-contact `required_downlink_mb` fallback demand is traced by required-contact IDs, with matched realized-throughput completion ratios against declared demand.
 - Link-capacity contact ingress parses clean numeric-string timing aliases, throughput/data-volume aliases, capacity fractions, completion fractions, and top-level or metadata-supplied trimmed case-insensitive contact/command feedback booleans and confidence factors before fixed-rate summary, policy matching, and selected actual-throughput reconciliation.
 - V1 campaign embedded link-capacity rows are lifted into top-level `link_capacity_review` and the scheduler `review_link_capacity` queues with campaign-source provenance, policy evidence, and ignored-contact reason-count maps.
@@ -283,13 +283,13 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 
 ### V1 campaign artifacts: allocation and objective satisfaction
 
-- `contact_allocation_report.v1` rows handle allocated/deferred/blocked contact handoff without claiming provider reservation authority.
+- `contact_allocation_report.v2` rows handle allocated/deferred/blocked contact handoff without claiming provider reservation authority.
 - `objective_satisfaction_report.v1` rows report selected objective status.
 - Partial/unmet/no-candidate objective rows lift into V1 campaign `objective_satisfaction_review` and the scheduler `review_objective_satisfaction` queues with campaign-source provenance.
 
 ### Operator review package normalization (V1, V2, V3)
 
-V1, V2, and V3 artifacts emit `operator_review_package.v1` rows that normalize raw inputs into a stable artifact-only import surface. Normalized inputs:
+V1, V2, and V3 artifacts emit `operator_review_package.v2` rows that normalize raw inputs into a stable artifact-only import surface. Normalized inputs:
 
 - station-contention groups, station-contention recommendations
 - command-window reviews, station-calendar reviews, link-capacity reviews
@@ -319,8 +319,8 @@ Selected timeline integrity issue counts, branch-event counts, and embedded bran
 
 ### scheduler handoff manifest (V2 and V1)
 
-- V2 `scheduler_handoff_manifest.v1` turns repaired operator-review rows into deterministic, review-gated adapter actions with ready, review-required, and missing-import status counts exported and validated as non-negative integers.
-- `campaign_repair.v2` declares that manifest as an optional direct nested
+- V2 `scheduler_handoff_manifest.v2` turns repaired operator-review rows into deterministic, review-gated adapter actions with ready, review-required, and missing-import status counts exported and validated as non-negative integers.
+- `campaign_repair.v3` declares that manifest as an optional direct nested
   contract and applies its complete standalone validator at runtime. A present
   manifest must identify the containing repair, name
   `operator_review_package.rows` as its source, preserve the package review
@@ -330,9 +330,9 @@ Selected timeline integrity issue counts, branch-event counts, and embedded bran
 - The public manifest/review facades reject non-map or unsupported artifact-contract inputs with explicit adapter-boundary errors that list supported contracts instead of leaking function-clause failures.
 - Already-built operator-review packages and scheduler handoff manifests pass through their public facades as stable artifacts, with atom-key manifests normalized to the string-key JSON shape.
 - V1 campaign plans emit the same manifest contract over proposed contacts plus embedded contention-group, operational-timeline, and contact-allocation review rows, including effective allocation status for policy-blocked selections, with ready, review-required, and missing-import status counts plus the same row-derived summary maps.
-- `campaign_plan.v1` declares that manifest as an optional direct nested
+- `campaign_plan.v2` declares that manifest as an optional direct nested
   contract and applies the standalone manifest/row/count/model-limit validator
-  at runtime. The embedded handoff must name `campaign_plan.v1` and the
+  at runtime. The embedded handoff must name `campaign_plan.v2` and the
   containing plan ID as its source; declared no-write/no-approval assumption
   values remain validated.
 
@@ -412,7 +412,7 @@ Link-capacity reports emit typed `review_link_capacity` manifest rows with:
 ### Resource projection review rows
 
 - Resource-projection reports emit typed `review_resource_projection` manifest rows with resource-pressure rollups and `source_resource_projection` context.
-- V1 campaign artifacts expose embedded `resource_projection_report.v1` rows through that same review/import path with campaign-source provenance.
+- V1 campaign artifacts expose embedded `resource_projection_report.v2` rows through that same review/import path with campaign-source provenance.
 - Resource-pressure approval requirements and rule matches plus matched policy-escalation routing fields are preserved on those review/import rows when policy classified the projection.
 
 ### Policy escalation review rows
@@ -439,7 +439,7 @@ Status note: artifact contracts are now executable, and V1/V2/V3 plus candidate-
   - contact suppression rows, resource suppression rows
   - risk explanations, strategy recommendations with operational-feedback provenance context
   - maneuver review rows, timeline diff review rows
-  - realized feedback rows from `timeline_feedback_report.v1` with command/contact success, provider contact/command result fields, throughput delta fields, planned timeline identity, dependency/exclusivity arrays, duplicate realized feedback evidence, planned-vs-realized direction/station/source-window match status, and source planned/realized activity context
+  - realized feedback rows from `timeline_feedback_report.v2` with command/contact success, provider contact/command result fields, throughput delta fields, planned timeline identity, dependency/exclusivity arrays, duplicate realized feedback evidence, planned-vs-realized direction/station/source-window match status, and source planned/realized activity context
 
 ### Branch comparison normalization
 
@@ -448,7 +448,7 @@ Status note: artifact contracts are now executable, and V1/V2/V3 plus candidate-
 
 ### Contact and resource suppression
 
-- Standalone `contact_filter_report.v1` and `resource_filter_report.v1` artifacts can be normalized into contact- and resource-suppression review rows without a campaign wrapper.
+- Standalone `contact_filter_report.v2` and `resource_filter_report.v2` artifacts can be normalized into contact- and resource-suppression review rows without a campaign wrapper.
 - scheduler handoff manifests preserve those suppression rows as typed adapter gates with source suppression context, policy evidence, station reservation fields, contact/command feedback evidence, and thin resource availability fields, including:
   - clean numeric-string resource summary values, policy thresholds, and candidate timing aliases normalized before suppression
   - duplicate suppressed-candidate identity metadata
@@ -456,13 +456,13 @@ Status note: artifact contracts are now executable, and V1/V2/V3 plus candidate-
 
 ### Standalone link capacity
 
-- Standalone `link_capacity_report.v1` artifacts can be normalized into `link_capacity_review` rows with selected-contact and fixed-rate capacity-adjusted throughput summaries, plus declared downlink requirement shortfalls, actual delivered throughput shortfalls when present, and per-contact required-demand trace IDs.
+- Standalone `link_capacity_report.v2` artifacts can be normalized into `link_capacity_review` rows with selected-contact and fixed-rate capacity-adjusted throughput summaries, plus declared downlink requirement shortfalls, actual delivered throughput shortfalls when present, and per-contact required-demand trace IDs.
 - scheduler handoff manifests preserve link-capacity rows as typed `review_link_capacity` adapter gates with throughput rollups, selected-contact IDs, requirement status, policy evidence, top-level or metadata-supplied feedback evidence, ignored-contact reason counts, and `source_link_capacity` context.
 - V1 campaign artifacts expose embedded link-capacity reports through the same review/import path with campaign-source provenance.
 
 ### Standalone resource projection
 
-- Standalone `resource_projection_report.v1` artifacts can be normalized into `resource_projection_review` rows with:
+- Standalone `resource_projection_report.v2` artifacts can be normalized into `resource_projection_review` rows with:
   - per-spacecraft storage/downlink margins
   - projected storage overflow and downlink shortfall values
   - availability flags, resource source-quality labels
@@ -496,7 +496,7 @@ Status note: artifact contracts are now executable, and V1/V2/V3 plus candidate-
 
 ### Standalone policy decisions
 
-- Standalone `policy_decision.v1` artifacts can be normalized into policy-escalation review rows for authority-boundary queues.
+- Standalone `policy_decision.v2` artifacts can be normalized into policy-escalation review rows for authority-boundary queues.
 - scheduler handoff manifests preserve those rows as typed `review_policy_escalation` adapter gates with queue, role, required authority, SLA, source escalation, source decision context, and flattened policy-bundle provenance source, adapter, organization, and policy-source fields for organization adapter routing.
 
 ### Schema-export compatibility coverage
@@ -533,12 +533,12 @@ Checked-in study-result fixtures with executable artifact contracts are covered 
 
 ### Capability enum checks
 
-- Operator-review capability review types are checked against the exported `operator_review_package.v1` row enum so runtime-supported rows such as `execution_review` remain schema-visible.
+- Operator-review capability review types are checked against the exported `operator_review_package.v2` row enum so runtime-supported rows such as `execution_review` remain schema-visible.
 - Contact/resource filter capability suppression reasons are checked against the exported `suppressed_candidates[].suppressed_reason` enum so filter reports expose their triage vocabulary as machine-readable contract data, and optional suppressed-candidate `review_status` is constrained to `operator_review_required`.
 
 ### Standalone approval requirements
 
-- Standalone `approval_requirement.v1` rows can be normalized into single-row approval review packages and typed `review_approval_requirement` scheduler handoff gates with `source_requirement`, activity-context, lifted routing-field preservation, and matched policy-escalation level, queue, role, authority, and SLA metadata, without executing approval workflow.
+- Standalone `approval_requirement.v2` rows can be normalized into single-row approval review packages and typed `review_approval_requirement` scheduler handoff gates with `source_requirement`, activity-context, lifted routing-field preservation, and matched policy-escalation level, queue, role, authority, and SLA metadata, without executing approval workflow.
 
 ### Warning, risk, strategy, and comparison review rows
 
@@ -552,7 +552,7 @@ Checked-in study-result fixtures with executable artifact contracts are covered 
 
 ### Station-calendar provider evidence
 
-- Station-calendar affected rows preserve the applied provider-calendar provider ID, provider entry ID, applied entry, and full overlapping provider-calendar entries through `station_calendar_report.v1`, operator-review rows, and scheduler handoff rows, so provider evidence remains inspectable without reconstructing it from entry IDs.
+- Station-calendar affected rows preserve the applied provider-calendar provider ID, provider entry ID, applied entry, and full overlapping provider-calendar entries through `station_calendar_report.v2`, operator-review rows, and scheduler handoff rows, so provider evidence remains inspectable without reconstructing it from entry IDs.
 - The affected-row schema and executable validator type direction lists, feedback confidence factors, ambiguity/reservation overlap lists and counts, trust/provenance evidence, nested source entries, and overlaps for provider/entry/station/reservation IDs, availability/status, capacity fraction, reservation owner/status, timing, and ambiguous-entry summaries.
 - Provider-shaped availability/status tokens are canonicalized for case, whitespace, and hyphen differences before those rows are validated or applied.
 - Station-calendar review/import rows carry top-level provider IDs, provider-entry IDs, direction lists, ambiguous-entry summaries, matched policy escalation queue, role, required authority, SLA, and source escalation evidence for reserved, unavailable, or reduced-capacity station boundaries, plus the declared/missing trust-boundary status for the provider calendar row.
@@ -571,7 +571,7 @@ Checked-in study-result fixtures with executable artifact contracts are covered 
 
 ### Command windows
 
-- Command windows now have a typed `command_window_report.v1` artifact boundary with dependency/exclusivity lineage preserved into review and import rows.
+- Command windows now have a typed `command_window_report.v2` artifact boundary with dependency/exclusivity lineage preserved into review and import rows.
 - Provider-shaped reservation aliases are normalized into canonical station-reservation identity, owner, status, and match-status evidence before command-window policy/review/import routing, including:
   - nested `source_station_calendar_entry` reservation evidence that remains distinguishable as provider-overlap rather than owned reservation time
   - nested `source_station_calendar_overlaps` reservation lists that remain visible to approval-policy, review, and import consumers
@@ -580,7 +580,7 @@ Checked-in study-result fixtures with executable artifact contracts are covered 
 
 ### Maneuver review boundary and provider scope
 
-- Maneuver review tables now have a typed `maneuver_review_report.v1` boundary.
+- Maneuver review tables now have a typed `maneuver_review_report.v2` boundary.
 - Live provider adapters and provider-side conflict resolution remain outside the current artifact-only station-provider contention boundary.
 
 ## Near-term

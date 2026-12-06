@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
       |> put_in(["timeline_identity", "timeline_id"], "timeline:cmd_canonical")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(
         ["candidate_refresh", "source_timeline_activity_precondition_summary"],

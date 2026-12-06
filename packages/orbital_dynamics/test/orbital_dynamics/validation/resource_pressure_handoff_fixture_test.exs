@@ -25,25 +25,25 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
     fixtures = [
       {
         "fixture.artifact.quality_gate_report.resource_pressure_v1",
-        "quality_gate_report.v1",
+        "quality_gate_report.v2",
         quality_gate_resource_pressure_fixture(),
         quality_gate_resource_pressure_fixture_observations()
       },
       {
         "fixture.artifact.operational_readiness_report.resource_pressure_v1",
-        "operational_readiness_report.v1",
+        "operational_readiness_report.v2",
         operational_readiness_resource_pressure_fixture(),
         operational_readiness_resource_pressure_fixture_observations()
       },
       {
         "fixture.artifact.operator_review_package.resource_pressure_v1",
-        "operator_review_package.v1",
+        "operator_review_package.v2",
         operator_review_resource_pressure_fixture(),
         operator_review_resource_pressure_fixture_observations()
       },
       {
         "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1",
-        "scheduler_handoff_manifest.v1",
+        "scheduler_handoff_manifest.v2",
         scheduler_handoff_resource_pressure_fixture(),
         scheduler_handoff_resource_pressure_fixture_observations()
       }

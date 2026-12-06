@@ -852,7 +852,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     }
 
     assert %{
-             "schema_contract" => "timeline_activity_lifecycle_state.v1",
+             "schema_contract" => "timeline_activity_lifecycle_state.v2",
              "model" => "artifact_only_timeline_activity_lifecycle_state",
              "model_limits" => model_limits,
              "validation_level" => "artifact_contract",
@@ -919,7 +919,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     assert model_limits == Timeline.model_limits()
     assert OrbitalDynamics.timeline_activity_lifecycle_state(planned, realized) == state
 
-    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
              Schema.validate_artifact(state)
 
     stale_model_limits = Map.put(state, "model_limits", ["timeline_model_is_read_only"])
@@ -1040,7 +1040,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
                }
              )
 
-    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
              Schema.validate_artifact(done_state)
 
     stale_planned_protection_decision =
@@ -1079,7 +1079,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
                }
              )
 
-    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
              Schema.validate_artifact(locked_review_state)
 
     assert %{
@@ -1114,7 +1114,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
                nil
              )
 
-    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
              Schema.validate_artifact(invalid_state)
 
     assert_raise ArgumentError, ~r/planned or realized activity is required/, fn ->

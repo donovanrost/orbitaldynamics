@@ -254,8 +254,8 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
   defp normalize_inline_policy_bundle(bundle) do
     bundle = Encoding.stringify_keys(bundle)
 
-    unless Map.get(bundle, "schema_contract", "policy_bundle.v1") == "policy_bundle.v1" do
-      raise ArgumentError, "inline policy bundle must use schema_contract policy_bundle.v1"
+    unless Map.get(bundle, "schema_contract", "policy_bundle.v2") == "policy_bundle.v2" do
+      raise ArgumentError, "inline policy bundle must use schema_contract policy_bundle.v2"
     end
 
     unless is_binary(Map.get(bundle, "id")) and Map.get(bundle, "id") != "" do
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
       raise ArgumentError, "inline policy bundle requires an approval_policy map"
     end
 
-    Map.put_new(bundle, "schema_contract", "policy_bundle.v1")
+    Map.put_new(bundle, "schema_contract", "policy_bundle.v2")
   end
 
   defp normalize_action_rules(rules) when is_list(rules) do

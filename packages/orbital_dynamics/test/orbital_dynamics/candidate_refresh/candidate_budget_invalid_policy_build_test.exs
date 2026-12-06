@@ -53,13 +53,13 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
              "source_candidate_limit_policy" => %{"max_candidate_activities" => "one"}
            } = Enum.find(import["rows"], &(&1["import_action"] == "review_refresh_budget"))
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -101,13 +101,13 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
              "source_candidate_limit_policy" => %{"invalid_policy_shape" => "max_one_candidate"}
            } = Enum.find(import["rows"], &(&1["import_action"] == "review_refresh_budget"))
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 

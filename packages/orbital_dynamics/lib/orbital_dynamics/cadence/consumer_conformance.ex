@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.Cadence.ConsumerConformance do
     "operations" => ["dry_run"],
     "writes" => false
   }
-  @campaign_contract "campaign_strategy.v3"
-  @manifest_contract "scheduler_handoff_manifest.v1"
+  @campaign_contract "campaign_strategy.v4"
+  @manifest_contract "scheduler_handoff_manifest.v2"
   @request_type "cadence_consumer_dry_run_request.v1"
   @result_type "cadence_consumer_conformance.v1"
   @error_type "cadence_consumer_conformance_error.v1"

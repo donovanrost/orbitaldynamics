@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
   @source "campaign_repair.source_resource_projection_flow_summary.projected_resources"
 
   setup_all do
-    summary = read_json!("study_results/resource_projection_flow_summary_v1.json")
+    summary = read_json!("study_results/resource_projection_flow_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"

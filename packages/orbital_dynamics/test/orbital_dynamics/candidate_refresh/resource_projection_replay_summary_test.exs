@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
 
   test "derives downlink completion objectives from source resource projection reports" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "spacecraft_id" => "leo_1",
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
     assert downlink["downlink_completion_source"] ==
              "candidate_refresh.objectives.downlink_completion"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -74,11 +74,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
 
     assert %{
              "paths" => ["mission_state.source_resource_projection_flow_summary"],
-             "contract" => "resource_projection_report.v1",
+             "contract" => "resource_projection_report.v2",
              "count" => 1,
              "row_count" => 1,
              "projected_resource_count" => 1,
-             "source_artifact_type_counts" => %{"resource_projection_flow_summary.v1" => 1},
+             "source_artifact_type_counts" => %{"resource_projection_flow_summary.v2" => 1},
              "source_flow_summary_model_counts" => %{
                "artifact_only_selected_activity_resource_flow_summary" => 1
              },
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_resource_projection_contract"] ==
-             "resource_projection_report.v1"
+             "resource_projection_report.v2"
 
     assert source_summary["source_report_resource_projection_count"] == 1
     assert source_summary["source_report_resource_projection_row_count"] == 1
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
 
     assert source_summary[
              "source_report_resource_projection_source_artifact_type_counts"
-           ] == %{"resource_projection_flow_summary.v1" => 1}
+           ] == %{"resource_projection_flow_summary.v2" => 1}
 
     assert source_summary[
              "source_report_resource_projection_source_flow_summary_model_counts"
@@ -131,20 +131,20 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
     replay_summary = CandidateRefresh.resource_projection_replay_summary(artifact)
 
     assert replay_summary["source_artifact_type_counts"] == %{
-             "resource_projection_flow_summary.v1" => 1
+             "resource_projection_flow_summary.v2" => 1
            }
 
     assert replay_summary["source_flow_summary_model_counts"] == %{
              "artifact_only_selected_activity_resource_flow_summary" => 1
            }
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays resource projection flow summaries from result artifact wrappers" do
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "source_resource_projection_flow_summary" =>
         resource_projection_flow_summary_fixture()
         |> Map.delete("provenance"),
@@ -166,20 +166,20 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
 
     assert %{
              "paths" => ["source_result_artifact.source_resource_projection_flow_summary"],
-             "contract" => "resource_projection_report.v1",
+             "contract" => "resource_projection_report.v2",
              "count" => 1,
              "projected_resource_count" => 1,
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["mission_planning"]
            } = get_in(artifact, ["provenance", "source_reports", "resource_projection_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays resource projection downlink pressure from operator review packages" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "spacecraft_id" => "leo_1",
@@ -207,13 +207,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays resource projection downlink pressure from scheduler handoff manifests" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "spacecraft_id" => "leo_1",
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
 
     assert %{
              "paths" => ["source_scheduler_handoff_manifest.rows.source_resource_projection"],
-             "contract" => "resource_projection_report.v1",
+             "contract" => "resource_projection_report.v2",
              "count" => 1,
              "row_count" => 2,
              "projected_resource_count" => 1,
@@ -307,13 +307,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
              "all_spacecraft:mixed_scope"
            ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "derives resource availability feedback from source resource projection reports" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "spacecraft_id" => "sat_1",
@@ -361,13 +361,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
              "payload_available"
            ] == false
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "derives resource margin feedback from reviewed resource projection reports" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "spacecraft_id" => "leo_1",
@@ -418,7 +418,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
              "storage_margin"
            ] == 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

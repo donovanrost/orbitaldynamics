@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
 
   test "candidate refresh source quality gate reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:quality_gate_review:001",
       "source_quality_gate_report" => %{
-        "schema_contract" => "quality_gate_report.v1",
+        "schema_contract" => "quality_gate_report.v2",
         "report_id" => "quality_gate:candidate_refresh:resource_pressure",
-        "source_artifact_type" => "candidate_refresh.v1",
+        "source_artifact_type" => "candidate_refresh.v2",
         "source_artifact_id" => "candidate_refresh:quality_gate_review:001",
         "readiness_level" => "operator_review",
         "rows" => [
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_review:001",
              "review_count" => 1,
              "quality_gate_review_count" => 1,
@@ -74,20 +74,20 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                "classification" => "review_only"
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
+               "schema_contract" => "quality_gate_report.v2",
                "report_id" => "quality_gate:candidate_refresh:resource_pressure"
              }
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact quality gate reports become operator review rows" do
     report = %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "report_id" => "quality_gate:candidate_refresh:wrapped_resource_pressure",
-      "source_artifact_type" => "candidate_refresh.v1",
+      "source_artifact_type" => "candidate_refresh.v2",
       "source_artifact_id" => "candidate_refresh:wrapped_quality_gate_review:001",
       "readiness_level" => "operator_review",
       "rows" => [
@@ -106,10 +106,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_quality_gate_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "quality_gate_report" => report
       }
     }
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_quality_gate_review:001",
              "review_count" => 1,
              "quality_gate_review_count" => 1
@@ -140,15 +140,15 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh operational quality gate summaries become operator review rows" do
-    summary = study_result_fixture("operational_quality_gate_summary_v1.json")
+    summary = study_result_fixture("operational_quality_gate_summary_v2.json")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:operational_quality_gate_summary:001",
       "source_operational_quality_gate_summary" => summary
     }
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:operational_quality_gate_summary:001",
              "review_count" => 3,
              "quality_gate_review_count" => 3
@@ -183,19 +183,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              },
              "source_quality_gate_row" => %{
                "gate_id" => "resource_availability",
-               "source_summary_schema_contract" => "operational_quality_gate_summary.v1",
+               "source_summary_schema_contract" => "operational_quality_gate_summary.v2",
                "source_summary_model" => "artifact_only_quality_gate_summary"
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
-               "report_id" => "quality_gate:resource_projection_report.v1:resource_summaries",
-               "source_summary_schema_contract" => "operational_quality_gate_summary.v1",
+               "schema_contract" => "quality_gate_report.v2",
+               "report_id" => "quality_gate:resource_projection_report.v2:resource_summaries",
+               "source_summary_schema_contract" => "operational_quality_gate_summary.v2",
                "source_summary_model" => "artifact_only_quality_gate_summary",
                "quality_gate_row_ids_by_status" => %{
                  "review_required" => [
-                   "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6",
-                   "quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5",
-                   "quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"
+                   "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6",
+                   "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5",
+                   "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
                  ]
                }
              }
@@ -205,19 +205,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                &(&1["quality_gate_id"] == "resource_availability")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact operational quality gate summaries become operator review rows" do
-    summary = study_result_fixture("operational_quality_gate_summary_v1.json")
+    summary = study_result_fixture("operational_quality_gate_summary_v2.json")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_operational_quality_gate_summary:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_quality_gate_summary" => summary,
           "operational_quality_gate_summary" => summary
         }
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_operational_quality_gate_summary:001",
              "review_count" => 6,
@@ -251,10 +251,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              "quality_gate_status" => "review_required",
              "source_quality_gate_row" => %{
                "gate_id" => "scheduler_handoff",
-               "source_summary_schema_contract" => "operational_quality_gate_summary.v1"
+               "source_summary_schema_contract" => "operational_quality_gate_summary.v2"
              },
              "source_quality_gate_report" => %{
-               "source_summary_schema_contract" => "operational_quality_gate_summary.v1",
+               "source_summary_schema_contract" => "operational_quality_gate_summary.v2",
                "non_passed_gate_count" => 3
              }
            } =
@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                    &1["quality_gate_id"] == "scheduler_handoff")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     summary = quality_gate_import_readiness_summary()
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:quality_gate_import_readiness:001",
       "source_operational_quality_gate_import_readiness_summary" =>
         Map.merge(summary, %{
@@ -283,13 +283,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
         }),
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_quality_gate_import_readiness_summary" => summary
         }
       ],
       "result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "operational_quality_gate_import_readiness_summary" => summary
         }
       ]
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_import_readiness:001",
              "review_count" => 6,
              "quality_gate_review_count" => 6
@@ -343,10 +343,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                "status" => "review_required",
                "classification" => "review_only",
                "source_summary_schema_contract" =>
-                 "operational_quality_gate_import_readiness_summary.v1"
+                 "operational_quality_gate_import_readiness_summary.v2"
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
+               "schema_contract" => "quality_gate_report.v2",
                "report_id" => "quality_gate:ops_import_readiness",
                "quality_gate_row_ids_by_status" => %{
                  "blocked" => ["quality_gate:scheduler_handoff:blocked"],
@@ -373,7 +373,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_import_readiness:001",
              "row_count" => 6,
              "source_review_type_counts" => %{"quality_gate_review" => 6},
@@ -396,10 +396,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                &(&1["subject_id"] == "quality_gate:scheduler_handoff:stale")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -407,19 +407,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     summary = quality_gate_unavailable_resource_summary()
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:quality_gate_unavailable_resource:001",
       "source_operational_quality_gate_unavailable_resource_summary" =>
         Map.put(summary, "resource_availability_row_count", 99),
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_quality_gate_unavailable_resource_summary" => summary
         }
       ],
       "result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "operational_quality_gate_unavailable_resource_summary" => summary
         }
       ]
@@ -428,7 +428,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_unavailable_resource:001",
              "review_count" => 3,
              "quality_gate_review_count" => 3
@@ -472,7 +472,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                }
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
+               "schema_contract" => "quality_gate_report.v2",
                "report_id" => "quality_gate:contact_filter:payload_blocked",
                "quality_gate_row_ids_by_status" => %{
                  "review_required" => ["quality_gate:activity_1:resource_availability"]
@@ -483,7 +483,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_unavailable_resource:001",
              "row_count" => 3,
              "source_review_type_counts" => %{"quality_gate_review" => 3},
@@ -503,10 +503,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -514,19 +514,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     summary = quality_gate_operator_training_summary()
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:quality_gate_operator_training:001",
       "source_operational_quality_gate_operator_training_summary" =>
         Map.put(summary, "operator_training_row_count", 99),
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_quality_gate_operator_training_summary" => summary
         }
       ],
       "result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "operational_quality_gate_operator_training_summary" => summary
         }
       ]
@@ -535,7 +535,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_operator_training:001",
              "review_count" => 3,
              "quality_gate_review_count" => 3
@@ -577,8 +577,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                "operator_training_requirement_count" => 5
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
-               "report_id" => "quality_gate:planned_activity.v1:activity_1",
+               "schema_contract" => "quality_gate_report.v2",
+               "report_id" => "quality_gate:planned_activity.v2:activity_1",
                "quality_gate_row_ids_by_status" => %{
                  "review_required" => ["quality_gate:activity_1:operator_training"]
                }
@@ -588,7 +588,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_operator_training:001",
              "row_count" => 3,
              "source_review_type_counts" => %{"quality_gate_review" => 3},
@@ -606,10 +606,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -617,19 +617,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     summary = quality_gate_schema_validation_summary()
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:quality_gate_schema_validation:001",
       "source_operational_quality_gate_schema_validation_summary" =>
         Map.put(summary, "schema_validation_row_count", 99),
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_quality_gate_schema_validation_summary" => summary
         }
       ],
       "result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "operational_quality_gate_schema_validation_summary" => summary
         }
       ]
@@ -638,7 +638,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_schema_validation:001",
              "review_count" => 3,
              "quality_gate_review_count" => 3
@@ -671,8 +671,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                "schema_validation_status_counts" => %{"fail" => 1}
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
-               "report_id" => "quality_gate:planned_activity.v1:activity_1",
+               "schema_contract" => "quality_gate_report.v2",
+               "report_id" => "quality_gate:planned_activity.v2:activity_1",
                "quality_gate_row_ids_by_status" => %{
                  "blocked" => ["quality_gate:activity_1:schema_validation"]
                }
@@ -682,7 +682,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:quality_gate_schema_validation:001",
              "row_count" => 3,
              "source_review_type_counts" => %{"quality_gate_review" => 3},
@@ -699,19 +699,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   defp quality_gate_import_readiness_summary do
     %{
-      "schema_contract" => "operational_quality_gate_import_readiness_summary.v1",
+      "schema_contract" => "operational_quality_gate_import_readiness_summary.v2",
       "model" => "artifact_only_quality_gate_import_readiness_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "quality_gate_report.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "quality_gate_report.v2",
       "source_artifact_id" => "operational_timeline:import_ready",
       "source_quality_gate_report_id" => "quality_gate:ops_import_readiness",
       "source_readiness_report_id" => "operational_readiness:ops_import_readiness",
@@ -754,7 +754,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
       "blocked_import_quality_gate_row_ids" => ["quality_gate:scheduler_handoff:blocked"],
       "import_readiness_gate_ids" => ["scheduler_handoff"],
       "assumptions" => %{
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "execution_boundary" => "artifact_only_no_scheduler_write",
         "operator_authority" => "not_granted_by_quality_gate_import_readiness_summary"
       }
@@ -763,10 +763,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
 
   defp quality_gate_unavailable_resource_summary do
     %{
-      "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1",
+      "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2",
       "model" => "artifact_only_quality_gate_unavailable_resource_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "contact_filter_report.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "contact_filter_report.v2",
       "source_artifact_id" => "contact_filter:payload_blocked",
       "source_quality_gate_report_id" => "quality_gate:contact_filter:payload_blocked",
       "source_readiness_report_id" => "operational_readiness:contact_filter:payload_blocked",
@@ -798,7 +798,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
       "resource_availability_gate_ids" => ["resource_availability"],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_unavailable_resource_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
@@ -809,13 +809,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
 
   defp quality_gate_operator_training_summary do
     %{
-      "schema_contract" => "operational_quality_gate_operator_training_summary.v1",
+      "schema_contract" => "operational_quality_gate_operator_training_summary.v2",
       "model" => "artifact_only_quality_gate_operator_training_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
-      "source_quality_gate_report_id" => "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+      "source_quality_gate_report_id" => "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
       "operator_training_row_count" => 1,
       "operator_training_requirement_count" => 5,
       "operator_training_requirement_counts" => %{
@@ -853,7 +853,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
       "operator_training_review_required" => true,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_operator_training_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
@@ -864,13 +864,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
 
   defp quality_gate_schema_validation_summary do
     %{
-      "schema_contract" => "operational_quality_gate_schema_validation_summary.v1",
+      "schema_contract" => "operational_quality_gate_schema_validation_summary.v2",
       "model" => "artifact_only_quality_gate_schema_validation_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
-      "source_quality_gate_report_id" => "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+      "source_quality_gate_report_id" => "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
       "schema_validation_row_count" => 1,
       "schema_validation_pass_count" => 0,
       "schema_validation_fail_count" => 1,
@@ -892,7 +892,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
       "schema_validation_gate_ids" => ["scheduler_handoff"],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_schema_validation_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"

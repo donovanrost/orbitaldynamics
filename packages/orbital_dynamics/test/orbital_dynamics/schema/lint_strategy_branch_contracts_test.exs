@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Schema.LintStrategyBranchContractsTest do
   test "validates standalone lint report and strategy branch fixtures" do
     request_lint = read_json!("study_results/campaign_request_lint_v1.json")
     manifest_lint = read_json!("study_results/study_manifest_lint_v1.json")
-    strategy_branch = read_json!("study_results/strategy_branch_v1.json")
+    strategy_branch = read_json!("study_results/strategy_branch_v2.json")
 
     assert {:ok, %{"schema_contract" => "campaign_request_lint.v1"}} =
              Schema.validate_artifact(request_lint)
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.LintStrategyBranchContractsTest do
     assert {:ok, %{"schema_contract" => "study_manifest_lint.v1"}} =
              Schema.validate_artifact(manifest_lint)
 
-    assert {:ok, %{"schema_contract" => "strategy_branch.v1"}} =
+    assert {:ok, %{"schema_contract" => "strategy_branch.v2"}} =
              Schema.validate_artifact(strategy_branch)
 
     invalid_lint = Map.put(request_lint, "error_count", 3)
@@ -170,7 +170,7 @@ defmodule OrbitalDynamics.Schema.LintStrategyBranchContractsTest do
       assert Enum.any?(provenance_event_report["errors"], &(&1["path"] == path))
     end
 
-    assert {:ok, branch_schema} = Schema.json_schema("strategy_branch.v1")
+    assert {:ok, branch_schema} = Schema.json_schema("strategy_branch.v2")
 
     event_schema = get_in(branch_schema, ["properties", "events", "items"])
 

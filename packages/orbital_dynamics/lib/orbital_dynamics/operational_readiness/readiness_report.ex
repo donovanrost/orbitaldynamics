@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.OperationalReadiness.ReadinessReport do
   alias OrbitalDynamics.OperationalReadiness.SourceContractGate
   alias OrbitalDynamics.CampaignEvidence.SourceIdentity
 
-  @schema_contract "operational_readiness_report.v1"
-  @schema_version 1
+  @schema_contract "operational_readiness_report.v2"
+  @schema_version 2
 
   def build(
         artifact,

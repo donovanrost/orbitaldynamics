@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "strategy_recommendation.v1",
+    contract: "strategy_recommendation.v2",
     family: "strategy_recommendation",
-    version: 1,
-    nested_contracts: ["approval_requirement.v1", "authority_context.v1"]
+    version: 2,
+    nested_contracts: ["approval_requirement.v2", "authority_context.v1"]
 
   schema_contract_field()
   field :recommended_branch_id, :stable_id, required: true, nullable: true

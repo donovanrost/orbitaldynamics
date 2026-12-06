@@ -37,7 +37,7 @@ From those manifests it generates:
 - aggregate link-capacity constraints
 
 They include explicit warning severity for local violations.
-Embedded reports are declared as optional `campaign_plan.v1` nested contracts
+Embedded reports are declared as optional `campaign_plan.v2` nested contracts
 and run the full executable `constraint_report.v1` validator for row shape,
 model limits, derived constraint/row/status counts, and status maps. V1 context
 also pins the campaign-planner constraint model and the
@@ -46,11 +46,11 @@ Embedded contact-allocation reports are likewise optional direct nested
 contracts and run the full standalone allocation validator over their rows,
 typed counters/maps, nested reports, capacity-pack evidence, and model limits.
 V1 context pins `campaign_plan.candidate_activities` as the allocation source.
-The emitted `scheduler_handoff_manifest.v1` is also an optional direct nested
+The emitted `scheduler_handoff_manifest.v2` is also an optional direct nested
 contract. Embedded manifests run the standalone required-field, row, derived
 count/map, model-limit, and artifact-only boundary checks, while V1 requires
 their source type and source ID to identify the containing campaign plan.
-Embedded `command_window_report.v1` evidence is likewise optional and direct.
+Embedded `command_window_report.v2` evidence is likewise optional and direct.
 It runs the standalone row/count/model-limit validator while V1 pins both
 selected-activity source labels and the artifact-only no-schedule-mutation /
 no-command-execution boundary.
@@ -163,7 +163,7 @@ keeps observations and future non-contact activity tokens compatible while
 preventing contact-routing drift in review/import artifacts.
 
 The same current contact-family rows require their nested Cadence envelope to
-declare `proposed_contact.v1`. This schema identity selects an artifact adapter
+declare `proposed_contact.v2`. This schema identity selects an artifact adapter
 shape for review but does not reserve providers, import schedules, or execute
 commands; observations and future non-contact kinds do not claim it.
 
@@ -179,7 +179,7 @@ open so existing row validation can independently verify optional approval
 status, requirements, rule matches, and policy-decision evidence when the build
 used a campaign approval policy.
 
-Runtime `campaign_plan.v1` validation requires each ranked timeline to carry a
+Runtime `campaign_plan.v2` validation requires each ranked timeline to carry a
 stable scenario ID, numeric score, and numeric score-term values. When the
 optional `score_term_report.v1` is present, its source, model, term-key union,
 rank/scenario/term rows, values, timeline scores, and selected flags must match

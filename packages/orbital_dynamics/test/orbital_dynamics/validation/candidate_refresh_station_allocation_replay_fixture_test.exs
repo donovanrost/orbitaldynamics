@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_station_calendar_fixture()
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh contact allocation contradiction replay fixtures" do
@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_contact_allocation_contradiction_fixture()
@@ -230,8 +230,8 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
              "source_contact_allocation_report_count" => 2,
              "source_contact_allocation_row_count" => 6,
              "source_contact_allocation_source_summary_schema_contract_counts" => %{
-               "contact_allocation_provider_reservation_request_summary.v1" => 1,
-               "contact_allocation_reservation_conflict_summary.v1" => 1
+               "contact_allocation_provider_reservation_request_summary.v2" => 1,
+               "contact_allocation_reservation_conflict_summary.v2" => 1
              },
              "source_contact_allocation_reservation_conflict_contact_count" => 2,
              "source_contact_allocation_reservation_conflict_contact_ids_by_direction_and_ground_station" =>
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies row-derived allocation resource selection without stale aggregate leakage" do
@@ -357,7 +357,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
         ]
       })
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(corrected_source_report)
 
     assert {:error, _stale_aggregate_report} = Schema.validate_artifact(source_report)
@@ -404,10 +404,10 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
                  &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(artifact["candidate_rejection_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

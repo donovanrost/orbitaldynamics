@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Provenance do
       key: "contact_intent",
       name: "contact_intent",
       replay: %{
-        contract: "contact_intent.v1",
+        contract: "contact_intent.v2",
         assumptions: [
           "contact_generation",
           "contact_allocation",

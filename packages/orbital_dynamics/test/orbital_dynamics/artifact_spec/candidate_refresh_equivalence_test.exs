@@ -43,17 +43,17 @@ defmodule OrbitalDynamics.ArtifactSpec.CandidateRefreshEquivalenceTest do
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs [
-    {"candidate_activity.v1", CandidateActivitySpec},
+    {"candidate_activity.v2", CandidateActivitySpec},
     {"candidate_diff_report.v1", CandidateDiffReportSpec},
     {"candidate_diff_row.v1", CandidateDiffRowSpec},
-    {"candidate_refresh.v1", CandidateRefreshSpec},
+    {"candidate_refresh.v2", CandidateRefreshSpec},
     {"candidate_refresh_execution.v1", CandidateRefreshExecutionSpec},
-    {"candidate_rejection_report.v1", CandidateRejectionReportSpec},
+    {"candidate_rejection_report.v2", CandidateRejectionReportSpec},
     {"freshness_report.v1", FreshnessReportSpec},
     {"invalidated_candidate.v1", InvalidatedCandidateSpec},
-    {"plan_delta.v1", PlanDeltaSpec},
+    {"plan_delta.v2", PlanDeltaSpec},
     {"realized_activity.v1", RealizedActivitySpec},
-    {"realized_state_snapshot.v1", RealizedStateSnapshotSpec},
+    {"realized_state_snapshot.v2", RealizedStateSnapshotSpec},
     {"refresh_budget_report.v1", RefreshBudgetReportSpec},
     {"refreshed_window.v1", RefreshedWindowSpec},
     {"remaining_horizon.v1", RemainingHorizonSpec},

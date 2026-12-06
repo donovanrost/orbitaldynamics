@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
 
   test "replays provider-counteroffer source reports from review and import containers" do
     report = %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "source" => "station_calendar_report.affected_contacts",
       "counteroffer_count" => 1,
       "reviewable_count" => 1,
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
 
       assert %{
                "paths" => [^expected_path],
-               "contract" => "provider_counteroffer_report.v1",
+               "contract" => "provider_counteroffer_report.v2",
                "count" => 1,
                "row_count" => 1,
                "reviewable_count" => 1,
@@ -75,16 +75,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
              } =
                get_in(artifact, ["provenance", "source_reports", "provider_counteroffer_report"])
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "summarizes provider-counteroffer plan-impact summaries as source report provenance" do
     counteroffer_report = %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "source" => "station_calendar_report.affected_contacts",
-      "source_artifact_type" => "station_calendar_report.v1",
+      "source_artifact_type" => "station_calendar_report.v2",
       "counteroffer_count" => 1,
       "reviewable_count" => 1,
       "counteroffer_cost_delta_count" => 1,
@@ -164,15 +164,15 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
            } =
              get_in(artifact, ["provenance", "source_reports", "provider_counteroffer_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "summarizes provider-counteroffer import-readiness summaries as source report provenance" do
     counteroffer_report = %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "source" => "station_calendar_report.affected_contacts",
-      "source_artifact_type" => "station_calendar_report.v1",
+      "source_artifact_type" => "station_calendar_report.v2",
       "source_artifact_id" => "station_calendar_report_1",
       "counteroffer_count" => 2,
       "reviewable_count" => 1,
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
                }
              })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

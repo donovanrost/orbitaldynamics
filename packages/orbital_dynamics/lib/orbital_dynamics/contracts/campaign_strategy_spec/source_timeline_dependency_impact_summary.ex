@@ -3,10 +3,10 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceTimelineDep
 
   use Orbital.Artifact.Spec, fragment: true
 
-  field :schema_contract, :string, required: true, const: "timeline_dependency_impact_summary.v1"
+  field :schema_contract, :string, required: true, const: "timeline_dependency_impact_summary.v2"
   field :model, :string, required: true, const: "artifact_only_timeline_dependency_impact_summary"
   field :validation_level, :string, required: true, const: "artifact_contract"
-  field :source, :string, required: true, const: "timeline_diff_report.v1"
+  field :source, :string, required: true, const: "timeline_diff_report.v2"
   field :source_activity_count, :integer, required: true, min: 0
   field :replacement_activity_count, :integer, required: true, min: 0
   field :changed_source_activity_count, :integer, required: true, min: 0

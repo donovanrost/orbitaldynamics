@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.Timeline.TransitionApplication do
   Builds a compact artifact-only summary of a transition application report.
 
   This helper accepts either an existing
-  `timeline_transition_application_report.v1` artifact or source/replacement
+  `timeline_transition_application_report.v2` artifact or source/replacement
   activity lists. It returns the selected activity IDs, review-gated
   application rows, and row-derived counters without mutating schedules,
   approving work, or executing commands.
@@ -401,7 +401,7 @@ defmodule OrbitalDynamics.Timeline.TransitionApplication do
   @doc """
   Returns the normalized activities that a transition-application report selected as safe.
 
-  This helper accepts either an existing `timeline_transition_application_report.v1`
+  This helper accepts either an existing `timeline_transition_application_report.v2`
   artifact or source/replacement activity lists. It exposes the artifact-only
   safe subset without selecting review-gated replacement rows.
   """

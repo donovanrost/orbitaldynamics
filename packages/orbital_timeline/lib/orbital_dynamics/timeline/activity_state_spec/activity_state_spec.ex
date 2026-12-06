@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "timeline_activity_state.v1",
+    contract: "timeline_activity_state.v2",
     family: "timeline_activity_state",
-    version: 1,
-    nested_contracts: ["timeline_feedback_report.v1"]
+    version: 2,
+    nested_contracts: ["timeline_feedback_report.v2"]
 
   schema_contract_field()
   field(:model, :string, required: true, const: "artifact_only_timeline_activity_state")

@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateEvaluationImport do
       report,
       opts,
       &OperatorReview.from_contact_filter_report/1,
-      "contact_filter_report.v1",
+      "contact_filter_report.v2",
       "contact_filter_report"
     )
   end
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateEvaluationImport do
       report,
       opts,
       &OperatorReview.from_candidate_rejection_report/1,
-      "candidate_rejection_report.v1",
+      "candidate_rejection_report.v2",
       "candidate_rejection_report"
     )
   end
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateEvaluationImport do
       report,
       opts,
       &OperatorReview.from_provider_counteroffer_report/1,
-      "provider_counteroffer_report.v1",
+      "provider_counteroffer_report.v2",
       "provider_counteroffer_report"
     )
   end
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.HandoffManifest.CandidateEvaluationImport do
       report,
       opts,
       &OperatorReview.from_resource_filter_report/1,
-      "resource_filter_report.v1",
+      "resource_filter_report.v2",
       "resource_filter_report"
     )
   end

@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
 
     assert Enum.all?(eligibility["evaluations"], & &1["eligible"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(artifact)
 
     assert_json_roundtrip(artifact)
@@ -603,8 +603,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
   end
 
   test "exported hard-eligibility schema is deterministic and closes nested maps" do
-    assert {:ok, first_schema} = Schema.json_schema("campaign_strategy.v3")
-    assert {:ok, second_schema} = Schema.json_schema("campaign_strategy.v3")
+    assert {:ok, first_schema} = Schema.json_schema("campaign_strategy.v4")
+    assert {:ok, second_schema} = Schema.json_schema("campaign_strategy.v4")
     assert first_schema == second_schema
 
     eligibility = get_in(first_schema, ["properties", "recommendation_eligibility"])

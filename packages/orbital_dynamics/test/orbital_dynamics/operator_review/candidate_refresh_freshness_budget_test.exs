@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
 
   test "candidate refresh source freshness and refresh budget reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_freshness_budget_review:001",
       "source_freshness_report" => [
         %{
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_freshness_budget_review:001",
              "review_count" => 2,
              "freshness_review_count" => 1,
@@ -82,16 +82,16 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
              }
            } = budget_row
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact freshness and refresh budget reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_freshness_budget_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "freshness_report" => %{
           "schema_contract" => "freshness_report.v1",
           "model" => "candidate_refresh_state_freshness",
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_freshness_budget_review:001",
              "review_count" => 2,
              "freshness_review_count" => 1,
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
              }
            } = budget_row
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:state_freshness_budget_review:001",
       "accepted_planning_state" => %{
         "source_freshness_report" => freshness_report,
@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:state_freshness_budget_review:001",
              "review_count" => 4,
              "freshness_review_count" => 2,
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:state_freshness_budget_review:001",
              "row_count" => 4,
              "source_review_type_counts" => %{
@@ -249,10 +249,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshFreshnessBudgetTest do
     assert Enum.map(manifest["rows"], &get_in(&1, ["source_review_row", "source"])) ==
              Enum.map(package["rows"], & &1["source"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 end

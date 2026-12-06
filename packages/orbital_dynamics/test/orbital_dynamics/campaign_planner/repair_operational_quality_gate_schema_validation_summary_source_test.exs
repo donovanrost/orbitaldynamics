@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalQualityGateSchemaVali
 
   test "resolves source, collected, and canonical schema-validation quality-gate summaries" do
     summary = %{
-      "schema_contract" => "operational_quality_gate_schema_validation_summary.v1",
+      "schema_contract" => "operational_quality_gate_schema_validation_summary.v2",
       "schema_validation_row_count" => 1,
       "schema_validation_import_blocked" => true
     }

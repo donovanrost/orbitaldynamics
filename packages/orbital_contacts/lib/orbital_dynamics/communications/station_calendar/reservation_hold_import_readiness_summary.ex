@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldImportReadinessSummary do
   @moduledoc false
 
-  @reservation_schema_contract "station_reservation_report.v1"
-  @schema_contract "station_reservation_hold_import_readiness_summary.v1"
+  @reservation_schema_contract "station_reservation_report.v2"
+  @schema_contract "station_reservation_hold_import_readiness_summary.v2"
 
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Communications.StationCalendar.ReservationSummaryValues
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldImportRe
       "assumptions" =>
         %{
           "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
-          "source" => "station_reservation_report.v1",
+          "source" => "station_reservation_report.v2",
           "operator_authority" => "not_granted_by_import_readiness_summary",
           "provider_write" => "not_performed_by_summary",
           "scheduler_write" => "not_performed_by_summary",

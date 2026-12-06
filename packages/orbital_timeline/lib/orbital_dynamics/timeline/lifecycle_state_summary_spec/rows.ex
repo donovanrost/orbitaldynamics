@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.Timeline.LifecycleStateSummarySpec.Rows do
   field(:realized_status_category, :string)
   field(:realized_timeline_id, :stable_id)
   field(:required_operator_actions, list_of(:string))
-  field(:schema_contract, :string, const: "timeline_activity_lifecycle_state.v1")
+  field(:schema_contract, :string, const: "timeline_activity_lifecycle_state.v2")
   field(:status_transition, nested(OrbitalDynamics.Planning.ArtifactFragments.TransitionDetail))
 
   field(

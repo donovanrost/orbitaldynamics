@@ -5,17 +5,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationSummariesSource
 
   test "preserves every source and canonical compact allocation summary in source order" do
     source_a = %{
-      schema_contract: "contact_allocation_summary.v1",
+      schema_contract: "contact_allocation_summary.v2",
       source: "contact_allocation_summary:source_a"
     }
 
     source_b = %{
-      "schema_contract" => "contact_allocation_summary.v1",
+      "schema_contract" => "contact_allocation_summary.v2",
       "source" => "contact_allocation_summary:source_b"
     }
 
     canonical = %{
-      "schema_contract" => "contact_allocation_summary.v1",
+      "schema_contract" => "contact_allocation_summary.v2",
       "source" => "contact_allocation_summary:canonical"
     }
 
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationSummariesSource
 
     assert RepairSourceReports.contact_allocation_summaries(candidate_refresh) == [
              %{
-               "schema_contract" => "contact_allocation_summary.v1",
+               "schema_contract" => "contact_allocation_summary.v2",
                "source" => "contact_allocation_summary:source_a"
              },
              source_b,
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationSummariesSource
 
     assert RepairSourceReports.contact_allocation_summary(candidate_refresh) ==
              %{
-               "schema_contract" => "contact_allocation_summary.v1",
+               "schema_contract" => "contact_allocation_summary.v2",
                "source" => "contact_allocation_summary:source_a"
              }
   end

@@ -2,7 +2,7 @@
 
 ## Contact Intent Artifact
 
-`contact_intent.v1` exports timeline identity, nested approval-requirement, and
+`contact_intent.v2` exports timeline identity, nested approval-requirement, and
 approval-rule-match arrays, plus schema-visible `model_limits` copied from
 `OrbitalDynamics.Communications.ContactIntent.capabilities/0`, so contact
 approval metadata follows the same policy, model-boundary, and timeline-link
@@ -24,7 +24,7 @@ generation now consumes
 the shared typed activity normalizer as well, preserving dependency/exclusivity
 stable-ID arrays, reusable `activity_context`, and dependency ordering,
 exclusivity, or opt-in missing-dependency integrity evidence on the
-`contact_intent.v1` row. Provider-shaped contact rows with station and timing
+`contact_intent.v2` row. Provider-shaped contact rows with station and timing
 evidence but no explicit `type` or `direction` are inferred as downlink contact
 intents before timeline normalization, while typed `health_check` activities and
 provider-shaped `planned_contact` rows with `direction: health_check` emit
@@ -40,7 +40,7 @@ coerced. Rows that use top-level
 normalized before this inference so explicit adapter activity kinds remain
 authoritative. Provider-shaped rows that carry nested `spacecraft` or
 `satellite` objects now emit top-level `spacecraft_id` on the
-`contact_intent.v1` row and preserve that selector through approval context,
+`contact_intent.v2` row and preserve that selector through approval context,
 operator-review rows, and scheduler handoff gates. Malformed `nil`,
 boolean, object-without-ID, or non-stable string entries
 inside dependency/exclusivity lists are ignored instead of becoming phantom
@@ -83,7 +83,7 @@ link-budget model. The public
 artifact-only conversion outside a full campaign or candidate-refresh run.
 V1 campaign contact intents pass through the campaign approval policy, so
 initial contact-review artifacts preserve the same approval requirements,
-rule matches, and `policy_decision.v1` evidence as refreshed contact intents.
+rule matches, and `policy_decision.v2` evidence as refreshed contact intents.
 
 ## Contact Filter Facade
 
@@ -165,7 +165,7 @@ realized feedback: station availability/contention status, station-calendar
 entry and direction fields, overlap and reservation lists, trust-boundary
 status, and source station-calendar evidence flow through the feedback report,
 operator-review row, and scheduler handoff row.
-Standalone `contact_intent.v1` rows can also be normalized directly through
+Standalone `contact_intent.v2` rows can also be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
 `OrbitalDynamics.scheduler_handoff_manifest/2`, producing
 `contact_intent_review` rows and `review_contact_intent` scheduler handoff gates
@@ -190,13 +190,13 @@ monitor rows remain review-only. Contact-intent review and import rows also lift
 matched policy-escalation level, queue, role, authority, and SLA metadata from
 approval requirements, rule matches, and policy-decision escalation metadata so
 authority routing remains visible on the handoff row.
-Standalone `planned_activity.v1` and `proposed_contact.v1` rows can be replayed
+Standalone `planned_activity.v2` and `proposed_contact.v2` rows can be replayed
 by V3 strategy as branch-local operational-timeline, contact-success, and
 station-throughput feedback from either prior-plan or mission-state source
 fields, then normalized directly through
 `OrbitalDynamics.scheduler_handoff_manifest/2`, producing
 `import_proposed_contact` adapter rows without requiring a surrounding
-`campaign_plan.v1` artifact. Mission-state standalone planned/proposed rows
+`campaign_plan.v2` artifact. Mission-state standalone planned/proposed rows
 preserve `mission_state.source_*` provenance and feed the same operational
 feedback merge as prior-plan standalone rows. Mission-state
 `source_result_artifact` / `result_artifact` wrappers can bundle the same
@@ -228,7 +228,7 @@ constrain that optional field to the artifact-only, no-provider-reservation,
 no-schedule-mutation boundary. Malformed non-object proposed-contact
 `scheduler_handoff` values produce review-required import rows with invalid
 scheduler handoff evidence instead of crashing the import manifest builder.
-Standalone `planned_activity.v1` rows can be normalized directly through
+Standalone `planned_activity.v2` rows can be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
 `OrbitalDynamics.scheduler_handoff_manifest/2`, reusing the operational-timeline
 classification model to produce `operational_timeline_review` and

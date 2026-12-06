@@ -11,5 +11,5 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourcePolicyDecis
   field :escalations, list_of(nested(OrbitalDynamics.CampaignPlanner.SpecFragments.Escalations))
   field :model_limits, list_of(:string)
   field :policy_bundle_id, :stable_id
-  field :schema_contract, :string, const: "policy_decision.v1"
+  field :schema_contract, :string, const: "policy_decision.v2"
 end

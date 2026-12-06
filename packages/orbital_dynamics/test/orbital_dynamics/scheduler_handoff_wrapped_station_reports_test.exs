@@ -5,13 +5,13 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
 
   test "candidate refresh import preserves wrapped station calendar reports" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_station_calendar_import:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "station_calendar_report" => %{
-            "schema_contract" => "station_calendar_report.v1",
+            "schema_contract" => "station_calendar_report.v2",
             "affected_contacts" => [
               %{
                 "contact_id" => "dl_wrapped_station_unavailable",
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_station_calendar_import:001",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
                &(&1["provider_calendar_contention_status"] == "provider_calendar_overlap")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -195,13 +195,13 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_station_reservation_import:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "station_reservation_report" => %{
-            "schema_contract" => "station_reservation_report.v1",
+            "schema_contract" => "station_reservation_report.v2",
             "source" => "ops_calendar",
             "affected_contacts" => [affected_contact],
             "provider_calendar_contention_groups" => [provider_contention_group]
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_station_reservation_import:001",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -300,7 +300,7 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedStationReportsTest do
     assert get_in(provider_contention_row, ["source_review_row", "source_station_reservation"]) ==
              provider_contention_group
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 end

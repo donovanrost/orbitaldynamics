@@ -14,11 +14,11 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
     ]
 
   test "verifies curated approval requirement reference fixtures" do
-    fixture_id = "fixture.artifact.approval_requirement.v1"
+    fixture_id = "fixture.artifact.approval_requirement.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.approval_requirement.v1"
+    assert fixture["model_id"] == "artifact.approval_requirement.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = approval_requirement_fixture()
@@ -46,9 +46,9 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
              &(&1["field"] == "required_authority" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "approval_requirement.v1"}} =
+    assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "approval_requirement.v1"
+               schema_contract: "approval_requirement.v2"
              )
 
     stale_decision_classification =
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
     assert {:error, stale_decision_classification_report} =
              Schema.validate_artifact(stale_decision_classification,
-               schema_contract: "approval_requirement.v1"
+               schema_contract: "approval_requirement.v2"
              )
 
     assert Enum.any?(
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
     assert {:error, stale_decision_policy_bundle_report} =
              Schema.validate_artifact(stale_decision_policy_bundle,
-               schema_contract: "approval_requirement.v1"
+               schema_contract: "approval_requirement.v2"
              )
 
     assert Enum.any?(
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
     assert {:error, stale_rule_matches_report} =
              Schema.validate_artifact(stale_rule_matches,
-               schema_contract: "approval_requirement.v1"
+               schema_contract: "approval_requirement.v2"
              )
 
     assert Enum.any?(
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
     assert {:error, stale_escalations_report} =
              Schema.validate_artifact(stale_escalations,
-               schema_contract: "approval_requirement.v1"
+               schema_contract: "approval_requirement.v2"
              )
 
     assert Enum.any?(
@@ -103,11 +103,11 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
   end
 
   test "verifies curated policy decision reference fixtures" do
-    fixture_id = "fixture.artifact.policy_decision.v1"
+    fixture_id = "fixture.artifact.policy_decision.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.policy_decision.v1"
+    assert fixture["model_id"] == "artifact.policy_decision.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = policy_decision_fixture()
@@ -135,16 +135,16 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
              &(&1["field"] == "classification" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "policy_decision.v1"
+               schema_contract: "policy_decision.v2"
              )
 
     stale_classification = Map.put(report, "classification", "auto_approvable")
 
     assert {:error, stale_classification_report} =
              Schema.validate_artifact(stale_classification,
-               schema_contract: "policy_decision.v1"
+               schema_contract: "policy_decision.v2"
              )
 
     assert Enum.any?(
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
     assert {:error, stale_approval_requirement_count_report} =
              Schema.validate_artifact(stale_approval_requirement_count,
-               schema_contract: "policy_decision.v1"
+               schema_contract: "policy_decision.v2"
              )
 
     assert Enum.any?(
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
     assert {:error, stale_risk_count_report} =
              Schema.validate_artifact(stale_risk_count,
-               schema_contract: "policy_decision.v1"
+               schema_contract: "policy_decision.v2"
              )
 
     assert Enum.any?(
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
     assert {:error, stale_escalation_rule_id_report} =
              Schema.validate_artifact(stale_escalation_rule_id,
-               schema_contract: "policy_decision.v1"
+               schema_contract: "policy_decision.v2"
              )
 
     assert Enum.any?(
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.Validation.PolicyDecisionFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "policy_decision.v1"
+               schema_contract: "policy_decision.v2"
              )
 
     assert Enum.any?(

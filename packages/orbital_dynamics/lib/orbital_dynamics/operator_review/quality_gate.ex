@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     {rows, source_artifact_id, provenance} = package_input(report)
 
     rows
-    |> build_package("quality_gate_report.v1", source_artifact_id, provenance)
+    |> build_package("quality_gate_report.v2", source_artifact_id, provenance)
     |> put_report_summary(report)
   end
 
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     schema_contract = summary["schema_contract"] || summary[:schema_contract]
     model = summary["model"] || summary[:model]
 
-    schema_contract in [nil, "operational_quality_gate_import_readiness_summary.v1"] and
+    schema_contract in [nil, "operational_quality_gate_import_readiness_summary.v2"] and
       model == "artifact_only_quality_gate_import_readiness_summary"
   end
 
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     schema_contract = summary["schema_contract"] || summary[:schema_contract]
     model = summary["model"] || summary[:model]
 
-    schema_contract in [nil, "operational_quality_gate_summary.v1"] and
+    schema_contract in [nil, "operational_quality_gate_summary.v2"] and
       model == "artifact_only_quality_gate_summary"
   end
 
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     schema_contract = summary["schema_contract"] || summary[:schema_contract]
     model = summary["model"] || summary[:model]
 
-    schema_contract in [nil, "operational_quality_gate_unavailable_resource_summary.v1"] and
+    schema_contract in [nil, "operational_quality_gate_unavailable_resource_summary.v2"] and
       model == "artifact_only_quality_gate_unavailable_resource_summary"
   end
 
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     schema_contract = summary["schema_contract"] || summary[:schema_contract]
     model = summary["model"] || summary[:model]
 
-    schema_contract in [nil, "operational_quality_gate_operator_training_summary.v1"] and
+    schema_contract in [nil, "operational_quality_gate_operator_training_summary.v2"] and
       model == "artifact_only_quality_gate_operator_training_summary"
   end
 
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     schema_contract = summary["schema_contract"] || summary[:schema_contract]
     model = summary["model"] || summary[:model]
 
-    schema_contract in [nil, "operational_quality_gate_schema_validation_summary.v1"] and
+    schema_contract in [nil, "operational_quality_gate_schema_validation_summary.v2"] and
       model == "artifact_only_quality_gate_schema_validation_summary"
   end
 
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
       summary["import_classification"] || quality_gate_import_readiness_classification(status)
 
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "preserved_operational_quality_gate_summary",
       "report_id" =>
         summary["source_quality_gate_report_id"] ||
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     classification = quality_gate_import_readiness_classification(status)
 
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "preserved_operational_quality_gate_schema_validation_summary",
       "report_id" =>
         summary["source_quality_gate_report_id"] ||
@@ -350,7 +350,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     classification = quality_gate_import_readiness_classification(status)
 
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "preserved_operational_quality_gate_operator_training_summary",
       "report_id" =>
         summary["source_quality_gate_report_id"] ||
@@ -462,7 +462,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     reason_counts = quality_gate_unavailable_resource_reason_counts(summary)
 
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "preserved_operational_quality_gate_unavailable_resource_summary",
       "report_id" =>
         summary["source_quality_gate_report_id"] ||
@@ -602,7 +602,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     classification = quality_gate_import_readiness_classification(status)
 
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "preserved_operational_quality_gate_import_readiness_summary",
       "report_id" =>
         summary["source_quality_gate_report_id"] ||
@@ -1049,7 +1049,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
       ["source_operational_quality_gate_schema_validation_summary"],
       ["operational_quality_gate_schema_validation_summary"]
     ],
-    result_contract: "quality_gate_report.v1",
+    result_contract: "quality_gate_report.v2",
     result_keys: [
       ["source_quality_gate_report"],
       ["quality_gate_report"],

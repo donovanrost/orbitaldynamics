@@ -13,14 +13,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSchedulerHandoffContractsTest do
   end
 
   test "validates the checked-in V1 scheduler handoff manifest", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the scheduler handoff manifest optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "scheduler_handoff_manifest")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSchedulerHandoffContractsTest do
        put_in(
          artifact,
          ["scheduler_handoff_manifest", "source_artifact_type"],
-         "campaign_repair.v2"
+         "campaign_repair.v3"
        )},
       {"$.scheduler_handoff_manifest.source_artifact_id",
        put_in(artifact, ["scheduler_handoff_manifest", "source_artifact_id"], "another_plan")}

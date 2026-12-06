@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReadinessSourceContractsTest do
   end
 
   test "validates checked V2 readiness source reports", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     for key <- ["source_operational_readiness_report", "source_quality_gate_report"] do
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReadinessSourceContractsTest do
   test "keeps readiness source reports optional" do
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -59,13 +59,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReadinessSourceContractsTest do
        put_in(
          artifact,
          ["source_quality_gate_report", "source_readiness_report_id"],
-         "operational_readiness:planned_activity.v1:another_source"
+         "operational_readiness:planned_activity.v2:another_source"
        )},
       {"$.source_quality_gate_report.source_artifact_type",
        put_in(
          artifact,
          ["source_quality_gate_report", "source_artifact_type"],
-         "campaign_plan.v1"
+         "campaign_plan.v2"
        )},
       {"$.source_quality_gate_report.source_artifact_id",
        put_in(
@@ -82,11 +82,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReadinessSourceContractsTest do
   end
 
   test "exports nested readiness source contracts" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     for {field, contract} <- [
-          {"source_operational_readiness_report", "operational_readiness_report.v1"},
-          {"source_quality_gate_report", "quality_gate_report.v1"}
+          {"source_operational_readiness_report", "operational_readiness_report.v2"},
+          {"source_quality_gate_report", "quality_gate_report.v2"}
         ] do
       assert get_in(schema, ["properties", field, "type"]) == "object"
       assert get_in(schema, ["$defs", contract, "type"]) == "object"

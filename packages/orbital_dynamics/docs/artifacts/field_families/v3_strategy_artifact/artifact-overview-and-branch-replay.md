@@ -1,6 +1,6 @@
 # Artifact Overview and Branch Replay
 
-`campaign_strategy.v3` compares branch-local repairs and recommends a branch.
+`campaign_strategy.v4` compares branch-local repairs and recommends a branch.
 
 ## Top-level shape
 
@@ -22,9 +22,9 @@ Resource projection overflow/shortfall and availability pressure is promoted int
 
 When branch derivation is enabled, prior reports can derive branch-local refresh events. The sources below feed this replay path.
 
-### From `resource_projection_report.v1` pressure rows
+### From `resource_projection_report.v2` pressure rows
 
-Prior `resource_projection_report.v1` pressure rows can derive branch-local refresh events for:
+Prior `resource_projection_report.v2` pressure rows can derive branch-local refresh events for:
 
 - projected storage overflow
 - downlink shortfall

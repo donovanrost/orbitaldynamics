@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityResultImport do
       activity,
       opts,
       &OperatorReview.from_planned_activity/1,
-      "planned_activity.v1",
+      "planned_activity.v2",
       &(&1["id"] || &1["activity_id"]),
       "planned_activity"
     )
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityResultImport do
       snapshot,
       opts,
       &OperatorReview.from_realized_state_snapshot/1,
-      "realized_state_snapshot.v1",
+      "realized_state_snapshot.v2",
       &(&1["snapshot_id"] || get_in(&1, ["metadata", "snapshot_id"])),
       "realized_state_snapshot"
     )
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityResultImport do
       artifact,
       opts,
       &OperatorReview.from_result_artifact/1,
-      "result_artifact.v1",
+      "result_artifact.v2",
       &SourceIdentifierPolicy.result_artifact/1,
       "result_artifact"
     )

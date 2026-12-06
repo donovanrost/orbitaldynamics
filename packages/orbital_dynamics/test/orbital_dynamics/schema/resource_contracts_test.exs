@@ -4,8 +4,8 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
   alias OrbitalDynamics.{ResourceFilter, ResourceProjection, Schema}
 
   test "exports nested resource projection report row schema" do
-    assert {:ok, schema} = Schema.json_schema("resource_projection_report.v1")
-    assert {:ok, flow_summary_schema} = Schema.json_schema("resource_projection_flow_summary.v1")
+    assert {:ok, schema} = Schema.json_schema("resource_projection_report.v2")
+    assert {:ok, flow_summary_schema} = Schema.json_schema("resource_projection_flow_summary.v2")
 
     row_schema = get_in(schema, ["properties", "projected_resources", "items"])
 
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
              "properties",
              "schema_contract",
              "const"
-           ]) == "approval_requirement.v1"
+           ]) == "approval_requirement.v2"
 
     assert get_in(row_schema, [
              "properties",
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
              OrbitalDynamics.ResourceProjection.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
-    resource_projection_report = read_json!("study_results/resource_projection_report_v1.json")
+    resource_projection_report = read_json!("study_results/resource_projection_report_v2.json")
 
     invalid_payload_available =
       put_in(
@@ -235,7 +235,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, payload_available_report} =
              Schema.validate_artifact(invalid_payload_available,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, resource_pressure_types_report} =
              Schema.validate_artifact(invalid_resource_pressure_types,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, resource_provenance_report} =
              Schema.validate_artifact(invalid_resource_provenance,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, ignored_activity_count_report} =
              Schema.validate_artifact(invalid_ignored_activity_count,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -303,7 +303,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, ignored_activity_ids_report} =
              Schema.validate_artifact(invalid_ignored_activity_ids,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -320,7 +320,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, projected_storage_overflow_report} =
              Schema.validate_artifact(invalid_projected_storage_overflow,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -337,7 +337,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, unused_downlink_capacity_report} =
              Schema.validate_artifact(invalid_unused_downlink_capacity,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -354,7 +354,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, battery_capacity_report} =
              Schema.validate_artifact(invalid_battery_capacity,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -371,7 +371,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, projected_battery_state_of_charge_report} =
              Schema.validate_artifact(invalid_projected_battery_state_of_charge,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -388,7 +388,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, projected_power_margin_report} =
              Schema.validate_artifact(invalid_projected_power_margin,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -414,7 +414,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, approval_requirement_report} =
              Schema.validate_artifact(invalid_approval_requirement,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -432,7 +432,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert {:error, approval_rule_match_report} =
              Schema.validate_artifact(invalid_approval_rule_match,
-               schema_contract: "resource_projection_report.v1"
+               schema_contract: "resource_projection_report.v2"
              )
 
     assert Enum.any?(
@@ -442,7 +442,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
   end
 
   test "exports nested resource filter report suppressed candidate schema" do
-    assert {:ok, schema} = Schema.json_schema("resource_filter_report.v1")
+    assert {:ok, schema} = Schema.json_schema("resource_filter_report.v2")
 
     row_schema = get_in(schema, ["properties", "suppressed_candidates", "items"])
 
@@ -533,18 +533,18 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
   end
 
   test "validates checked-in resource filter summary fixture" do
-    report = read_json!("study_results/resource_filter_report_v1.json")
-    summary = read_json!("study_results/resource_filter_summary_v1.json")
+    report = read_json!("study_results/resource_filter_report_v2.json")
+    summary = read_json!("study_results/resource_filter_summary_v2.json")
 
     generated_summary = OrbitalDynamics.resource_filter_summary(report)
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "resource_filter_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_filter_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert %{
-             "source_artifact_type" => "resource_filter_report.v1",
+             "source_artifact_type" => "resource_filter_report.v2",
              "input_candidate_count" => 3,
              "kept_candidate_count" => 1,
              "suppressed_candidate_count" => 2,
@@ -590,7 +590,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
                "execution_boundary" => "artifact_only_no_schedule_mutation",
                "operator_authority" => "not_granted_by_resource_filter_summary",
                "resource_state_propagation" => "not_performed",
-               "source" => "resource_filter_report.v1"
+               "source" => "resource_filter_report.v2"
              }
            } = summary
 
@@ -603,7 +603,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
   end
 
   test "validates checked-in resource filter report fixture regenerates through public facade" do
-    report = read_json!("study_results/resource_filter_report_v1.json")
+    report = read_json!("study_results/resource_filter_report_v2.json")
 
     candidates = [
       %{
@@ -656,7 +656,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "resource_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     expected_assumptions = resource_filter_report_capability_assumptions()
@@ -744,19 +744,19 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
   end
 
   test "validates checked-in resource projection flow summary fixture" do
-    report = read_json!("study_results/resource_projection_report_v1.json")
-    summary = read_json!("study_results/resource_projection_flow_summary_v1.json")
+    report = read_json!("study_results/resource_projection_report_v2.json")
+    summary = read_json!("study_results/resource_projection_flow_summary_v2.json")
 
     generated_summary = OrbitalDynamics.resource_projection_flow_summary(report)
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert %{
-             "schema_contract" => "resource_projection_flow_summary.v1",
-             "schema_version" => 1,
+             "schema_contract" => "resource_projection_flow_summary.v2",
+             "schema_version" => 2,
              "model" => "artifact_only_selected_activity_resource_flow_summary",
              "source" => "campaign.resource_summaries",
              "input_resource_summary_count" => 1,

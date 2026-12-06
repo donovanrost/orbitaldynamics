@@ -76,10 +76,10 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
              Schema.validate_artifact(artifact["constraint_report"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(artifact["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
   end
 
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
       )
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "projected_resources" => [
                %{
                  "spacecraft_id" => "leo_1",
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
       )
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "projected_resources" => [
                %{
                  "spacecraft_id" => "leo_1",
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
       )
 
     assert %{
-             "schema_contract" => "link_capacity_report.v1",
+             "schema_contract" => "link_capacity_report.v2",
              "selected_capacity_utilization_fraction" => selected_utilization,
              "selected_downlink_shortfall_mb" => selected_shortfall
            } = artifact["link_capacity_report"]
@@ -354,7 +354,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
       )
 
     assert %{
-             "schema_contract" => "link_capacity_report.v1",
+             "schema_contract" => "link_capacity_report.v2",
              "selected_downlink_shortfall_mb" => selected_shortfall
            } = artifact["link_capacity_report"]
 
@@ -387,11 +387,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

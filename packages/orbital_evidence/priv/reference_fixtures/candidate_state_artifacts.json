@@ -48,7 +48,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.candidate_rejection_report.v1": {
+  "fixture.artifact.candidate_rejection_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -72,22 +72,22 @@
       "reviewable_candidate_id_order": "dl_reserved|missing_activity_id:4|obs_clouded",
       "reviewable_count": 3,
       "row_count": 4,
-      "schema_contract": "candidate_rejection_report.v1",
+      "schema_contract": "candidate_rejection_report.v2",
       "source": "candidate_refresh",
       "station_reserved_candidate_ids": "dl_reserved",
       "station_reserved_count": 1
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.candidate_rejection_report.v1",
+    "id": "fixture.artifact.candidate_rejection_report.v2",
     "inputs": {
-      "artifact_path": "study_results/candidate_rejection_report_v1.json",
-      "contract": "candidate_rejection_report.v1"
+      "artifact_path": "study_results/candidate_rejection_report_v2.json",
+      "contract": "candidate_rejection_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks candidate-rejection counts, reason routing, review action counts, and no-execution model limits only"
     ],
-    "model_id": "artifact.candidate_rejection_report.v1",
+    "model_id": "artifact.candidate_rejection_report.v2",
     "reference_case": "checked-in candidate rejection explanation report artifact",
     "tolerances": {
       "candidate_count": 0,

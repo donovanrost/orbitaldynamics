@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SchedulerHandoffFeedbackRows do
     source_report_paths = source_paths(rows)
 
     %{
-      "source_report_contract" => "scheduler_handoff_manifest.v1",
+      "source_report_contract" => "scheduler_handoff_manifest.v2",
       "source_report_count" => source_report_count(rows, source_report_paths),
       "source_report_paths" => if(source_report_paths == [], do: nil, else: source_report_paths),
       "source_report_row_count" => length(rows),
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SchedulerHandoffFeedbackRows do
     source_report_paths = source_paths(rows)
 
     %{
-      "source_report_contract" => "scheduler_handoff_manifest.v1",
+      "source_report_contract" => "scheduler_handoff_manifest.v2",
       "source_report_count" => source_report_count(rows, source_report_paths),
       "source_report_paths" => if(source_report_paths == [], do: nil, else: source_report_paths),
       "source_report_row_count" => length(rows),

@@ -9,10 +9,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairManeuverReviewHandoffContractsTes
   @repair_source_maneuver_review "campaign_repair.source_maneuver_review_report.rows"
 
   setup_all do
-    source_report = read_json!("study_results/maneuver_review_report_v1.json")
+    source_report = read_json!("study_results/maneuver_review_report_v2.json")
 
     candidate_refresh =
-      "study_results/candidate_refresh_v1.json"
+      "study_results/candidate_refresh_v2.json"
       |> read_json!()
       |> put_in(["candidate_refresh", "source_maneuver_review_report"], source_report)
 

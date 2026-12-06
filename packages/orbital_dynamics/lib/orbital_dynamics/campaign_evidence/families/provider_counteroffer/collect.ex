@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Collect do
   @moduledoc """
-  Provider counteroffer reports (`provider_counteroffer_report.v1`) and the summaries that
+  Provider counteroffer reports (`provider_counteroffer_report.v2`) and the summaries that
   stand in for them. The plan impact and import readiness summaries have their own families
   for the planner.
   """
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Collect
         artifact_fields: [:artifact | keys],
         build_order: :direct_first,
         rules: [
-          {:report, [{:rows, [nil, "provider_counteroffer_report.v1"]}]},
+          {:report, [{:rows, [nil, "provider_counteroffer_report.v2"]}]},
           {:fun, &Summaries.report/1}
         ],
         review: %{
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Collect
           row: &eligible_row/1,
           report: %{
             fields: %{
-              "schema_contract" => "provider_counteroffer_report.v1",
+              "schema_contract" => "provider_counteroffer_report.v2",
               "model" => "preserved_provider_counteroffer_rows"
             },
             rows: {"rows", "counteroffer_count"},

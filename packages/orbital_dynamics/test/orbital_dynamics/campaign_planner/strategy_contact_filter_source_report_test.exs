@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterSourceReportTest 
 
   test "strategy carries mission-state contact-filter reports into branch refresh requests" do
     direct_report = %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "model" => "artifact_only_contact_filter_report",
       "suppressed_candidates" => [
         %{
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterSourceReportTest 
     }
 
     canonical_report = %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "model" => "artifact_only_contact_filter_report",
       "suppressed_candidates" => [
         %{
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterSourceReportTest 
     }
 
     source_wrapped_report = %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "model" => "artifact_only_contact_filter_report",
       "suppressed_candidates" => [
         %{
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterSourceReportTest 
     }
 
     result_wrapped_report = %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "model" => "artifact_only_contact_filter_report",
       "suppressed_candidates" => [
         %{
@@ -84,13 +84,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterSourceReportTest 
       |> Map.put("source_contact_filter_report", direct_report)
       |> Map.put("contact_filter_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "contact_filter_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_contact_filter_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_contact_filter_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_contact_filter_boundary"}
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterSourceReportTest 
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterSourceReportTest 
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "contact_filter_report.v1",
+             "contract" => "contact_filter_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 5,
              "source_report_paths" => replay_source_paths,
@@ -264,7 +264,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterSourceReportTest 
                  &1["term_key"] == "contact_filter_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

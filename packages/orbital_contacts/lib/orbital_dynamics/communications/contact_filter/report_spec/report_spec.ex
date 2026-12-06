@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Communications.ContactFilter.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "contact_filter_report.v1",
+    contract: "contact_filter_report.v2",
     family: "contact_filter_report",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   alias OrbitalDynamics.Communications.ContactFilter

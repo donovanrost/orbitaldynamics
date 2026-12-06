@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperatorReviewSourceReports.SourceMeta
     source_report_paths = source_paths(rows)
 
     %{
-      "source_report_contract" => "operator_review_package.v1",
+      "source_report_contract" => "operator_review_package.v2",
       "source_report_count" => source_report_count(rows, source_report_paths, fallback_count_fun),
       "source_report_paths" => if(source_report_paths == [], do: nil, else: source_report_paths),
       "source_report_row_count" => length(rows),

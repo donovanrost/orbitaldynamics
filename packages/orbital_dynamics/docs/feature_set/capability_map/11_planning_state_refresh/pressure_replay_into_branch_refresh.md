@@ -33,9 +33,9 @@
 
 ## Resource-projection report replay
 
-- Prior source and canonical `resource_projection_report.v1` pressure rows from repaired or planned artifacts can derive branch-local refreshes. This also covers:
-  - `resource_projection_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers.
-  - `resource_projection_report.v1` rows embedded in mission-state `source_result_artifact` / `result_artifact` wrappers.
+- Prior source and canonical `resource_projection_report.v2` pressure rows from repaired or planned artifacts can derive branch-local refreshes. This also covers:
+  - `resource_projection_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers.
+  - `resource_projection_report.v2` rows embedded in mission-state `source_result_artifact` / `result_artifact` wrappers.
   - Resource-projection rows preserved in operator-review packages or scheduler-handoff manifests.
 - These convert projected storage overflow, downlink shortfall, battery depletion, externally supplied negative thermal margin pressure, payload/antenna availability pressure, and resource-summary activity-type suppression/incompatibility pressure into `downlink-demand`, `resource-margin-pressure`, and `resource-availability` branch events, instead of one report shadowing the other.
 - Preserves source-activity, first-pressure, and report or wrapper trust-boundary evidence.
@@ -44,8 +44,8 @@
 ## Resource-filter and contact-filter suppression replay
 
 - Prior source and canonical resource-filter or contact-filter suppression rows can likewise replay into branch-local pressure. This includes:
-  - `resource_filter_report.v1` and `contact_filter_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers.
-  - `resource_filter_report.v1` rows embedded in mission-state `source_result_artifact` / `result_artifact` wrappers.
+  - `resource_filter_report.v2` and `contact_filter_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers.
+  - `resource_filter_report.v2` rows embedded in mission-state `source_result_artifact` / `result_artifact` wrappers.
 - Replays without losing independent rows for the same candidate/contact and suppression reason.
 - Uses deterministic source-report, source-window, timing, and report or wrapper trust-boundary evidence to disambiguate duplicate filter-pressure branch IDs.
 - Resource-filter suppression risks contribute to
@@ -65,7 +65,7 @@
 
 ## Contact-allocation report replay
 
-- Prior `source_contact_allocation_report` or `contact_allocation_report` rows, plus `contact_allocation_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, can derive branch-local refreshes for deferred, blocked, or policy-blocked downlink allocation outcomes.
+- Prior `source_contact_allocation_report` or `contact_allocation_report` rows, plus `contact_allocation_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, can derive branch-local refreshes for deferred, blocked, or policy-blocked downlink allocation outcomes.
 - Normalizes allocation, review/approval, and policy-classification status case/whitespace/hyphen variants before converting the affected contact into a `downlink_completion_gap` event.
 - Preserved evidence with the event:
   - Station, including nested provider-shaped station identity and clean timing aliases.
@@ -81,7 +81,7 @@
 
 ## Contact-contention-resolution report replay
 
-- Prior `source_contact_contention_resolution_report` or `contact_contention_resolution_report` recommendations, plus `contact_contention_resolution_report.v1` recommendations embedded in prior `source_result_artifact` / `result_artifact` wrappers, can likewise derive branch-local refreshes for deferred downlink contacts.
+- Prior `source_contact_contention_resolution_report` or `contact_contention_resolution_report` recommendations, plus `contact_contention_resolution_report.v2` recommendations embedded in prior `source_result_artifact` / `result_artifact` wrappers, can likewise derive branch-local refreshes for deferred downlink contacts.
 - Preserves the selected contact, selection reason, priority source, priority-override metadata, source-window lineage, required downlink demand, and report or wrapper trust boundary as a `downlink_completion_gap` event.
 - The same recommendation payload can be replayed from nested or flattened operator-review source rows, or from top-level scheduler handoff `source_recommendation` / flattened contact-contention recommendation rows, without resubmitting the original contention-resolution artifact.
 - Multiple independent contention recommendations for the same deferred contact now receive deterministic source-window/contention-group/source-evidence branch IDs instead of collapsing behind the contact-only derived branch ID.
@@ -103,7 +103,7 @@
 
 ## Link-capacity report replay
 
-- Prior `source_link_capacity_report` and `link_capacity_report` rows, plus `link_capacity_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, can likewise derive branch-local refreshes from selected or actual downlink shortfall.
+- Prior `source_link_capacity_report` and `link_capacity_report` rows, plus `link_capacity_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, can likewise derive branch-local refreshes from selected or actual downlink shortfall.
 - Converts the unmet station demand into a `downlink_completion_gap` event while preserving:
   - Selected-capacity, actual-throughput, requirement-status.
   - Capacity-adjusted throughput totals and per-station adjusted-throughput

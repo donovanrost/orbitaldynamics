@@ -144,8 +144,8 @@ plan is importable, review-only, analysis-only, or blocked.
 
 Good slices:
 
-- add `quality_gate_report.v1`
-- add `operational_readiness_report.v1`
+- add `quality_gate_report.v2`
+- add `operational_readiness_report.v2`
 - add not-for-execution markings for simulations and trade studies
 - add quality-gate rows to operator-review packages
 - add import-readiness schema/export tests

@@ -1,0 +1,51 @@
+{
+  "contract": "candidate_activity.v2",
+  "observations": {
+    "collection_latency_objective_count": "collection_latency_objective_count",
+    "duration_s": "duration_s",
+    "eclipse_overlap_s": "eclipse_overlap_s",
+    "ends_at_s": "ends_at_s",
+    "event_time_tolerance_s": "source_window.event_time_tolerance_s",
+    "event_timing_policy": "source_window.event_timing_policy",
+    "id": "id",
+    "lighting_condition": "lighting_condition",
+    "lighting_condition_model": "lighting_condition_model",
+    "max_sample_step_s": "source_window.max_sample_step_s",
+    "observation_objective_count": "observation_objective_count",
+    "product_count": {
+      "count": ["$.","product_ids"]
+    },
+    "required_downlink_mb": "required_downlink_mb",
+    "required_observations": "required_observations",
+    "scenario_id": "scenario_id",
+    "schema_contract": "schema_contract",
+    "score": "score",
+    "score_term_count": {
+      "map_size": ["$score_terms"]
+    },
+    "source_window_id": "source_window_id",
+    "source_window_type": "source_window.type",
+    "spacecraft_id": "spacecraft_id",
+    "starts_at_s": "starts_at_s",
+    "target_id": "target_id",
+    "target_priority": "target_priority",
+    "target_priority_objective_count": {
+      "count": ["$.","target_priority_objective_ids"]
+    },
+    "type": "type"
+  },
+  "vars": [
+    {
+      "expr": {
+        "get_default": [
+          "$.",
+          "score_terms",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "score_terms"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Re
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
 
-  # Values read from one `contact_allocation_report.v1`: the allocation rows and the
+  # Values read from one `contact_allocation_report.v2`: the allocation rows and the
   # statuses, outcomes, directions and resource blocking they carry. Explicit report
   # fields are used when the report has no rows to derive a value from.
   #

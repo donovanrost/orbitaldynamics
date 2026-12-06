@@ -418,7 +418,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
 
   defp authoritative_recommendation?(recommendation) do
     complete_source_fields?(recommendation, @strategy_recommendation_source_required_fields) and
-      recommendation["schema_contract"] == "strategy_recommendation.v1" and
+      recommendation["schema_contract"] == "strategy_recommendation.v2" and
       is_binary(recommendation["approval_status"]) and
       is_binary(recommendation["eligibility_status"]) and
       is_map(recommendation["authority_context_evaluation"])
@@ -671,7 +671,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
       Orbital.Artifact.Catalog.validate_embedded(
         issues,
         path <> ".source_recommendation",
-        "strategy_recommendation.v1",
+        "strategy_recommendation.v2",
         recommendation
       )
     else

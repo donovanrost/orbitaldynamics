@@ -354,7 +354,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     refute "no_link_budget_model" in report["model_limits"]
     refute "no_modulation_or_coding_model" in report["model_limits"]
 
-    assert {:ok, link_schema} = Schema.json_schema("link_capacity_report.v1")
+    assert {:ok, link_schema} = Schema.json_schema("link_capacity_report.v2")
 
     schema_model_limits =
       link_schema

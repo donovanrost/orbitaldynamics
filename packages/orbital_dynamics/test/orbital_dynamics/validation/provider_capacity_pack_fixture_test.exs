@@ -14,12 +14,12 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated provider reservation request summary reference fixtures" do
-    fixture_id = "fixture.artifact.contact_allocation_provider_reservation_request_summary.v1"
+    fixture_id = "fixture.artifact.contact_allocation_provider_reservation_request_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
     assert fixture["model_id"] ==
-             "artifact.contact_allocation_provider_reservation_request_summary.v1"
+             "artifact.contact_allocation_provider_reservation_request_summary.v2"
 
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
              Evidence.verify_reference_fixture(
                fixture_id,
                Evidence.artifact_observations(
-                 "contact_allocation_provider_reservation_request_summary.v1",
+                 "contact_allocation_provider_reservation_request_summary.v2",
                  stale_checked_in_summary
                )
              )
@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
            )
 
     assert {:ok,
-            %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v1"}} =
+            %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     stale_request_direction_map =
@@ -201,7 +201,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.contact_allocation_report.v1"
+    assert fixture["model_id"] == "artifact.contact_allocation_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = contact_allocation_capacity_pack_report_fixture()
@@ -272,9 +272,9 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "contact_allocation_report.v1"
+               schema_contract: "contact_allocation_report.v2"
              )
 
     stale_pack_status_counts =
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
 
     assert {:error, stale_pack_status_counts_report} =
              Schema.validate_artifact(stale_pack_status_counts,
-               schema_contract: "contact_allocation_report.v1"
+               schema_contract: "contact_allocation_report.v2"
              )
 
     assert Enum.any?(
@@ -299,7 +299,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
 
     assert {:error, stale_contact_status_counts_report} =
              Schema.validate_artifact(stale_contact_status_counts,
-               schema_contract: "contact_allocation_report.v1"
+               schema_contract: "contact_allocation_report.v2"
              )
 
     assert Enum.any?(
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
 
     assert {:error, stale_contact_ids_by_status_report} =
              Schema.validate_artifact(stale_contact_ids_by_status,
-               schema_contract: "contact_allocation_report.v1"
+               schema_contract: "contact_allocation_report.v2"
              )
 
     assert Enum.any?(

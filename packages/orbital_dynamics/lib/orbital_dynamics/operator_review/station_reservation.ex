@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.OperatorReview.StationReservation do
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
 
-    build_package(rows, "station_reservation_report.v1", source_artifact_id, provenance)
+    build_package(rows, "station_reservation_report.v2", source_artifact_id, provenance)
   end
 
   def package_input(report) do
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.OperatorReview.StationReservation do
       ["source_station_reservation_hold_import_readiness_summary"],
       ["station_reservation_hold_import_readiness_summary"]
     ],
-    result_contract: "station_reservation_report.v1",
+    result_contract: "station_reservation_report.v2",
     result_keys: [
       ["source_station_reservation_report"],
       ["station_reservation_report"],
@@ -423,7 +423,7 @@ defmodule OrbitalDynamics.OperatorReview.StationReservation do
   defp station_reservation_report?(%{} = report) do
     report = stringify_keys(report)
 
-    report["schema_contract"] in [nil, "station_reservation_report.v1"] and
+    report["schema_contract"] in [nil, "station_reservation_report.v2"] and
       (is_list(report["affected_contacts"]) or
          is_list(report["provider_calendar_contention_groups"]))
   end
@@ -432,7 +432,7 @@ defmodule OrbitalDynamics.OperatorReview.StationReservation do
     summary = stringify_keys(summary)
 
     summary["model"] == "artifact_only_station_reservation_review_summary" and
-      summary["schema_contract"] in [nil, "station_reservation_review_summary.v1"] and
+      summary["schema_contract"] in [nil, "station_reservation_review_summary.v2"] and
       is_list(summary["review_rows"])
   end
 
@@ -442,7 +442,7 @@ defmodule OrbitalDynamics.OperatorReview.StationReservation do
     summary = stringify_keys(summary)
 
     summary["model"] == "artifact_only_station_reservation_hold_summary" and
-      summary["schema_contract"] in [nil, "station_reservation_hold_summary.v1"] and
+      summary["schema_contract"] in [nil, "station_reservation_hold_summary.v2"] and
       is_list(summary["review_rows"])
   end
 

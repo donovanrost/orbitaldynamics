@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
       feedback_source: "mission_state.source_schema_validation_report.errors",
       validation_status: "fail",
       validation_mode: "artifact_contract",
-      validated_contract: "candidate_refresh.v1",
+      validated_contract: "candidate_refresh.v2",
       validated_artifact_family: "candidate_refresh",
       artifact_path: "study_results/candidate_refresh.json",
       issue_severity: "error",
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
       feedback_source: "mission_state.source_schema_validation_report.warnings",
       validation_status: "warning",
       validation_mode: "artifact_contract",
-      validated_contract: "candidate_refresh.v1",
+      validated_contract: "candidate_refresh.v2",
       validated_artifact_family: "candidate_refresh",
       artifact_path: "study_results/candidate_refresh.json",
       issue_severity: "warning",
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
                  &1["error_count"] == 1)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
                  &1["issue_severity"] == "warning")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
                  &1["candidate_limit_status"] == "invalid")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -323,7 +323,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
                  &1["candidate_limit_status"] == "dropped")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
 
     limited_artifact =
@@ -360,7 +360,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecomme
                  &1["candidate_limit_status"] == "limited")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(limited_artifact)
   end
 end

@@ -617,7 +617,7 @@
               "escalation_level": "ops_lead"
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "deferred_contact_ids": [
           "dl_capacity_secondary",
@@ -2139,7 +2139,7 @@
               ]
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "id": "station:equator_prime:contention:1",
         "total_contact_duration_s": 135,
@@ -2588,7 +2588,7 @@
     "provenance": {
       "source": "fixture.contact_allocation.capacity_pack"
     },
-    "schema_contract": "contact_contention_report.v1"
+    "schema_contract": "contact_contention_report.v2"
   },
   "station_pressure_contact_ids_by_precedence_availability": {
     "reduced_capacity": [
@@ -2597,7 +2597,7 @@
       "dl_capacity_secondary"
     ]
   },
-  "schema_contract": "contact_allocation_report.v1",
+  "schema_contract": "contact_allocation_report.v2",
   "station_pressure_contact_counts_by_availability": {
     "available": 3,
     "reduced_capacity": 3
@@ -2853,7 +2853,7 @@
           "policy_classification": "operator_review_required",
           "reason": "contact allocation allocated: selected_by_contention_resolution",
           "requirement_type": "contact_schedule_change",
-          "schema_contract": "approval_requirement.v1"
+          "schema_contract": "approval_requirement.v2"
         }
       ],
       "station_calendar_overlap_availabilities": [
@@ -3408,7 +3408,7 @@
               "escalation_level": "ops_lead"
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "deferred_contact_ids": [
           "dl_capacity_secondary",
@@ -3985,7 +3985,7 @@
             "station_calendar_entry_id": "equator_capacity"
           }
         ],
-        "schema_contract": "policy_decision.v1"
+        "schema_contract": "policy_decision.v2"
       },
       "id": "contact_allocation:dl_capacity_primary",
       "capacity_pack_capacity_fraction": 0.5,
@@ -4280,7 +4280,7 @@
           "policy_classification": "operator_review_required",
           "reason": "contact allocation allocated: selected_by_reduced_station_capacity_pack",
           "requirement_type": "contact_schedule_change",
-          "schema_contract": "approval_requirement.v1"
+          "schema_contract": "approval_requirement.v2"
         }
       ],
       "station_calendar_overlap_availabilities": [
@@ -4835,7 +4835,7 @@
               "escalation_level": "ops_lead"
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "deferred_contact_ids": [
           "dl_capacity_secondary",
@@ -5412,7 +5412,7 @@
             "station_calendar_entry_id": "equator_capacity"
           }
         ],
-        "schema_contract": "policy_decision.v1"
+        "schema_contract": "policy_decision.v2"
       },
       "id": "contact_allocation:dl_capacity_secondary",
       "capacity_pack_capacity_fraction": 0.5,
@@ -5704,7 +5704,7 @@
           "policy_classification": "operator_review_required",
           "reason": "contact allocation deferred: same_station_contention",
           "requirement_type": "contact_schedule_change",
-          "schema_contract": "approval_requirement.v1"
+          "schema_contract": "approval_requirement.v2"
         }
       ],
       "station_calendar_overlap_availabilities": [
@@ -6259,7 +6259,7 @@
               "escalation_level": "ops_lead"
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "deferred_contact_ids": [
           "dl_capacity_secondary",
@@ -6836,7 +6836,7 @@
             "station_calendar_entry_id": "equator_capacity"
           }
         ],
-        "schema_contract": "policy_decision.v1"
+        "schema_contract": "policy_decision.v2"
       },
       "id": "contact_allocation:dl_capacity_overflow",
       "capacity_pack_capacity_fraction": 0.5,
@@ -7555,7 +7555,7 @@
               "escalation_level": "ops_lead"
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "deferred_contact_ids": [
           "dl_capacity_secondary",
@@ -8012,7 +8012,7 @@
         "capacity_fraction_max": 0.5
       }
     ],
-    "schema_contract": "contact_contention_resolution_report.v1"
+    "schema_contract": "contact_contention_resolution_report.v2"
   },
   "resource_blocked_contact_ids": [],
   "assumptions": {
@@ -8244,7 +8244,7 @@
               "trust_boundary": "operator_declared_station_calendar"
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "id": "station_calendar:dl_capacity_primary:equator_capacity",
         "status": "available",
@@ -8555,7 +8555,7 @@
               "trust_boundary": "operator_declared_station_calendar"
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "id": "station_calendar:dl_capacity_secondary:equator_capacity",
         "status": "available",
@@ -8866,7 +8866,7 @@
               "trust_boundary": "operator_declared_station_calendar"
             }
           ],
-          "schema_contract": "policy_decision.v1"
+          "schema_contract": "policy_decision.v2"
         },
         "id": "station_calendar:dl_capacity_overflow:equator_capacity",
         "status": "available",
@@ -9012,7 +9012,7 @@
     "provider_calendar_contention_group_count": 0,
     "provider_calendar_contention_groups": [],
     "provider_counteroffer_count": 0,
-    "schema_contract": "station_calendar_report.v1",
+    "schema_contract": "station_calendar_report.v2",
     "station_calendar_status_counts": {
       "available": 3
     },
@@ -9149,7 +9149,7 @@
       "no_schedule_mutation",
       "no_link_budget_model"
     ],
-    "schema_contract": "contact_filter_report.v1",
+    "schema_contract": "contact_filter_report.v2",
     "suppressed_candidate_count": 0,
     "suppressed_candidates": []
   },

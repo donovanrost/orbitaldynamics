@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverExecutionUncertaintyFeedbackB
              "source_path" => "operational_feedback"
            }
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

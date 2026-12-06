@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionSumma
 
   test "resolves source, collected, and canonical compact resolution summaries" do
     summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "recommendation_group_ids" => ["contention:1"]
     }
 

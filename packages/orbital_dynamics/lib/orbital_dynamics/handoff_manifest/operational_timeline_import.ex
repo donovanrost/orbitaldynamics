@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.HandoffManifest.OperationalTimelineImport do
       opts,
       &(Map.get(&1, "operator_review_package") ||
           OperatorReview.from_timeline_feedback_report(&1)),
-      "timeline_feedback_report.v1",
+      "timeline_feedback_report.v2",
       &(&1["id"] || "timeline_feedback_report")
     )
   end
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.HandoffManifest.OperationalTimelineImport do
       report,
       opts,
       &OperatorReview.from_operational_timeline_report/1,
-      "operational_timeline_report.v1",
+      "operational_timeline_report.v2",
       &(&1["id"] || &1["source"] || "operational_timeline_report")
     )
   end

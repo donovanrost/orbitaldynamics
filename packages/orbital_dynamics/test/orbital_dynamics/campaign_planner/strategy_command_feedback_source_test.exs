@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
                  &1["activity_id"] == "cmd_health_1")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
       base_plan(%{
         "planning_horizon" => %{"duration_s" => 2_000.0},
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_activity_result_artifact"},
           "activities" => [command("cmd_from_result", "leo_1", 100.0, 130.0)]
         }
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["activity_id"] == "cmd_from_result")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -109,7 +109,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
           downlink("dl_1", 300.0, 360.0)
         ],
         "source_command_window_report" => %{
-          "schema_contract" => "command_window_report.v1",
+          "schema_contract" => "command_window_report.v2",
           "model" => "artifact_only_command_window_report",
           "source" => "campaign_repair.activities",
           "window_count" => 1,
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.command_window_report.rows" and
-                 &1["source_report_contract"] == "command_window_report.v1" and
+                 &1["source_report_contract"] == "command_window_report.v2" and
                  &1["source_report_row_count"] == 2 and
                  &1["weighted_feedback_row_count"] == 2 and
                  &1["feedback_weight_sources"] == ["operator_sample_size"])
@@ -177,13 +177,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              "feedback_scope" => "activity"
            } = List.first(command_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives command success feedback from mission-state command window reports" do
     command_window_report = %{
-      "schema_contract" => "command_window_report.v1",
+      "schema_contract" => "command_window_report.v2",
       "model" => "artifact_only_command_window_report",
       "source" => "cadence.live_command_window",
       "window_count" => 1,
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              artifact["operational_feedback_provenance"]["sources"],
              &(&1["source"] == "mission_state.command_window_report.rows" and
                  &1["source_report_paths"] == ["mission_state.source_command_window_report"] and
-                 &1["source_report_contract"] == "command_window_report.v1" and
+                 &1["source_report_contract"] == "command_window_report.v2" and
                  &1["weighted_feedback_row_count"] == 1 and
                  &1["trust_boundaries"] == ["cadence_live_command_window"])
            )
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              "source_command_window_report_paths"
            ]) == ["mission_state.source_command_window_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -269,10 +269,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
           downlink("dl_1", 300.0, 360.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_command_result_artifact"},
           "command_window_report" => %{
-            "schema_contract" => "command_window_report.v1",
+            "schema_contract" => "command_window_report.v2",
             "model" => "artifact_only_command_window_report",
             "source" => "campaign_repair.activities",
             "window_count" => 1,
@@ -312,7 +312,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.command_window_report.rows" and
-                 &1["source_report_contract"] == "command_window_report.v1" and
+                 &1["source_report_contract"] == "command_window_report.v2" and
                  &1["source_report_count"] == 1 and
                  &1["source_report_row_count"] == 1 and
                  &1["trust_boundaries"] == ["ops_command_result_artifact"] and
@@ -334,7 +334,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              "trust_boundary" => "ops_command_result_artifact"
            } = List.first(command_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -372,7 +372,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
 
     assert command_branch["feedback_adjustments"]["command_success_factor"] == 0.25
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -413,7 +413,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -458,7 +458,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -504,7 +504,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -558,7 +558,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -605,7 +605,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -629,7 +629,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
 
     refute branch(artifact, "derived_command_success_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -685,7 +685,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
                    &1["branch_id"] == "command_review")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

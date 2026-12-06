@@ -22,26 +22,26 @@ defmodule OrbitalDynamics.TimelineArtifactSpecsTest do
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs %{
-    "operational_timeline_report.v1" => OrbitalDynamics.Timeline.OperationalTimelineReportSpec,
+    "operational_timeline_report.v2" => OrbitalDynamics.Timeline.OperationalTimelineReportSpec,
     "timeline_activity_approval_state.v1" => OrbitalDynamics.Timeline.ActivityApprovalStateSpec,
-    "timeline_activity_lifecycle_state.v1" => OrbitalDynamics.Timeline.ActivityLifecycleStateSpec,
+    "timeline_activity_lifecycle_state.v2" => OrbitalDynamics.Timeline.ActivityLifecycleStateSpec,
     "timeline_activity_precondition_summary.v1" =>
       OrbitalDynamics.Timeline.ActivityPreconditionSummarySpec,
-    "timeline_activity_state.v1" => OrbitalDynamics.Timeline.ActivityStateSpec,
+    "timeline_activity_state.v2" => OrbitalDynamics.Timeline.ActivityStateSpec,
     "timeline_activity_status_state.v1" => OrbitalDynamics.Timeline.ActivityStatusStateSpec,
-    "timeline_dependency_impact_summary.v1" =>
+    "timeline_dependency_impact_summary.v2" =>
       OrbitalDynamics.Timeline.DependencyImpactSummarySpec,
-    "timeline_diff_report.v1" => OrbitalDynamics.Timeline.DiffReportSpec,
+    "timeline_diff_report.v2" => OrbitalDynamics.Timeline.DiffReportSpec,
     "timeline_diff_summary.v1" => OrbitalDynamics.Timeline.DiffSummarySpec,
-    "timeline_integrity_report.v1" => OrbitalDynamics.Timeline.IntegrityReportSpec,
+    "timeline_integrity_report.v2" => OrbitalDynamics.Timeline.IntegrityReportSpec,
     "timeline_lifecycle_state_summary.v1" => OrbitalDynamics.Timeline.LifecycleStateSummarySpec,
     "timeline_preservation_report.v1" => OrbitalDynamics.Timeline.PreservationReportSpec,
     "timeline_preservation_status.v1" => OrbitalDynamics.Timeline.PreservationStatusSpec,
-    "timeline_publication_summary.v1" => OrbitalDynamics.Timeline.PublicationSummarySpec,
+    "timeline_publication_summary.v2" => OrbitalDynamics.Timeline.PublicationSummarySpec,
     "timeline_revision.v1" => OrbitalDynamics.Timeline.RevisionSpec,
-    "timeline_transition_application_report.v1" =>
+    "timeline_transition_application_report.v2" =>
       OrbitalDynamics.Timeline.TransitionApplicationReportSpec,
-    "timeline_transition_application_summary.v1" =>
+    "timeline_transition_application_summary.v2" =>
       OrbitalDynamics.Timeline.TransitionApplicationSummarySpec
   }
 

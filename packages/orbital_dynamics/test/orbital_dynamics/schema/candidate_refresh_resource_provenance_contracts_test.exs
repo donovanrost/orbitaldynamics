@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
   test "validates checked-in candidate refresh resource provenance fixture" do
     artifact = read_json!("study_results/candidate_refresh_resource_provenance_v1.json")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
     expected_reason_counts = %{"antenna_unavailable" => 1, "payload_unavailable" => 1}
@@ -16,8 +16,8 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     expected_reason_id_key = Enum.join(expected_reason_ids, "|")
 
     assert %{
-             "schema_contract" => "candidate_refresh.v1",
-             "planner" => "candidate_refresh.v1",
+             "schema_contract" => "candidate_refresh.v2",
+             "planner" => "candidate_refresh.v2",
              "provenance" => %{
                "run_input_sources" => %{
                  "source_operational_readiness_report" => [
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
 
     assert %{
              "paths" => ["mission_state.source_operational_readiness_report"],
-             "contract" => "operational_readiness_report.v1",
+             "contract" => "operational_readiness_report.v2",
              "count" => 1,
              "row_count" => 1,
              "status_counts" => %{"review_required" => 1},
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
              "import_action_counts" => %{"review_resource_projection" => 1}
            } = operational_readiness_summary
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     candidate_refresh_properties = candidate_refresh_schema["properties"]
 
@@ -69,14 +69,14 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
              "properties",
              "schema_contract",
              "const"
-           ]) == "contact_allocation_report.v1"
+           ]) == "contact_allocation_report.v2"
 
     assert get_in(candidate_refresh_properties, [
              "contact_filter_report",
              "properties",
              "schema_contract",
              "const"
-           ]) == "contact_filter_report.v1"
+           ]) == "contact_filter_report.v2"
 
     assert get_in(candidate_refresh_properties, [
              "freshness_report",
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
              "properties",
              "schema_contract",
              "const"
-           ]) == "resource_filter_report.v1"
+           ]) == "resource_filter_report.v2"
 
     operational_readiness_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
 
     assert %{
              "paths" => ["mission_state.source_quality_gate_report"],
-             "contract" => "quality_gate_report.v1",
+             "contract" => "quality_gate_report.v2",
              "count" => 1,
              "row_count" => 6,
              "status_counts" => %{"review_required" => 1},
@@ -180,11 +180,11 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     assert quality_gate_summary["trust_boundary_status"] == "missing"
     assert quality_gate_summary["trust_boundaries"] == []
 
-    assert Evidence.artifact_observations("candidate_refresh.v1", artifact) ==
+    assert Evidence.artifact_observations("candidate_refresh.v2", artifact) ==
              %{
-               "schema_contract" => "candidate_refresh.v1",
-               "schema_version" => 1,
-               "planner" => "candidate_refresh.v1",
+               "schema_contract" => "candidate_refresh.v2",
+               "schema_version" => 2,
+               "planner" => "candidate_refresh.v2",
                "candidate_count" => 0,
                "contact_intent_count" => 0,
                "access_window_count" => 1,
@@ -490,7 +490,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_station_pressure_summary =
       put_in(artifact, ["provenance", "source_reports", "contact_allocation_report"], %{
         "paths" => ["mission_state.source_contact_allocation_report"],
-        "contract" => "contact_allocation_report.v1",
+        "contract" => "contact_allocation_report.v2",
         "count" => 1,
         "row_count" => 2,
         "station_pressure_contact_count" => 2,
@@ -506,7 +506,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_station_pressure_summary)
 
     stale_contact_allocation_direction_route =
@@ -533,7 +533,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_allocation_direction_summary =
       put_in(artifact, ["provenance", "source_reports", "contact_allocation_report"], %{
         "paths" => ["source_contact_allocation_report"],
-        "contract" => "contact_allocation_report.v1",
+        "contract" => "contact_allocation_report.v2",
         "count" => 1,
         "row_count" => 2,
         "blocked_row_count" => 1,
@@ -627,7 +627,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_allocation_direction_summary)
 
     undersized_allocation_outcome_count =
@@ -1347,7 +1347,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_station_calendar_summary =
       put_in(artifact, ["provenance", "source_reports", "station_calendar_report"], %{
         "paths" => ["source_station_calendar_report"],
-        "contract" => "station_calendar_report.v1",
+        "contract" => "station_calendar_report.v2",
         "count" => 1,
         "row_count" => 4,
         "affected_contact_count" => 3,
@@ -1448,10 +1448,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_station_calendar_summary)
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     station_calendar_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -1528,7 +1528,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_contact_intent_summary =
       put_in(artifact, ["provenance", "source_reports", "contact_intent"], %{
         "paths" => ["source_contact_intent"],
-        "contract" => "contact_intent.v1",
+        "contract" => "contact_intent.v2",
         "count" => 1,
         "row_count" => 1,
         "station_feedback_count" => 1,
@@ -1601,10 +1601,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "policy_classification_counts" => %{"review_only" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_contact_intent_summary)
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     contact_intent_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -1748,7 +1748,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_maneuver_review_summary =
       put_in(artifact, ["provenance", "source_reports", "maneuver_review_report"], %{
         "paths" => ["source_maneuver_review_report"],
-        "contract" => "maneuver_review_report.v1",
+        "contract" => "maneuver_review_report.v2",
         "count" => 1,
         "row_count" => 2,
         "maneuver_success_feedback_count" => 1,
@@ -1759,7 +1759,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "required_operator_action_counts" => %{"review_maneuver_execution" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_maneuver_review_summary)
 
     maneuver_review_source_report_properties =
@@ -1858,7 +1858,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_provider_counteroffer_summary =
       put_in(artifact, ["provenance", "source_reports", "provider_counteroffer_report"], %{
         "paths" => ["source_provider_counteroffer_report"],
-        "contract" => "provider_counteroffer_report.v1",
+        "contract" => "provider_counteroffer_report.v2",
         "count" => 1,
         "row_count" => 2,
         "reviewable_count" => 1,
@@ -1874,7 +1874,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "required_operator_action_counts" => %{"review_provider_counteroffer" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_provider_counteroffer_summary)
 
     provider_counteroffer_source_report_properties =
@@ -2032,7 +2032,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_model_acceptance_summary)
 
     model_acceptance_source_report_properties =
@@ -2152,7 +2152,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_validation_safety_case_summary =
       put_in(artifact, ["provenance", "source_reports", "validation_safety_case_summary"], %{
         "paths" => ["source_validation_safety_case_summary"],
-        "contract" => "validation_safety_case_summary.v1",
+        "contract" => "validation_safety_case_summary.v2",
         "count" => 1,
         "row_count" => 2,
         "status_counts" => %{"blocked" => 1},
@@ -2172,7 +2172,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "fixture_failed_count" => 1
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_validation_safety_case_summary)
 
     validation_safety_case_source_report_properties =
@@ -2293,7 +2293,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
 
   test "validates quality, timeline, resource, and feedback source-report provenance contracts" do
     artifact = read_json!("study_results/candidate_refresh_resource_provenance_v1.json")
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     artifact_with_timeline_transition_application_summary =
       put_in(
@@ -2301,7 +2301,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         ["provenance", "source_reports", "timeline_transition_application_report"],
         %{
           "paths" => ["source_timeline_transition_application_report"],
-          "contract" => "timeline_transition_application_report.v1",
+          "contract" => "timeline_transition_application_report.v2",
           "count" => 1,
           "row_count" => 3,
           "application_count" => 3,
@@ -2322,7 +2322,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_transition_application_summary)
 
     timeline_transition_application_source_report_properties =
@@ -2420,7 +2420,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_quality_gate_summary =
       put_in(artifact, ["provenance", "source_reports", "quality_gate_report"], %{
         "paths" => ["source_quality_gate_report"],
-        "contract" => "quality_gate_report.v1",
+        "contract" => "quality_gate_report.v2",
         "count" => 1,
         "row_count" => 3,
         "readiness_level_counts" => %{"blocked" => 1},
@@ -2472,7 +2472,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "source_readiness_report_count" => 1
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_quality_gate_summary)
 
     quality_gate_source_report_properties =
@@ -2586,7 +2586,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "count" => 2,
         "row_count" => 2,
         "status_counts" => %{"fail" => 1, "pass" => 1},
-        "validated_contract_counts" => %{"candidate_refresh.v1" => 1},
+        "validated_contract_counts" => %{"candidate_refresh.v2" => 1},
         "validation_mode_counts" => %{"artifact" => 1},
         "error_count" => 2,
         "warning_count" => 1,
@@ -2596,7 +2596,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "remediation_path_counts" => %{"$.candidate_activities[0].id" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_schema_validation_summary)
 
     schema_validation_source_report_properties =
@@ -2684,7 +2684,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_timeline_diff_summary =
       put_in(artifact, ["provenance", "source_reports", "timeline_diff_report"], %{
         "paths" => ["source_timeline_diff_report"],
-        "contract" => "timeline_diff_report.v1",
+        "contract" => "timeline_diff_report.v2",
         "count" => 1,
         "row_count" => 3,
         "duplicate_timeline_identity_count" => 1,
@@ -2705,7 +2705,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "replacement_activity_id_counts" => %{"replacement_downlink" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_diff_summary)
 
     timeline_diff_source_report_properties =
@@ -2793,7 +2793,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_operational_timeline_summary =
       put_in(artifact, ["provenance", "source_reports", "operational_timeline_report"], %{
         "paths" => ["source_operational_timeline_report"],
-        "contract" => "operational_timeline_report.v1",
+        "contract" => "operational_timeline_report.v2",
         "count" => 1,
         "row_count" => 2,
         "input_keys" => ["contact_success_rate"],
@@ -2816,7 +2816,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "station_reservation_expiration_evidence_row_count" => 1
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_operational_timeline_summary)
 
     operational_timeline_source_report_properties =
@@ -2936,7 +2936,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_timeline_feedback_summary =
       put_in(artifact, ["provenance", "source_reports", "timeline_feedback_report"], %{
         "paths" => ["source_timeline_feedback_report"],
-        "contract" => "timeline_feedback_report.v1",
+        "contract" => "timeline_feedback_report.v2",
         "count" => 1,
         "row_count" => 2,
         "input_keys" => ["source_timeline_feedback_report"],
@@ -2949,7 +2949,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "station_reservation_expiration_evidence_row_count" => 1
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_feedback_summary)
 
     timeline_feedback_source_report_properties =
@@ -3069,7 +3069,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_link_capacity_summary =
       put_in(artifact, ["provenance", "source_reports", "link_capacity_report"], %{
         "paths" => ["source_link_capacity_report"],
-        "contract" => "link_capacity_report.v1",
+        "contract" => "link_capacity_report.v2",
         "count" => 1,
         "row_count" => 1,
         "ground_station_counts" => %{"equator_prime" => 1},
@@ -3077,7 +3077,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "actual_throughput_contact_id_counts" => %{"dl_actual" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_link_capacity_summary)
 
     invalid_link_capacity_contact_count =
@@ -3114,7 +3114,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "constraint_spacecraft_counts" => %{"leo_1" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_constraint_summary)
 
     invalid_constraint_resource_count =
@@ -3142,7 +3142,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_resource_projection_summary =
       put_in(artifact, ["provenance", "source_reports", "resource_projection_report"], %{
         "paths" => ["source_resource_projection_report"],
-        "contract" => "resource_projection_report.v1",
+        "contract" => "resource_projection_report.v2",
         "count" => 1,
         "row_count" => 2,
         "ground_station_counts" => %{"equator_prime" => 1},
@@ -3151,7 +3151,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "resource_pressure_activity_id_counts" => %{"dl_pressure_1" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_resource_projection_summary)
 
     invalid_resource_projection_type_count =
@@ -3179,7 +3179,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_resource_filter_summary =
       put_in(artifact, ["provenance", "source_reports", "resource_filter_report"], %{
         "paths" => ["source_resource_filter_report"],
-        "contract" => "resource_filter_report.v1",
+        "contract" => "resource_filter_report.v2",
         "count" => 1,
         "row_count" => 1,
         "invalid_resource_summary_input_ids" => ["bad_resource_summary"],
@@ -3188,7 +3188,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "resource_filter_blocking_dimension_counts" => %{"payload" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_resource_filter_summary)
 
     invalid_resource_filter_dimension_count =
@@ -3238,7 +3238,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_contact_contention_summary =
       put_in(artifact, ["provenance", "source_reports", "contact_contention_report"], %{
         "paths" => ["source_contact_contention_report"],
-        "contract" => "contact_contention_report.v1",
+        "contract" => "contact_contention_report.v2",
         "count" => 1,
         "row_count" => 1,
         "conflict_group_count" => 1,
@@ -3263,7 +3263,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_contact_contention_summary)
 
     stale_contact_contention_direction_route =
@@ -3520,14 +3520,14 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_candidate_rejection_summary =
       put_in(artifact, ["provenance", "source_reports", "candidate_rejection_report"], %{
         "paths" => ["source_candidate_rejection_report"],
-        "contract" => "candidate_rejection_report.v1",
+        "contract" => "candidate_rejection_report.v2",
         "count" => 1,
         "row_count" => 1,
         "candidate_rejection_candidate_id_counts" => %{"dl_reserved" => 1},
         "candidate_rejection_ground_station_counts" => %{"unused_station" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_candidate_rejection_summary)
 
     invalid_candidate_rejection_station_count =
@@ -3563,7 +3563,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "collection_counts" => %{"collection_day_1" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_objective_summary)
 
     invalid_objective_target_count =
@@ -3591,7 +3591,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_contact_filter_summary =
       put_in(artifact, ["provenance", "source_reports", "contact_filter_report"], %{
         "paths" => ["source_contact_filter_report"],
-        "contract" => "contact_filter_report.v1",
+        "contract" => "contact_filter_report.v2",
         "count" => 1,
         "row_count" => 1,
         "invalid_contact_input_ids" => ["bad_contact"],
@@ -3601,7 +3601,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "station_suppression_status_counts" => %{"unavailable" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_contact_filter_summary)
 
     invalid_contact_filter_status_count =
@@ -3663,7 +3663,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "invalid_activity_input_reasons" => ["missing_activity_type"]
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_activity_state_summary)
 
     artifact_with_timeline_activity_lifecycle_state_summary =
@@ -3672,7 +3672,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         ["provenance", "source_reports", "timeline_activity_lifecycle_state"],
         %{
           "paths" => ["source_timeline_activity_lifecycle_state"],
-          "contract" => "timeline_activity_lifecycle_state.v1",
+          "contract" => "timeline_activity_lifecycle_state.v2",
           "count" => 1,
           "row_count" => 1,
           "review_required_count" => 1,
@@ -3718,10 +3718,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_activity_lifecycle_state_summary)
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     timeline_activity_lifecycle_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -3930,10 +3930,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_activity_precondition_summary)
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     timeline_activity_precondition_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4085,10 +4085,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_lifecycle_state_summary)
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     timeline_lifecycle_state_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4249,7 +4249,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_timeline_integrity_summary =
       put_in(artifact, ["provenance", "source_reports", "timeline_integrity_report"], %{
         "paths" => ["source_timeline_integrity_report"],
-        "contract" => "timeline_integrity_report.v1",
+        "contract" => "timeline_integrity_report.v2",
         "count" => 1,
         "row_count" => 2,
         "timeline_integrity_issue_count" => 2,
@@ -4275,10 +4275,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "exclusivity_violation_group_counts" => %{"conflict_group" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_integrity_summary)
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     timeline_integrity_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4378,7 +4378,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         ["provenance", "source_reports", "timeline_dependency_impact_summary"],
         %{
           "paths" => ["source_timeline_dependency_impact_summary"],
-          "contract" => "timeline_dependency_impact_summary.v1",
+          "contract" => "timeline_dependency_impact_summary.v2",
           "count" => 1,
           "row_count" => 2,
           "source_activity_count" => 2,
@@ -4402,10 +4402,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_dependency_impact_summary)
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     timeline_dependency_impact_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4502,16 +4502,16 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_timeline_publication_summary =
       put_in(artifact, ["provenance", "source_reports", "timeline_publication_summary"], %{
         "paths" => ["source_timeline_publication_summary"],
-        "contract" => "timeline_publication_summary.v1",
+        "contract" => "timeline_publication_summary.v2",
         "count" => 1,
         "row_count" => 1,
         "publication_status_counts" => %{"review_required" => 1},
         "downstream_invalidation_status_counts" => %{"clear" => 1},
         "dependency_impact_status_counts" => %{"review_required" => 1},
         "publication_authority_counts" => %{"mission_operations" => 1},
-        "source_artifact_type_counts" => %{"operational_timeline_report.v1" => 1},
+        "source_artifact_type_counts" => %{"operational_timeline_report.v2" => 1},
         "timeline_publication_source_artifact_type_counts" => %{
-          "operational_timeline_report.v1" => 1
+          "operational_timeline_report.v2" => 1
         },
         "publication_ids" => ["timeline_publication:branch"],
         "source_artifact_ids" => ["timeline:branch_plan"],
@@ -4534,10 +4534,10 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         }
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_timeline_publication_summary)
 
-    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, candidate_refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     timeline_publication_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4631,7 +4631,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
           "source_reports",
           "timeline_publication_summary",
           "timeline_publication_source_artifact_type_counts",
-          "operational_timeline_report.v1"
+          "operational_timeline_report.v2"
         ],
         -1
       )
@@ -4642,7 +4642,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     assert Enum.any?(
              invalid_timeline_publication_source_artifact_type_count_report["errors"],
              &(&1["path"] ==
-                 "$.provenance.source_reports.timeline_publication_summary.timeline_publication_source_artifact_type_counts.operational_timeline_report.v1")
+                 "$.provenance.source_reports.timeline_publication_summary.timeline_publication_source_artifact_type_counts.operational_timeline_report.v2")
            )
 
     invalid_timeline_publication_id =
@@ -4670,7 +4670,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     artifact_with_station_calendar_summary =
       put_in(artifact, ["provenance", "source_reports", "station_calendar_report"], %{
         "paths" => ["source_station_calendar_report"],
-        "contract" => "station_calendar_report.v1",
+        "contract" => "station_calendar_report.v2",
         "count" => 1,
         "row_count" => 1,
         "affected_contact_count" => 1,
@@ -4680,7 +4680,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "provider_calendar_contention_ground_station_counts" => %{"equator_prime" => 1}
       })
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact_with_station_calendar_summary)
 
     invalid_station_calendar_availability_count =
@@ -4773,7 +4773,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         1
       )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(valid_reservation_evidence_count)
 
     invalid_reservation_evidence_count =

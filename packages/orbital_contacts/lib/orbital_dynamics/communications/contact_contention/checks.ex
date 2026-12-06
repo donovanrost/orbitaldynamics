@@ -10,9 +10,9 @@ defmodule OrbitalDynamics.Communications.ContactContention.Checks do
   alias OrbitalDynamics.Contracts.ContactContentionReportContracts
   alias OrbitalDynamics.Contracts.ContactContentionResolutionSummaryContracts
 
-  @report "contact_contention_report.v1"
-  @resolution_report "contact_contention_resolution_report.v1"
-  @resolution_summary "contact_contention_resolution_summary.v1"
+  @report "contact_contention_report.v2"
+  @resolution_report "contact_contention_resolution_report.v2"
+  @resolution_summary "contact_contention_resolution_summary.v2"
 
   def validate_contention_artifact(issues, path, artifact),
     do: Orbital.Artifact.Catalog.validate_embedded(issues, path, @report, artifact)
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.Checks do
 
   def validate_filter_report(issues, path, report),
     do:
-      Orbital.Artifact.Catalog.validate_embedded(issues, path, "contact_filter_report.v1", report)
+      Orbital.Artifact.Catalog.validate_embedded(issues, path, "contact_filter_report.v2", report)
 
   def validate_optional_contention_report(issues, report),
     do: validate_optional_contention_report(issues, "$.contact_contention_report", report)

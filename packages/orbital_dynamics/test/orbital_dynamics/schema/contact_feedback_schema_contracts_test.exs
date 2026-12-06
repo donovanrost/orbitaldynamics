@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
   alias OrbitalDynamics.Schema
 
   test "exports nested realized-state and timeline-feedback row schemas" do
-    assert {:ok, realized_schema} = Schema.json_schema("realized_state_snapshot.v1")
+    assert {:ok, realized_schema} = Schema.json_schema("realized_state_snapshot.v2")
 
     activity_schema = get_in(realized_schema, ["properties", "activities", "items"])
 
@@ -422,7 +422,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
              "type"
            ]) == "string"
 
-    assert {:ok, feedback_schema} = Schema.json_schema("timeline_feedback_report.v1")
+    assert {:ok, feedback_schema} = Schema.json_schema("timeline_feedback_report.v2")
 
     row_schema = get_in(feedback_schema, ["properties", "rows", "items"])
 
@@ -511,7 +511,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
              "properties",
              "source_report_contract",
              "const"
-           ]) == "timeline_feedback_report.v1"
+           ]) == "timeline_feedback_report.v2"
 
     assert get_in(provenance_source_schema, ["properties", "source", "type"]) == "string"
 
@@ -802,7 +802,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
                "rejected"
              ]
 
-    feedback_report = read_json!("study_results/timeline_feedback_report_v1.json")
+    feedback_report = read_json!("study_results/timeline_feedback_report_v2.json")
 
     invalid_model = Map.put(feedback_report, "model", "timeline_feedback_v0")
 

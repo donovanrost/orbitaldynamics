@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
              "source_report_family_count" => 1,
              "source_report_count" => 1,
              "source_report_row_count" => 2,
-             "source_report_quality_gate_contract" => "quality_gate_report.v1",
+             "source_report_quality_gate_contract" => "quality_gate_report.v2",
              "source_report_quality_gate_count" => 1,
              "source_report_quality_gate_row_count" => 2,
              "source_report_quality_gate_paths" => [
@@ -35,16 +35,16 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "artifact_only_quality_gate_import_readiness_summary" => 1
              },
              "source_report_quality_gate_source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_import_readiness_summary.v1" => 1
+               "operational_quality_gate_import_readiness_summary.v2" => 1
              },
              "source_report_quality_gate_source_artifact_type_counts" => %{
-               "quality_gate_report.v1" => 1
+               "quality_gate_report.v2" => 1
              },
              "source_report_quality_gate_publication_status_counts" => %{
                "published" => 1
              },
              "source_report_quality_gate_timeline_publication_source_artifact_type_counts" => %{
-               "operational_timeline_report.v1" => 1
+               "operational_timeline_report.v2" => 1
              },
              "source_report_quality_gate_publication_ids" => [
                "timeline_publication:import_ready"
@@ -111,10 +111,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
              "source_reports" => %{
                "quality_gate_report" => %{
                  "paths" => ["source_operational_quality_gate_import_readiness_summary"],
-                 "contract" => "quality_gate_report.v1",
+                 "contract" => "quality_gate_report.v2",
                  "row_count" => 2,
                  "source_summary_schema_contract_counts" => %{
-                   "operational_quality_gate_import_readiness_summary.v1" => 1
+                   "operational_quality_gate_import_readiness_summary.v2" => 1
                  },
                  "publication_status_counts" => %{"published" => 1},
                  "freshness_status_ids" => ["stale", "unknown"],
@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                  ],
                  "scheduler_handoff_status_ids" => ["invalid", "missing", "present"],
                  "timeline_publication_source_artifact_type_counts" => %{
-                   "operational_timeline_report.v1" => 1
+                   "operational_timeline_report.v2" => 1
                  },
                  "quality_gate_row_ids_by_status" => %{
                    "blocked" => ["quality_gate:scheduler_handoff:blocked"],
@@ -143,12 +143,12 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "artifact_only_quality_gate_import_readiness_summary" => 1
              },
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_import_readiness_summary.v1" => 1
+               "operational_quality_gate_import_readiness_summary.v2" => 1
              },
-             "source_artifact_type_counts" => %{"quality_gate_report.v1" => 1},
+             "source_artifact_type_counts" => %{"quality_gate_report.v2" => 1},
              "publication_status_counts" => %{"published" => 1},
              "timeline_publication_source_artifact_type_counts" => %{
-               "operational_timeline_report.v1" => 1
+               "operational_timeline_report.v2" => 1
              },
              "publication_ids" => ["timeline_publication:import_ready"],
              "source_artifact_ids" => ["operational_timeline:import_ready"],
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
            } = replay_summary = CandidateRefresh.quality_gate_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
     import_readiness_summary = quality_gate_import_readiness_summary_fixture()
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "readiness_adapter"},
       "source_operational_quality_gate_import_readiness_summary" => import_readiness_summary
     }
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "source_result_artifact[0].source_operational_quality_gate_import_readiness_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_import_readiness_summary.v1" => 1
+               "operational_quality_gate_import_readiness_summary.v2" => 1
              },
              "quality_gate_row_ids_by_status" => %{
                "blocked" => ["quality_gate:scheduler_handoff:blocked"],
@@ -264,7 +264,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "source_result_artifact[0].source_operational_quality_gate_import_readiness_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_import_readiness_summary.v1" => 1
+               "operational_quality_gate_import_readiness_summary.v2" => 1
              },
              "freshness_status_ids" => ["stale", "unknown"],
              "import_status_ids" => [
@@ -275,7 +275,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
              "branch_local_import_pressure" => true
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -453,10 +453,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
 
   defp quality_gate_import_readiness_summary_fixture do
     %{
-      "schema_contract" => "operational_quality_gate_import_readiness_summary.v1",
+      "schema_contract" => "operational_quality_gate_import_readiness_summary.v2",
       "model" => "artifact_only_quality_gate_import_readiness_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "quality_gate_report.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "quality_gate_report.v2",
       "source_artifact_id" => "quality_gate:ops_import_readiness",
       "source_quality_gate_report_id" => "quality_gate:ops_import_readiness",
       "source_readiness_report_id" => "operational_readiness:ops_import_readiness",
@@ -499,7 +499,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
       "publication_status_counts" => %{"published" => 1},
       "dependency_impact_status_counts" => %{},
       "publication_authority_counts" => %{"automation" => 1},
-      "source_artifact_type_counts" => %{"operational_timeline_report.v1" => 1},
+      "source_artifact_type_counts" => %{"operational_timeline_report.v2" => 1},
       "publication_ids" => ["timeline_publication:import_ready"],
       "source_artifact_ids" => ["operational_timeline:import_ready"],
       "timeline_diff_changed_count" => 1,

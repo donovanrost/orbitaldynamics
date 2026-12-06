@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary do
   @moduledoc """
-  The summary declaration of the `resource_filter_report.v1` reports of a candidate refresh (see
+  The summary declaration of the `resource_filter_report.v2` reports of a candidate refresh (see
   `Orbital.Lineage.Summary`). `__MODULE__.Report` reads the suppressed candidates of one report.
   """
 
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary do
   def declaration do
     %{
       header: %{
-        contract: {:derived, "resource_filter_report.v1"},
+        contract: {:derived, "resource_filter_report.v2"},
         trust: %{row: [], report: [{:fun, &Report.trust_boundaries/1}]}
       },
       steps: [

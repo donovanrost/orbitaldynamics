@@ -1,0 +1,2121 @@
+{
+  "compact": true,
+  "contract": "candidate_refresh.v2",
+  "observations": {
+    "access_window_count": {
+      "count": [
+        {
+          "or": [
+            "$.refreshed_windows",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "access_windows"
+      ]
+    },
+    "candidate_activity_id_keys": {
+      "optional_row_id_keys": ["$candidate_activities","id"]
+    },
+    "candidate_count": {
+      "length": ["$candidate_activities"]
+    },
+    "candidate_rejection_candidate_count": "$candidate_rejection_report.candidate_count",
+    "candidate_rejection_contact_allocation_filter_blocked_spacecraft_id_keys": {
+      "candidate_filter_provenance_keys": ["$contact_allocation_candidate_filter_rows","blocked_spacecraft_ids"]
+    },
+    "candidate_rejection_contact_allocation_filter_candidate_id_keys": {
+      "candidate_filter_candidate_id_keys": ["$contact_allocation_candidate_filter_rows"]
+    },
+    "candidate_rejection_contact_allocation_filter_resource_blocking_dimension_keys": {
+      "candidate_filter_provenance_keys": ["$contact_allocation_candidate_filter_rows","resource_blocking_dimensions"]
+    },
+    "candidate_rejection_contact_allocation_filter_source_artifact_id_keys": {
+      "candidate_filter_provenance_keys": ["$contact_allocation_candidate_filter_rows","source_artifact_ids"]
+    },
+    "candidate_rejection_contact_allocation_filter_source_report_id_keys": {
+      "candidate_filter_provenance_keys": ["$contact_allocation_candidate_filter_rows","source_contact_allocation_report_ids"]
+    },
+    "candidate_rejection_contact_allocation_filter_source_report_path_keys": {
+      "candidate_filter_provenance_keys": ["$contact_allocation_candidate_filter_rows","source_report_paths"]
+    },
+    "candidate_rejection_contact_allocation_filter_source_report_source_keys": {
+      "candidate_filter_provenance_keys": ["$contact_allocation_candidate_filter_rows","source_report_sources"]
+    },
+    "candidate_rejection_contact_allocation_filter_source_schema_contract_keys": {
+      "candidate_filter_provenance_keys": ["$contact_allocation_candidate_filter_rows","source_schema_contract"]
+    },
+    "candidate_rejection_contact_allocation_filter_trust_boundary_keys": {
+      "candidate_filter_provenance_keys": ["$contact_allocation_candidate_filter_rows","trust_boundaries"]
+    },
+    "candidate_rejection_operational_readiness_filter_candidate_id_keys": {
+      "candidate_filter_candidate_id_keys": ["$operational_readiness_candidate_filter_rows"]
+    },
+    "candidate_rejection_operational_readiness_filter_selection_scope_keys": {
+      "candidate_filter_provenance_keys": ["$operational_readiness_candidate_filter_rows","selection_scopes"]
+    },
+    "candidate_rejection_operational_readiness_filter_source_artifact_id_keys": {
+      "candidate_filter_provenance_keys": ["$operational_readiness_candidate_filter_rows","source_artifact_ids"]
+    },
+    "candidate_rejection_operational_readiness_filter_source_artifact_type_keys": {
+      "candidate_filter_provenance_keys": ["$operational_readiness_candidate_filter_rows","source_artifact_types"]
+    },
+    "candidate_rejection_operational_readiness_filter_source_report_id_keys": {
+      "candidate_filter_provenance_keys": ["$operational_readiness_candidate_filter_rows","source_readiness_report_ids"]
+    },
+    "candidate_rejection_operational_readiness_filter_source_report_path_keys": {
+      "candidate_filter_provenance_keys": ["$operational_readiness_candidate_filter_rows","source_report_paths"]
+    },
+    "candidate_rejection_operational_readiness_filter_source_schema_contract_keys": {
+      "candidate_filter_provenance_keys": ["$operational_readiness_candidate_filter_rows","source_schema_contract"]
+    },
+    "candidate_rejection_operational_readiness_filter_status_keys": {
+      "candidate_filter_provenance_keys": ["$operational_readiness_candidate_filter_rows","operational_readiness_statuses"]
+    },
+    "candidate_rejection_operational_readiness_filter_trust_boundary_keys": {
+      "candidate_filter_provenance_keys": ["$operational_readiness_candidate_filter_rows","trust_boundaries"]
+    },
+    "candidate_rejection_quality_gate_filter_candidate_id_keys": {
+      "candidate_filter_candidate_id_keys": ["$quality_gate_candidate_filter_rows"]
+    },
+    "candidate_rejection_quality_gate_filter_selection_scope_keys": {
+      "candidate_filter_provenance_keys": ["$quality_gate_candidate_filter_rows","selection_scopes"]
+    },
+    "candidate_rejection_quality_gate_filter_source_artifact_id_keys": {
+      "candidate_filter_provenance_keys": ["$quality_gate_candidate_filter_rows","source_artifact_ids"]
+    },
+    "candidate_rejection_quality_gate_filter_source_artifact_type_keys": {
+      "candidate_filter_provenance_keys": ["$quality_gate_candidate_filter_rows","source_artifact_types"]
+    },
+    "candidate_rejection_quality_gate_filter_source_report_id_keys": {
+      "candidate_filter_provenance_keys": ["$quality_gate_candidate_filter_rows","source_quality_gate_report_ids"]
+    },
+    "candidate_rejection_quality_gate_filter_source_report_path_keys": {
+      "candidate_filter_provenance_keys": ["$quality_gate_candidate_filter_rows","source_report_paths"]
+    },
+    "candidate_rejection_quality_gate_filter_source_schema_contract_keys": {
+      "candidate_filter_provenance_keys": ["$quality_gate_candidate_filter_rows","source_schema_contract"]
+    },
+    "candidate_rejection_quality_gate_filter_status_keys": {
+      "candidate_filter_provenance_keys": ["$quality_gate_candidate_filter_rows","quality_gate_statuses"]
+    },
+    "candidate_rejection_quality_gate_filter_trust_boundary_keys": {
+      "candidate_filter_provenance_keys": ["$quality_gate_candidate_filter_rows","trust_boundaries"]
+    },
+    "candidate_rejection_reason_counts": {
+      "or": [
+        "$candidate_rejection_report.rejection_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "candidate_rejection_rejected_candidate_id_keys": {
+      "optional_stable_id_keys": [
+        {
+          "list_values": ["$candidate_rejection_report","rejected_candidate_ids"]
+        }
+      ]
+    },
+    "candidate_rejection_rejected_count": "$candidate_rejection_report.rejected_count",
+    "candidate_rejection_report_count": {
+      "if": [
+        {
+          "gt": [
+            {
+              "map_size": ["$candidate_rejection_report"]
+            },
+            0
+          ]
+        },
+        1,
+        null
+      ]
+    },
+    "candidate_rejection_source": "$candidate_rejection_report.source",
+    "contact_intent_activity_id_keys": {
+      "optional_row_id_keys": ["$contact_intents","activity_id"]
+    },
+    "contact_intent_count": {
+      "length": ["$contact_intents"]
+    },
+    "eclipse_interval_count": {
+      "count": [
+        {
+          "or": [
+            "$.refreshed_windows",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "eclipse_intervals"
+      ]
+    },
+    "invalidated_candidate_count": {
+      "if": [
+        {
+          "neq": [
+            "$invalidated_candidates",
+            []
+          ]
+        },
+        {
+          "length": ["$invalidated_candidates"]
+        },
+        null
+      ]
+    },
+    "invalidated_candidate_id_keys": {
+      "optional_row_id_keys": ["$invalidated_candidates","id"]
+    },
+    "invalidated_candidate_reason_counts": {
+      "count_rows_by_value": ["$invalidated_candidates","invalidated_reason"]
+    },
+    "planner": "planner",
+    "schema_contract": "schema_contract",
+    "schema_version": "schema_version",
+    "source_candidate_rejection_branch_local_invalid_input_pressure": {
+      "pressure": ["$candidate_rejection_summary","candidate_rejection_branch_local_invalid_input_pressure"]
+    },
+    "source_candidate_rejection_branch_local_rejection_pressure": {
+      "pressure": ["$candidate_rejection_summary","candidate_rejection_branch_local_rejection_pressure"]
+    },
+    "source_candidate_rejection_branch_local_review_pressure": {
+      "pressure": ["$candidate_rejection_summary","candidate_rejection_branch_local_review_pressure"]
+    },
+    "source_candidate_rejection_candidate_id_counts": {
+      "or": [
+        "$candidate_rejection_summary.candidate_rejection_candidate_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_candidate_rejection_ground_station_counts": {
+      "or": [
+        "$candidate_rejection_summary.candidate_rejection_ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_candidate_rejection_invalid_candidate_input_count": "$candidate_rejection_summary.invalid_candidate_input_count",
+    "source_candidate_rejection_rejected_count": "$candidate_rejection_summary.rejected_count",
+    "source_candidate_rejection_rejection_reason_counts": {
+      "or": [
+        "$candidate_rejection_summary.rejection_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_candidate_rejection_report_count": "$candidate_rejection_summary.count",
+    "source_candidate_rejection_required_operator_action_counts": {
+      "or": [
+        "$candidate_rejection_summary.required_operator_action_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_candidate_rejection_reviewable_count": "$candidate_rejection_summary.reviewable_count",
+    "source_candidate_rejection_row_count": "$candidate_rejection_summary.row_count",
+    "source_candidate_rejection_trust_boundary_status": "$candidate_rejection_summary.trust_boundary_status",
+    "source_constraint_branch_local_constraint_pressure": {
+      "pressure": ["$constraint_summary","constraint_branch_local_constraint_pressure"]
+    },
+    "source_constraint_branch_local_constraint_routing_pressure": {
+      "pressure": ["$constraint_summary","constraint_branch_local_routing_pressure"]
+    },
+    "source_constraint_branch_local_downlink_gap_pressure": {
+      "positive_integer_observation?": ["$constraint_summary","downlink_gap_row_count"]
+    },
+    "source_constraint_branch_local_resource_margin_pressure": {
+      "pressure": ["$constraint_summary","constraint_branch_local_resource_margin_pressure"]
+    },
+    "source_constraint_downlink_gap_row_count": "$constraint_summary.downlink_gap_row_count",
+    "source_constraint_ground_station_counts": {
+      "or": [
+        "$constraint_summary.ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_constraint_id_counts": {
+      "or": [
+        "$constraint_summary.constraint_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_constraint_metric_counts": {
+      "or": [
+        "$constraint_summary.constraint_metric_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_constraint_report_count": "$constraint_summary.count",
+    "source_constraint_resource_counts": {
+      "or": [
+        "$constraint_summary.constraint_resource_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_constraint_resource_margin_row_count": "$constraint_summary.resource_margin_row_count",
+    "source_constraint_row_count": "$constraint_summary.row_count",
+    "source_constraint_source_activity_id_counts": {
+      "or": [
+        "$constraint_summary.source_activity_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_constraint_spacecraft_counts": {
+      "or": [
+        "$constraint_summary.constraint_spacecraft_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_constraint_status_counts": {
+      "or": [
+        "$constraint_summary.status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_constraint_trust_boundary_status": "$constraint_summary.trust_boundary_status",
+    "source_contact_allocation_branch_local_provider_reservation_request_pressure": {
+      "bor": [
+        {
+          "positive_integer_observation?": ["$contact_allocation_summary","provider_reservation_request_contact_count"]
+        },
+        {
+          "positive_integer_observation?": ["$contact_allocation_summary","provider_reservation_review_contact_count"]
+        }
+      ]
+    },
+    "source_contact_allocation_branch_local_reservation_conflict_pressure": {
+      "positive_integer_observation?": ["$contact_allocation_summary","reservation_conflict_contact_count"]
+    },
+    "source_contact_allocation_path_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$contact_allocation_summary","paths"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_contact_allocation_provider_reservation_no_request_contact_count": "$contact_allocation_summary.provider_reservation_no_request_contact_count",
+    "source_contact_allocation_provider_reservation_request_contact_count": "$contact_allocation_summary.provider_reservation_request_contact_count",
+    "source_contact_allocation_provider_reservation_request_contact_ids_by_direction_and_ground_station": {
+      "or": [
+        "$contact_allocation_summary.provider_reservation_request_contact_ids_by_direction_and_ground_station",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_provider_reservation_request_status_counts": {
+      "or": [
+        "$contact_allocation_summary.provider_reservation_request_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_provider_reservation_review_contact_count": "$contact_allocation_summary.provider_reservation_review_contact_count",
+    "source_contact_allocation_provider_reservation_review_contact_ids_by_direction_and_ground_station": {
+      "or": [
+        "$contact_allocation_summary.provider_reservation_review_contact_ids_by_direction_and_ground_station",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_report_count": "$contact_allocation_summary.count",
+    "source_contact_allocation_reservation_conflict_contact_count": "$contact_allocation_summary.reservation_conflict_contact_count",
+    "source_contact_allocation_reservation_conflict_contact_ids_by_direction_and_ground_station": {
+      "or": [
+        "$contact_allocation_summary.reservation_conflict_contact_ids_by_direction_and_ground_station",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_reservation_conflict_match_status_counts": {
+      "or": [
+        "$contact_allocation_summary.reservation_conflict_match_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_resource_blocked_contact_count": "$contact_allocation_summary.resource_blocked_contact_count",
+    "source_contact_allocation_resource_blocked_contact_ids_by_blocking_dimension": {
+      "or": [
+        "$contact_allocation_summary.resource_blocked_contact_ids_by_blocking_dimension",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_resource_blocked_contact_ids_by_spacecraft": {
+      "or": [
+        "$contact_allocation_summary.resource_blocked_contact_ids_by_spacecraft",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_resource_blocking_dimension_counts": {
+      "or": [
+        "$contact_allocation_summary.resource_blocking_dimension_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_row_count": "$contact_allocation_summary.row_count",
+    "source_contact_allocation_source_summary_schema_contract_counts": {
+      "or": [
+        "$contact_allocation_summary.source_summary_schema_contract_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_station_reservation_expiration_status_counts": {
+      "or": [
+        "$contact_allocation_summary.station_reservation_expiration_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_allocation_trust_boundary_status": "$contact_allocation_summary.trust_boundary_status",
+    "source_contact_contention_conflict_group_count": "$contact_contention_summary.conflict_group_count",
+    "source_contact_contention_contact_ids_by_direction": {
+      "or": [
+        "$contact_contention_summary.contact_ids_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_contention_direction_counts": {
+      "or": [
+        "$contact_contention_summary.direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_contention_invalid_contact_input_count": "$contact_contention_summary.invalid_contact_input_count",
+    "source_contact_contention_report_count": "$contact_contention_summary.count",
+    "source_contact_contention_required_operator_action_counts": {
+      "or": [
+        "$contact_contention_summary.required_operator_action_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_contention_resource_scope_counts": {
+      "or": [
+        "$contact_contention_summary.resource_scope_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_contention_row_count": "$contact_contention_summary.row_count",
+    "source_contact_contention_trust_boundary_status": "$contact_contention_summary.trust_boundary_status",
+    "source_contact_filter_branch_local_candidate_suppression_pressure": {
+      "pressure": ["$contact_filter_summary","contact_filter_branch_local_candidate_suppression_pressure"]
+    },
+    "source_contact_filter_branch_local_contact_filter_pressure": {
+      "contact_filter_branch_local_contact_filter_pressure?": ["$contact_filter_summary"]
+    },
+    "source_contact_filter_branch_local_invalid_contact_input_pressure": {
+      "pressure": ["$contact_filter_summary","contact_filter_branch_local_invalid_contact_input_pressure"]
+    },
+    "source_contact_filter_branch_local_station_suppression_pressure": {
+      "contact_filter_branch_local_station_suppression_pressure?": ["$contact_filter_summary"]
+    },
+    "source_contact_filter_contact_ids_by_direction": {
+      "or": [
+        "$contact_filter_summary.contact_ids_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_filter_contact_ids_by_suppressed_reason": {
+      "or": [
+        "$contact_filter_summary.contact_ids_by_suppressed_reason",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_filter_direction_counts": {
+      "or": [
+        "$contact_filter_summary.direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_filter_invalid_contact_input_count": "$contact_filter_summary.invalid_contact_input_count",
+    "source_contact_filter_invalid_contact_input_ids": {
+      "or": [
+        "$contact_filter_summary.invalid_contact_input_ids",
+        []
+      ]
+    },
+    "source_contact_filter_report_count": "$contact_filter_summary.count",
+    "source_contact_filter_row_count": "$contact_filter_summary.row_count",
+    "source_contact_filter_station_suppression_availability_counts": {
+      "or": [
+        "$contact_filter_summary.station_suppression_availability_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_filter_station_suppression_count": "$contact_filter_summary.station_suppression_count",
+    "source_contact_filter_station_suppression_ground_station_counts": {
+      "or": [
+        "$contact_filter_summary.station_suppression_ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_filter_station_suppression_station_reservation_ids_by_status": {
+      "or": [
+        "$contact_filter_summary.station_suppression_station_reservation_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_filter_station_suppression_status_counts": {
+      "or": [
+        "$contact_filter_summary.station_suppression_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_filter_suppressed_candidate_count": "$contact_filter_summary.suppressed_candidate_count",
+    "source_contact_filter_suppressed_reason_counts": {
+      "or": [
+        "$contact_filter_summary.suppressed_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_filter_trust_boundary_status": "$contact_filter_summary.trust_boundary_status",
+    "source_contact_intent_capacity_pack_contact_ids_by_direction": {
+      "or": [
+        "$contact_intent_summary.capacity_pack_contact_ids_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_intent_capacity_pack_contact_ids_by_direction_and_ground_station": {
+      "or": [
+        "$contact_intent_summary.capacity_pack_contact_ids_by_direction_and_ground_station",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_intent_capacity_pack_required_capacity_fraction": "$contact_intent_summary.capacity_pack_required_capacity_fraction",
+    "source_contact_intent_capacity_pack_required_capacity_fraction_by_direction": {
+      "or": [
+        "$contact_intent_summary.capacity_pack_required_capacity_fraction_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_intent_capacity_pack_required_capacity_fraction_by_direction_and_ground_station": {
+      "or": [
+        "$contact_intent_summary.capacity_pack_required_capacity_fraction_by_direction_and_ground_station",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_intent_capacity_pack_required_contact_count": "$contact_intent_summary.capacity_pack_required_contact_count",
+    "source_contact_intent_contact_ids_by_direction": {
+      "or": [
+        "$contact_intent_summary.contact_ids_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_intent_contact_ids_by_direction_and_ground_station": {
+      "or": [
+        "$contact_intent_summary.contact_ids_by_direction_and_ground_station",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_intent_direction_counts": {
+      "or": [
+        "$contact_intent_summary.direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_intent_direction_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$contact_intent_summary","directions"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_contact_intent_direction_routing": {
+      "or": [
+        "$contact_intent_summary.direction_routing",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_contact_intent_report_count": "$contact_intent_summary.count",
+    "source_contact_intent_row_count": "$contact_intent_summary.row_count",
+    "source_contact_intent_station_feedback_count": "$contact_intent_summary.station_feedback_count",
+    "source_contact_intent_trust_boundary_status": "$contact_intent_summary.trust_boundary_status",
+    "source_freshness_branch_local_freshness_pressure": {
+      "pressure": ["$freshness_summary","freshness_branch_local_freshness_pressure"]
+    },
+    "source_freshness_branch_local_stale_pressure": {
+      "pressure": ["$freshness_summary","freshness_branch_local_stale_pressure"]
+    },
+    "source_freshness_branch_local_unknown_pressure": {
+      "pressure": ["$freshness_summary","freshness_branch_local_unknown_pressure"]
+    },
+    "source_freshness_path_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$freshness_summary","paths"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_freshness_report_count": "$freshness_summary.count",
+    "source_freshness_row_count": "$freshness_summary.row_count",
+    "source_freshness_stale_reason_count": "$freshness_summary.stale_reason_count",
+    "source_freshness_stale_reason_counts": {
+      "or": [
+        "$freshness_summary.stale_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_freshness_stale_reason_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$freshness_summary","stale_reasons"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_freshness_status_counts": {
+      "or": [
+        "$freshness_summary.status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_freshness_trust_boundary_status": "$freshness_summary.trust_boundary_status",
+    "source_freshness_unknown_reason_count": "$freshness_summary.unknown_reason_count",
+    "source_freshness_unknown_reason_counts": {
+      "or": [
+        "$freshness_summary.unknown_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_freshness_unknown_reason_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$freshness_summary","unknown_reasons"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_link_capacity_actual_shortfall_row_count": "$link_capacity_summary.actual_shortfall_row_count",
+    "source_link_capacity_actual_throughput_contact_ids": {
+      "or": [
+        "$link_capacity_summary.actual_throughput_contact_ids",
+        []
+      ]
+    },
+    "source_link_capacity_actual_throughput_row_count": "$link_capacity_summary.actual_throughput_row_count",
+    "source_link_capacity_branch_local_actual_throughput_pressure": {
+      "link_capacity_branch_local_actual_throughput_pressure?": ["$link_capacity_summary"]
+    },
+    "source_link_capacity_branch_local_capacity_adjusted_throughput_pressure": {
+      "link_capacity_branch_local_capacity_adjusted_throughput_pressure?": ["$link_capacity_summary"]
+    },
+    "source_link_capacity_branch_local_downlink_shortfall_pressure": {
+      "pressure": ["$link_capacity_summary","link_capacity_branch_local_downlink_shortfall_pressure"]
+    },
+    "source_link_capacity_branch_local_link_capacity_pressure": {
+      "link_capacity_branch_local_link_capacity_pressure?": ["$link_capacity_summary"]
+    },
+    "source_link_capacity_capacity_adjusted_throughput_mb_total": "$link_capacity_summary.capacity_adjusted_throughput_mb_total",
+    "source_link_capacity_capacity_adjusted_throughput_row_count": "$link_capacity_summary.capacity_adjusted_throughput_row_count",
+    "source_link_capacity_contact_ids_by_ground_station": {
+      "or": [
+        "$link_capacity_summary.contact_ids_by_ground_station",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_link_capacity_contact_ids_by_requirement_status": {
+      "or": [
+        "$link_capacity_summary.contact_ids_by_requirement_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_link_capacity_direction_counts": {
+      "or": [
+        "$link_capacity_summary.direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_link_capacity_downlink_requirement_status_counts": {
+      "or": [
+        "$link_capacity_summary.downlink_requirement_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_link_capacity_ground_station_counts": {
+      "or": [
+        "$link_capacity_summary.ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_link_capacity_report_count": "$link_capacity_summary.count",
+    "source_link_capacity_row_count": "$link_capacity_summary.row_count",
+    "source_link_capacity_selected_capacity_adjusted_throughput_mb_total": "$link_capacity_summary.selected_capacity_adjusted_throughput_mb_total",
+    "source_link_capacity_selected_contact_ids": {
+      "or": [
+        "$link_capacity_summary.selected_contact_ids",
+        []
+      ]
+    },
+    "source_link_capacity_selected_shortfall_row_count": "$link_capacity_summary.selected_shortfall_row_count",
+    "source_link_capacity_spacecraft_counts": {
+      "or": [
+        "$link_capacity_summary.spacecraft_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_link_capacity_trust_boundary_status": "$link_capacity_summary.trust_boundary_status",
+    "source_link_capacity_unused_capacity_adjusted_throughput_mb_total": "$link_capacity_summary.unused_capacity_adjusted_throughput_mb_total",
+    "source_objective_gap_branch_local_collection_latency_gap_pressure": {
+      "objective_gap_branch_local_gap_pressure?": [
+        {
+          "list": ["$objective_satisfaction_summary","$objective_tradeoff_summary","$score_term_summary"]
+        },
+        "collection_latency_gap_row_count"
+      ]
+    },
+    "source_objective_gap_branch_local_downlink_gap_pressure": {
+      "objective_gap_branch_local_gap_pressure?": [
+        {
+          "list": ["$objective_satisfaction_summary","$objective_tradeoff_summary","$score_term_summary"]
+        },
+        "downlink_gap_row_count"
+      ]
+    },
+    "source_objective_gap_branch_local_objective_gap_pressure": {
+      "objective_gap_branch_local_objective_gap_pressure?": ["$objective_satisfaction_summary","$objective_tradeoff_summary","$score_term_summary"]
+    },
+    "source_objective_gap_branch_local_objective_status_pressure": {
+      "pressure": ["$objective_satisfaction_summary","objective_gap_branch_local_objective_status_pressure"]
+    },
+    "source_objective_gap_branch_local_routing_pressure": {
+      "objective_gap_branch_local_routing_pressure?": [
+        {
+          "list": ["$objective_satisfaction_summary","$objective_tradeoff_summary","$score_term_summary"]
+        }
+      ]
+    },
+    "source_objective_gap_branch_local_score_term_pressure": {
+      "pressure": ["$score_term_summary","objective_gap_branch_local_score_term_pressure"]
+    },
+    "source_objective_gap_branch_local_target_gap_pressure": {
+      "objective_gap_branch_local_gap_pressure?": [
+        {
+          "list": ["$objective_satisfaction_summary","$objective_tradeoff_summary","$score_term_summary"]
+        },
+        "target_gap_row_count"
+      ]
+    },
+    "source_objective_satisfaction_collection_counts": {
+      "or": [
+        "$objective_satisfaction_summary.collection_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_satisfaction_collection_latency_gap_row_count": "$objective_satisfaction_summary.collection_latency_gap_row_count",
+    "source_objective_satisfaction_downlink_gap_row_count": "$objective_satisfaction_summary.downlink_gap_row_count",
+    "source_objective_satisfaction_gap_row_count": "$objective_satisfaction_summary.gap_row_count",
+    "source_objective_satisfaction_ground_station_counts": {
+      "or": [
+        "$objective_satisfaction_summary.ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_satisfaction_objective_type_counts": {
+      "or": [
+        "$objective_satisfaction_summary.objective_type_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_satisfaction_report_count": "$objective_satisfaction_summary.count",
+    "source_objective_satisfaction_source_activity_id_counts": {
+      "or": [
+        "$objective_satisfaction_summary.source_activity_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_satisfaction_status_counts": {
+      "or": [
+        "$objective_satisfaction_summary.status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_satisfaction_target_counts": {
+      "or": [
+        "$objective_satisfaction_summary.target_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_satisfaction_target_gap_row_count": "$objective_satisfaction_summary.target_gap_row_count",
+    "source_objective_satisfaction_trust_boundary_status": "$objective_satisfaction_summary.trust_boundary_status",
+    "source_objective_tradeoff_collection_counts": {
+      "or": [
+        "$objective_tradeoff_summary.collection_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_tradeoff_collection_latency_gap_row_count": "$objective_tradeoff_summary.collection_latency_gap_row_count",
+    "source_objective_tradeoff_downlink_gap_row_count": "$objective_tradeoff_summary.downlink_gap_row_count",
+    "source_objective_tradeoff_ground_station_counts": {
+      "or": [
+        "$objective_tradeoff_summary.ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_tradeoff_report_count": "$objective_tradeoff_summary.count",
+    "source_objective_tradeoff_row_count": "$objective_tradeoff_summary.row_count",
+    "source_objective_tradeoff_source_activity_id_counts": {
+      "or": [
+        "$objective_tradeoff_summary.source_activity_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_tradeoff_target_counts": {
+      "or": [
+        "$objective_tradeoff_summary.target_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_objective_tradeoff_target_gap_row_count": "$objective_tradeoff_summary.target_gap_row_count",
+    "source_objective_tradeoff_trust_boundary_status": "$objective_tradeoff_summary.trust_boundary_status",
+    "source_operational_readiness_analysis_gate_count": "$operational_readiness_summary.analysis_gate_count",
+    "source_operational_readiness_blocked_gate_count": "$operational_readiness_summary.blocked_gate_count",
+    "source_operational_readiness_branch_local_import_pressure": {
+      "pressure": ["$operational_readiness_summary","operational_readiness_branch_local_import_pressure"]
+    },
+    "source_operational_readiness_branch_local_resource_pressure": {
+      "pressure": ["$operational_readiness_summary","operational_readiness_branch_local_resource_pressure"]
+    },
+    "source_operational_readiness_branch_local_review_pressure": {
+      "pressure": ["$operational_readiness_summary","operational_readiness_branch_local_review_pressure"]
+    },
+    "source_operational_readiness_gate_count": "$operational_readiness_summary.gate_count",
+    "source_operational_readiness_import_classification_counts": {
+      "or": [
+        "$operational_readiness_summary.import_classification_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_operational_readiness_passed_gate_count": "$operational_readiness_summary.passed_gate_count",
+    "source_operational_readiness_readiness_level_counts": {
+      "or": [
+        "$operational_readiness_summary.readiness_level_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_operational_readiness_report_count": "$operational_readiness_summary.count",
+    "source_operational_readiness_resource_availability_pressure_count": "$operational_readiness_summary.resource_availability_pressure_count",
+    "source_operational_readiness_resource_availability_reason_counts": {
+      "or": [
+        "$operational_readiness_summary.resource_availability_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_operational_readiness_resource_availability_reason_ids": {
+      "stable_id_keys": [
+        {
+          "list_values": ["$operational_readiness_summary","resource_availability_reason_ids"]
+        }
+      ]
+    },
+    "source_operational_readiness_review_gate_count": "$operational_readiness_summary.review_gate_count",
+    "source_operational_readiness_row_count": "$operational_readiness_summary.row_count",
+    "source_operational_readiness_status_counts": {
+      "or": [
+        "$operational_readiness_summary.status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_operational_readiness_trust_boundary_status": "$operational_readiness_summary.trust_boundary_status",
+    "source_quality_gate_analysis_gate_count": "$quality_gate_summary.analysis_gate_count",
+    "source_quality_gate_blocked_gate_count": "$quality_gate_summary.blocked_gate_count",
+    "source_quality_gate_branch_local_import_pressure": {
+      "pressure": ["$quality_gate_summary","quality_gate_branch_local_import_pressure"]
+    },
+    "source_quality_gate_branch_local_resource_pressure": {
+      "pressure": ["$quality_gate_summary","quality_gate_branch_local_resource_pressure"]
+    },
+    "source_quality_gate_branch_local_review_pressure": {
+      "pressure": ["$quality_gate_summary","quality_gate_branch_local_review_pressure"]
+    },
+    "source_quality_gate_gate_classification_counts": {
+      "or": [
+        "$quality_gate_summary.gate_classification_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_quality_gate_gate_count": "$quality_gate_summary.gate_count",
+    "source_quality_gate_gate_status_counts": {
+      "or": [
+        "$quality_gate_summary.gate_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_quality_gate_import_classification_counts": {
+      "or": [
+        "$quality_gate_summary.import_classification_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_quality_gate_passed_gate_count": "$quality_gate_summary.passed_gate_count",
+    "source_quality_gate_readiness_level_counts": {
+      "or": [
+        "$quality_gate_summary.readiness_level_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_quality_gate_ready_for_import_count": "$quality_gate_summary.ready_for_import_count",
+    "source_quality_gate_report_count": "$quality_gate_summary.count",
+    "source_quality_gate_resource_availability_pressure_count": "$quality_gate_summary.resource_availability_pressure_count",
+    "source_quality_gate_resource_availability_reason_counts": {
+      "or": [
+        "$quality_gate_summary.resource_availability_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_quality_gate_resource_availability_reason_ids": {
+      "stable_id_keys": [
+        {
+          "list_values": ["$quality_gate_summary","resource_availability_reason_ids"]
+        }
+      ]
+    },
+    "source_quality_gate_review_gate_count": "$quality_gate_summary.review_gate_count",
+    "source_quality_gate_row_count": "$quality_gate_summary.row_count",
+    "source_quality_gate_status_counts": {
+      "or": [
+        "$quality_gate_summary.status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_quality_gate_trust_boundary_status": "$quality_gate_summary.trust_boundary_status",
+    "source_refresh_budget_branch_local_budget_pressure": {
+      "refresh_budget_branch_local_budget_pressure?": ["$refresh_budget_summary"]
+    },
+    "source_refresh_budget_branch_local_candidate_limit_applied": {
+      "refresh_budget_branch_local_candidate_limit_applied?": ["$refresh_budget_summary"]
+    },
+    "source_refresh_budget_branch_local_dropped_candidate_pressure": {
+      "pressure": ["$refresh_budget_summary","refresh_budget_branch_local_dropped_candidate_pressure"]
+    },
+    "source_refresh_budget_branch_local_invalid_limit_pressure": {
+      "pressure": ["$refresh_budget_summary","refresh_budget_branch_local_invalid_limit_pressure"]
+    },
+    "source_refresh_budget_dropped_candidate_count": "$refresh_budget_summary.dropped_candidate_count",
+    "source_refresh_budget_dropped_candidate_id_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$refresh_budget_summary","dropped_candidate_ids"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_refresh_budget_input_candidate_count": "$refresh_budget_summary.input_candidate_count",
+    "source_refresh_budget_invalid_candidate_limit_policy_count": "$refresh_budget_summary.invalid_candidate_limit_policy_count",
+    "source_refresh_budget_invalid_candidate_limit_policy_reason_counts": {
+      "or": [
+        "$refresh_budget_summary.invalid_candidate_limit_policy_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_refresh_budget_kept_candidate_count": "$refresh_budget_summary.kept_candidate_count",
+    "source_refresh_budget_kept_candidate_id_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$refresh_budget_summary","kept_candidate_ids"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_refresh_budget_path_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$refresh_budget_summary","paths"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_refresh_budget_report_count": "$refresh_budget_summary.count",
+    "source_refresh_budget_row_count": "$refresh_budget_summary.row_count",
+    "source_refresh_budget_trust_boundary_status": "$refresh_budget_summary.trust_boundary_status",
+    "source_report_family_count": {
+      "map_size": ["$source_reports"]
+    },
+    "source_report_row_count": {
+      "candidate_refresh_source_report_row_count": ["$source_reports"]
+    },
+    "source_resource_filter_blocking_dimension_counts": {
+      "or": [
+        "$resource_filter_summary.resource_filter_blocking_dimension_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_branch_local_candidate_suppression_pressure": {
+      "pressure": ["$resource_filter_summary","resource_filter_branch_local_candidate_suppression_pressure"]
+    },
+    "source_resource_filter_branch_local_invalid_resource_summary_pressure": {
+      "pressure": ["$resource_filter_summary","resource_filter_branch_local_invalid_resource_summary_pressure"]
+    },
+    "source_resource_filter_branch_local_resource_blocking_pressure": {
+      "pressure": ["$resource_filter_summary","resource_filter_branch_local_resource_blocking_pressure"]
+    },
+    "source_resource_filter_branch_local_resource_filter_pressure": {
+      "pressure": ["$resource_filter_summary","resource_filter_branch_local_resource_filter_pressure"]
+    },
+    "source_resource_filter_candidate_ids_by_blocking_dimension": {
+      "or": [
+        "$resource_filter_summary.candidate_ids_by_blocking_dimension",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_candidate_ids_by_direction": {
+      "or": [
+        "$resource_filter_summary.candidate_ids_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_candidate_ids_by_resource": {
+      "or": [
+        "$resource_filter_summary.candidate_ids_by_resource",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_candidate_ids_by_spacecraft": {
+      "or": [
+        "$resource_filter_summary.candidate_ids_by_spacecraft",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_candidate_ids_by_suppressed_reason": {
+      "or": [
+        "$resource_filter_summary.candidate_ids_by_suppressed_reason",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_direction_counts": {
+      "or": [
+        "$resource_filter_summary.direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_direction_routing": {
+      "or": [
+        "$resource_filter_summary.direction_routing",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_directions": {
+      "or": [
+        "$resource_filter_summary.directions",
+        []
+      ]
+    },
+    "source_resource_filter_invalid_resource_summary_input_count": "$resource_filter_summary.invalid_resource_summary_input_count",
+    "source_resource_filter_invalid_resource_summary_input_ids": {
+      "or": [
+        "$resource_filter_summary.invalid_resource_summary_input_ids",
+        []
+      ]
+    },
+    "source_resource_filter_report_count": "$resource_filter_summary.count",
+    "source_resource_filter_resource_counts": {
+      "or": [
+        "$resource_filter_summary.resource_filter_resource_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_row_count": "$resource_filter_summary.row_count",
+    "source_resource_filter_spacecraft_counts": {
+      "or": [
+        "$resource_filter_summary.resource_filter_spacecraft_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_suppressed_candidate_count": "$resource_filter_summary.suppressed_candidate_count",
+    "source_resource_filter_suppressed_reason_counts": {
+      "or": [
+        "$resource_filter_summary.suppressed_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_filter_trust_boundary_status": "$resource_filter_summary.trust_boundary_status",
+    "source_resource_projection_invalid_activity_input_count": "$resource_projection_summary.invalid_activity_input_count",
+    "source_resource_projection_invalid_resource_summary_input_count": "$resource_projection_summary.invalid_resource_summary_input_count",
+    "source_resource_projection_projected_resource_count": "$resource_projection_summary.projected_resource_count",
+    "source_resource_projection_report_count": "$resource_projection_summary.count",
+    "source_resource_projection_resource_pressure_activity_ids_by_direction": {
+      "or": [
+        "$resource_projection_summary.resource_pressure_activity_ids_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_projection_resource_pressure_activity_ids_by_status": {
+      "or": [
+        "$resource_projection_summary.resource_pressure_activity_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_projection_resource_pressure_activity_ids_by_type": {
+      "or": [
+        "$resource_projection_summary.resource_pressure_activity_ids_by_type",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_projection_resource_pressure_direction_counts": {
+      "or": [
+        "$resource_projection_summary.resource_pressure_direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_projection_resource_pressure_status_counts": {
+      "or": [
+        "$resource_projection_summary.resource_pressure_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_projection_resource_pressure_type_counts": {
+      "or": [
+        "$resource_projection_summary.resource_pressure_type_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_resource_projection_row_count": "$resource_projection_summary.row_count",
+    "source_resource_projection_trust_boundary_status": "$resource_projection_summary.trust_boundary_status",
+    "source_score_term_branch_local_collection_latency_gap_pressure": {
+      "positive_integer_observation?": ["$score_term_summary","collection_latency_gap_row_count"]
+    },
+    "source_score_term_branch_local_downlink_gap_pressure": {
+      "positive_integer_observation?": ["$score_term_summary","downlink_gap_row_count"]
+    },
+    "source_score_term_branch_local_routing_pressure": {
+      "pressure": ["$score_term_summary","score_term_routing_pressure"]
+    },
+    "source_score_term_branch_local_score_term_pressure": {
+      "gt": [
+        {
+          "map_size": [
+            {
+              "or": [
+                "$score_term_summary.term_key_counts",
+                {
+                  "lit": {}
+                }
+              ]
+            }
+          ]
+        },
+        0
+      ]
+    },
+    "source_score_term_branch_local_target_gap_pressure": {
+      "positive_integer_observation?": ["$score_term_summary","target_gap_row_count"]
+    },
+    "source_score_term_collection_counts": {
+      "or": [
+        "$score_term_summary.collection_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_score_term_collection_latency_gap_row_count": "$score_term_summary.collection_latency_gap_row_count",
+    "source_score_term_downlink_gap_row_count": "$score_term_summary.downlink_gap_row_count",
+    "source_score_term_ground_station_counts": {
+      "or": [
+        "$score_term_summary.ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_score_term_report_count": "$score_term_summary.count",
+    "source_score_term_row_count": "$score_term_summary.row_count",
+    "source_score_term_source_activity_id_counts": {
+      "or": [
+        "$score_term_summary.source_activity_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_score_term_target_counts": {
+      "or": [
+        "$score_term_summary.target_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_score_term_target_gap_row_count": "$score_term_summary.target_gap_row_count",
+    "source_score_term_term_key_counts": {
+      "or": [
+        "$score_term_summary.term_key_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_score_term_trust_boundary_status": "$score_term_summary.trust_boundary_status",
+    "source_station_calendar_affected_contact_availability_counts": {
+      "or": [
+        "$station_calendar_summary.affected_contact_availability_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_station_calendar_affected_contact_count": "$station_calendar_summary.affected_contact_count",
+    "source_station_calendar_affected_contact_ground_station_counts": {
+      "or": [
+        "$station_calendar_summary.affected_contact_ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_station_calendar_branch_local_affected_contact_pressure": {
+      "pressure": ["$station_calendar_summary","station_calendar_branch_local_affected_contact_pressure"]
+    },
+    "source_station_calendar_branch_local_provider_contention_pressure": {
+      "pressure": ["$station_calendar_summary","station_calendar_branch_local_provider_contention_pressure"]
+    },
+    "source_station_calendar_branch_local_station_availability_pressure": {
+      "station_calendar_branch_local_station_availability_pressure?": ["$station_calendar_summary"]
+    },
+    "source_station_calendar_branch_local_station_calendar_pressure": {
+      "station_calendar_branch_local_station_calendar_pressure?": ["$station_calendar_summary"]
+    },
+    "source_station_calendar_direction_counts": {
+      "or": [
+        "$station_calendar_summary.direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_station_calendar_path_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$station_calendar_summary","paths"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_station_calendar_provider_calendar_contention_direction_counts": {
+      "or": [
+        "$station_calendar_summary.provider_calendar_contention_direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_station_calendar_provider_calendar_contention_ground_station_counts": {
+      "or": [
+        "$station_calendar_summary.provider_calendar_contention_ground_station_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_station_calendar_provider_calendar_contention_group_count": "$station_calendar_summary.provider_calendar_contention_group_count",
+    "source_station_calendar_provider_calendar_contention_group_id_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$station_calendar_summary","provider_calendar_contention_group_ids"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_station_calendar_provider_calendar_contention_minimum_capacity_fraction": "$station_calendar_summary.provider_calendar_contention_minimum_capacity_fraction",
+    "source_station_calendar_provider_calendar_contention_provider_counts": {
+      "or": [
+        "$station_calendar_summary.provider_calendar_contention_provider_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_station_calendar_provider_calendar_contention_provider_entry_id_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$station_calendar_summary","provider_calendar_contention_provider_entry_ids"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_station_calendar_provider_calendar_contention_source_entry_id_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$station_calendar_summary","provider_calendar_contention_source_entry_ids"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_station_calendar_report_count": "$station_calendar_summary.count",
+    "source_station_calendar_row_count": "$station_calendar_summary.row_count",
+    "source_station_calendar_status_counts": {
+      "or": [
+        "$station_calendar_summary.station_calendar_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_station_calendar_trust_boundary_status": "$station_calendar_summary.trust_boundary_status",
+    "source_timeline_activity_lifecycle_action_routing": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.action_routing",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_approval_transition_category_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.approval_transition_category_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_approval_transition_decision_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.approval_transition_decision_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_import_action_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.import_action_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_invalid_activity_input_count": "$timeline_activity_lifecycle_summary.invalid_activity_input_count",
+    "source_timeline_activity_lifecycle_planned_approval_category_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.planned_approval_category_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_planned_status_category_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.planned_status_category_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_protection_category_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.protection_category_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_protection_decision_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.protection_decision_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_realized_approval_category_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.realized_approval_category_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_realized_status_category_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.realized_status_category_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_report_count": "$timeline_activity_lifecycle_summary.count",
+    "source_timeline_activity_lifecycle_required_operator_action_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.required_operator_action_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_review_required_count": "$timeline_activity_lifecycle_summary.review_required_count",
+    "source_timeline_activity_lifecycle_row_count": "$timeline_activity_lifecycle_summary.row_count",
+    "source_timeline_activity_lifecycle_status_transition_category_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.status_transition_category_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_status_transition_decision_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.status_transition_decision_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_transition_decision_counts": {
+      "or": [
+        "$timeline_activity_lifecycle_summary.transition_decision_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_lifecycle_trust_boundary_status": "$timeline_activity_lifecycle_summary.trust_boundary_status",
+    "source_timeline_activity_precondition_allow_overlap_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.allow_overlap_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_blocked_precondition_count": "$timeline_activity_precondition_summary.blocked_precondition_count",
+    "source_timeline_activity_precondition_blocked_precondition_type_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.blocked_precondition_type_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_dependency_activity_id_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.dependency_activity_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_dependency_timeline_id_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.dependency_timeline_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_duplicate_dependency_activity_id_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.duplicate_dependency_activity_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_duplicate_dependency_timeline_id_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.duplicate_dependency_timeline_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_duplicate_exclusivity_activity_id_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.duplicate_exclusivity_activity_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_duplicate_exclusivity_timeline_id_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.duplicate_exclusivity_timeline_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_exclusive_with_activity_id_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.exclusive_with_activity_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_exclusive_with_timeline_id_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.exclusive_with_timeline_id_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_invalid_activity_input_count": "$timeline_activity_precondition_summary.invalid_activity_input_count",
+    "source_timeline_activity_precondition_invalid_activity_input_reason_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.invalid_activity_input_reason_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_report_count": "$timeline_activity_precondition_summary.count",
+    "source_timeline_activity_precondition_review_precondition_count": "$timeline_activity_precondition_summary.review_precondition_count",
+    "source_timeline_activity_precondition_review_precondition_type_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.review_precondition_type_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_row_count": "$timeline_activity_precondition_summary.row_count",
+    "source_timeline_activity_precondition_status_counts": {
+      "or": [
+        "$timeline_activity_precondition_summary.precondition_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_activity_precondition_trust_boundary_status": "$timeline_activity_precondition_summary.trust_boundary_status",
+    "source_timeline_lifecycle_state_duplicate_timeline_identity_count": "$timeline_lifecycle_state_summary.duplicate_timeline_identity_count",
+    "source_timeline_lifecycle_state_import_action_counts": {
+      "or": [
+        "$timeline_lifecycle_state_summary.import_action_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_lifecycle_state_invalid_activity_input_count": "$timeline_lifecycle_state_summary.invalid_activity_input_count",
+    "source_timeline_lifecycle_state_planned_activity_count": "$timeline_lifecycle_state_summary.planned_activity_count",
+    "source_timeline_lifecycle_state_preserved_count": "$timeline_lifecycle_state_summary.preserved_count",
+    "source_timeline_lifecycle_state_preserved_timeline_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$timeline_lifecycle_state_summary","preserved_timeline_ids"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_timeline_lifecycle_state_realized_activity_count": "$timeline_lifecycle_state_summary.realized_activity_count",
+    "source_timeline_lifecycle_state_recordable_count": "$timeline_lifecycle_state_summary.recordable_count",
+    "source_timeline_lifecycle_state_report_count": "$timeline_lifecycle_state_summary.count",
+    "source_timeline_lifecycle_state_required_operator_action_counts": {
+      "or": [
+        "$timeline_lifecycle_state_summary.required_operator_action_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_lifecycle_state_review_activity_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$timeline_lifecycle_state_summary","review_activity_ids"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_timeline_lifecycle_state_review_required_count": "$timeline_lifecycle_state_summary.review_required_count",
+    "source_timeline_lifecycle_state_review_timeline_ids_by_required_operator_action": {
+      "or": [
+        "$timeline_lifecycle_state_summary.review_timeline_ids_by_required_operator_action",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_lifecycle_state_review_timeline_keys": {
+      "normalize_optional_string": [
+        {
+          "join": [
+            {
+              "list_values": ["$timeline_lifecycle_state_summary","review_timeline_ids"]
+            },
+            "|"
+          ]
+        }
+      ]
+    },
+    "source_timeline_lifecycle_state_row_count": "$timeline_lifecycle_state_summary.row_count",
+    "source_timeline_lifecycle_state_transition_decision_counts": {
+      "or": [
+        "$timeline_lifecycle_state_summary.transition_decision_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_lifecycle_state_trust_boundary_status": "$timeline_lifecycle_state_summary.trust_boundary_status",
+    "source_timeline_transition_application_application_count": "$timeline_transition_summary.application_count",
+    "source_timeline_transition_application_report_count": "$timeline_transition_summary.count",
+    "source_timeline_transition_application_required_operator_action_counts": {
+      "or": [
+        "$timeline_transition_summary.required_operator_action_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_transition_application_review_required_count": "$timeline_transition_summary.review_required_count",
+    "source_timeline_transition_application_row_count": "$timeline_transition_summary.row_count",
+    "source_timeline_transition_application_selected_activity_count": "$timeline_transition_summary.selected_activity_count",
+    "source_timeline_transition_application_selected_integrity_issue_count": "$timeline_transition_summary.selected_timeline_integrity_issue_count",
+    "source_timeline_transition_application_selected_integrity_issue_type_counts": {
+      "or": [
+        "$timeline_transition_summary.selected_timeline_integrity_issue_type_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_transition_application_selected_integrity_review_count": "$timeline_transition_summary.selected_timeline_integrity_review_count",
+    "source_timeline_transition_application_status_counts": {
+      "or": [
+        "$timeline_transition_summary.application_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "source_timeline_transition_application_trust_boundary_status": "$timeline_transition_summary.trust_boundary_status",
+    "target_visibility_window_count": {
+      "count": [
+        {
+          "or": [
+            "$.refreshed_windows",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "target_visibility_windows"
+      ]
+    },
+    "warning_count": {
+      "count": ["$.","warnings"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","candidate_activities"]
+      },
+      "name": "candidate_activities"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","contact_intents"]
+      },
+      "name": "contact_intents"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","invalidated_candidates"]
+      },
+      "name": "invalidated_candidates"
+    },
+    {
+      "expr": {
+        "map_field": ["$.","candidate_rejection_report"]
+      },
+      "name": "candidate_rejection_report"
+    },
+    {
+      "expr": {
+        "map_rows": ["$candidate_rejection_report","rows"]
+      },
+      "name": "candidate_rejection_rows"
+    },
+    {
+      "expr": {
+        "candidate_filter_provenance_rows": ["$candidate_rejection_rows","contact_allocation_candidate_filter"]
+      },
+      "name": "contact_allocation_candidate_filter_rows"
+    },
+    {
+      "expr": {
+        "candidate_filter_provenance_rows": ["$candidate_rejection_rows","operational_readiness_candidate_filter"]
+      },
+      "name": "operational_readiness_candidate_filter_rows"
+    },
+    {
+      "expr": {
+        "candidate_filter_provenance_rows": ["$candidate_rejection_rows","quality_gate_candidate_filter"]
+      },
+      "name": "quality_gate_candidate_filter_rows"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.provenance.source_reports",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "source_reports"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.candidate_rejection_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "candidate_rejection_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.contact_contention_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "contact_contention_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.contact_allocation_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "contact_allocation_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.contact_filter_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "contact_filter_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.contact_intent",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "contact_intent_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.constraint_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "constraint_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.freshness_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "freshness_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.link_capacity_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "link_capacity_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.refresh_budget_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "refresh_budget_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.resource_filter_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "resource_filter_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.objective_satisfaction_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "objective_satisfaction_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.objective_tradeoff_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "objective_tradeoff_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.score_term_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "score_term_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.station_calendar_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "station_calendar_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.resource_projection_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "resource_projection_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.quality_gate_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "quality_gate_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.operational_readiness_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "operational_readiness_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.timeline_activity_precondition_summary",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "timeline_activity_precondition_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.timeline_activity_lifecycle_state",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "timeline_activity_lifecycle_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.timeline_lifecycle_state_summary",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "timeline_lifecycle_state_summary"
+    },
+    {
+      "expr": {
+        "or": [
+          "$source_reports.timeline_transition_application_report",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "timeline_transition_summary"
+    }
+  ]
+}

@@ -4,16 +4,16 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtures do
   alias Orbital.Evidence
 
   def timeline_transition_application_summary_fixture_observations do
-    "timeline_transition_application_summary.v1"
+    "timeline_transition_application_summary.v2"
     |> Evidence.artifact_observations(timeline_transition_application_summary_fixture())
   end
 
   def timeline_transition_application_summary_fixture do
-    read_json!("study_results/timeline_transition_application_summary_v1.json")
+    read_json!("study_results/timeline_transition_application_summary_v2.json")
   end
 
   def timeline_transition_application_selected_integrity_summary_fixture_observations do
-    "timeline_transition_application_summary.v1"
+    "timeline_transition_application_summary.v2"
     |> Evidence.artifact_observations(
       timeline_transition_application_selected_integrity_summary_fixture()
     )
@@ -24,16 +24,16 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtures do
   end
 
   def timeline_transition_application_report_fixture_observations do
-    "timeline_transition_application_report.v1"
+    "timeline_transition_application_report.v2"
     |> Evidence.artifact_observations(timeline_transition_application_report_fixture())
   end
 
   def timeline_transition_application_report_fixture do
-    read_json!("study_results/timeline_transition_application_report_v1.json")
+    read_json!("study_results/timeline_transition_application_report_v2.json")
   end
 
   def timeline_transition_application_selected_integrity_fixture_observations do
-    "timeline_transition_application_report.v1"
+    "timeline_transition_application_report.v2"
     |> Evidence.artifact_observations(
       timeline_transition_application_selected_integrity_fixture()
     )

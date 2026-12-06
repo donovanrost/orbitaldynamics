@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationT
                  &1["policy_classification"] == "blocked_by_policy")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     shortfall_artifact =
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationT
                  &1["projected_resource_status"] == "shortfall")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(shortfall_artifact)
   end
 
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationT
                  &1["policy_classification"] == "blocked_by_policy")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -301,7 +301,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceContactRecommendationT
                  &1["suppression_status"] == "suppressed")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 end

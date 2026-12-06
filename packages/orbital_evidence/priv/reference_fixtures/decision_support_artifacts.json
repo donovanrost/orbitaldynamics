@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.maneuver_review_report.v1": {
+  "fixture.artifact.maneuver_review_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -28,22 +28,22 @@
       "review_boundary": "review_only_no_command_execution",
       "review_required_count": 1,
       "row_count": 1,
-      "schema_contract": "maneuver_review_report.v1",
+      "schema_contract": "maneuver_review_report.v2",
       "source": "study_results/mission_plan_checkout.json.maneuver_recommendations",
       "source_artifact_id": "mission_plan_checkout",
       "total_delta_v_km_s": 0.01
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.maneuver_review_report.v1",
+    "id": "fixture.artifact.maneuver_review_report.v2",
     "inputs": {
-      "artifact_path": "study_results/maneuver_review_report_v1.json",
-      "contract": "maneuver_review_report.v1"
+      "artifact_path": "study_results/maneuver_review_report_v2.json",
+      "contract": "maneuver_review_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not maneuver execution validation",
       "checks maneuver review counts, operator-action routing, and no-command boundary only"
     ],
-    "model_id": "artifact.maneuver_review_report.v1",
+    "model_id": "artifact.maneuver_review_report.v2",
     "reference_case": "checked-in maneuver review artifact",
     "tolerances": {
       "execution_uncertainty_declared_count": 0,

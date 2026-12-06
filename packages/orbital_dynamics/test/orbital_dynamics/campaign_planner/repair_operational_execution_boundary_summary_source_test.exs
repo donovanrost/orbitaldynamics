@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalExecutionBoundarySumm
 
   test "resolves source, collected, and canonical operational execution-boundary summaries" do
     summary = %{
-      "schema_contract" => "operational_execution_boundary_summary.v1",
+      "schema_contract" => "operational_execution_boundary_summary.v2",
       "handoff_only" => true,
       "execution_allowed" => false
     }

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairLinkCapacitySummarySourceTest do
 
   test "resolves source, collected, and canonical compact link-capacity summaries" do
     summary = %{
-      "schema_contract" => "link_capacity_summary.v1",
+      "schema_contract" => "link_capacity_summary.v2",
       "ground_station_ids" => ["equator_prime"]
     }
 

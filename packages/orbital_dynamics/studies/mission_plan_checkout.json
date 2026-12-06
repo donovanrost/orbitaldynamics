@@ -151,12 +151,12 @@
           "source_window": {
             "id": "window:ops_checkout:ground_station_access:dss_14:1",
             "type": "ground_station_access",
-            "provider": "candidate_refresh.v1"
+            "provider": "candidate_refresh.v2"
           },
           "scheduler_handoff": {
             "external_id": "cadence:contact:downlink_pass",
             "activity_type": "contact",
-            "schema_contract": "scheduler_handoff_manifest.v1"
+            "schema_contract": "scheduler_handoff_manifest.v2"
           },
           "provenance": {
             "source": "operator_review"

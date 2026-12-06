@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
   test "source report summary aggregates operational readiness routing maps" do
     refresh = %{
       "source_operational_readiness_report" => %{
-        "schema_contract" => "operational_readiness_report.v1",
+        "schema_contract" => "operational_readiness_report.v2",
         "readiness_level" => "operator_review",
         "import_classification" => "review_only",
         "status" => "review_required",
@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
           },
           "dependency_impact_status_counts" => %{"review_required" => 2},
           "publication_authority_counts" => %{"operator_review" => 1},
-          "source_artifact_type_counts" => %{"operational_timeline_report.v1" => 1},
+          "source_artifact_type_counts" => %{"operational_timeline_report.v2" => 1},
           "publication_ids" => ["timeline_publication:ops_review"],
           "source_artifact_ids" => ["operational_timeline:activity_1"],
           "supersedes_artifact_ids" => ["timeline_publication:prior"],
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_operational_readiness_contract" => "operational_readiness_report.v1",
+             "source_report_operational_readiness_contract" => "operational_readiness_report.v2",
              "source_report_operational_readiness_count" => 1,
              "source_report_operational_readiness_row_count" => 1,
              "source_report_operational_readiness_paths" => [
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
              },
              "source_report_operational_readiness_timeline_publication_source_artifact_type_counts" =>
                %{
-                 "operational_timeline_report.v1" => 1
+                 "operational_timeline_report.v2" => 1
                },
              "source_report_operational_readiness_publication_ids" => [
                "timeline_publication:ops_review"
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
                    "review_required" => 1
                  },
                  "timeline_publication_source_artifact_type_counts" => %{
-                   "operational_timeline_report.v1" => 1
+                   "operational_timeline_report.v2" => 1
                  },
                  "timeline_ids_by_changed_field" => %{"start_time" => ["timeline:changed"]},
                  "resource_availability_reason_counts" => %{
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
              "model" => "artifact_only_candidate_refresh_operational_readiness_replay_summary",
              "source" =>
                "candidate_refresh.source_report_provenance.operational_readiness_report",
-             "contract" => "operational_readiness_report.v1",
+             "contract" => "operational_readiness_report.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => ["source_operational_readiness_report"],
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
              "dependency_impact_status_counts" => %{"review_required" => 2},
              "publication_authority_counts" => %{"operator_review" => 1},
              "timeline_publication_source_artifact_type_counts" => %{
-               "operational_timeline_report.v1" => 1
+               "operational_timeline_report.v2" => 1
              },
              "publication_ids" => ["timeline_publication:ops_review"],
              "source_artifact_ids" => ["operational_timeline:activity_1"],
@@ -381,11 +381,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "quality_gate_report", %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "readiness_level_counts" => %{"blocked" => 99},
@@ -396,7 +396,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessRoutingReplaySumm
 
     assert %{
              "source_report_family_count" => 2,
-             "source_report_operational_readiness_contract" => "operational_readiness_report.v1",
+             "source_report_operational_readiness_contract" => "operational_readiness_report.v2",
              "source_report_operational_readiness_count" => 1,
              "source_report_operational_readiness_row_count" => 1,
              "source_report_operational_readiness_paths" => [

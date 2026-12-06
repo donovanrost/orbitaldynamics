@@ -17,11 +17,11 @@ with artifact-only escalation metadata; Cadence still owns any approval
 workflow or schedule mutation. scheduler handoff manifests preserve maneuver
 reviews as typed `review_maneuver` gates with source maneuver-review rows,
 source recommendations, delta-v vectors, and policy evidence.
-`policy_decision.v1` records are stored beside branch approvals so the scheduler can
+`policy_decision.v2` records are stored beside branch approvals so the scheduler can
 explain which policy fired, which fallback limits applied, and whether the
 branch is auto-approvable, operator-review-required, or blocked by policy.
 The same schema registry can validate and export standalone
-`planned_activity.v1`, `proposed_contact.v1`, `contact_intent.v1`, and
+`planned_activity.v2`, `proposed_contact.v2`, `contact_intent.v2`, and
 `resource_summary.v1` rows for narrower scheduler handoff checks without requiring
 the full campaign, repair, or strategy artifact envelope; proposed-contact rows
 also replay directly into V3 contact-success and station-throughput feedback
@@ -29,7 +29,7 @@ when they carry realized provider factors, and standalone realized-activity rows
 replay directly into V3 operational feedback when they carry provider execution
 factors; realized-state snapshots replay their embedded activities through the
 same path. V2 repair snapshots
-also carry `realized_state_snapshot.v1` and `realized_activity.v1` contracts so
+also carry `realized_state_snapshot.v2` and `realized_activity.v1` contracts so
 planned-vs-realized feedback can preserve source planned and realized activity
 context through review and import gates without mutating the source schedule.
 Cadence-sourced execution feedback can be validated independently before repair.

@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Provenance 
       key: "timeline_feedback_report",
       name: "timeline_feedback",
       replay: %{
-        contract: "timeline_feedback_report.v1",
+        contract: "timeline_feedback_report.v2",
         assumptions: [
           "operational_feedback_application",
           "timeline_mutation",

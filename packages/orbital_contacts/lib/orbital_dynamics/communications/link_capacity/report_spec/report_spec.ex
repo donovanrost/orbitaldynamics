@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "link_capacity_report.v1",
+    contract: "link_capacity_report.v2",
     family: "link_capacity_report",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.ReportSpec do
       const_message: "must match LinkCapacity provider direction aliases"
     )
 
-    field(:source, :string, const: "link_capacity_report.v1")
+    field(:source, :string, const: "link_capacity_report.v2")
 
     field(
       :source_station_capacity_value_paths,

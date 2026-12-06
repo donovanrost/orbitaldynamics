@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProducedSurfaceContracts do
   defp validate_candidate_refresh_summary(
          issues,
          artifact,
-         %{"type" => "candidate_refresh.v1"} = candidate_source
+         %{"type" => "candidate_refresh.v2"} = candidate_source
        ) do
     issues
     |> validate_candidate_diff_summary(

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
   alias OrbitalDynamics.Schema
 
   test "validates checked-in timeline feedback report fixture" do
-    report = read_json!("study_results/timeline_feedback_report_v1.json")
+    report = read_json!("study_results/timeline_feedback_report_v2.json")
 
     planned_activities =
       report["rows"]
@@ -21,11 +21,11 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
-             "schema_contract" => "timeline_feedback_report.v1",
+             "schema_contract" => "timeline_feedback_report.v2",
              "model" => "planned_vs_realized_activity_reconciliation",
              "planned_count" => 4,
              "realized_count" => 4,
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "sources" => [
                %{
                  "source" => "timeline_feedback_report.rows",
-                 "source_report_contract" => "timeline_feedback_report.v1",
+                 "source_report_contract" => "timeline_feedback_report.v2",
                  "source_report_count" => 1,
                  "source_report_row_count" => 4,
                  "realized_activity_count" => 4,
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
   end
 
   test "exports contact intent approval schemas" do
-    assert {:ok, schema} = Schema.json_schema("contact_intent.v1")
+    assert {:ok, schema} = Schema.json_schema("contact_intent.v2")
 
     assert get_in(schema, ["properties", "spacecraft_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     requirement_schema = get_in(schema, ["properties", "approval_requirements", "items"])
 
     assert get_in(requirement_schema, ["properties", "schema_contract", "const"]) ==
-             "approval_requirement.v1"
+             "approval_requirement.v2"
 
     assert get_in(requirement_schema, [
              "properties",
@@ -367,7 +367,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     }
 
     realized_snapshot = %{
-      "schema_contract" => "realized_state_snapshot.v1",
+      "schema_contract" => "realized_state_snapshot.v2",
       "activities" => [realized_activity],
       "spacecraft_states" => [],
       "metadata" => %{"snapshot_id" => "ops-1"}
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
              Schema.validate_artifact(realized_activity)
 
-    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v1"}} =
+    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
              Schema.validate_artifact(realized_snapshot)
 
     invalid_snapshot = put_in(realized_snapshot, ["activities", Access.at(0), "status"], "lost")
@@ -710,7 +710,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
 
   test "validates checked-in realized feedback examples" do
     realized_activity = read_json!("study_results/realized_activity_v1.json")
-    realized_snapshot = read_json!("study_results/realized_state_snapshot_v1.json")
+    realized_snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
              Schema.validate_artifact(realized_activity)
@@ -886,7 +886,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     assert {:error, ingested_at_report} = Schema.validate_artifact(invalid_ingested_at)
     assert Enum.any?(ingested_at_report["errors"], &(&1["path"] == "$.ingested_at"))
 
-    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v1"}} =
+    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
              Schema.validate_artifact(realized_snapshot)
 
     assert %{

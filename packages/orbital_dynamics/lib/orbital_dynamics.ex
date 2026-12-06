@@ -1865,7 +1865,7 @@ defmodule OrbitalDynamics do
   end
 
   @doc """
-  Converts contact-like activities into artifact-only `contact_intent.v1` rows.
+  Converts contact-like activities into artifact-only `contact_intent.v2` rows.
   """
   def contact_intents_from_activities(activities, opts \\ []) do
     ContactIntent.from_activities(activities, opts)
@@ -1886,7 +1886,7 @@ defmodule OrbitalDynamics do
   end
 
   @doc """
-  Converts one contact-like activity into a `contact_intent.v1` row.
+  Converts one contact-like activity into a `contact_intent.v2` row.
   """
   def contact_intent_from_activity!(activity) do
     ContactIntent.from_activity!(activity)
@@ -1993,7 +1993,7 @@ defmodule OrbitalDynamics do
   `station_calendar_provider.v1` object. Provider inputs are normalized locally;
   this does not reserve provider time or mutate schedules.
 
-  Pass `resource_summaries: [...]` to embed a `resource_filter_report.v1` and
+  Pass `resource_summaries: [...]` to embed a `resource_filter_report.v2` and
   preserve resource-suppressed contacts as blocked allocation rows.
   """
   def contact_allocation_report(contact_allocation_report) do
@@ -2455,7 +2455,7 @@ defmodule OrbitalDynamics do
   # Lower-layer modules do not name the artifacts that consume them. The review package
   # and import manifest are top-package artifacts, so the catalogue declares here that
   # these capabilities hand off through them.
-  @review_handoff_artifacts ["operator_review_package.v1", "scheduler_handoff_manifest.v1"]
+  @review_handoff_artifacts ["operator_review_package.v2", "scheduler_handoff_manifest.v2"]
 
   defp with_handoff_artifacts(capabilities),
     do: Map.put(capabilities, :handoff_artifacts, @review_handoff_artifacts)

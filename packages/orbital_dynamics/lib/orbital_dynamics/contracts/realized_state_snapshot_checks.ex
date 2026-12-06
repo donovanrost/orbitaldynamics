@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec.Checks do
       "spacecraft_states",
       "metadata"
     ])
-    |> expect_equal(path, snapshot, "schema_contract", "realized_state_snapshot.v1")
+    |> expect_equal(path, snapshot, "schema_contract", "realized_state_snapshot.v2")
     |> expect_type(path, snapshot, "activities", :list)
     |> expect_type(path, snapshot, "spacecraft_states", :list)
     |> expect_type(path, snapshot, "metadata", :map)
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec.Checks do
         [
           error(
             path <> ".trust_boundary",
-            "realized_state_snapshot.v1 metadata requires trust_boundary or provenance.trust_boundary when provider context is present"
+            "realized_state_snapshot.v2 metadata requires trust_boundary or provenance.trust_boundary when provider context is present"
           )
           | issues
         ]

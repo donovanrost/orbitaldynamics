@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.SchedulerHandoffTest do
+defmodule OrbitalDynamics.HandoffManifestTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
@@ -8,62 +8,62 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "declares artifact-only import manifest capabilities" do
     assert %{
-             artifact_contract: "scheduler_handoff_manifest.v1",
+             artifact_contract: "scheduler_handoff_manifest.v2",
              model: :artifact_only_scheduler_handoff_manifest,
              supported_sources: [
-               "campaign_plan.v1",
-               "campaign_repair.v2",
-               "campaign_strategy.v3",
-               "candidate_refresh.v1",
-               "proposed_contact.v1",
-               "planned_activity.v1",
+               "campaign_plan.v2",
+               "campaign_repair.v3",
+               "campaign_strategy.v4",
+               "candidate_refresh.v2",
+               "proposed_contact.v2",
+               "planned_activity.v2",
                "realized_activity.v1",
-               "realized_state_snapshot.v1",
-               "result_artifact.v1",
-               "timeline_feedback_report.v1",
-               "operational_timeline_report.v1",
-               "contact_contention_report.v1",
-               "contact_contention_resolution_report.v1",
-               "command_window_report.v1",
-               "station_calendar_report.v1",
-               "station_reservation_report.v1",
-               "link_capacity_report.v1",
-               "contact_allocation_report.v1",
-               "contact_allocation_capacity_pack_summary.v1",
-               "contact_allocation_reservation_conflict_summary.v1",
-               "resource_projection_report.v1",
-               "resource_projection_flow_summary.v1",
-               "contact_intent.v1",
-               "contact_filter_report.v1",
-               "candidate_rejection_report.v1",
-               "provider_counteroffer_report.v1",
+               "realized_state_snapshot.v2",
+               "result_artifact.v2",
+               "timeline_feedback_report.v2",
+               "operational_timeline_report.v2",
+               "contact_contention_report.v2",
+               "contact_contention_resolution_report.v2",
+               "command_window_report.v2",
+               "station_calendar_report.v2",
+               "station_reservation_report.v2",
+               "link_capacity_report.v2",
+               "contact_allocation_report.v2",
+               "contact_allocation_capacity_pack_summary.v2",
+               "contact_allocation_reservation_conflict_summary.v2",
+               "resource_projection_report.v2",
+               "resource_projection_flow_summary.v2",
+               "contact_intent.v2",
+               "contact_filter_report.v2",
+               "candidate_rejection_report.v2",
+               "provider_counteroffer_report.v2",
                "candidate_diff_report.v1",
                "invalidated_candidate.v1",
-               "resource_filter_report.v1",
+               "resource_filter_report.v2",
                "freshness_report.v1",
                "refresh_budget_report.v1",
                "constraint_report.v1",
                "objective_satisfaction_report.v1",
                "maneuver_recommendation.v1",
                "maneuver_execution_delta.v1",
-               "maneuver_review_report.v1",
-               "timeline_diff_report.v1",
+               "maneuver_review_report.v2",
+               "timeline_diff_report.v2",
                "timeline_diff_summary.v1",
-               "timeline_dependency_impact_summary.v1",
-               "timeline_publication_summary.v1",
+               "timeline_dependency_impact_summary.v2",
+               "timeline_publication_summary.v2",
                "timeline_activity_precondition_summary.v1",
-               "timeline_activity_state.v1",
+               "timeline_activity_state.v2",
                "timeline_activity_status_state.v1",
                "timeline_activity_approval_state.v1",
-               "timeline_activity_lifecycle_state.v1",
+               "timeline_activity_lifecycle_state.v2",
                "timeline_lifecycle_state_summary.v1",
                "timeline_preservation_report.v1",
                "timeline_preservation_status.v1",
-               "timeline_integrity_report.v1",
-               "timeline_transition_application_summary.v1",
-               "timeline_transition_application_report.v1",
-               "approval_requirement.v1",
-               "policy_decision.v1",
+               "timeline_integrity_report.v2",
+               "timeline_transition_application_summary.v2",
+               "timeline_transition_application_report.v2",
+               "approval_requirement.v2",
+               "policy_decision.v2",
                "branch_comparison_report.v1",
                "ranking_comparison_report.v1",
                "score_term_report.v1",
@@ -72,9 +72,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "schema_validation_report.v1",
                "schema_validation_batch_report.v1",
                "execution_report.v1",
-               "operational_readiness_report.v1",
-               "quality_gate_report.v1",
-               "operator_review_package.v1"
+               "operational_readiness_report.v2",
+               "quality_gate_report.v2",
+               "operator_review_package.v2"
              ],
              import_actions: import_actions,
              source_review_types: source_review_types,
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert :does_not_write_scheduler in known_limits
     assert :review_rows_are_adapter_handoff_not_operator_approval in known_limits
 
-    assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
+    assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
     expected_model_limits = Enum.map(known_limits, &Atom.to_string/1)
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
@@ -251,11 +251,11 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       artifact = cadence_supported_source_fixture!(fixtures, source)
       manifest = HandoffManifest.manifest(artifact)
 
-      unless source == "operator_review_package.v1" do
+      unless source == "operator_review_package.v2" do
         assert manifest["source_artifact_type"] == source
       end
 
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                  end
 
     assert_raise ArgumentError,
-                 ~r/supported contracts: .*campaign_plan\.v1.*execution_report\.v1/s,
+                 ~r/supported contracts: .*campaign_plan\.v2.*execution_report\.v1/s,
                  fn ->
                    HandoffManifest.manifest(%{schema_contract: :unknown_contract})
                  end
@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "operational_readiness_report.v1",
+             "source_artifact_type" => "operational_readiness_report.v2",
              "source_artifact_id" => "operational_readiness:resource_pressure",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -340,7 +340,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = summary_row
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -460,7 +460,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_operational_readiness_report(report)
 
     assert %{
-             "source_artifact_type" => "operational_readiness_report.v1",
+             "source_artifact_type" => "operational_readiness_report.v2",
              "source_artifact_id" => "operational_readiness:resource_pressure",
              "row_count" => 2,
              "ready_count" => 0,
@@ -521,7 +521,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                &(&1["readiness_gate_id"] == "resource_availability")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -533,9 +533,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "quality_gate_report.v1",
+             "source_artifact_type" => "quality_gate_report.v2",
              "source_artifact_id" =>
-               "quality_gate:planned_activity.v1:activity_resource_pressure",
+               "quality_gate:planned_activity.v2:activity_resource_pressure",
              "row_count" => 1,
              "review_required_count" => 1,
              "source_review_type_counts" => %{"quality_gate_review" => 1},
@@ -588,7 +588,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                  "gate_id" => "resource_availability"
                },
                "source_quality_gate_report" => %{
-                 "schema_contract" => "quality_gate_report.v1"
+                 "schema_contract" => "quality_gate_report.v2"
                },
                "source_review_row" => %{
                  "station_availability_reason_ids" => ["ground_station_reserved"],
@@ -600,7 +600,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -746,7 +746,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -755,7 +755,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_quality_gate_report(report)
 
     assert %{
-             "source_artifact_type" => "quality_gate_report.v1",
+             "source_artifact_type" => "quality_gate_report.v2",
              "row_count" => 1,
              "ready_count" => 0,
              "review_required_count" => 0,
@@ -794,26 +794,26 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "passes through already-built scheduler handoff manifest artifacts" do
-    manifest = read_json!("study_results/scheduler_handoff_manifest_v1.json")
+    manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     assert HandoffManifest.manifest(manifest) == manifest
     assert OrbitalDynamics.scheduler_handoff_manifest(manifest) == manifest
 
     atom_key_manifest = %{
-      schema_contract: "scheduler_handoff_manifest.v1",
-      source_artifact_type: "campaign_repair.v2",
+      schema_contract: "scheduler_handoff_manifest.v2",
+      source_artifact_type: "campaign_repair.v3",
       source_artifact_id: "repair:pass_through",
       rows: []
     }
 
     assert HandoffManifest.manifest(atom_key_manifest) == %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "campaign_repair.v2",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "campaign_repair.v3",
              "source_artifact_id" => "repair:pass_through",
              "rows" => []
            }
@@ -827,7 +827,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert HandoffManifest.manifest(report) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
              "source_artifact_type" => "score_term_report.v1",
              "source_artifact_id" => "campaign_plan.score_terms",
              "row_count" => 2,
@@ -857,7 +857,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "source_score_term" => %{"term_key" => "target_value"}
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -892,7 +892,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert HandoffManifest.manifest(report) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
              "source_artifact_type" => "objective_tradeoff_report.v1",
              "source_artifact_id" => "objective_tradeoff_report",
              "row_count" => 2,
@@ -915,7 +915,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "source_objective_tradeoff" => %{"scenario_id" => "leo_2"}
            } = List.last(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -944,9 +944,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
              "source_artifact_type" => "schema_validation_report.v1",
-             "source_artifact_id" => "schema_validation:campaign_plan.v1:artifact_file:fail",
+             "source_artifact_id" => "schema_validation:campaign_plan.v2:artifact_file:fail",
              "row_count" => 1,
              "review_required_count" => 1,
              "import_action_counts" => %{"review_schema_validation" => 1}
@@ -958,19 +958,19 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "import_status" => "review_required_before_import",
                "source_review_type" => "schema_validation_review",
                "source_review_action" => "review_schema_validation_failure",
-               "subject_id" => "campaign_plan.v1",
+               "subject_id" => "campaign_plan.v2",
                "schema_validation_gate" => "artifact_contract_validation",
                "schema_validation_gate_status" => "fail",
                "schema_validation_issue_count" => 1,
                "validation_status" => "fail",
-               "validated_contract" => "campaign_plan.v1",
+               "validated_contract" => "campaign_plan.v2",
                "issue_path" => "$.plan_id",
                "remediation_category" => "missing_required_field",
                "source_schema_validation_report" => %{"status" => "fail"}
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_status =
@@ -1021,7 +1021,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
              "source_artifact_type" => "execution_report.v1",
              "source_artifact_id" =>
                "execution:large_monte_carlo:large_monte_carlo-2026-05-14T00:00:00Z",
@@ -1062,7 +1062,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
     assert %{"row_count" => 0, "import_action_counts" => %{}} = completed_manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_status =
@@ -1112,8 +1112,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(artifact) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "result_artifact.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "result_artifact.v2",
              "source_artifact_id" =>
                "result_artifact:ground_track_crossings:ground_track_crossings-20260514",
              "row_count" => 1,
@@ -1143,7 +1143,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert %{"row_count" => 0, "import_action_counts" => %{}} =
              HandoffManifest.from_result_artifact(completed_artifact)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1154,13 +1154,13 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       |> Map.put("constraint_report", constraint_report())
       |> Map.put(
         "maneuver_review_report",
-        read_json!("study_results/maneuver_review_report_v1.json")
+        read_json!("study_results/maneuver_review_report_v2.json")
       )
 
     manifest = HandoffManifest.from_result_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "result_artifact.v1",
+             "source_artifact_type" => "result_artifact.v2",
              "row_count" => 3,
              "import_action_counts" => %{"review_constraint" => 2, "review_maneuver" => 1},
              "source_review_type_counts" => %{
@@ -1189,12 +1189,12 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
            } =
              Enum.find(manifest["rows"], &(&1["source_review_type"] == "maneuver_review"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "deduplicates result artifact maneuver recommendation imports when review report is embedded" do
-    maneuver_review_report = read_json!("study_results/maneuver_review_report_v1.json")
+    maneuver_review_report = read_json!("study_results/maneuver_review_report_v2.json")
 
     recommendation =
       maneuver_review_report["rows"] |> List.first() |> Map.fetch!("source_recommendation")
@@ -1208,7 +1208,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_result_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "result_artifact.v1",
+             "source_artifact_type" => "result_artifact.v2",
              "row_count" => 1,
              "import_action_counts" => %{"review_maneuver" => 1},
              "source_review_type_counts" => %{"maneuver_review" => 1},
@@ -1230,7 +1230,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                  "result_artifact.maneuver_recommendations")
            )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1246,7 +1246,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
              "source_artifact_type" => "constraint_report.v1",
              "source_artifact_id" => "study_metadata.constraints",
              "row_count" => 2,
@@ -1278,7 +1278,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "source_review_row" => %{"review_type" => "constraint_review"}
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -1333,7 +1333,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "source_review_row" => %{"review_type" => "objective_satisfaction_review"}
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -1355,14 +1355,14 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
     passing_report = %{
       failing_report
-      | "validated_contract" => "candidate_refresh.v1",
+      | "validated_contract" => "candidate_refresh.v2",
         "validated_artifact_family" => "candidate_refresh",
         "status" => "pass",
         "error_count" => 0,
         "warning_count" => 0,
         "errors" => [],
         "warnings" => [],
-        "artifact_path" => "study_results/candidate_refresh_v1.json",
+        "artifact_path" => "study_results/candidate_refresh_v2.json",
         "remediation_count" => 0,
         "remediation" => []
     }
@@ -1380,7 +1380,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       "warning_count" => 0,
       "reports" => [
         %{"path" => "study_results/bad_campaign.json", "report" => failing_report},
-        %{"path" => "study_results/candidate_refresh_v1.json", "report" => passing_report}
+        %{"path" => "study_results/candidate_refresh_v2.json", "report" => passing_report}
       ]
     }
 
@@ -1405,7 +1405,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                  },
                  "schema_validation_gate" => "artifact_contract_validation",
                  "schema_validation_gate_status" => "fail",
-                 "validated_contract" => "campaign_plan.v1",
+                 "validated_contract" => "campaign_plan.v2",
                  "artifact_path" => "study_results/bad_campaign.json",
                  "issue_path" => "$.plan_id",
                  "source_schema_validation_report" => %{
@@ -1418,18 +1418,18 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert {:ok, %{"schema_contract" => "schema_validation_batch_report.v1"}} =
              Schema.validate_artifact(batch)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "builds import manifest from standalone candidate refresh review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
-      "schema_version" => 1,
+      "schema_contract" => "candidate_refresh.v2",
+      "schema_version" => 2,
       "refresh_id" => "candidate_refresh:ops_state:001",
       "contact_intents" => [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "refresh_downlink",
           "activity_id" => "refresh_downlink",
           "activity_type" => "downlink",
@@ -1441,7 +1441,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
           "approval_status" => "operator_review_required",
           "approval_requirements" => [
             %{
-              "schema_contract" => "approval_requirement.v1",
+              "schema_contract" => "approval_requirement.v2",
               "id" => "approval:refresh_downlink",
               "activity_id" => "refresh_downlink",
               "activity_type" => "downlink",
@@ -1457,14 +1457,14 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "policy_bundle_id" => "command_contact_authority_v1",
             "classification" => "operator_review_required"
           }
         }
       ],
       "contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => [
           %{
             "contact_id" => "refresh_downlink_deferred",
@@ -1482,7 +1482,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         ]
       },
       "contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "suppressed_candidates" => [
           %{
             "id" => "refresh_contact_suppressed",
@@ -1579,7 +1579,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         }
       ],
       "candidate_rejection_report" => %{
-        "schema_contract" => "candidate_rejection_report.v1",
+        "schema_contract" => "candidate_rejection_report.v2",
         "model" => "artifact_only_candidate_rejection_explanation",
         "source" => "candidate_refresh.candidate_filter",
         "candidate_count" => 1,
@@ -1646,7 +1646,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         "dropped_candidate_ids" => ["old_refresh_downlink"]
       },
       "resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "suppressed_candidates" => [
           %{
             "id" => "refresh_observe_suppressed",
@@ -1671,7 +1671,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         "source_reports" => %{
           "operational_readiness_report" => %{
             "paths" => ["mission_state.source_operational_readiness_report"],
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 1,
             "readiness_level_counts" => %{"operator_review" => 1},
@@ -1717,8 +1717,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(artifact) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "candidate_refresh.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:ops_state:001",
              "row_count" => 10,
              "review_required_count" => 10,
@@ -1757,7 +1757,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "run_input_sources" => %{
                  "targets" => ["candidate_refresh.mission_state.objectives"]
                },
-               "source_contact_intent" => %{"schema_contract" => "contact_intent.v1"}
+               "source_contact_intent" => %{"schema_contract" => "contact_intent.v2"}
              }
            } = Enum.find(manifest["rows"], &(&1["import_action"] == "review_contact_intent"))
 
@@ -1876,7 +1876,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "subject_id" => "candidate_refresh.operational_readiness_source_reports",
              "approval_status" => "operator_review_required",
              "required_operator_action" => "review_operational_readiness",
-             "source_artifact_type" => "operational_readiness_report.v1",
+             "source_artifact_type" => "operational_readiness_report.v2",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
              "operational_readiness_status" => "review_required",
@@ -1900,7 +1900,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ],
              "resource_blocking_dimension_counts" => %{"communications" => 1},
              "source_operational_readiness_report" => %{
-               "schema_contract" => "operational_readiness_report.v1",
+               "schema_contract" => "operational_readiness_report.v2",
                "paths" => ["mission_state.source_operational_readiness_report"]
              },
              "source_review_row" => %{
@@ -1963,7 +1963,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = Enum.find(manifest["rows"], &(&1["import_action"] == "review_warning"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     candidate_diff_index =
@@ -1994,9 +1994,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "candidate refresh contact intent summaries become direction-scoped import rows" do
     summary = %{
-      "schema_contract" => "contact_intent_summary.v1",
+      "schema_contract" => "contact_intent_summary.v2",
       "model" => "artifact_only_contact_intent_summary",
-      "source_artifact_type" => "contact_intent.v1",
+      "source_artifact_type" => "contact_intent.v2",
       "source" => "scheduler_handoff_test.compact_contact_intent_summary",
       "contact_intent_count" => 3,
       "capacity_pack_required_contact_count" => 2,
@@ -2048,7 +2048,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:compact_contact_intent_summary_import",
       "source_contact_intent_summary" => summary
     }
@@ -2056,7 +2056,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:compact_contact_intent_summary_import",
              "row_count" => 3,
              "review_required_count" => 3,
@@ -2080,7 +2080,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "required_capacity_fraction" => 0.25,
              "required_capacity_fraction_source" => "contact_intent_summary.direction_routing",
              "source_summary_model" => "artifact_only_contact_intent_summary",
-             "source_summary_schema_contract" => "contact_intent_summary.v1",
+             "source_summary_schema_contract" => "contact_intent_summary.v2",
              "source_summary_source" => "scheduler_handoff_test.compact_contact_intent_summary",
              "source_contact_intent_summary" => %{
                "direction_routing" => %{
@@ -2104,17 +2104,17 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = Enum.find(manifest["rows"], &(&1["direction"] == "downlink"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh import preserves wrapped operational readiness and quality gate summaries" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_readiness_quality_gate_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operational_readiness_gate_summary" => operational_readiness_gate_summary(),
           "operational_execution_boundary_summary" => operational_execution_boundary_summary(),
           "operational_quality_gate_summary" => operational_quality_gate_summary()
@@ -2125,7 +2125,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_readiness_quality_gate_import",
              "row_count" => 4,
              "review_required_count" => 4,
@@ -2168,8 +2168,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "readiness_gate_id" => "resource_availability",
              "resource_availability_pressure_count" => 3,
              "source_quality_gate_report" => %{
-               "schema_contract" => "quality_gate_report.v1",
-               "source_summary_schema_contract" => "operational_quality_gate_summary.v1",
+               "schema_contract" => "quality_gate_report.v2",
+               "source_summary_schema_contract" => "operational_quality_gate_summary.v2",
                "source_summary_model" => "artifact_only_quality_gate_summary",
                "non_passed_gate_count" => 1,
                "assumptions" => %{
@@ -2180,10 +2180,10 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "source" =>
                  "candidate_refresh.source_result_artifact[0].operational_quality_gate_summary.rows",
                "source_quality_gate_report" => %{
-                 "source_summary_schema_contract" => "operational_quality_gate_summary.v1"
+                 "source_summary_schema_contract" => "operational_quality_gate_summary.v2"
                },
                "source_quality_gate_row" => %{
-                 "source_summary_schema_contract" => "operational_quality_gate_summary.v1"
+                 "source_summary_schema_contract" => "operational_quality_gate_summary.v2"
                }
              }
            } =
@@ -2202,8 +2202,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "operational_readiness_status" => "review_required",
              "gate_count" => 1,
              "source_operational_readiness_report" => %{
-               "schema_contract" => "operational_readiness_gate_summary.v1",
-               "source_summary_schema_contract" => "operational_readiness_gate_summary.v1",
+               "schema_contract" => "operational_readiness_gate_summary.v2",
+               "source_summary_schema_contract" => "operational_readiness_gate_summary.v2",
                "gates" => [%{"id" => "resource_availability"}],
                "assumptions" => %{
                  "operator_authority" => "not_granted_by_summary"
@@ -2213,7 +2213,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "source" =>
                  "candidate_refresh.source_result_artifact[0].source_operational_readiness_gate_summary",
                "source_operational_readiness_report" => %{
-                 "source_summary_schema_contract" => "operational_readiness_gate_summary.v1"
+                 "source_summary_schema_contract" => "operational_readiness_gate_summary.v2"
                }
              }
            } =
@@ -2232,7 +2232,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "readiness_gate_status" => "review_required",
              "resource_availability_pressure_count" => 3,
              "source_operational_readiness_report" => %{
-               "source_summary_schema_contract" => "operational_readiness_gate_summary.v1"
+               "source_summary_schema_contract" => "operational_readiness_gate_summary.v2"
              },
              "source_operational_readiness_gate" => %{
                "id" => "resource_availability",
@@ -2258,8 +2258,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "candidate_refresh.source_result_artifact[0].operational_execution_boundary_summary",
              "subject_id" => "activity_resource_pressure",
              "source_operational_readiness_report" => %{
-               "schema_contract" => "operational_execution_boundary_summary.v1",
-               "source_summary_schema_contract" => "operational_execution_boundary_summary.v1",
+               "schema_contract" => "operational_execution_boundary_summary.v2",
+               "source_summary_schema_contract" => "operational_execution_boundary_summary.v2",
                "assumptions" => %{
                  "command_execution" => "not_performed_by_summary",
                  "scheduler_write" => "not_performed_by_summary",
@@ -2270,7 +2270,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "source" =>
                  "candidate_refresh.source_result_artifact[0].operational_execution_boundary_summary",
                "source_operational_readiness_report" => %{
-                 "source_summary_schema_contract" => "operational_execution_boundary_summary.v1"
+                 "source_summary_schema_contract" => "operational_execution_boundary_summary.v2"
                }
              }
            } =
@@ -2280,17 +2280,17 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                    "candidate_refresh.source_result_artifact[0].operational_execution_boundary_summary")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh import preserves wrapped operational import eligibility summaries" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_import_eligibility_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "operational_import_eligibility_summary" => operational_import_eligibility_summary()
         }
       ]
@@ -2299,7 +2299,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_import_eligibility_import",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -2329,8 +2329,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "analysis_gate_count" => 1,
                "blocked_gate_count" => 1,
                "source_operational_readiness_report" => %{
-                 "schema_contract" => "operational_import_eligibility_summary.v1",
-                 "source_summary_schema_contract" => "operational_import_eligibility_summary.v1",
+                 "schema_contract" => "operational_import_eligibility_summary.v2",
+                 "source_summary_schema_contract" => "operational_import_eligibility_summary.v2",
                  "source_summary_model" => "artifact_only_import_eligibility_summary",
                  "assumptions" => %{
                    "operator_authority" => "not_granted_by_summary",
@@ -2342,13 +2342,13 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                  "source" =>
                    "candidate_refresh.source_result_artifact[0].operational_import_eligibility_summary",
                  "source_operational_readiness_report" => %{
-                   "source_summary_schema_contract" => "operational_import_eligibility_summary.v1"
+                   "source_summary_schema_contract" => "operational_import_eligibility_summary.v2"
                  }
                }
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2426,10 +2426,10 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ]
            } = budget_manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(freshness_manifest)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(budget_manifest)
 
     invalid_freshness_source_status_value =
@@ -2549,7 +2549,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds import manifest from standalone contact intent" do
     intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "refresh_downlink",
       "activity_id" => "refresh_downlink",
       "activity_type" => "downlink",
@@ -2562,12 +2562,12 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       "scheduler_handoff" => %{
         "external_id" => "refresh_downlink",
         "activity_type" => "contact",
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       },
       "approval_status" => "operator_review_required",
       "approval_requirements" => [
         %{
-          "schema_contract" => "approval_requirement.v1",
+          "schema_contract" => "approval_requirement.v2",
           "id" => "approval:refresh_downlink",
           "activity_id" => "refresh_downlink",
           "activity_type" => "downlink",
@@ -2582,7 +2582,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         }
       ],
       "policy_decision" => %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "policy_bundle_id" => "command_contact_authority_v1",
         "classification" => "operator_review_required",
         "escalations" => [
@@ -2598,7 +2598,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(intent) == manifest
 
     assert %{
-             "source_artifact_type" => "contact_intent.v1",
+             "source_artifact_type" => "contact_intent.v2",
              "source_artifact_id" => "refresh_downlink",
              "row_count" => 1,
              "import_action_counts" => %{"review_contact_intent" => 1},
@@ -2613,12 +2613,12 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                  "scheduler_handoff_status" => "present",
                  "scheduler_handoff_type" => "contact",
                  "scheduler_handoff_id" => "refresh_downlink",
-                 "scheduler_handoff_contract" => "proposed_contact.v1",
+                 "scheduler_handoff_contract" => "proposed_contact.v2",
                  "requirement_type" => "contact_schedule_change",
                  "required_authority" => "contact_schedule_authority",
                  "policy_bundle_id" => "command_contact_authority_v1",
                  "rule_id" => "downlink_schedule_authority_review",
-                 "source_contact_intent" => %{"schema_contract" => "contact_intent.v1"},
+                 "source_contact_intent" => %{"schema_contract" => "contact_intent.v2"},
                  "source_review_row" => %{
                    "review_type" => "contact_intent_review",
                    "source_window_id" => "window:leo_1:ground_station_access:equator_prime:1",
@@ -2631,7 +2631,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -2719,9 +2719,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds warning and risk import rows with typed review evidence" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "campaign_strategy.v3",
+      "source_artifact_type" => "campaign_strategy.v4",
       "source_artifact_id" => "strategy:warning_risk_manifest",
       "review_count" => 2,
       "warning_count" => 1,
@@ -2856,7 +2856,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = Enum.find(rows, &(&1["source_review_type"] == "risk_explanation"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review_warning =
@@ -2953,7 +2953,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds import manifest from standalone approval requirement with routing fields" do
     requirement = %{
-      "schema_contract" => "approval_requirement.v1",
+      "schema_contract" => "approval_requirement.v2",
       "activity_id" => "dl_2",
       "activity_type" => "downlink",
       "action" => "approve_moved_contact",
@@ -2964,7 +2964,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         %{"rule_id" => "moved_contact_schedule_review"}
       ],
       "policy_decision" => %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "classification" => "operator_review_required",
         "policy_bundle_id" => "ground_network_allocation_v1",
         "escalations" => [
@@ -2987,7 +2987,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(requirement) == manifest
 
     assert %{
-             "source_artifact_type" => "approval_requirement.v1",
+             "source_artifact_type" => "approval_requirement.v2",
              "source_artifact_id" => "dl_2",
              "row_count" => 1,
              "rows" => [
@@ -3011,12 +3011,12 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                    "rule_id" => "moved_contact_schedule_review",
                    "escalation_queue" => "ground_network"
                  },
-                 "source_requirement" => %{"schema_contract" => "approval_requirement.v1"}
+                 "source_requirement" => %{"schema_contract" => "approval_requirement.v2"}
                }
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -3046,7 +3046,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "derives approval requirement semantic reasons from change details" do
     requirement = %{
-      "schema_contract" => "approval_requirement.v1",
+      "schema_contract" => "approval_requirement.v2",
       "activity_id" => "obs_diff_replacement",
       "activity_type" => "observe",
       "action" => "approve_strategic_addition",
@@ -3070,15 +3070,15 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
     assert [%{"semantic_change_reasons" => ["target_priority_changed"]}] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "normalizes unsupported source scheduler handoff statuses to invalid review rows" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "operational_timeline_report.v1",
+      "source_artifact_type" => "operational_timeline_report.v2",
       "source_artifact_id" => "timeline:custom_import_status",
       "review_count" => 1,
       "rows" => [
@@ -3121,15 +3121,15 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "preserves source review row action when required operator action differs" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "contact_intent.v1",
+      "source_artifact_type" => "contact_intent.v2",
       "source_artifact_id" => "contact_intent:source_action",
       "review_count" => 1,
       "rows" => [
@@ -3199,15 +3199,15 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "derives generic review import presence from scheduler handoff identity" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "operator_review_package.v1",
+      "source_artifact_type" => "operator_review_package.v2",
       "source_artifact_id" => "operator_review:generic_import_identity",
       "review_count" => 1,
       "rows" => [
@@ -3223,7 +3223,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
           "scheduler_handoff_status" => "present",
           "scheduler_handoff_type" => "contact_intent",
           "scheduler_handoff_id" => "cadence_contact_intent_1",
-          "scheduler_handoff_contract" => "contact_intent.v1"
+          "scheduler_handoff_contract" => "contact_intent.v2"
         }
       ],
       "provenance" => %{},
@@ -3238,7 +3238,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "scheduler_handoff_status" => "present",
                "scheduler_handoff_type" => "contact_intent",
                "scheduler_handoff_id" => "cadence_contact_intent_1",
-               "scheduler_handoff_contract" => "contact_intent.v1",
+               "scheduler_handoff_contract" => "contact_intent.v2",
                "has_scheduler_handoff" => true,
                "source_review_row" => %{
                  "scheduler_handoff_id" => "cadence_contact_intent_1"
@@ -3246,15 +3246,15 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "builds strategy recommendation import rows with typed review evidence" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "campaign_strategy.v3",
+      "source_artifact_type" => "campaign_strategy.v4",
       "source_artifact_id" => "strategy:recommendation_manifest",
       "review_count" => 1,
       "recommendation_count" => 1,
@@ -3379,7 +3379,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -3409,9 +3409,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds timeline-protection import rows with protection context" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "review_id" => "review:timeline_protection_manifest",
-      "source_artifact_type" => "campaign_repair.v2",
+      "source_artifact_type" => "campaign_repair.v3",
       "source_artifact_id" => "repair:timeline_protection_manifest",
       "row_count" => 2,
       "rows" => [
@@ -3459,7 +3459,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_operator_review_package(package)
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
              "row_count" => 2,
              "ready_count" => 1,
              "review_required_count" => 1,
@@ -3492,7 +3492,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "protection_decision" => "changed"
            } = Enum.find(rows, &(&1["activity_id"] == "cmd_1"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -3597,7 +3597,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds proposed-contact import rows from campaign artifacts" do
     campaign = %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "planner" => "campaign_planner.v1",
       "plan_id" => "campaign_plan:manifest_test",
       "proposed_contacts" => [
@@ -3614,7 +3614,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
           "scheduler_handoff" => %{
             "activity_type" => "contact",
             "external_id" => "dl_1",
-            "schema_contract" => "proposed_contact.v1",
+            "schema_contract" => "proposed_contact.v2",
             "adapter" => "cadence_contact_adapter",
             "adapter_version" => "2026-05",
             "provider" => "cadence",
@@ -3634,7 +3634,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         }
       ],
       "operational_timeline_report" => %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "rows" => [
           %{
             "id" => "timeline_row:1:cmd_1",
@@ -3667,7 +3667,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
               }
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "classification" => "operator_review_required",
               "policy_bundle_id" => "contact_command_review_v1",
               "escalations" => [
@@ -3704,8 +3704,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(campaign) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "campaign_plan.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => "campaign_plan:manifest_test",
              "row_count" => 3,
              "ready_count" => 1,
@@ -3741,7 +3741,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "id" => "scheduler_handoff:proposed_contact:dl_1",
              "import_status" => "ready_for_import",
              "scheduler_handoff_id" => "dl_1",
-             "scheduler_handoff_contract" => "proposed_contact.v1",
+             "scheduler_handoff_contract" => "proposed_contact.v2",
              "scheduler_handoff_provider" => "cadence",
              "scheduler_handoff_adapter" => "cadence_contact_adapter",
              "scheduler_handoff_adapter_version" => "2026-05",
@@ -3783,18 +3783,18 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = timeline_review
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "builds strategy recommendation import rows from branch comparisons" do
     strategy = %{
-      "schema_version" => 3,
+      "schema_version" => 4,
       "planner" => "campaign_planner.v3",
       "source_plan_id" => "campaign_plan:manifest_test",
       "source_repair_id" => "repair:manifest_test",
       "recommendation" => %{
-        "schema_contract" => "strategy_recommendation.v1",
+        "schema_contract" => "strategy_recommendation.v2",
         "recommended_branch_id" => "baseline",
         "approval_status" => "operator_review_required",
         "reason" => "best_expected_score_requiring_operator_review",
@@ -3914,8 +3914,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       },
       "strategy_metadata" => %{"strategy_id" => "strategy:manifest_test"},
       "operator_review_package" => %{
-        "schema_contract" => "operator_review_package.v1",
-        "source_artifact_type" => "campaign_strategy.v3",
+        "schema_contract" => "operator_review_package.v2",
+        "source_artifact_type" => "campaign_strategy.v4",
         "source_artifact_id" => "strategy:manifest_test",
         "review_count" => 2,
         "rows" => [
@@ -3948,7 +3948,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             "escalation_role" => "network_scheduler",
             "sla_s" => 600,
             "source_policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "policy_bundle_id" => "ground_network_allocation_v1"
             },
             "source_policy_escalation" => %{
@@ -3973,8 +3973,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(strategy) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "campaign_strategy.v3",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "campaign_strategy.v4",
              "source_artifact_id" => "strategy:manifest_test",
              "row_count" => 3,
              "ready_count" => 0,
@@ -4111,7 +4111,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "escalation_role" => "network_scheduler",
              "sla_s" => 600,
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "policy_bundle_id" => "ground_network_allocation_v1"
              },
              "source_policy_escalation" => %{
@@ -4128,7 +4128,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = allocation_review
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4138,7 +4138,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         "schema_version" => 3,
         "strategy_metadata" => %{"strategy_id" => "strategy:resource_projection"},
         "recommendation" => %{
-          "schema_contract" => "strategy_recommendation.v1",
+          "schema_contract" => "strategy_recommendation.v2",
           "recommended_branch_id" => "baseline",
           "approval_status" => "operator_review_required",
           "reason" => "review_resource_pressure",
@@ -4156,7 +4156,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
           %{
             "branch_id" => "baseline",
             "resource_projection_report" => %{
-              "schema_contract" => "resource_projection_report.v1",
+              "schema_contract" => "resource_projection_report.v2",
               "projected_resources" => [
                 %{
                   "spacecraft_id" => "leo_1",
@@ -4178,7 +4178,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       })
 
     assert %{
-             "source_artifact_type" => "campaign_strategy.v3",
+             "source_artifact_type" => "campaign_strategy.v4",
              "row_count" => 1,
              "review_required_count" => 1,
              "blocked_count" => 0,
@@ -4203,13 +4203,13 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "builds realized feedback import rows from timeline feedback reports" do
     report = %{
-      "schema_contract" => "timeline_feedback_report.v1",
+      "schema_contract" => "timeline_feedback_report.v2",
       "id" => "timeline_feedback:manifest_test",
       "rows" => [
         %{
@@ -4265,8 +4265,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(atom_key_report) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "timeline_feedback_report.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "timeline_feedback_report.v2",
              "source_artifact_id" => "timeline_feedback:manifest_test",
              "row_count" => 2,
              "ready_count" => 1,
@@ -4319,13 +4319,13 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "has_scheduler_handoff" => false
            } = review
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "builds station-contention import rows from contact contention reports" do
     report = %{
-      "schema_contract" => "contact_contention_report.v1",
+      "schema_contract" => "contact_contention_report.v2",
       "id" => "contact_contention:manifest_test",
       "model" => "single_station_interval_overlap",
       "input_contact_count" => 2,
@@ -4362,7 +4362,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "contact_command_review_v1",
             "rule_matches" => [
@@ -4404,8 +4404,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "contact_contention_report.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "contact_contention_report.v2",
              "source_artifact_id" => "contact_contention:manifest_test",
              "row_count" => 1,
              "ready_count" => 0,
@@ -4474,7 +4474,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "requirement_type" => "contact_schedule_change"
            }
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_manifest =
@@ -4534,7 +4534,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "validates contact contention invalid input source handoff import rows" do
     report = %{
-      "schema_contract" => "contact_contention_report.v1",
+      "schema_contract" => "contact_contention_report.v2",
       "id" => "contact_contention:invalid_input_manifest_test",
       "model" => "single_station_interval_overlap",
       "input_contact_count" => 1,
@@ -4580,7 +4580,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_manifest =
@@ -4617,7 +4617,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds station-contention import rows from resolution recommendations" do
     report = %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "id" => "contact_contention_resolution:manifest_test",
       "model" => "deterministic_contact_contention_recommendation",
       "conflict_group_count" => 1,
@@ -4654,7 +4654,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "contact_command_review_v1",
             "rule_matches" => [
@@ -4690,7 +4690,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "contact_contention_resolution_report.v1",
+             "source_artifact_type" => "contact_contention_resolution_report.v2",
              "source_artifact_id" => "contact_contention_resolution:manifest_test",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -4749,7 +4749,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "requirement_type" => "contact_schedule_change"
            }
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -4817,7 +4817,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds command-window import rows from command window reports" do
     report = %{
-      "schema_contract" => "command_window_report.v1",
+      "schema_contract" => "command_window_report.v2",
       "source" => "mission_plan.activities",
       "rows" => [
         %{
@@ -4857,7 +4857,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "contact_command_review_v1",
             "rule_matches" => [
@@ -4921,7 +4921,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "command_window_report.v1",
+             "source_artifact_type" => "command_window_report.v2",
              "source_artifact_id" => "mission_plan.activities",
              "row_count" => 1,
              "ready_count" => 0,
@@ -4994,7 +4994,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = row
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_manifest =
@@ -5124,7 +5124,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = List.first(manifest["rows"])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -5264,7 +5264,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "operational_timeline_report.v1",
+             "source_artifact_type" => "operational_timeline_report.v2",
              "source_artifact_id" => "mission_plan.activities",
              "row_count" => 2,
              "ready_count" => 0,
@@ -5409,7 +5409,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = Enum.find(rows, &(&1["activity_id"] == "dl_1"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_operational_timeline =
@@ -5480,7 +5480,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds station-calendar import rows from station calendar reports" do
     report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
           "contact_id" => "cmd_1",
@@ -5539,7 +5539,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "ground_network_allocation_v1",
             "rule_matches" => [
@@ -5571,7 +5571,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "station_calendar_report.v2",
              "source_artifact_id" => "ops_calendar",
              "row_count" => 1,
              "ready_count" => 0,
@@ -5649,7 +5649,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert get_in(row, ["source_station_calendar_review", "station_contention_status"]) ==
              "reserved_overlap"
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -5757,9 +5757,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds generic import rows for remaining operator-review surfaces" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "operator_review_package.v1",
+      "source_artifact_type" => "operator_review_package.v2",
       "source_artifact_id" => "review:generic_manifest",
       "review_count" => 5,
       "approval_requirement_count" => 1,
@@ -5817,7 +5817,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
           "resource_trust_boundary_status" => "missing",
           "approval_requirements" => [
             %{
-              "schema_contract" => "approval_requirement.v1",
+              "schema_contract" => "approval_requirement.v2",
               "id" => "approval:resource_projection:leo_1:storage_overflow",
               "activity_id" => "resource_projection:leo_1",
               "activity_type" => "resource_projection",
@@ -5850,7 +5850,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             "sla_s" => 1200
           },
           "source_policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "policy_bundle_id" => "resource_projection_authority_v1"
           },
           "source_resource_projection" => %{
@@ -5896,7 +5896,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             "contact_success_factor_source" => "operational_feedback.contact_success_rate.station"
           },
           "source_requirement" => %{
-            "schema_contract" => "approval_requirement.v1",
+            "schema_contract" => "approval_requirement.v2",
             "activity_id" => "obs_1",
             "target_id" => "target_alpha",
             "activity_type" => "observe",
@@ -6007,8 +6007,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_operator_review_package(package)
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "source_artifact_type" => "operator_review_package.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "source_artifact_type" => "operator_review_package.v2",
              "source_artifact_id" => "review:generic_manifest",
              "row_count" => 5,
              "ready_count" => 1,
@@ -6052,7 +6052,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "semantic_change_reasons" => ["source_window_id_changed"]
              },
              "source_requirement" => %{
-               "schema_contract" => "approval_requirement.v1",
+               "schema_contract" => "approval_requirement.v2",
                "activity_id" => "obs_1",
                "target_id" => "target_alpha",
                "action" => "approve_strategic_addition"
@@ -6105,7 +6105,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "escalation_queue" => "resource_planning"
              },
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "policy_bundle_id" => "resource_projection_authority_v1"
              },
              "source_resource_projection" => %{
@@ -6237,7 +6237,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "requires_operator_review"
            ])
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_timeline_identity =
@@ -6364,7 +6364,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "schema validation rejects resource projection import counts stale against source flow" do
     report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "model" => "thin_campaign_selected_activity_resource_projection",
       "input_resource_summary_count" => 1,
       "activity_count" => 3,
@@ -6404,7 +6404,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
     manifest = HandoffManifest.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid =
@@ -6454,7 +6454,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(flow_summary) == manifest
 
     assert %{
-             "source_artifact_type" => "resource_projection_flow_summary.v1",
+             "source_artifact_type" => "resource_projection_flow_summary.v2",
              "source_artifact_id" => "flow_handoff",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -6481,7 +6481,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "first_resource_pressure_activity_id" => "obs_early",
              "first_resource_pressure_kind" => "storage_overflow",
              "source_resource_projection_flow_summary" => %{
-               "schema_contract" => "resource_projection_flow_summary.v1",
+               "schema_contract" => "resource_projection_flow_summary.v2",
                "resource_flow_status" => "review_required",
                "total_downlink_shortfall_mb" => 5.0
              },
@@ -6489,7 +6489,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "review_type" => "resource_projection_review",
                "source" => "resource_projection_flow_summary.projected_resources",
                "source_resource_projection_flow_summary" => %{
-                 "schema_contract" => "resource_projection_flow_summary.v1"
+                 "schema_contract" => "resource_projection_flow_summary.v2"
                }
              }
            } = row
@@ -6505,11 +6505,11 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
     assert row["source_resource_projection"]["source_resource_projection_flow_summary"][
              "schema_contract"
-           ] == "resource_projection_flow_summary.v1"
+           ] == "resource_projection_flow_summary.v2"
 
     assert length(row["source_resource_projection"]["activity_resource_flow"]) == 2
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_summary =
@@ -6561,7 +6561,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds policy escalation import rows with authority queue context" do
     decision = %{
-      "schema_contract" => "policy_decision.v1",
+      "schema_contract" => "policy_decision.v2",
       "classification" => "operator_review_required",
       "model_limits" => Policy.capabilities().known_limits |> Enum.map(&to_string/1),
       "policy_bundle_id" => "command_contact_authority_v1",
@@ -6594,7 +6594,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(decision) == manifest
 
     assert %{
-             "source_artifact_type" => "policy_decision.v1",
+             "source_artifact_type" => "policy_decision.v2",
              "source_artifact_id" => "command_contact_authority_v1",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -6626,7 +6626,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                    "rule_id" => "command_uplink_authority_review"
                  },
                  "source_policy_decision" => %{
-                   "schema_contract" => "policy_decision.v1",
+                   "schema_contract" => "policy_decision.v2",
                    "model_limits" => [
                      "artifact_classification_only",
                      "no_command_execution",
@@ -6645,7 +6645,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_review =
@@ -6672,7 +6672,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds generic import rows from standalone review reports" do
     link_report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "source" => "campaign_plan.candidate_activities",
       "rows" => [
         %{
@@ -6707,7 +6707,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "ground_network_allocation_v1",
             "rule_matches" => [
@@ -6742,7 +6742,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(link_report) == manifest
 
     assert %{
-             "source_artifact_type" => "link_capacity_report.v1",
+             "source_artifact_type" => "link_capacity_report.v2",
              "source_artifact_id" => "campaign_plan.candidate_activities",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -6796,7 +6796,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_manifest =
@@ -6873,7 +6873,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds contact suppression import rows with policy evidence" do
     report = %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "id" => "contact_filter:manifest_test",
       "model" => "thin_ground_network_availability_filter",
       "input_candidate_count" => 1,
@@ -6909,7 +6909,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             %{"rule_id" => "reserved_station_contact_review"}
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "ground_network_allocation_v1",
             "rule_matches" => [
@@ -6936,7 +6936,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert %{
-             "source_artifact_type" => "contact_filter_report.v1",
+             "source_artifact_type" => "contact_filter_report.v2",
              "source_artifact_id" => "contact_filter:manifest_test",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -6995,7 +6995,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "escalation_queue" => "ground_network"
            }
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_manifest =
@@ -7046,7 +7046,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds resource suppression import rows with policy evidence" do
     report = %{
-      "schema_contract" => "resource_filter_report.v1",
+      "schema_contract" => "resource_filter_report.v2",
       "id" => "resource_filter:manifest_test",
       "model" => "resource_summary_availability_and_margin_filter",
       "input_candidate_count" => 1,
@@ -7082,7 +7082,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             %{"rule_id" => "payload_unavailable_observation_block"}
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "blocked_by_policy",
             "policy_bundle_id" => "degraded_payload_guard_v1",
             "rule_matches" => [
@@ -7109,7 +7109,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert %{
-             "source_artifact_type" => "resource_filter_report.v1",
+             "source_artifact_type" => "resource_filter_report.v2",
              "source_artifact_id" => "resource_filter:manifest_test",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -7170,7 +7170,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "escalation_queue" => "payload_ops"
            }
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_manifest =
@@ -7269,7 +7269,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_maneuver_review_report(report)
 
     assert %{
-             "source_artifact_type" => "maneuver_review_report.v1",
+             "source_artifact_type" => "maneuver_review_report.v2",
              "row_count" => 1,
              "review_required_count" => 1,
              "rows" => [
@@ -7311,7 +7311,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     [row] = manifest["rows"]
     assert row["delta_v_km_s"] == [0.0, 0.01, 0.0]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -7392,7 +7392,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -7444,7 +7444,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              0.0
            ]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -7456,7 +7456,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "provider_counteroffer_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
              "source_artifact_id" => "cadence_supported_source_fixture",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -7498,7 +7498,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "scheduler_handoff_status" => "present"
            }
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -7574,7 +7574,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds import rows from standalone contact allocation reports" do
     report =
-      "study_results/contact_allocation_report_v1.json"
+      "study_results/contact_allocation_report_v2.json"
       |> File.read!()
       |> :json.decode()
 
@@ -7583,7 +7583,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source_artifact_id" => "fixture.contact_allocation",
              "row_count" => 5,
              "review_required_count" => 5,
@@ -7681,7 +7681,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            } = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_resource_blocked"))
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -7758,7 +7758,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         ]
       end)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(valid_duplicate_manifest)
 
     invalid_manifest =
@@ -7883,7 +7883,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source_artifact_id" => "fixture.contact_allocation.capacity_pack",
              "row_count" => 4,
              "review_required_count" => 4,
@@ -7938,7 +7938,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                &(&1["source_review_type"] == "contact_allocation_capacity_pack_review")
              )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence =
@@ -8049,7 +8049,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "builds import rows from standalone contact allocation summary artifacts" do
     capacity_pack_summary =
-      "study_results/contact_allocation_capacity_pack_summary_v1.json"
+      "study_results/contact_allocation_capacity_pack_summary_v2.json"
       |> File.read!()
       |> :json.decode()
 
@@ -8060,7 +8060,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              capacity_pack_manifest
 
     assert %{
-             "source_artifact_type" => "contact_allocation_capacity_pack_summary.v1",
+             "source_artifact_type" => "contact_allocation_capacity_pack_summary.v2",
              "source_artifact_id" => "validation.contact_allocation_capacity_pack_summary",
              "row_count" => 4,
              "review_required_count" => 4,
@@ -8095,13 +8095,13 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              },
              "source_contact_allocation_capacity_pack" => %{
                "source_contact_allocation_summary" => %{
-                 "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+                 "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
                  "model" => "artifact_only_contact_allocation_capacity_pack_summary"
                }
              },
              "source_review_row" => %{
                "source_contact_allocation_capacity_pack" => %{
-                 "source_summary_schema_contract" => "contact_allocation_capacity_pack_summary.v1"
+                 "source_summary_schema_contract" => "contact_allocation_capacity_pack_summary.v2"
                }
              }
            } =
@@ -8111,7 +8111,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              )
 
     reservation_conflict_summary =
-      "study_results/contact_allocation_reservation_conflict_summary_v1.json"
+      "study_results/contact_allocation_reservation_conflict_summary_v2.json"
       |> File.read!()
       |> :json.decode()
 
@@ -8124,7 +8124,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              reservation_conflict_manifest
 
     assert %{
-             "source_artifact_type" => "contact_allocation_reservation_conflict_summary.v1",
+             "source_artifact_type" => "contact_allocation_reservation_conflict_summary.v2",
              "source_artifact_id" => "validation.contact_allocation_reservation_conflict_summary",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -8141,25 +8141,25 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "station_reservation_id" => "reservation_1",
                "source_contact_allocation" => %{
                  "source_summary_schema_contract" =>
-                   "contact_allocation_reservation_conflict_summary.v1",
+                   "contact_allocation_reservation_conflict_summary.v2",
                  "source_contact_allocation_summary" => %{
-                   "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+                   "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
                    "model" => "artifact_only_contact_allocation_reservation_conflict_summary"
                  }
                },
                "source_review_row" => %{
                  "source_contact_allocation" => %{
                    "source_summary_schema_contract" =>
-                     "contact_allocation_reservation_conflict_summary.v1"
+                     "contact_allocation_reservation_conflict_summary.v2"
                  }
                }
              }
            ] = reservation_conflict_manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(capacity_pack_manifest)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(reservation_conflict_manifest)
   end
 
@@ -9436,7 +9436,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
            ]
 
     for manifest <- [campaign, refresh, repair, strategy] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -9638,7 +9638,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(scalar_only, "station_pressure_contact_ids_by_ground_station_id")
 
     for manifest <- [repair, explicit_empty, routed_identity, scalar_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -9693,7 +9693,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(scalar_only, "station_pressure_contact_ids")
 
     for manifest <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -9784,7 +9784,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(scalar_only, "provider_reservation_review_contact_ids")
 
     for manifest <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -9875,7 +9875,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(scalar_only, "provider_reservation_request_contact_ids")
 
     for manifest <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -9955,7 +9955,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(scalar_only, "provider_reservation_no_request_contact_ids")
 
     for manifest <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10020,7 +10020,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(scalar_only, "capacity_pack_group_ids_by_status")
 
     for manifest <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10078,7 +10078,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(count_only, "capacity_pack_contact_ids_by_status")
 
     for manifest <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10150,7 +10150,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(count_only, "station_reservation_contact_ids_by_match_status")
 
     for manifest <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10222,7 +10222,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert explicit_empty["station_reservation_ids_by_match_status"] == %{"matched" => []}
 
     for manifest <- [repair, route_only, explicit_empty] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10300,7 +10300,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert explicit_empty["station_reservation_statuses"] == []
 
     for manifest <- [repair, route_only, explicit_empty] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10344,7 +10344,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(explicit_empty, "earliest_station_reservation_expires_at_s")
 
     for manifest <- [repair, scalar_only, explicit_empty] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10414,7 +10414,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(count_only, "station_reservation_contact_ids_by_reserved_by")
 
     for manifest <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10486,7 +10486,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(count_only, "station_reservation_contact_ids_by_status")
 
     for manifest <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10570,7 +10570,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(count_only, "station_reservation_contact_ids_by_expiration_status")
 
     for manifest <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
@@ -10632,16 +10632,16 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     refute Map.has_key?(count_only, "required_capacity_fraction_contact_ids_by_source")
 
     for manifest <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                Schema.validate_artifact(manifest)
     end
   end
 
   test "builds deterministic import manifest rows from plan-delta reviews" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "campaign_repair.v2",
+      "source_artifact_type" => "campaign_repair.v3",
       "source_artifact_id" => "repair:manifest_test",
       "review_count" => 2,
       "approval_requirement_count" => 0,
@@ -10671,13 +10671,13 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
           "replacement_scheduler_handoff_status" => "present",
           "replacement_scheduler_handoff_type" => "contact",
           "replacement_scheduler_handoff_id" => "dl_2",
-          "replacement_scheduler_handoff_contract" => "proposed_contact.v1",
+          "replacement_scheduler_handoff_contract" => "proposed_contact.v2",
           "replacement_has_scheduler_handoff" => true,
           "replacement_activity_context" => %{
             "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "dl_2",
-              "schema_contract" => "proposed_contact.v1"
+              "schema_contract" => "proposed_contact.v2"
             },
             "timeline_identity" => %{
               "timeline_id" => "timeline:dl_2",
@@ -10686,7 +10686,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
             }
           },
           "source_delta" => %{
-            "schema_contract" => "plan_delta.v1",
+            "schema_contract" => "plan_delta.v2",
             "activity_id" => "dl_1",
             "activity_type" => "downlink",
             "repair_action" => "moved",
@@ -10714,7 +10714,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
           "replacement_timeline_id" => "timeline:dl_4",
           "replacement_scheduler_handoff_status" => "missing",
           "replacement_has_scheduler_handoff" => false,
-          "source_delta" => %{"schema_contract" => "plan_delta.v1"}
+          "source_delta" => %{"schema_contract" => "plan_delta.v2"}
         }
       ],
       "provenance" => %{},
@@ -10726,11 +10726,11 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert OrbitalDynamics.scheduler_handoff_manifest(package) == manifest
 
     assert %{
-             "schema_contract" => "scheduler_handoff_manifest.v1",
-             "schema_version" => 1,
+             "schema_contract" => "scheduler_handoff_manifest.v2",
+             "schema_version" => 2,
              "model" => "artifact_only_scheduler_handoff_manifest",
              "manifest_id" => "scheduler_handoff_manifest:repair:manifest_test",
-             "source_artifact_type" => "campaign_repair.v2",
+             "source_artifact_type" => "campaign_repair.v3",
              "source_artifact_id" => "repair:manifest_test",
              "row_count" => 2,
              "ready_count" => 1,
@@ -10741,7 +10741,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
            } = manifest
 
     assert {:ok, scheduler_handoff_manifest_schema} =
-             Schema.json_schema("scheduler_handoff_manifest.v1")
+             Schema.json_schema("scheduler_handoff_manifest.v2")
 
     assert get_in(scheduler_handoff_manifest_schema, ["properties", "model", "const"]) ==
              "artifact_only_scheduler_handoff_manifest"
@@ -10771,7 +10771,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "scheduler_handoff_status" => "present",
              "scheduler_handoff_type" => "contact",
              "scheduler_handoff_id" => "dl_2",
-             "scheduler_handoff_contract" => "proposed_contact.v1",
+             "scheduler_handoff_contract" => "proposed_contact.v2",
              "has_scheduler_handoff" => true,
              "import_activity_context" => %{"scheduler_handoff" => %{"external_id" => "dl_2"}}
            } = ready
@@ -10783,7 +10783,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "has_scheduler_handoff" => false
            } = blocked
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_source_delta =
@@ -10853,8 +10853,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       summary |> Enum.map(fn {key, value} -> {String.to_atom(key), value} end) |> Map.new()
 
     assert %{
-             "source_artifact_type" => "timeline_dependency_impact_summary.v1",
-             "source_artifact_id" => "timeline_diff_report.v1",
+             "source_artifact_type" => "timeline_dependency_impact_summary.v2",
+             "source_artifact_id" => "timeline_diff_report.v2",
              "row_count" => 2,
              "review_required_count" => 2,
              "import_action_counts" => %{"review_timeline_dependency_impact" => 2},
@@ -10914,7 +10914,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_dependency_impact =
@@ -11058,7 +11058,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     summary =
       Timeline.publication_summary(
         %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "id" => "timeline:published_plan:v2"
         },
         publication_sequence: 7,
@@ -11075,7 +11075,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       summary |> Enum.map(fn {key, value} -> {String.to_atom(key), value} end) |> Map.new()
 
     assert %{
-             "source_artifact_type" => "timeline_publication_summary.v1",
+             "source_artifact_type" => "timeline_publication_summary.v2",
              "source_artifact_id" =>
                "timeline_publication:7:timeline:published_plan:v2:timeline:published_plan:v1",
              "row_count" => 1,
@@ -11097,22 +11097,22 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "downstream_invalidation_status" => "invalidated",
                "publication_authority" => "mission_operations",
                "source_artifact_id" => "timeline:published_plan:v2",
-               "source_artifact_type" => "operational_timeline_report.v1",
+               "source_artifact_type" => "operational_timeline_report.v2",
                "downstream_product_ids" => [
-                 "scheduler_handoff:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ],
                "invalidated_downstream_product_ids" => [
-                 "scheduler_handoff:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ],
                "downstream_invalidation_reason_counts" => %{
                  "dependency_impact_review_required" => 2
                },
                "invalidated_downstream_product_ids_by_reason" => %{
                  "dependency_impact_review_required" => [
-                   "scheduler_handoff:plan:v1",
-                   "operator_review:plan:v1"
+                   "operator_review:plan:v1",
+                   "scheduler_handoff:plan:v1"
                  ]
                },
                "dependency_impact_status" => "review_required",
@@ -11137,8 +11137,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                  },
                  "invalidated_downstream_product_ids_by_reason" => %{
                    "dependency_impact_review_required" => [
-                     "scheduler_handoff:plan:v1",
-                     "operator_review:plan:v1"
+                     "operator_review:plan:v1",
+                     "scheduler_handoff:plan:v1"
                    ]
                  },
                  "impacted_source_activity_ids" => ["health_gate"],
@@ -11155,7 +11155,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     stale_publication_status =
@@ -11190,7 +11190,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     stale_summary =
       Timeline.publication_summary(
         %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "id" => "timeline:published_plan:stale"
         },
         publication_sequence: 8,
@@ -11345,7 +11345,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
            ) ==
              manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_lifecycle_state =
@@ -11483,7 +11483,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
            ) ==
              manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source =
@@ -11570,12 +11570,12 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     invalid_summary = Timeline.activity_precondition_summary(%{id: :bad_missing_type})
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:precondition_handoff",
       "source_timeline_activity_precondition_summary" => [summary],
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_activity_precondition_summary" => invalid_summary
         }
       ]
@@ -11584,7 +11584,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:precondition_handoff",
              "row_count" => 2,
              "review_required_count" => 2,
@@ -11609,7 +11609,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -11630,11 +11630,11 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       })
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_precondition_import",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_activity_precondition_summary" => summary
         }
       ]
@@ -11643,7 +11643,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_precondition_import",
              "row_count" => 1,
              "review_required_count" => 1,
@@ -11691,7 +11691,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     assert get_in(row, ["source_review_row", "source_timeline_activity_precondition_summary"]) ==
              summary
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -11760,7 +11760,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     activity_state_manifest = HandoffManifest.from_timeline_activity_state(activity_state)
 
     assert %{
-             "source_artifact_type" => "timeline_activity_state.v1",
+             "source_artifact_type" => "timeline_activity_state.v2",
              "source_artifact_id" => "timeline:cmd_provider",
              "row_count" => 1,
              "ready_count" => 1,
@@ -11777,7 +11777,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "activity_id" => "cmd_provider",
                "approval_status" => "not_required",
                "source_timeline_activity_state" => %{
-                 "schema_contract" => "timeline_activity_state.v1",
+                 "schema_contract" => "timeline_activity_state.v2",
                  "timeline_id" => "timeline:cmd_provider",
                  "state_status" => "matched",
                  "row_count" => 1
@@ -11785,7 +11785,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "source_review_row" => %{
                  "source" => "timeline_activity_state.state",
                  "source_timeline_activity_state" => %{
-                   "schema_contract" => "timeline_activity_state.v1",
+                   "schema_contract" => "timeline_activity_state.v2",
                    "timeline_id" => "timeline:cmd_provider",
                    "state_status" => "matched",
                    "row_count" => 1
@@ -11819,7 +11819,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
     lifecycle_manifest = HandoffManifest.from_timeline_activity_lifecycle_state(lifecycle_state)
 
     assert %{
-             "source_artifact_type" => "timeline_activity_lifecycle_state.v1",
+             "source_artifact_type" => "timeline_activity_lifecycle_state.v2",
              "source_artifact_id" => "timeline:cmd_provider",
              "row_count" => 1,
              "review_required_count" => 1
@@ -11875,10 +11875,10 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       end
     )
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(lifecycle_manifest)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(activity_state_manifest)
 
     invalid_activity_state_source =
@@ -11941,7 +11941,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = invalid_status_manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(invalid_status_manifest)
 
     invalid_approval_state =
@@ -11967,7 +11967,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              }
            ] = invalid_approval_manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(invalid_approval_manifest)
 
     invalid_lifecycle_state =
@@ -11986,14 +11986,14 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
                "invalid_activity_input_count" => 1,
                "invalid_activity_input_reasons" => ["missing_activity_type"],
                "source_timeline_lifecycle_state" => %{
-                 "schema_contract" => "timeline_activity_lifecycle_state.v1",
+                 "schema_contract" => "timeline_activity_lifecycle_state.v2",
                  "invalid_activity_input" => true,
                  "invalid_activity_input_count" => 1
                }
              }
            ] = invalid_lifecycle_manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(invalid_lifecycle_manifest)
   end
 
@@ -12130,10 +12130,10 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              "locked_or_approved"
            ]) == ["contact_locked"]
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(status_manifest)
 
     invalid_source_preservation =
@@ -12208,7 +12208,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       |> Map.new()
 
     assert %{
-             "source_artifact_type" => "timeline_integrity_report.v1",
+             "source_artifact_type" => "timeline_integrity_report.v2",
              "source_artifact_id" => "selected_activities",
              "row_count" => 2,
              "ready_count" => 0,
@@ -12309,7 +12309,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
            ) ==
              manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_integrity =
@@ -12353,7 +12353,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   defp contact_allocation_summary(counts, summary) do
     %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "calendar_entry_trust_boundary_status_counts" => counts,
       "rows" => []
     }
@@ -12362,9 +12362,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   test "uses typed import action for preserved executed plan deltas" do
     package = %{
-      "schema_contract" => "operator_review_package.v1",
+      "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "campaign_repair.v2",
+      "source_artifact_type" => "campaign_repair.v3",
       "source_artifact_id" => "repair:preserved_executed",
       "review_count" => 1,
       "approval_requirement_count" => 0,
@@ -12389,10 +12389,10 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
           "source_scheduler_handoff_status" => "present",
           "source_scheduler_handoff_type" => "contact",
           "source_scheduler_handoff_id" => "partial_dl",
-          "source_scheduler_handoff_contract" => "proposed_contact.v1",
+          "source_scheduler_handoff_contract" => "proposed_contact.v2",
           "source_has_scheduler_handoff" => true,
           "source_delta" => %{
-            "schema_contract" => "plan_delta.v1",
+            "schema_contract" => "plan_delta.v2",
             "realized" => %{"status" => "partial", "completed_fraction" => 0.5}
           }
         }
@@ -12419,15 +12419,15 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "schema validation rejects inconsistent manifest counts" do
     manifest =
       HandoffManifest.from_operator_review_package(%{
-        "schema_contract" => "operator_review_package.v1",
-        "source_artifact_type" => "campaign_repair.v2",
+        "schema_contract" => "operator_review_package.v2",
+        "source_artifact_type" => "campaign_repair.v3",
         "source_artifact_id" => "repair:manifest_count",
         "review_count" => 0,
         "rows" => []
@@ -12442,8 +12442,8 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
   test "schema validation rejects unsupported manifest source artifact types" do
     manifest =
       HandoffManifest.from_operator_review_package(%{
-        "schema_contract" => "operator_review_package.v1",
-        "source_artifact_type" => "campaign_repair.v2",
+        "schema_contract" => "operator_review_package.v2",
+        "source_artifact_type" => "campaign_repair.v3",
         "source_artifact_id" => "repair:manifest_source",
         "review_count" => 0,
         "rows" => []
@@ -12464,7 +12464,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       "schema_contract" => "schema_validation_report.v1",
       "model" => "executable_artifact_contract_validation",
       "validation_mode" => "artifact_file",
-      "validated_contract" => "campaign_plan.v1",
+      "validated_contract" => "campaign_plan.v2",
       "validated_artifact_family" => "campaign_plan",
       "validated_schema_version" => 1,
       "status" => "fail",
@@ -12667,14 +12667,14 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
     passing_report =
       Map.merge(failing_report, %{
-        "validated_contract" => "candidate_refresh.v1",
+        "validated_contract" => "candidate_refresh.v2",
         "validated_artifact_family" => "candidate_refresh",
         "status" => "pass",
         "error_count" => 0,
         "warning_count" => 0,
         "errors" => [],
         "warnings" => [],
-        "artifact_path" => "study_results/candidate_refresh_v1.json",
+        "artifact_path" => "study_results/candidate_refresh_v2.json",
         "remediation_count" => 0,
         "remediation" => []
       })
@@ -12692,49 +12692,49 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       "warning_count" => 0,
       "reports" => [
         %{"path" => "study_results/bad_campaign.json", "report" => failing_report},
-        %{"path" => "study_results/candidate_refresh_v1.json", "report" => passing_report}
+        %{"path" => "study_results/candidate_refresh_v2.json", "report" => passing_report}
       ]
     }
   end
 
   defp cadence_supported_source_fixtures do
     %{
-      "campaign_plan.v1" => {:path, "study_results/leo_constellation_campaign.json"},
-      "campaign_repair.v2" => {:path, "study_results/leo_constellation_campaign_repair_v2.json"},
-      "campaign_strategy.v3" =>
+      "campaign_plan.v2" => {:path, "study_results/leo_constellation_campaign.json"},
+      "campaign_repair.v3" => {:path, "study_results/leo_constellation_campaign_repair_v2.json"},
+      "campaign_strategy.v4" =>
         {:path, "study_results/leo_constellation_campaign_strategy_v3.json"},
-      "candidate_refresh.v1" => {:path, "study_results/candidate_refresh_v1.json"},
-      "proposed_contact.v1" => {:path, "study_results/proposed_contact_v1.json"},
-      "planned_activity.v1" => {:path, "study_results/planned_activity_v1.json"},
+      "candidate_refresh.v2" => {:path, "study_results/candidate_refresh_v2.json"},
+      "proposed_contact.v2" => {:path, "study_results/proposed_contact_v2.json"},
+      "planned_activity.v2" => {:path, "study_results/planned_activity_v2.json"},
       "realized_activity.v1" => {:path, "study_results/realized_activity_v1.json"},
-      "realized_state_snapshot.v1" => {:path, "study_results/realized_state_snapshot_v1.json"},
-      "timeline_feedback_report.v1" => {:path, "study_results/timeline_feedback_report_v1.json"},
-      "operational_timeline_report.v1" =>
-        {:path, "study_results/operational_timeline_report_v1.json"},
-      "contact_contention_report.v1" =>
-        {:path, "study_results/contact_contention_report_v1.json"},
-      "contact_contention_resolution_report.v1" =>
-        {:path, "study_results/contact_contention_resolution_report_v1.json"},
-      "command_window_report.v1" => {:path, "study_results/command_window_report_v1.json"},
-      "station_calendar_report.v1" => {:path, "study_results/station_calendar_report_v1.json"},
-      "station_reservation_report.v1" => {:artifact, station_reservation_report()},
-      "link_capacity_report.v1" => {:path, "study_results/link_capacity_report_v1.json"},
-      "contact_allocation_report.v1" =>
-        {:path, "study_results/contact_allocation_report_v1.json"},
-      "contact_allocation_capacity_pack_summary.v1" =>
-        {:path, "study_results/contact_allocation_capacity_pack_summary_v1.json"},
-      "contact_allocation_reservation_conflict_summary.v1" =>
-        {:path, "study_results/contact_allocation_reservation_conflict_summary_v1.json"},
-      "resource_projection_report.v1" =>
-        {:path, "study_results/resource_projection_report_v1.json"},
-      "resource_projection_flow_summary.v1" => {:artifact, resource_projection_flow_summary()},
-      "contact_intent.v1" => {:path, "study_results/contact_intent_v1.json"},
-      "contact_filter_report.v1" => {:path, "study_results/contact_filter_report_v1.json"},
-      "candidate_rejection_report.v1" => {:artifact, candidate_rejection_report()},
-      "provider_counteroffer_report.v1" => {:artifact, provider_counteroffer_report()},
+      "realized_state_snapshot.v2" => {:path, "study_results/realized_state_snapshot_v2.json"},
+      "timeline_feedback_report.v2" => {:path, "study_results/timeline_feedback_report_v2.json"},
+      "operational_timeline_report.v2" =>
+        {:path, "study_results/operational_timeline_report_v2.json"},
+      "contact_contention_report.v2" =>
+        {:path, "study_results/contact_contention_report_v2.json"},
+      "contact_contention_resolution_report.v2" =>
+        {:path, "study_results/contact_contention_resolution_report_v2.json"},
+      "command_window_report.v2" => {:path, "study_results/command_window_report_v2.json"},
+      "station_calendar_report.v2" => {:path, "study_results/station_calendar_report_v2.json"},
+      "station_reservation_report.v2" => {:artifact, station_reservation_report()},
+      "link_capacity_report.v2" => {:path, "study_results/link_capacity_report_v2.json"},
+      "contact_allocation_report.v2" =>
+        {:path, "study_results/contact_allocation_report_v2.json"},
+      "contact_allocation_capacity_pack_summary.v2" =>
+        {:path, "study_results/contact_allocation_capacity_pack_summary_v2.json"},
+      "contact_allocation_reservation_conflict_summary.v2" =>
+        {:path, "study_results/contact_allocation_reservation_conflict_summary_v2.json"},
+      "resource_projection_report.v2" =>
+        {:path, "study_results/resource_projection_report_v2.json"},
+      "resource_projection_flow_summary.v2" => {:artifact, resource_projection_flow_summary()},
+      "contact_intent.v2" => {:path, "study_results/contact_intent_v2.json"},
+      "contact_filter_report.v2" => {:path, "study_results/contact_filter_report_v2.json"},
+      "candidate_rejection_report.v2" => {:artifact, candidate_rejection_report()},
+      "provider_counteroffer_report.v2" => {:artifact, provider_counteroffer_report()},
       "candidate_diff_report.v1" => {:path, "study_results/candidate_diff_report_v1.json"},
       "invalidated_candidate.v1" => {:path, "study_results/invalidated_candidate_v1.json"},
-      "resource_filter_report.v1" => {:path, "study_results/resource_filter_report_v1.json"},
+      "resource_filter_report.v2" => {:path, "study_results/resource_filter_report_v2.json"},
       "freshness_report.v1" => {:path, "study_results/freshness_report_v1.json"},
       "refresh_budget_report.v1" => {:path, "study_results/refresh_budget_report_v1.json"},
       "constraint_report.v1" => {:path, "study_results/constraint_report_v1.json"},
@@ -12742,28 +12742,28 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
         {:path, "study_results/objective_satisfaction_report_v1.json"},
       "maneuver_recommendation.v1" => {:path, "study_results/maneuver_recommendation_v1.json"},
       "maneuver_execution_delta.v1" => {:path, "study_results/maneuver_execution_delta_v1.json"},
-      "maneuver_review_report.v1" => {:path, "study_results/maneuver_review_report_v1.json"},
-      "timeline_diff_report.v1" => {:path, "study_results/timeline_diff_report_v1.json"},
+      "maneuver_review_report.v2" => {:path, "study_results/maneuver_review_report_v2.json"},
+      "timeline_diff_report.v2" => {:path, "study_results/timeline_diff_report_v2.json"},
       "timeline_diff_summary.v1" => {:artifact, timeline_diff_summary()},
-      "timeline_dependency_impact_summary.v1" =>
+      "timeline_dependency_impact_summary.v2" =>
         {:artifact, timeline_dependency_impact_summary()},
-      "timeline_publication_summary.v1" => {:artifact, timeline_publication_summary()},
+      "timeline_publication_summary.v2" => {:artifact, timeline_publication_summary()},
       "timeline_activity_precondition_summary.v1" =>
         {:artifact, timeline_activity_precondition_summary()},
-      "timeline_activity_state.v1" => {:artifact, timeline_activity_state()},
+      "timeline_activity_state.v2" => {:artifact, timeline_activity_state()},
       "timeline_activity_status_state.v1" => {:artifact, timeline_activity_status_state()},
       "timeline_activity_approval_state.v1" => {:artifact, timeline_activity_approval_state()},
-      "timeline_activity_lifecycle_state.v1" => {:artifact, timeline_activity_lifecycle_state()},
+      "timeline_activity_lifecycle_state.v2" => {:artifact, timeline_activity_lifecycle_state()},
       "timeline_lifecycle_state_summary.v1" => {:artifact, timeline_lifecycle_state_summary()},
       "timeline_preservation_report.v1" => {:artifact, timeline_preservation_report()},
       "timeline_preservation_status.v1" => {:artifact, timeline_preservation_status()},
-      "timeline_integrity_report.v1" => {:artifact, timeline_integrity_report()},
-      "timeline_transition_application_summary.v1" =>
+      "timeline_integrity_report.v2" => {:artifact, timeline_integrity_report()},
+      "timeline_transition_application_summary.v2" =>
         {:artifact, timeline_transition_application_summary()},
-      "timeline_transition_application_report.v1" =>
-        {:path, "study_results/timeline_transition_application_report_v1.json"},
-      "approval_requirement.v1" => {:path, "study_results/approval_requirement_v1.json"},
-      "policy_decision.v1" => {:path, "study_results/policy_decision_v1.json"},
+      "timeline_transition_application_report.v2" =>
+        {:path, "study_results/timeline_transition_application_report_v2.json"},
+      "approval_requirement.v2" => {:path, "study_results/approval_requirement_v2.json"},
+      "policy_decision.v2" => {:path, "study_results/policy_decision_v2.json"},
       "branch_comparison_report.v1" => {:path, "study_results/branch_comparison_report_v1.json"},
       "ranking_comparison_report.v1" =>
         {:path, "study_results/ranking_comparison_report_v1.json"},
@@ -12774,10 +12774,10 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       "schema_validation_report.v1" => {:path, "study_results/schema_validation_report_v1.json"},
       "schema_validation_batch_report.v1" => {:artifact, schema_validation_batch_report()},
       "execution_report.v1" => {:path, "study_results/execution_report_v1.json"},
-      "operational_readiness_report.v1" => {:artifact, operational_readiness_report()},
-      "quality_gate_report.v1" => {:artifact, quality_gate_report()},
-      "result_artifact.v1" => {:path, "study_results/ground_track_crossings.json"},
-      "operator_review_package.v1" => {:path, "study_results/operator_review_package_v1.json"}
+      "operational_readiness_report.v2" => {:artifact, operational_readiness_report()},
+      "quality_gate_report.v2" => {:artifact, quality_gate_report()},
+      "result_artifact.v2" => {:path, "study_results/ground_track_crossings.json"},
+      "operator_review_package.v2" => {:path, "study_results/operator_review_package_v2.json"}
     }
   end
 
@@ -12844,7 +12844,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
     Timeline.publication_summary(
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:v2"
       },
       publication_sequence: 7,
@@ -13123,10 +13123,10 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   defp operational_import_eligibility_summary do
     %{
-      "schema_contract" => "operational_import_eligibility_summary.v1",
+      "schema_contract" => "operational_import_eligibility_summary.v2",
       "model" => "artifact_only_import_eligibility_summary",
-      "source" => "operational_readiness_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "operational_readiness_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -13145,7 +13145,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
       ],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "operational_readiness_report.v1",
+        "source" => "operational_readiness_report.v2",
         "operator_authority" => "not_granted_by_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
@@ -13272,7 +13272,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   defp station_reservation_report do
     OrbitalDynamics.station_reservation_report(%{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
           "contact_id" => "dl_reserved",
@@ -13292,11 +13292,11 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   defp operational_readiness_report do
     %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
-      "report_id" => "operational_readiness:planned_activity.v1:activity_1",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "operational_readiness:planned_activity.v2:activity_1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
       "readiness_level" => "import_eligible",
       "import_classification" => "importable",
@@ -13329,11 +13329,11 @@ defmodule OrbitalDynamics.SchedulerHandoffTest do
 
   defp operational_readiness_resource_report do
     %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
       "report_id" => "operational_readiness:resource_pressure",
-      "source_artifact_type" => "planned_activity.v1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_resource_pressure",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",

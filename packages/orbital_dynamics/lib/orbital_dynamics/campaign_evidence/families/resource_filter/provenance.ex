@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Provenance do
       key: "resource_filter_report",
       name: "resource_filter",
       replay: %{
-        contract: "resource_filter_report.v1",
+        contract: "resource_filter_report.v2",
         assumptions: ["resource_filter", "candidate_selection", :import_approval],
         steps: [
           {:copy,

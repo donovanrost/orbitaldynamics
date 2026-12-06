@@ -177,13 +177,13 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
              Validation.schema_migration_report()
 
     schema_migration_opts = [
-      deprecated_contracts: %{"campaign_plan.v1" => "campaign_strategy.v3"},
+      deprecated_contracts: %{"campaign_plan.v2" => "campaign_strategy.v4"},
       future_contracts: [
         %{
           schema_contract: "campaign_plan.v2",
           artifact_family: "campaign_plan",
           schema_version: 2,
-          replacement_contract: "campaign_strategy.v3",
+          replacement_contract: "campaign_strategy.v4",
           required_field_count: 12,
           optional_field_count: 3,
           nested_contract_count: 4

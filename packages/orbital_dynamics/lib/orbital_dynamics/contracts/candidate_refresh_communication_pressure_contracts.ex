@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_row_counts(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     canonical_counts =
       ContactAllocationRowCountCorrelation.correlated_counts(
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_contact_identities(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     issues
     |> validate_contact_allocation_outcome_identities(path, summary)
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_reason_identities(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     routes = Map.get(summary, "contact_ids_by_allocation_reason")
 
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_count_maps(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     Enum.reduce(ContactAllocationCountMapCorrelation.count_fields(), issues, fn field, acc ->
       counts = Map.get(summary, field)
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_resource_blocking(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     canonical = ContactAllocationResourceBlockingCorrelation.fields(summary)
 
@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_station_pressure_review(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     canonical = ContactAllocationStationPressureReviewCorrelation.fields(summary)
 
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_station_pressure_routing(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     canonical = ContactAllocationStationPressureRoutingCorrelation.fields(summary)
 
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_reservation_conflict(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     canonical = ContactAllocationReservationConflictCorrelation.fields(summary)
 
@@ -309,7 +309,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
   defp validate_contact_allocation_direction_fields(
          issues,
          path,
-         %{"contract" => "contact_allocation_report.v1"} = summary
+         %{"contract" => "contact_allocation_report.v2"} = summary
        ) do
     counts = Map.get(summary, "direction_counts")
     contact_ids_by_direction = Map.get(summary, "contact_ids_by_direction")
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
          issues,
          path,
          %{
-           "contract" => "contact_allocation_report.v1",
+           "contract" => "contact_allocation_report.v2",
            "direction_routing" => direction_routing
          } = summary
        )
@@ -433,7 +433,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
          issues,
          path,
          %{
-           "contract" => "contact_contention_report.v1"
+           "contract" => "contact_contention_report.v2"
          } = summary
        ) do
     issues
@@ -451,7 +451,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
          issues,
          path,
          %{
-           "contract" => "contact_contention_report.v1"
+           "contract" => "contact_contention_report.v2"
          } = summary
        ) do
     counts = Map.get(summary, "required_operator_action_counts")
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
          issues,
          path,
          %{
-           "contract" => "contact_contention_report.v1"
+           "contract" => "contact_contention_report.v2"
          } = summary
        ) do
     counts = Map.get(summary, "resource_scope_counts")
@@ -551,7 +551,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
          issues,
          path,
          %{
-           "contract" => "contact_contention_report.v1"
+           "contract" => "contact_contention_report.v2"
          } = summary
        ) do
     counts = Map.get(summary, "contact_contention_ground_station_counts")
@@ -610,7 +610,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
          issues,
          path,
          %{
-           "contract" => "contact_contention_report.v1",
+           "contract" => "contact_contention_report.v2",
            "direction_counts" => counts
          }
        )
@@ -639,7 +639,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
          issues,
          path,
          %{
-           "contract" => "contact_contention_report.v1"
+           "contract" => "contact_contention_report.v2"
          } = summary
        ) do
     counts = Map.get(summary, "contact_contention_contact_id_counts")
@@ -744,7 +744,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshCommunicationPressureContrac
          issues,
          path,
          %{
-           "contract" => "contact_contention_report.v1",
+           "contract" => "contact_contention_report.v2",
            "direction_routing" => direction_routing
          } = summary
        )

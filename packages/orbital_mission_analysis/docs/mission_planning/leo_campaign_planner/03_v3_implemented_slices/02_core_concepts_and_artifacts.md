@@ -20,10 +20,10 @@ The V3 concepts live with the planner:
   source/replacement scheduler handoff status, type, external ID, contract, and
   presence flags from activity context so an import queue can see whether a
   repaired replacement is already import-ready; the preserved `source_delta`
-  evidence itself is exported as nested `plan_delta.v1` and validated on
+  evidence itself is exported as nested `plan_delta.v2` and validated on
   operator-review rows, scheduler handoff rows, and preserved `source_review_row`
   copies. Approval review/import rows apply the same pattern to preserved
-  `source_requirement` evidence through nested `approval_requirement.v1`
+  `source_requirement` evidence through nested `approval_requirement.v2`
   schema and executable validation, and preserved source policy decision or
   escalation evidence is executable-validated for classification and routing
   identity before adapter handoff. Contact and resource suppression source
@@ -42,7 +42,7 @@ The V3 concepts live with the planner:
   operator-review rows, timeline feedback, station-contention, command-window,
   station-calendar, link-capacity, resource-projection, and policy-escalation record/review rows into
   deterministic adapter-facing actions and status counts. Standalone prior-plan
-  `planned_activity.v1` rows and direct operational-timeline rows can also
+  `planned_activity.v2` rows and direct operational-timeline rows can also
   replay command/contact/observation/attitude/maneuver feedback into V3 branch-local
   refresh, preserving source path and trust boundary without requiring a review
   wrapper first. Remaining

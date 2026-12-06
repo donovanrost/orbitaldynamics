@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
     TimelinePublicationContext
   }
 
-  @schema_contract "operational_quality_gate_import_readiness_summary.v1"
+  @schema_contract "operational_quality_gate_import_readiness_summary.v2"
 
   def build(%{} = quality_gate_report) do
     import_rows = quality_gate_report |> rows() |> import_readiness_rows()
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
     %{
       "schema_contract" => @schema_contract,
       "model" => "artifact_only_quality_gate_import_readiness_summary",
-      "source" => "quality_gate_report.v1",
+      "source" => "quality_gate_report.v2",
       "source_artifact_type" => quality_gate_report["source_artifact_type"],
       "source_artifact_id" => quality_gate_report["source_artifact_id"],
       "source_quality_gate_report_id" => quality_gate_report["report_id"],
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
         |> stable_sorted_ids(),
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_scheduler_write",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_import_readiness_summary",
         "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"

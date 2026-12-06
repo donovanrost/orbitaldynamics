@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.HandoffManifest.StrategyDecisionImport do
       requirement,
       opts,
       &OperatorReview.from_approval_requirement/1,
-      "approval_requirement.v1",
+      "approval_requirement.v2",
       &(&1["id"] || &1["activity_id"]),
       "approval_requirement"
     )
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.HandoffManifest.StrategyDecisionImport do
       decision,
       opts,
       &OperatorReview.from_policy_decision/1,
-      "policy_decision.v1",
+      "policy_decision.v2",
       &(&1["id"] || &1["policy_bundle_id"]),
       "policy_decision"
     )

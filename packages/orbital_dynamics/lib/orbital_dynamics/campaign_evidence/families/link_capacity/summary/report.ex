@@ -2,8 +2,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Summary.Report 
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Values read from one link capacity input: a `link_capacity_report.v1` report or a
-  # `link_capacity_summary.v1` / `relay_data_path_summary.v1` summary. Values come from
+  # Values read from one link capacity input: a `link_capacity_report.v2` report or a
+  # `link_capacity_summary.v2` / `relay_data_path_summary.v1` summary. Values come from
   # the report's rows (the report itself when it has none) and fall back to the
   # report's own fields; a link capacity summary is read from its fields.
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Summary.Report 
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
   alias OrbitalDynamics.Communications.LinkCapacity, as: CommunicationsLinkCapacity
 
-  @link_capacity_summary "link_capacity_summary.v1"
+  @link_capacity_summary "link_capacity_summary.v2"
   @relay_data_path_summary "relay_data_path_summary.v1"
 
   @identifiers ~w(contact_ids source_window_ids station_calendar_entry_ids station_calendar_provider_entry_ids)
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Summary.Report 
     cond do
       contract?(summary, @link_capacity_summary) and rows != [] ->
         %{
-          "schema_contract" => "link_capacity_report.v1",
+          "schema_contract" => "link_capacity_report.v2",
           "rows" => rows,
           "source" => summary["source"]
         }

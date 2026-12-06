@@ -15,7 +15,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.Export do
   @shortdoc "Exports OrbitalDynamics built-in policy bundles"
 
   @legacy_fixture_names %{
-    "mission_ops_escalation_v1" => "policy_bundle_v1.json"
+    "mission_ops_escalation_v1" => "policy_bundle_v2.json"
   }
 
   @impl Mix.Task

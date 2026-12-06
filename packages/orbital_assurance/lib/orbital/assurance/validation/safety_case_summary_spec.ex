@@ -1,19 +1,19 @@
 defmodule Orbital.Assurance.Validation.SafetyCaseSummarySpec do
   @moduledoc """
-  Contract of `validation_safety_case_summary.v1` (`Orbital.Assurance.Validation.SafetyCaseSummary`).
+  Contract of `validation_safety_case_summary.v2` (`Orbital.Assurance.Validation.SafetyCaseSummary`).
 
   Shapes and vocabularies are derived. The semantic checks replay the evidence-derived status,
   counts and groupings of the summary and the per-evidence count roll-ups.
   """
 
   use Orbital.Artifact.Spec,
-    contract: "validation_safety_case_summary.v1",
+    contract: "validation_safety_case_summary.v2",
     family: "validation_safety_case_summary",
-    version: 1,
+    version: 2,
     nested_contracts: [
       "model_acceptance_report.v1",
-      "operational_readiness_report.v1",
-      "quality_gate_report.v1",
+      "operational_readiness_report.v2",
+      "quality_gate_report.v2",
       "schema_validation_report.v1",
       "schema_validation_batch_report.v1",
       "validation_reference_fixture_report.v1"
@@ -201,14 +201,14 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummarySpec do
     |> row_status(
       path,
       row,
-      "operational_readiness_report.v1",
+      "operational_readiness_report.v2",
       readiness_status(row),
       "must match operational-readiness evidence counts"
     )
     |> row_status(
       path,
       row,
-      "quality_gate_report.v1",
+      "quality_gate_report.v2",
       quality_gate_status(row),
       "must match quality-gate evidence counts"
     )
