@@ -3976,7 +3976,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   end
 
   defp candidate_rejection_report do
-    Timeline.candidate_rejection_report(
+    OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
       [
         %{
           id: :dl_reserved,

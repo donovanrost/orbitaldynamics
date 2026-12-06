@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRejectionFilterTest do
       |> put_in(["score_terms", "repair_priority"], 490.0)
 
     rejection_report =
-      Timeline.candidate_rejection_report(
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :dl_rejected,

@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   )
 
   defp normalized_token(value) do
-    OrbitalDynamics.Timeline.CandidateRejectionConditionPolicy.normalized_token(value)
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.normalized_token(value)
   end
 
   @doc false

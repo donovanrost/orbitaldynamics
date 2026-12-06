@@ -69,7 +69,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
       "candidate_id_sets_by_rejection_reason" => candidate_id_sets_by_rejection_reason(rows),
       "candidate_ids_by_required_operator_action" =>
         candidate_ids_by_required_operator_action(rows),
-      "required_operator_action_counts" => OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "required_operator_action"),
+      "required_operator_action_counts" =>
+        OrbitalDynamics.Timeline.CountSummaryPolicy.count_by(rows, "required_operator_action"),
       "model_limits" => [
         "artifact_only",
         "does_not_select_candidates",
@@ -160,27 +161,20 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
 
   defp candidate_rejection_reasons(activity, timeline_row) do
     (declared_candidate_rejection_reasons(activity) ++
-       derived_candidate_rejection_reasons(activity, timeline_row))
+       derive(activity, timeline_row))
     |> Enum.uniq()
     |> Enum.sort()
   end
 
   defp declared_candidate_rejection_reasons(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionReasonPolicy.declared(
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.declared(
       activity,
       @candidate_rejection_reasons
     )
   end
 
   defp declared_rejection_reason_values(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionReasonPolicy.declared_values(activity)
-  end
-
-  defp derived_candidate_rejection_reasons(activity, timeline_row) do
-    OrbitalDynamics.Timeline.CandidateRejectionDerivedReasonPolicy.derive(
-      activity,
-      timeline_row
-    )
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.declared_values(activity)
   end
 
   defp candidate_reviewable?(_activity, []), do: false
@@ -195,27 +189,117 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
     end
   end
 
+  defp derive(activity, timeline_row) do
+    []
+    |> maybe_add_reason(timeline_row["invalid_activity_input"] == true, "invalid_candidate_input")
+    |> maybe_add_reason(station_unavailable?(activity), "station_unavailable")
+    |> maybe_add_reason(station_reserved?(activity), "station_reserved")
+    |> maybe_add_reason(station_capacity_reduced?(activity), "station_capacity_reduced")
+    |> maybe_add_reason(locked_overlap?(activity), "overlaps_locked_timeline_item")
+    |> maybe_add_reason(
+      first_boolean(activity, ["payload_available"]) == false,
+      "payload_unavailable"
+    )
+    |> maybe_add_reason(
+      first_boolean(activity, ["antenna_available"]) == false,
+      "antenna_unavailable"
+    )
+    |> maybe_add_reason(negative_margin?(activity, ["fuel_margin"]), "fuel_margin_too_low")
+    |> maybe_add_reason(negative_margin?(activity, ["storage_margin"]), "storage_full")
+    |> maybe_add_reason(
+      negative_margin?(activity, ["battery_margin", "power_margin", "battery_state_of_charge"]),
+      "battery_margin_too_low"
+    )
+    |> maybe_add_reason(contact_too_short?(activity), "contact_too_short")
+    |> maybe_add_reason(policy_blocked?(activity), "policy_blocked")
+    |> maybe_add_reason(stale_state?(activity), "stale_state")
+    |> maybe_add_reason(model_incompatible?(activity), "model_incompatible")
+    |> maybe_add_reason(quality_gate_failed?(activity), "quality_gate_failed")
+  end
+
+  defp maybe_add_reason(reasons, true, reason), do: [reason | reasons]
+  defp maybe_add_reason(reasons, _condition, _reason), do: reasons
+
+  defp station_unavailable?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.station_unavailable?(activity)
+  end
+
+  defp station_reserved?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.station_reserved?(activity)
+  end
+
+  defp station_capacity_reduced?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.station_capacity_reduced?(activity)
+  end
+
+  defp locked_overlap?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.locked_overlap?(activity)
+  end
+
+  defp negative_margin?(activity, fields) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.negative_margin?(activity, fields)
+  end
+
+  defp contact_too_short?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.contact_too_short?(activity)
+  end
+
+  defp policy_blocked?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.policy_blocked?(activity)
+  end
+
+  defp stale_state?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.stale_state?(activity)
+  end
+
+  defp model_incompatible?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.model_incompatible?(activity)
+  end
+
+  defp quality_gate_failed?(activity) do
+    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.quality_gate_failed?(activity)
+  end
+
+  defp first_boolean(activity, fields) do
+    OrbitalDynamics.Activity.Normalize.BooleanPolicy.first_boolean(activity, fields)
+  end
+
   defp reason_counts(rows) do
-    OrbitalDynamics.Timeline.CandidateRejectionSummaryPolicy.reason_counts(rows)
+    rows
+    |> Enum.flat_map(& &1["rejection_reasons"])
+    |> Enum.frequencies()
   end
 
   defp candidate_rejection_row_ids(rows, predicate) do
-    OrbitalDynamics.Timeline.CandidateRejectionSummaryPolicy.candidate_rejection_row_ids(
-      rows,
-      predicate
-    )
+    rows
+    |> Enum.filter(predicate)
+    |> Enum.map(& &1["candidate_id"])
+    |> sorted_uniq()
   end
 
   defp candidate_id_sets_by_rejection_reason(rows) do
-    OrbitalDynamics.Timeline.CandidateRejectionSummaryPolicy.candidate_id_sets_by_rejection_reason(
-      rows
-    )
+    rows
+    |> Enum.flat_map(fn row ->
+      row
+      |> Map.get("rejection_reasons", [])
+      |> Enum.map(&{&1, row["candidate_id"]})
+    end)
+    |> Enum.group_by(fn {reason, _candidate_id} -> reason end, fn {_reason, candidate_id} ->
+      candidate_id
+    end)
+    |> Map.new(fn {reason, candidate_ids} -> {reason, sorted_uniq(candidate_ids)} end)
   end
 
   defp candidate_ids_by_required_operator_action(rows) do
-    OrbitalDynamics.Timeline.CandidateRejectionSummaryPolicy.candidate_ids_by_required_operator_action(
-      rows
-    )
+    rows
+    |> Enum.group_by(& &1["required_operator_action"], & &1["candidate_id"])
+    |> Map.new(fn {action, candidate_ids} -> {action, sorted_uniq(candidate_ids)} end)
   end
 
+  defp sorted_uniq(values) do
+    values
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
 end

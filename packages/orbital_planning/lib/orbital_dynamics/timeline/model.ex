@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.Timeline.Model do
     invalid_candidate_input
     declared_rejection
   )
-  @candidate_rejection_station_capacity_fraction_fields OrbitalDynamics.Timeline.CandidateRejectionStationPolicy.capacity_fraction_fields()
+  @candidate_rejection_station_capacity_fraction_fields OrbitalDynamics.Timeline.CandidateRejectionVocabulary.capacity_fraction_fields()
   @candidate_rejection_station_capacity_fraction_paths Enum.flat_map(
                                                          @candidate_rejection_station_capacity_fraction_fields,
                                                          fn field ->

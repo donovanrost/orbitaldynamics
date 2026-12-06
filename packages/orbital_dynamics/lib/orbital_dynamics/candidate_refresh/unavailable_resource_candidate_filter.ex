@@ -10,7 +10,6 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Report,
     as: ContactAllocationReport
 
-  alias OrbitalDynamics.Timeline
 
   @quality_summary_contract "operational_quality_gate_unavailable_resource_summary.v1"
   @quality_summary_model "artifact_only_quality_gate_unavailable_resource_summary"
@@ -120,7 +119,9 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
       report =
         explained
         |> Enum.reverse()
-        |> Timeline.candidate_rejection_report(source: candidate_rejection_source(sources))
+        |> OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
+          source: candidate_rejection_source(sources)
+        )
 
       {
         Enum.reverse(kept),

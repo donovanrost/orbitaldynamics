@@ -16,6 +16,7 @@ end
 {t_ast, t_comments} = parse.(target_path)
 {:defmodule, tdm, [t_name, [{tdok, {:__block__, tbm, t_forms}}]]} = t_ast
 t_mod = modname.(t_name)
+nometa = fn x -> Macro.prewalk(x, fn {a, _, c} when is_atom(c) -> {a, [], nil}; {a, _, b} -> {a, [], b}; n -> n end) end
 head_of = fn {:when, _, [h, _]} -> h; h -> h end
 key_of = fn {_, _, [head | _]} -> {n, _, a} = head_of.(head); {n, length(a || [])} end
 
@@ -30,23 +31,27 @@ src_forms =
 
 # external usage of source functions: references anywhere except target and source files
 ext_text = for f <- all_files, f != target_path, f not in Map.values(src_files), into: %{}, do: {f, File.read!(f)}
-used_ext = fn s, name -> Enum.any?(ext_text, fn {_, t} -> Regex.match?(~r/#{Regex.escape(s)}\.#{Regex.escape(Atom.to_string(name))}\b/, t) end) end
+used_ext = fn s, name -> Enum.any?(ext_text, fn {_, t} -> Regex.match?(~r/#{Regex.escape(s)}\.#{Regex.escape(Atom.to_string(name))}(?![A-Za-z0-9_])/, t) end) end
 
 # 1. drop wrappers in target that only forward to a source function
-wrapper_target = fn
+wrapper_target = fn allowed ->
+ fn
   {k, _, [head, [{{:__block__, _, [:do]}, body}]]} when k in [:def, :defp] ->
     {w, _, hargs} = head_of.(head)
     hargs = hargs || []
     case body do
       {{:., _, [{:__aliases__, _, p}, f]}, _, cargs} ->
-        if Enum.join(p, ".") in sources and Macro.to_string(Macro.prewalk({:x, [], hargs}, fn {a, _, c} when is_atom(c) -> {a, [], nil}; n -> n end)) == Macro.to_string(Macro.prewalk({:x, [], cargs}, fn {a, _, c} when is_atom(c) -> {a, [], nil}; n -> n end)), do: {w, length(hargs), f, k}
+        if Enum.join(p, ".") in allowed and nometa.(hargs) == nometa.(cargs), do: {w, length(hargs), f, k}
       _ -> nil
     end
   _ -> nil
+ end
 end
+wrapper_target_t = wrapper_target.(sources)
+wrapper_target_s = wrapper_target.([t_mod | sources])
 {wrappers, t_forms} =
   Enum.reduce(t_forms, {%{}, []}, fn form, {ws, keep} ->
-    case (case form do {k, _, _} when k in [:def, :defp] -> wrapper_target.(form); _ -> nil end) do
+    case (case form do {k, _, _} when k in [:def, :defp] -> wrapper_target_t.(form); _ -> nil end) do
       {w, ar, f, kind} -> {Map.put(ws, {w, ar}, {f, kind}), keep}
       nil -> {ws, [form | keep]}
     end
@@ -56,6 +61,23 @@ t_forms = Enum.reverse(t_forms)
 t_forms = t_forms |> Enum.with_index() |> Enum.reject(fn {{:@, _, [{a, _, _}]}, i} when a in [:doc, :spec] ->
     case Enum.at(t_forms, i + 1) do {k, _, _} when k in [:def, :defp] -> false; {:@, _, [{a2, _, _}]} when a2 in [:doc, :spec] -> false; _ -> true end
   _ -> false end) |> Enum.map(&elem(&1, 0))
+
+# 1b. drop forwarding wrappers inside the sources (they forward to another merged module)
+{wrappers, src_forms} =
+  Enum.reduce(src_forms, {wrappers, %{}}, fn {s, {forms, comments}}, {ws, acc} ->
+    {ws, kept} =
+      Enum.reduce(forms, {ws, []}, fn form, {ws2, keep} ->
+        case (case form do {k, _, _} when k in [:def, :defp] -> wrapper_target_s.(form); _ -> nil end) do
+          {w, ar, f, kind} -> {Map.put(ws2, {w, ar}, {f, kind}), keep}
+          nil -> {ws2, [form | keep]}
+        end
+      end)
+    kept = Enum.reverse(kept)
+    kept = kept |> Enum.with_index() |> Enum.reject(fn {{:@, _, [{a, _, _}]}, i} when a in [:doc, :spec] ->
+        case Enum.at(kept, i + 1) do {k, _, _} when k in [:def, :defp] -> false; {:@, _, [{a2, _, _}]} when a2 in [:doc, :spec] -> false; _ -> true end
+      _ -> false end) |> Enum.map(&elem(&1, 0))
+    {ws, Map.put(acc, s, {kept, comments})}
+  end)
 
 # 2. collect source defs and attrs
 t_keys = for {k, _, _} = f <- t_forms, k in [:def, :defp], into: MapSet.new(), do: key_of.(f)
@@ -69,11 +91,13 @@ new_forms =
           if t_attrs[a] == Macro.to_string(v), do: acc, else: if(Map.has_key?(t_attrs, a), do: raise("attr clash #{a} from #{s}"), else: acc ++ [f])
         {k, m, [head | rest]} when k in [:def, :defp] ->
           key = key_of.({k, m, [head | rest]})
-          if key in t_keys, do: raise("collision #{inspect(key)} from #{s}")
+          dup? = key in t_keys and Enum.any?(t_forms, fn f -> match?({kk, _, _} when kk in [:def, :defp], f) and key_of.(f) == key and nometa.(put_elem(f, 0, :def)) == nometa.({:def, m, [head | rest]}) end)
+          if key in t_keys and not dup?, do: raise("collision #{inspect(key)} from #{s}")
           {n, _} = key
+          if dup?, do: acc, else: (
           vis = if k == :def and used_ext.(s, n), do: :def, else: :defp
           vis = if Enum.any?(wrappers, fn {_, {f, kind}} -> f == n and kind == :def end), do: :def, else: vis
-          acc ++ [{vis, m, [head | rest]}]
+          acc ++ [{vis, m, [head | rest]}])
         {:alias, _, _} = f -> acc ++ [f]
         f -> acc ++ [f]
       end
@@ -89,7 +113,7 @@ wrapper_map = for {{w, ar}, {f, _}} <- wrappers, into: %{}, do: {{w, ar}, f}
 rewrite = fn forms ->
   Macro.prewalk(forms, fn
     {{:., _, [{:__aliases__, _, p}, f]}, m, args} = n when is_list(args) ->
-      if Enum.join(p, ".") in sources or Enum.join(p, ".") == t_mod, do: {f, m, args}, else: n
+      if Enum.join(p, ".") in sources or Enum.join(p, ".") == t_mod, do: {f, Keyword.drop(m, [:no_parens]), args}, else: n
     {w, m, args} = n when is_atom(w) and is_list(args) and args != [] ->
       case wrapper_map[{w, length(args)}] do nil -> n; f -> {f, m, args} end
     {:&, am, [{:/, sm, [{w, wm, ctx}, {:__block__, bm, [ar]}]}]} = n when is_atom(w) and is_atom(ctx) ->
@@ -106,11 +130,11 @@ rewrite_caps = fn forms ->
   end)
 end
 all_forms = all_forms |> rewrite_caps.() |> rewrite.()
-all_comments = t_comments ++ Enum.flat_map(src_forms, fn {_, {_, c}} -> c end)
+all_comments = t_comments
 File.write!(target_path, fmt.({:defmodule, tdm, [t_name, [{tdok, {:__block__, tbm, all_forms}}]]}, all_comments))
 
 # 4. repoint external references and delete source files
-for {s, f} <- src_files, do: File.rm!(f)
+IO.puts("written"); for {_s, f} <- src_files, do: File.rm!(f)
 for {f, t} <- ext_text do
   new = Enum.reduce(sources, t, fn s, acc ->
     acc = Regex.replace(~r/\b#{Regex.escape(s)}\./, acc, t_mod <> ".")
