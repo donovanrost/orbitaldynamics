@@ -4135,7 +4135,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
   test "strategy import lifts generated branch resource projection review rows" do
     manifest =
       HandoffManifest.from_strategy_artifact(%{
-        "schema_version" => 3,
+        "schema_version" => 4,
         "strategy_metadata" => %{"strategy_id" => "strategy:resource_projection"},
         "recommendation" => %{
           "schema_contract" => "strategy_recommendation.v2",

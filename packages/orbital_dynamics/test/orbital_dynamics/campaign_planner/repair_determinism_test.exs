@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
       })
 
     assert left == right
-    assert left["schema_version"] == 2
+    assert left["schema_version"] == 3
     assert left["source_plan_id"] == "campaign_plan:test:2026-05-13T00:00:00Z"
     assert annotated["repair_metadata"]["repair_id"] == left["repair_metadata"]["repair_id"]
 

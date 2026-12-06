@@ -1457,7 +1457,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert HandoffManifest.capability().model == :artifact_only_scheduler_handoff_manifest
 
     assert HandoffManifest.capability().known_limits == [
-             :does_not_write_cadence,
+             :does_not_write_scheduler,
              :does_not_approve_operator_actions,
              :does_not_resolve_schedule_conflicts,
              :review_rows_are_adapter_handoff_not_operator_approval
@@ -1503,8 +1503,8 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         "source_artifact_id" => source_id
       },
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_api_writes",
-        "authorization_boundary" => "operator_review_or_cadence_adapter_must_authorize_import",
+        "execution_boundary" => "artifact_only_no_scheduler_api_writes",
+        "authorization_boundary" => "operator_review_or_scheduler_adapter_must_authorize_import",
         "row_source" => "empty_conformance_fixture",
         "deterministic_ordering" => "source_order"
       },

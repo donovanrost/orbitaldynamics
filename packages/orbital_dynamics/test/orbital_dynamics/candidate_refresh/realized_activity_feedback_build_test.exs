@@ -575,9 +575,9 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
     assert provenance["source_realized_activity_count"] == 3
 
     assert provenance["source_realized_activity_paths"] == [
+             "operator_review_package.rows.source_feedback",
              "scheduler_handoff_manifest.rows.source_feedback",
-             "scheduler_handoff_manifest.rows.source_review_row.source_feedback",
-             "operator_review_package.rows.source_feedback"
+             "scheduler_handoff_manifest.rows.source_review_row.source_feedback"
            ]
 
     assert provenance["source_realized_activity_type_counts"] == %{

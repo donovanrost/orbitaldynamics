@@ -80,19 +80,19 @@ The fenced block is the source of truth consumed by the focused workflow test.
     "artifact_contracts": [
       {
         "contract": "result_artifact.v2",
-        "schema_version": 1
-      },
-      {
-        "contract": "campaign_repair.v3",
         "schema_version": 2
       },
       {
-        "contract": "campaign_strategy.v4",
+        "contract": "campaign_repair.v3",
         "schema_version": 3
       },
       {
+        "contract": "campaign_strategy.v4",
+        "schema_version": 4
+      },
+      {
         "contract": "scheduler_handoff_manifest.v2",
-        "schema_version": 1
+        "schema_version": 2
       }
     ],
     "failure": {
@@ -149,7 +149,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
       },
       "expected_output": {
         "validation_contract": "result_artifact.v2",
-        "schema_version": 1,
+        "schema_version": 2,
         "assertions": [
           {
             "path": ["study_id"],
@@ -224,7 +224,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           "path": "study_results/leo_constellation_campaign.json",
           "artifact_key": "campaign_plan",
           "validation_contract": "campaign_plan.v2",
-          "schema_version": 1
+          "schema_version": 2
         }
       ],
       "determinism": {
@@ -239,7 +239,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
       },
       "expected_output": {
         "validation_contract": "campaign_repair.v3",
-        "schema_version": 2,
+        "schema_version": 3,
         "assertions": [
           {
             "path": ["planner"],
@@ -428,7 +428,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           "path": "study_results/leo_constellation_campaign.json",
           "artifact_key": "campaign_plan",
           "validation_contract": "campaign_plan.v2",
-          "schema_version": 1
+          "schema_version": 2
         }
       ],
       "determinism": {
@@ -443,7 +443,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
       },
       "expected_output": {
         "validation_contract": "campaign_strategy.v4",
-        "schema_version": 3,
+        "schema_version": 4,
         "assertions": [
           {
             "path": ["planner"],
@@ -451,7 +451,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           },
           {
             "path": ["strategy_metadata", "strategy_id"],
-            "value": "eee800f7fe37cbfa3edc6ecca58075ead7a642cd1f08851041c5d9a2da1a402a"
+            "value": "20f9144cb04ff186c9f7f23f570898a723ccb87d68c9689a6e168410fd83a488"
           },
           {
             "path": ["source_plan_id"],

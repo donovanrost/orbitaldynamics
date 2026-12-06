@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
         "studies/leo_constellation_campaign_repair_v2.json"
       )
 
-    assert artifact["schema_version"] == 2
+    assert artifact["schema_version"] == 3
 
     assert artifact["source_plan_id"] ==
              "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z"

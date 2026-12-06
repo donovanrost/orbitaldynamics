@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Validation.ReadinessQualityFixtureCoverageTest do
     schema_validation_
     validation_safety_case_
   )
-  @import_readiness_suffix "_import_readiness_summary.v1"
+  @import_readiness_marker "_import_readiness_summary.v"
 
   test "every registered readiness/quality artifact contract has a curated reference fixture" do
     family_contracts =
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Validation.ReadinessQualityFixtureCoverageTest do
   end
 
   defp family_contract?(contract) do
-    String.ends_with?(contract, @import_readiness_suffix) or
+    String.contains?(contract, @import_readiness_marker) or
       Enum.any?(@family_contract_prefixes, &String.starts_with?(contract, &1))
   end
 end

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignSuppressionTest do
 
   test "builds campaign review package from contact and resource filter suppressions" do
     artifact = %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "plan_id" => "campaign_plan:resource_filter",
       "contact_contention_resolution_report" => %{"recommendations" => []},
       "contact_filter_report" => %{

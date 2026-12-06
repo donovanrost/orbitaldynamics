@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorPlanCandidates do
   end
 
   defp v2_repair_artifact?(prior_plan) do
-    Map.get(prior_plan, "schema_version") == 2 or
+    Map.get(prior_plan, "schema_version") == 3 or
       Map.get(prior_plan, "planner") == "campaign_planner.v2"
   end
 end

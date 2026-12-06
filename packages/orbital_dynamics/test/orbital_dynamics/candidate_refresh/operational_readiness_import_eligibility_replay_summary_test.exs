@@ -74,9 +74,9 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessImportEligibility
                  "blocked_gate_count" => 4,
                  "non_passed_gate_count" => 12,
                  "non_passed_gate_ids" => [
-                   "scheduler_handoff",
                    "operational_mode",
-                   "operator_review"
+                   "operator_review",
+                   "scheduler_handoff"
                  ],
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ops_import_eligibility_summary"]
@@ -99,9 +99,9 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessImportEligibility
     assert replay_summary["non_passed_gate_count"] == 12
 
     assert replay_summary["non_passed_gate_ids"] == [
-             "scheduler_handoff",
              "operational_mode",
-             "operator_review"
+             "operator_review",
+             "scheduler_handoff"
            ]
 
     assert replay_summary["trust_boundary_status"] == "declared"

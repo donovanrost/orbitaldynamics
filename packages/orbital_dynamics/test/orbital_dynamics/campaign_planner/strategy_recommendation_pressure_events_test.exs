@@ -392,8 +392,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
                "scheduler_handoff:selected:v1"
              ],
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:selected:v1",
-               "operator_review:selected:v1"
+               "operator_review:selected:v1",
+               "scheduler_handoff:selected:v1"
              ],
              "downstream_invalidation_reason_counts" => %{
                "dependency_impact_review_required" => 2

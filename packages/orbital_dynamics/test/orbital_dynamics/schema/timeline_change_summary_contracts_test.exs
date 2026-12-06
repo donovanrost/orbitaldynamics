@@ -271,10 +271,10 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "downstream_invalidation_status" => "invalidated",
              "publication_authority" => "mission_operations",
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
-             "downstream_product_ids" => ["scheduler_handoff:plan:v1", "operator_review:plan:v1"],
+             "downstream_product_ids" => ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "dependency_impact_status" => "review_required",
              "dependency_impact_row_count" => 2,
@@ -394,7 +394,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
              Schema.validate_artifact(summary)
 
-    invalid_source = Map.put(summary, "source", "timeline_diff_report.v2")
+    invalid_source = Map.put(summary, "source", "timeline_diff_report.v1")
 
     assert {:error, validation_report} = Schema.validate_artifact(invalid_source)
 
@@ -1112,7 +1112,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
                  &1["message"] =~ "stable ID")
            )
 
-    invalid_source_contract = Map.put(summary, "source_artifact_type", "timeline_diff_report.v2")
+    invalid_source_contract = Map.put(summary, "source_artifact_type", "timeline_diff_report.v1")
 
     assert {:error, validation_report} = Schema.validate_artifact(invalid_source_contract)
 

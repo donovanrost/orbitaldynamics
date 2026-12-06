@@ -1386,9 +1386,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
                "gate_ids_by_status" => %{
                  "passed" => [
                    "adapter_boundary",
-                   "scheduler_handoff",
                    "operational_mode",
                    "operator_review",
+                   "scheduler_handoff",
                    "source_contract"
                  ]
                },
@@ -1416,9 +1416,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
                  "gate_ids_by_classification" => %{
                    "importable" => [
                      "adapter_boundary",
-                     "scheduler_handoff",
                      "operational_mode",
                      "operator_review",
+                     "scheduler_handoff",
                      "source_contract"
                    ]
                  },
@@ -1734,14 +1734,14 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
                  "quality_gate:resource_projection_report.v2:resource_summaries",
                "non_passed_gate_count" => 3,
                "non_passed_gate_ids" => [
-                 "scheduler_handoff",
                  "operator_review",
-                 "resource_availability"
+                 "resource_availability",
+                 "scheduler_handoff"
                ],
                "non_passed_quality_gate_row_ids" => [
-                 "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6",
                  "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5",
-                 "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
+                 "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
+                 "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6"
                ],
                "model_limits" => [
                  "quality_gate_summary_derives_classification_from_gate_rows",

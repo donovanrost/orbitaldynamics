@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
   def base_plan(overrides) do
     Map.merge(
       %{
-        "schema_version" => 1,
+        "schema_version" => 2,
         "generated_at" => "2026-05-13T00:00:00Z",
         "planner" => "campaign_planner.v1",
         "plan_id" => "campaign_plan:test:2026-05-13T00:00:00Z",

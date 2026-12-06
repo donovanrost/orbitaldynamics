@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
 
   test "builds repair review package from approval requirements and warnings" do
     artifact = %{
-      "schema_version" => 2,
+      "schema_version" => 3,
       "repair_metadata" => %{
         "repair_id" => "repair:1",
         "timeline_protection" => %{

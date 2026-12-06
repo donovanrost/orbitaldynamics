@@ -88,12 +88,12 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
   # Repair and strategy artifacts carry `schema_version`, not `schema_contract`.
   defp matcher("campaign_repair.v3", _spec),
     do:
-      &(is_map(&1) and &1["schema_version"] == 2 and is_list(&1["activities"]) and
+      &(is_map(&1) and &1["schema_version"] == 3 and is_list(&1["activities"]) and
           is_list(&1["deltas"]) and is_map(&1["realized_state_snapshot"]))
 
   defp matcher("campaign_strategy.v4", _spec),
     do:
-      &(is_map(&1) and &1["schema_version"] == 3 and is_list(&1["branches"]) and
+      &(is_map(&1) and &1["schema_version"] == 4 and is_list(&1["branches"]) and
           is_map(&1["recommendation"]) and is_map(&1["strategy_policy"]))
 
   defp matcher(_name, spec), do: &Equivalence.matches?(&1, spec)

@@ -431,8 +431,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                "analysis_only" => ["operational_mode"],
                "passed" => [
                  "adapter_boundary",
-                 "scheduler_handoff",
                  "operator_review",
+                 "scheduler_handoff",
                  "source_contract"
                ]
              },
@@ -440,8 +440,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                "analysis_only" => ["operational_mode"],
                "importable" => [
                  "adapter_boundary",
-                 "scheduler_handoff",
                  "operator_review",
+                 "scheduler_handoff",
                  "source_contract"
                ]
              },
@@ -1206,9 +1206,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "gate_ids_by_status" => %{
                "passed" => [
                  "adapter_boundary",
-                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
+                 "scheduler_handoff",
                  "source_contract"
                ],
                "review_required" => ["mission_policy"]
@@ -1216,9 +1216,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "gate_ids_by_classification" => %{
                "importable" => [
                  "adapter_boundary",
-                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
+                 "scheduler_handoff",
                  "source_contract"
                ],
                "review_only" => ["mission_policy"]
@@ -1226,9 +1226,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "quality_gate_row_ids_by_status" => %{
                "passed" => [
                  "quality_gate:planned_activity.v2:activity_1:adapter_boundary:3",
-                 "quality_gate:planned_activity.v2:activity_1:scheduler_handoff:6",
                  "quality_gate:planned_activity.v2:activity_1:operational_mode:2",
                  "quality_gate:planned_activity.v2:activity_1:operator_review:5",
+                 "quality_gate:planned_activity.v2:activity_1:scheduler_handoff:6",
                  "quality_gate:planned_activity.v2:activity_1:source_contract:1"
                ],
                "review_required" => [
@@ -1238,9 +1238,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "quality_gate_row_ids_by_classification" => %{
                "importable" => [
                  "quality_gate:planned_activity.v2:activity_1:adapter_boundary:3",
-                 "quality_gate:planned_activity.v2:activity_1:scheduler_handoff:6",
                  "quality_gate:planned_activity.v2:activity_1:operational_mode:2",
                  "quality_gate:planned_activity.v2:activity_1:operator_review:5",
+                 "quality_gate:planned_activity.v2:activity_1:scheduler_handoff:6",
                  "quality_gate:planned_activity.v2:activity_1:source_contract:1"
                ],
                "review_only" => [
@@ -1249,9 +1249,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              },
              "passed_gate_ids" => [
                "adapter_boundary",
-               "scheduler_handoff",
                "operational_mode",
                "operator_review",
+               "scheduler_handoff",
                "source_contract"
              ],
              "review_required_gate_ids" => ["mission_policy"],
@@ -1337,9 +1337,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "gate_ids_by_status" => %{
                "passed" => [
                  "adapter_boundary",
-                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
+                 "scheduler_handoff",
                  "source_contract"
                ],
                "review_required" => ["mission_policy"]
@@ -1347,9 +1347,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "gate_ids_by_classification" => %{
                "importable" => [
                  "adapter_boundary",
-                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
+                 "scheduler_handoff",
                  "source_contract"
                ],
                "review_only" => ["mission_policy"]
@@ -1362,9 +1362,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              },
              "passed_gate_ids" => [
                "adapter_boundary",
-               "scheduler_handoff",
                "operational_mode",
                "operator_review",
+               "scheduler_handoff",
                "source_contract"
              ],
              "review_required_gate_ids" => ["mission_policy"],
@@ -2706,15 +2706,15 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert %{
              "gate_ids_by_status" => %{
                "review_required" => [
-                 "scheduler_handoff",
                  "operator_review",
-                 "resource_availability"
+                 "resource_availability",
+                 "scheduler_handoff"
                ]
              },
              "review_required_gate_ids" => [
-               "scheduler_handoff",
                "operator_review",
-               "resource_availability"
+               "resource_availability",
+               "scheduler_handoff"
              ]
            } = quality_gate_report
 
@@ -4054,12 +4054,12 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "source_artifact_ids" => ["timeline:published_plan:v2"],
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
              "downstream_product_ids" => [
-               "scheduler_handoff:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "dependency_impact_row_count" => 2,
              "timeline_diff_row_count" => 3,

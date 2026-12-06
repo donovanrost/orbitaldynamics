@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
     assert schema["additionalProperties"] == true
     assert "plan_id" in schema["required"]
     assert schema["properties"]["schema_version"]["type"] == "integer"
-    assert schema["properties"]["schema_version"]["const"] == 1
+    assert schema["properties"]["schema_version"]["const"] == 2
     assert schema["properties"]["activities"]["type"] == "array"
 
     assert %{

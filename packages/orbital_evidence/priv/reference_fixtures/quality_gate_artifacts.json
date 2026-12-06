@@ -260,11 +260,11 @@
       "gate_count": 6,
       "gate_ids_by_classification": {
         "importable": ["adapter_boundary","operational_mode","source_contract"],
-        "review_only": ["scheduler_handoff","operator_review","resource_availability"]
+        "review_only": ["operator_review","resource_availability","scheduler_handoff"]
       },
       "gate_ids_by_status": {
         "passed": ["adapter_boundary","operational_mode","source_contract"],
-        "review_required": ["scheduler_handoff","operator_review","resource_availability"]
+        "review_required": ["operator_review","resource_availability","scheduler_handoff"]
       },
       "gate_status_counts": {
         "passed": 3,
@@ -274,8 +274,8 @@
       "model": "artifact_only_quality_gate_summary",
       "model_limit_count": 2,
       "non_passed_gate_count": 3,
-      "non_passed_gate_keys": "scheduler_handoff|operator_review|resource_availability",
-      "non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
+      "non_passed_gate_keys": "operator_review|resource_availability|scheduler_handoff",
+      "non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4|quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6",
       "operator_authority": "not_granted_by_quality_gate_summary",
       "operator_authority_granted": false,
       "passed_gate_count": 3,
@@ -290,20 +290,20 @@
       "row_derived_gate_count": 6,
       "row_derived_gate_ids_by_classification": {
         "importable": ["adapter_boundary","operational_mode","source_contract"],
-        "review_only": ["scheduler_handoff","operator_review","resource_availability"]
+        "review_only": ["operator_review","resource_availability","scheduler_handoff"]
       },
       "row_derived_gate_ids_by_status": {
         "passed": ["adapter_boundary","operational_mode","source_contract"],
-        "review_required": ["scheduler_handoff","operator_review","resource_availability"]
+        "review_required": ["operator_review","resource_availability","scheduler_handoff"]
       },
       "row_derived_gate_status_counts": {
         "passed": 3,
         "review_required": 3
       },
       "row_derived_non_passed_gate_count": 3,
-      "row_derived_non_passed_gate_keys": "scheduler_handoff|operator_review|resource_availability",
+      "row_derived_non_passed_gate_keys": "operator_review|resource_availability|scheduler_handoff",
       "row_derived_non_passed_quality_gate_row_count": 3,
-      "row_derived_non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
+      "row_derived_non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4|quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6",
       "row_derived_passed_gate_count": 3,
       "row_derived_review_gate_count": 3,
       "schema_contract": "operational_quality_gate_summary.v2",
@@ -510,10 +510,10 @@
       },
       "gate_count": 5,
       "gate_ids_by_classification": {
-        "importable": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "importable": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "gate_ids_by_status": {
-        "passed": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "passed": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "gate_status_counts": {
         "passed": 5
@@ -540,10 +540,10 @@
       },
       "row_derived_gate_count": 5,
       "row_derived_gate_ids_by_classification": {
-        "importable": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "importable": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "row_derived_gate_ids_by_status": {
-        "passed": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "passed": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "row_derived_gate_status_counts": {
         "passed": 5

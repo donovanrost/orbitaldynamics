@@ -71,8 +71,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
                "timeline:published_plan:v2"
              ],
              "source_report_timeline_publication_invalidated_downstream_product_ids" => [
-               "scheduler_handoff:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "source_report_timeline_publication_dependency_impact_row_count" => 2,
              "source_report_timeline_publication_impacted_source_activity_ids" => ["health_gate"],
@@ -89,8 +89,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "source_report_timeline_publication_invalidated_downstream_product_ids_by_reason" =>
                %{
                  "dependency_impact_review_required" => [
-                   "scheduler_handoff:plan:v1",
-                   "operator_review:plan:v1"
+                   "operator_review:plan:v1",
+                   "scheduler_handoff:plan:v1"
                  ]
                },
              "source_report_timeline_publication_source_dependent_activity_ids" => ["cmd_main"],
@@ -146,17 +146,17 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "source_artifact_ids" => ["timeline:published_plan:v2"],
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
              "downstream_product_ids" => [
-               "scheduler_handoff:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "invalidated_downstream_product_ids_by_reason" => %{
                "dependency_impact_review_required" => [
-                 "scheduler_handoff:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ]
              },
              "dependency_impact_row_count" => 2,
@@ -314,8 +314,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "source_report_timeline_publication_invalidated_downstream_product_ids_by_reason" =>
                %{
                  "dependency_impact_review_required" => [
-                   "scheduler_handoff:plan:v1",
-                   "operator_review:plan:v1"
+                   "operator_review:plan:v1",
+                   "scheduler_handoff:plan:v1"
                  ]
                },
              "source_report_timeline_publication_source_dependent_activity_ids" => ["cmd_main"],
@@ -339,8 +339,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              },
              "invalidated_downstream_product_ids_by_reason" => %{
                "dependency_impact_review_required" => [
-                 "scheduler_handoff:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ]
              },
              "source_dependent_activity_ids" => ["cmd_main"],
@@ -475,8 +475,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              ],
              "publication_ids" => [publication_id],
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:handoff_plan:v1",
-               "operator_review:handoff_plan:v1"
+               "operator_review:handoff_plan:v1",
+               "scheduler_handoff:handoff_plan:v1"
              ],
              "dependency_impact_row_count" => 2,
              "impacted_dependency_activity_ids" => ["health_gate"],
@@ -504,8 +504,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              ],
              "publication_ids" => [^publication_id],
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:handoff_plan:v1",
-               "operator_review:handoff_plan:v1"
+               "operator_review:handoff_plan:v1",
+               "scheduler_handoff:handoff_plan:v1"
              ],
              "dependency_impact_row_count" => 2,
              "impacted_dependency_activity_ids" => ["health_gate"],
@@ -542,8 +542,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
                "publication_ids" => [^publication_id],
                "source_artifact_ids" => ["timeline:handoff_plan:v1"],
                "invalidated_downstream_product_ids" => [
-                 "scheduler_handoff:handoff_plan:v1",
-                 "operator_review:handoff_plan:v1"
+                 "operator_review:handoff_plan:v1",
+                 "scheduler_handoff:handoff_plan:v1"
                ],
                "dependency_impact_row_count" => 2,
                "timeline_diff_row_count" => 3,
@@ -578,8 +578,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
                "publication_ids" => [^publication_id],
                "source_artifact_ids" => ["timeline:handoff_plan:v1"],
                "invalidated_downstream_product_ids" => [
-                 "scheduler_handoff:handoff_plan:v1",
-                 "operator_review:handoff_plan:v1"
+                 "operator_review:handoff_plan:v1",
+                 "scheduler_handoff:handoff_plan:v1"
                ],
                "dependency_impact_row_count" => 2,
                "timeline_diff_row_count" => 3,

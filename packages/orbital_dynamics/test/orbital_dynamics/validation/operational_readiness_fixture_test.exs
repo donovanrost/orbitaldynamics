@@ -492,9 +492,9 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["row_derived_gate_ids_by_status"] == %{
              "passed" => [
                "adapter_boundary",
-               "scheduler_handoff",
                "operational_mode",
                "operator_review",
+               "scheduler_handoff",
                "source_contract"
              ]
            }

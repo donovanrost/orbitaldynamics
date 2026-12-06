@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
 
     artifact = StudyResultArtifact.build(result_set, generated_at: generated_at)
 
-    assert artifact.schema_version == 1
+    assert artifact.schema_version == 2
     assert artifact.generated_at == "2023-11-14T22:13:20Z"
     assert artifact.study_id == "artifact_study"
     assert artifact.assumptions["outputs"] == ["trajectories", "access_windows", "eclipses"]

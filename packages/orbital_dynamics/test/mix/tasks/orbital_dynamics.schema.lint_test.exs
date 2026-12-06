@@ -436,7 +436,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
   defp campaign_artifact do
     %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "generated_at" => "2026-05-14T00:00:00Z",
       "planner" => "campaign_planner.v1",
       "plan_id" => "campaign_plan:test:2026-05-14T00:00:00Z",
@@ -486,7 +486,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
   defp result_artifact do
     artifact = %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "generated_at" => "2026-05-14T00:00:00Z",
       "study_id" => "result_wrapper",
       "run" => %{},

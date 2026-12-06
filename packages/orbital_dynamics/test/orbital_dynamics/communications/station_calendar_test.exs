@@ -507,14 +507,14 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert StationCalendar.reservation_report(%{
              schema_contract: "station_reservation_report.v2",
              model: "artifact_only_station_reservation_summary",
-             schema_version: 1,
+             schema_version: 2,
              source: "atom_keyed_fixture",
              affected_contacts: [],
              provider_calendar_contention_groups: []
            }) == %{
              "schema_contract" => "station_reservation_report.v2",
              "model" => "artifact_only_station_reservation_summary",
-             "schema_version" => 1,
+             "schema_version" => 2,
              "source" => "atom_keyed_fixture",
              "affected_contacts" => [],
              "provider_calendar_contention_groups" => []

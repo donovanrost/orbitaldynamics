@@ -155,12 +155,12 @@ defmodule OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest do
                "source_artifact_type" => "operational_timeline_report.v2",
                "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
                "downstream_product_ids" => [
-                 "scheduler_handoff:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ],
                "invalidated_downstream_product_ids" => [
-                 "scheduler_handoff:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ],
                "dependency_impact_status" => "review_required",
                "dependency_impact_row_count" => 2,

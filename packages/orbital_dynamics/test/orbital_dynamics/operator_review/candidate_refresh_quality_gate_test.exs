@@ -193,9 +193,9 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshQualityGateTest do
                "source_summary_model" => "artifact_only_quality_gate_summary",
                "quality_gate_row_ids_by_status" => %{
                  "review_required" => [
-                   "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6",
                    "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5",
-                   "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
+                   "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
+                   "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6"
                  ]
                }
              }

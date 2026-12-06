@@ -41,7 +41,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
     assert %{
              "$schema" => "https://json-schema.org/draft/2020-12/schema",
              "required" => required,
-             "properties" => %{"schema_version" => %{"const" => 1}},
+             "properties" => %{"schema_version" => %{"const" => 2}},
              "x-orbital-dynamics" => %{"schema_contract" => "campaign_plan.v2"}
            } = output_path |> File.read!() |> :json.decode()
 

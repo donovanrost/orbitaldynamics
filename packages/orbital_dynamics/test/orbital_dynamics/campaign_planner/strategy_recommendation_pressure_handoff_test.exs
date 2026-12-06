@@ -244,8 +244,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       ],
       "branch_timeline_publication_downstream_invalidation_statuses" => ["invalidated"],
       "branch_timeline_publication_invalidated_downstream_product_ids" => [
-        "scheduler_handoff:selected:v1",
-        "operator_review:selected:v1"
+        "operator_review:selected:v1",
+        "scheduler_handoff:selected:v1"
       ],
       "branch_timeline_publication_downstream_invalidation_reasons" => [
         "dependency_impact_review_required"
@@ -3133,7 +3133,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     {"invalidated downstream product identities",
      "timeline_publication_invalidated_downstream_product_ids",
      ["invalidated_downstream_product_ids"],
-     ["scheduler_handoff:selected:v1", "operator_review:selected:v1"],
+     ["operator_review:selected:v1", "scheduler_handoff:selected:v1"],
      ["stale_invalidated_product"]},
     {"downstream invalidation reason counts",
      "timeline_publication_downstream_invalidation_reason_count_maps",
@@ -3148,8 +3148,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
      [
        %{
          "dependency_impact_review_required" => [
-           "scheduler_handoff:selected:v1",
-           "operator_review:selected:v1"
+           "operator_review:selected:v1",
+           "scheduler_handoff:selected:v1"
          ]
        }
      ], [%{"dependency_impact_review_required" => ["stale_invalidated_product"]}]},

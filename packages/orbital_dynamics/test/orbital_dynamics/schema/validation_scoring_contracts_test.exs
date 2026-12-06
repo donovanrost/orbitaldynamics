@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
              "validation_mode" => "artifact_map",
              "validated_contract" => "campaign_plan.v2",
              "validated_artifact_family" => "campaign_plan",
-             "validated_schema_version" => 1,
+             "validated_schema_version" => 2,
              "status" => "pass",
              "model_limits" => [
                "top_level_json_schema_compatibility_export",
@@ -76,17 +76,17 @@ defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
 
     constant_mismatch =
       artifact
-      |> Map.put("schema_version", 2)
+      |> Map.put("schema_version", 1)
       |> Schema.validation_report(schema_contract: "campaign_plan.v2")
 
     assert %{
              "status" => "fail",
-             "errors" => [%{"path" => "$.schema_version", "message" => "must equal 1"}],
+             "errors" => [%{"path" => "$.schema_version", "message" => "must equal 2"}],
              "remediation" => [
                %{
                  "path" => "$.schema_version",
                  "category" => "constant_mismatch",
-                 "source_message" => "must equal 1"
+                 "source_message" => "must equal 2"
                }
              ]
            } = constant_mismatch

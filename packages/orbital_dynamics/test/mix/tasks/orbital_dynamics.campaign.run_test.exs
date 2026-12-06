@@ -38,7 +38,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
 
     artifact = output_path |> File.read!() |> :json.decode()
 
-    assert artifact["schema_version"] == 2
+    assert artifact["schema_version"] == 3
 
     assert artifact["source_plan_id"] ==
              "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z"
@@ -78,7 +78,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
 
     artifact = output_path |> File.read!() |> :json.decode()
 
-    assert artifact["schema_version"] == 3
+    assert artifact["schema_version"] == 4
     assert Enum.any?(artifact["branches"], &(&1["branch_id"] == "operator_station_outage"))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =

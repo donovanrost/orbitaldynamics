@@ -964,7 +964,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
            |> :erlang.term_to_binary([:deterministic])
            |> then(&:crypto.hash(:sha256, &1))
            |> Base.encode16(case: :lower) ==
-             "5314397f416ac43f657c3dc4bd5243d4b01c8f33f0f4ac7248d2d70f83a8bdc5"
+             "7dded75630014cb016eb9e38d5d967c11c0f406b955dcedad0324785066f1f4a"
 
     refute Map.has_key?(legacy, "authority_context")
     refute Map.has_key?(legacy, "authority_context_evaluation")

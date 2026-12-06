@@ -341,8 +341,8 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              "status" => "blocked",
              "evidence_count" => 4,
              "input_contracts" => [
-               "scheduler_handoff_manifest.v2",
                "operator_review_package.v2",
+               "scheduler_handoff_manifest.v2",
                "schema_validation_batch_report.v1",
                "validation_reference_fixture_report.v1"
              ],

@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
 
   test "builds campaign review package from contact contention recommendations" do
     artifact = %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "plan_id" => "campaign_plan:test",
       "contact_contention_resolution_report" => %{
         "recommendations" => [
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
 
   test "campaign review package lifts embedded operational timeline review rows" do
     artifact = %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "plan_id" => "campaign_plan:timeline_review",
       "operational_timeline_report" => %{
         "schema_contract" => "operational_timeline_report.v2",

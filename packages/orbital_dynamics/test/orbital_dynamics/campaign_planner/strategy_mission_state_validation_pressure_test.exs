@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
       )
 
     schema_branch =
-      branch(artifact, "derived_schema_validation_pressure_candidate_refresh.v1")
+      branch(artifact, "derived_schema_validation_pressure_candidate_refresh.v2")
 
     assert %{
              "type" => "schema_validation_pressure",

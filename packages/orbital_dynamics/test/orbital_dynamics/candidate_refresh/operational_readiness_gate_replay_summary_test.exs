@@ -23,9 +23,9 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
         "analysis_only_gate_ids" => ["stale_operational_mode"],
         "blocked_gate_ids" => ["stale_scheduler_handoff"],
         "non_passed_gate_ids" => [
-          "stale_scheduler_handoff",
           "stale_operational_mode",
-          "stale_operator_review"
+          "stale_operator_review",
+          "stale_scheduler_handoff"
         ],
         "non_passed_gates" => [
           %{
@@ -140,9 +140,9 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
                  "analysis_only_gate_ids" => ["operational_mode"],
                  "blocked_gate_ids" => ["scheduler_handoff"],
                  "non_passed_gate_ids" => [
-                   "scheduler_handoff",
                    "operational_mode",
-                   "operator_review"
+                   "operator_review",
+                   "scheduler_handoff"
                  ],
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ops_readiness_gate_summary"]
@@ -180,9 +180,9 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
     assert replay_summary["blocked_gate_ids"] == ["scheduler_handoff"]
 
     assert replay_summary["non_passed_gate_ids"] == [
-             "scheduler_handoff",
              "operational_mode",
-             "operator_review"
+             "operator_review",
+             "scheduler_handoff"
            ]
 
     assert replay_summary["gate_ids_by_classification"] == %{
@@ -313,9 +313,9 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
       "analysis_only_gate_ids" => ["operational_mode"],
       "blocked_gate_ids" => ["scheduler_handoff"],
       "non_passed_gate_ids" => [
-        "scheduler_handoff",
         "operational_mode",
-        "operator_review"
+        "operator_review",
+        "scheduler_handoff"
       ],
       "non_passed_gates" => [
         %{"id" => "operational_mode"},

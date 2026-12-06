@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
     right = strategy(prior_plan, request)
 
     assert left == right
-    assert left["schema_version"] == 3
+    assert left["schema_version"] == 4
     assert is_binary(left["strategy_metadata"]["strategy_id"])
   end
 

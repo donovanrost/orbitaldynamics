@@ -106,10 +106,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                  "review_required_gate_ids" => ["mission_policy"],
                  "analysis_only_gate_ids" => [],
                  "blocked_gate_ids" => ["scheduler_handoff"],
-                 "non_passed_gate_ids" => ["scheduler_handoff", "mission_policy"],
+                 "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
                  "non_passed_quality_gate_row_ids" => [
-                   "quality_gate:activity_1:scheduler_handoff",
-                   "quality_gate:activity_1:mission_policy"
+                   "quality_gate:activity_1:mission_policy",
+                   "quality_gate:activity_1:scheduler_handoff"
                  ]
                }
              }
@@ -154,10 +154,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
              "review_required_gate_ids" => ["mission_policy"],
              "analysis_only_gate_ids" => [],
              "blocked_gate_ids" => ["scheduler_handoff"],
-             "non_passed_gate_ids" => ["scheduler_handoff", "mission_policy"],
+             "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
              "non_passed_quality_gate_row_ids" => [
-               "quality_gate:activity_1:scheduler_handoff",
-               "quality_gate:activity_1:mission_policy"
+               "quality_gate:activity_1:mission_policy",
+               "quality_gate:activity_1:scheduler_handoff"
              ],
              "review_required_quality_gate_row_ids" => [
                "quality_gate:activity_1:mission_policy"
@@ -306,10 +306,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
              "non_passed_gate_count" => 2,
              "review_required_gate_ids" => ["mission_policy"],
              "blocked_gate_ids" => ["scheduler_handoff"],
-             "non_passed_gate_ids" => ["scheduler_handoff", "mission_policy"],
+             "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
              "non_passed_quality_gate_row_ids" => [
-               "quality_gate:activity_1:scheduler_handoff",
-               "quality_gate:activity_1:mission_policy"
+               "quality_gate:activity_1:mission_policy",
+               "quality_gate:activity_1:scheduler_handoff"
              ],
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["quality_gate_adapter", "quality_gate_summary_fixture"]
@@ -333,10 +333,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
              "non_passed_gate_count" => 2,
              "review_required_gate_ids" => ["mission_policy"],
              "blocked_gate_ids" => ["scheduler_handoff"],
-             "non_passed_gate_ids" => ["scheduler_handoff", "mission_policy"],
+             "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
              "non_passed_quality_gate_row_ids" => [
-               "quality_gate:activity_1:scheduler_handoff",
-               "quality_gate:activity_1:mission_policy"
+               "quality_gate:activity_1:mission_policy",
+               "quality_gate:activity_1:scheduler_handoff"
              ],
              "branch_local_review_pressure" => true
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
@@ -829,10 +829,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       "review_required_gate_ids" => ["mission_policy"],
       "analysis_only_gate_ids" => [],
       "blocked_gate_ids" => ["scheduler_handoff"],
-      "non_passed_gate_ids" => ["scheduler_handoff", "mission_policy"],
+      "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
       "non_passed_quality_gate_row_ids" => [
-        "quality_gate:activity_1:scheduler_handoff",
-        "quality_gate:activity_1:mission_policy"
+        "quality_gate:activity_1:mission_policy",
+        "quality_gate:activity_1:scheduler_handoff"
       ],
       "non_passed_rows" => [review_row, blocked_row],
       "rows" => [review_row, blocked_row],

@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.Cadence.OuterAdmission do
 
   defp campaign_artifact?(input) do
     input["schema_contract"] == @campaign_contract or
-      (input["schema_version"] == 3 and
+      (input["schema_version"] == 4 and
          input["planner"] == "campaign_planner.v3")
   end
 

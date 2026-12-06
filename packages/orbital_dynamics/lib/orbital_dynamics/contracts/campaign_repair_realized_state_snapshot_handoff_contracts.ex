@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRealizedStateSnapshotHandoffCo
          realized_activities,
          source_snapshots
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_snapshot_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_snapshot_row?/1)
 
     issues
     |> validate_equal(
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRealizedStateSnapshotHandoffCo
     Map.get(row, "review_type") == "realized_feedback" and snapshot_source?(row_source(row))
   end
 
-  defp cadence_snapshot_row?(row) do
+  defp scheduler_handoff_snapshot_row?(row) do
     (Map.get(row, "source_review_type") == "realized_feedback" or
        Map.get(row, "import_action") in [
          "record_realized_feedback",

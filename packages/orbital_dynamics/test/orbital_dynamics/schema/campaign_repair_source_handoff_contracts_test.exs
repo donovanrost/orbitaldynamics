@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
 
   defp base_repair_source_plan do
     %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "generated_at" => "2026-05-13T00:00:00Z",
       "planner" => "campaign_planner.v1",
       "plan_id" => "campaign_plan:test:2026-05-13T00:00:00Z",

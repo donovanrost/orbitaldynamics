@@ -180,10 +180,10 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     assert observations["non_passed_gate_count"] == 3
 
     assert observations["row_derived_non_passed_gate_keys"] ==
-             "scheduler_handoff|operator_review|resource_availability"
+             "operator_review|resource_availability|scheduler_handoff"
 
     assert observations["row_derived_non_passed_quality_gate_row_keys"] ==
-             "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
+             "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4|quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6"
 
     stale_review_count_observations = Map.put(observations, "row_derived_review_gate_count", 0)
 

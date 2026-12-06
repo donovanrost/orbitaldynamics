@@ -130,10 +130,10 @@
       },
       "gate_count": 5,
       "gate_ids_by_classification": {
-        "importable": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "importable": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "gate_ids_by_status": {
-        "passed": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "passed": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "gate_status_counts": {
         "passed": 5
@@ -155,10 +155,10 @@
       },
       "row_derived_gate_count": 5,
       "row_derived_gate_ids_by_classification": {
-        "importable": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "importable": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "row_derived_gate_ids_by_status": {
-        "passed": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "passed": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "row_derived_gate_status_counts": {
         "passed": 5
@@ -248,10 +248,10 @@
       },
       "row_derived_gate_count": 5,
       "row_derived_gate_ids_by_classification": {
-        "importable": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "importable": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "row_derived_gate_ids_by_status": {
-        "passed": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
+        "passed": ["adapter_boundary","operational_mode","operator_review","scheduler_handoff","source_contract"]
       },
       "row_derived_gate_status_counts": {
         "passed": 5

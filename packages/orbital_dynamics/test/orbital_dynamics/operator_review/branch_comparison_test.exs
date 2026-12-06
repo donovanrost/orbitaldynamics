@@ -105,8 +105,8 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
             "invalidated"
           ],
           "branch_timeline_publication_invalidated_downstream_product_ids" => [
-            "scheduler_handoff:review:v1",
-            "operator_review:review:v1"
+            "operator_review:review:v1",
+            "scheduler_handoff:review:v1"
           ],
           "branch_timeline_publication_changed_fields" => ["timeline_presence"],
           "branch_timeline_publication_review_timeline_ids" => [
@@ -361,8 +361,8 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
                "invalidated"
              ],
              "branch_timeline_publication_invalidated_downstream_product_ids" => [
-               "scheduler_handoff:review:v1",
-               "operator_review:review:v1"
+               "operator_review:review:v1",
+               "scheduler_handoff:review:v1"
              ],
              "branch_timeline_publication_changed_fields" => ["timeline_presence"],
              "branch_timeline_publication_review_timeline_ids" => [

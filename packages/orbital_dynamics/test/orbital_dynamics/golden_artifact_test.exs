@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "schema_version" => 3,
              "planner" => "campaign_planner.v2",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "repair_id" => "2dfbce84968dc7f412706e96ad7616288728195d3ef1c20df4634338521b5107",
+             "repair_id" => "73b2e4f3afcff874069ae4fca443178fed4e6f6d855991bbc8fe446f6ebf4e10",
              "transition_selected_activity_count" => 0,
              "transition_application_review_required_count" => 1,
              "approval_status" => "operator_review_required",
@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "schema_version" => 4,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "strategy_id" => "6e51e27bdb11d80968ef08d82d065c78fe3d17f0316ea5cf2b1dce06f2c4a297",
+             "strategy_id" => "e8eaa509ebf3c266ae76d340afc90bf606579ae6bd254913eb76620210c6d67a",
              "recommended_branch_id" => "derived_urgent_target_target_hot",
              "approval_status" => "operator_review_required",
              "recommendation_status" => "pass"
@@ -716,7 +716,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     assert %{
              "study_id" => "leo_dispersion_monte_carlo",
-             "schema_version" => 1,
+             "schema_version" => 2,
              "report" => %{
                "schema_contract" => "monte_carlo_reproducibility_report.v1",
                "model" => "seeded_independent_normal_cartesian_dispersion",

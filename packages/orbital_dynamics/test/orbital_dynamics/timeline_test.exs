@@ -3768,18 +3768,18 @@ defmodule OrbitalDynamics.TimelineTest do
              "source_artifact_id" => "timeline:published_plan:v2",
              "source_artifact_type" => "operational_timeline_report.v2",
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
-             "downstream_product_ids" => ["scheduler_handoff:plan:v1", "operator_review:plan:v1"],
+             "downstream_product_ids" => ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
              "invalidated_downstream_product_ids" => [
-               "scheduler_handoff:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "downstream_invalidation_reason_counts" => %{
                "dependency_impact_review_required" => 2
              },
              "invalidated_downstream_product_ids_by_reason" => %{
                "dependency_impact_review_required" => [
-                 "scheduler_handoff:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ]
              },
              "dependency_impact_status" => "review_required",
@@ -3822,8 +3822,8 @@ defmodule OrbitalDynamics.TimelineTest do
                supersedes_artifact_ids: ["timeline:published_plan:v1"],
                downstream_product_ids: [
                  "operator_review:plan:v1",
-                 "scheduler_handoff:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ],
                dependency_impact_summary: dependency_impact,
                timeline_diff_summary: timeline_diff_summary

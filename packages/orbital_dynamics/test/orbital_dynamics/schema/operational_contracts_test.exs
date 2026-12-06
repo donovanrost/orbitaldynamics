@@ -81,18 +81,18 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "gate_ids_by_status" => %{
                "passed" => [
                  "adapter_boundary",
-                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
+                 "scheduler_handoff",
                  "source_contract"
                ]
              },
              "gate_ids_by_classification" => %{
                "importable" => [
                  "adapter_boundary",
-                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
+                 "scheduler_handoff",
                  "source_contract"
                ]
              },
@@ -236,32 +236,32 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "gate_ids_by_status" => %{
                "passed" => ["adapter_boundary", "operational_mode", "source_contract"],
                "review_required" => [
-                 "scheduler_handoff",
                  "operator_review",
-                 "resource_availability"
+                 "resource_availability",
+                 "scheduler_handoff"
                ]
              },
              "gate_ids_by_classification" => %{
                "importable" => ["adapter_boundary", "operational_mode", "source_contract"],
-               "review_only" => ["scheduler_handoff", "operator_review", "resource_availability"]
+               "review_only" => ["operator_review", "resource_availability", "scheduler_handoff"]
              },
              "passed_gate_ids" => ["adapter_boundary", "operational_mode", "source_contract"],
              "review_required_gate_ids" => [
-               "scheduler_handoff",
                "operator_review",
-               "resource_availability"
+               "resource_availability",
+               "scheduler_handoff"
              ],
              "analysis_only_gate_ids" => [],
              "blocked_gate_ids" => [],
              "non_passed_gate_ids" => [
-               "scheduler_handoff",
                "operator_review",
-               "resource_availability"
+               "resource_availability",
+               "scheduler_handoff"
              ],
              "non_passed_quality_gate_row_ids" => [
-               "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6",
                "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5",
-               "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
+               "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
+               "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6"
              ],
              "assumptions" => %{
                "execution_boundary" => "artifact_only_no_scheduler_write",
@@ -288,9 +288,9 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
                "quality_gate:resource_projection_report.v2:resource_summaries:source_contract:1"
              ],
              "review_required" => [
-               "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6",
                "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5",
-               "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
+               "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
+               "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6"
              ]
            }
 
@@ -301,9 +301,9 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
                "quality_gate:resource_projection_report.v2:resource_summaries:source_contract:1"
              ],
              "review_only" => [
-               "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6",
                "quality_gate:resource_projection_report.v2:resource_summaries:operator_review:5",
-               "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4"
+               "quality_gate:resource_projection_report.v2:resource_summaries:resource_availability:4",
+               "quality_gate:resource_projection_report.v2:resource_summaries:scheduler_handoff:6"
              ]
            }
 
