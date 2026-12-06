@@ -97,7 +97,8 @@ defmodule Orbital.Campaign.Planner.CandidateRejection do
     {activity, timeline_row} =
       case Orbital.Activity.Timeline.Normalize.activity_input_to_map(candidate, sequence) do
         {:ok, activity} ->
-          {activity, Orbital.Activity.Timeline.Normalize.operational_timeline_row(activity, sequence)}
+          {activity,
+           Orbital.Activity.Timeline.Normalize.operational_timeline_row(activity, sequence)}
 
         {:error, row} ->
           {%{}, row}

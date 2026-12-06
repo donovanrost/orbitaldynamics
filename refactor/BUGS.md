@@ -86,6 +86,7 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: pre-existing structure, previously unchecked.
 - Files: packages/orbital_mission_analysis/layers.exs, packages/orbital_mission_reference/layers.exs
 - Status: open (those four layers carry `namespace_cycles: false`; remove the option when the cycles are broken)
+- Status: fixed in BF5b. mission_analysis: `ReportData`/`NativeData` cycle broken by moving the `Pending`/`Completed` wrappers to `NativeData.*` and replacing `CheckResult.report/1` with `CheckResult.projection/1` (`ReportData.encode/1` encodes it); `attitude <-> resource` by splitting `mission_parts` into layers (resource, then attitude policy). mission_reference: `HorizonExtension.apply` moved to `HorizonApplication` (capture stays), plan-revision state helpers layered below the attitude runner; `RefinedScreen` and `IdleBattery` merged into the `ReferenceResolution` namespace. No `namespace_cycles: false` remains in either package.
 
 ## BUG-R1-2: pinned Orekit export scripts still name the old modules
 - Node: R1  | Tags: orbital_mission_reference
@@ -181,12 +182,14 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: the stage registries and family declarations call the old stage code (collect adapters, `SourceReportSummary.build`, `ScalarValues`, review-row helpers) and that code calls the registries. Inherent while only two families are migrated; the old campaign namespaces were already acyclic only because the new one did not exist.
 - Files: packages/orbital_dynamics/layers.exs (campaign layer carries `namespace_cycles: false`)
 - Status: open after D4. D4 removed `recommendation_risk_context` from the cycle; the rest (cadence_import, campaign_evidence, campaign_planner, candidate_refresh, operational_readiness, operator_review, timeline_feedback_report) needs the G2/G3 split. 612 upward edges are listed in `refactor/analysis/campaign_back_edges.txt`; remove the option when G2/G3 land.
+- Update (BF5b): fixed for orbital_campaign, orbital_replanning and orbital_review (flag removed). Their cycles were contract validators reading producers while spec checks read contracts; layers are now producers < contracts < spec checks < specs < catalog. In orbital_review the row families and the operator-review/handoff-manifest helpers were merged (`Orbital.Review.Families.Support.*`, `Families.<Family>.OperatorPackage`). Remaining: orbital_campaign_evidence, see BUG-G2-1.
 
 ## BUG-C5d-1: orbital_planning ops_planning layer has a namespace cycle after the resource validator move
 - Node: C5d | Tags: orbital_planning, [layering]
 - Symptom: `communications <-> contracts <-> resource_filter <-> resource_projection <-> resource_summary`. The moved legacy validators (`contracts/`) read producer capabilities (`ResourceFilter.capabilities/0`, `ResourceProjection.capabilities/0`) while the specs call the validators (bridge).
 - Workaround: `namespace_cycles: false` on the layer, like mission_analysis/mission_reference. Goes away when the bridges are split into spec fragments and `semantic_checks`.
 - Status: open
+- Status: fixed in BF5b. `ops_planning` moved to activity, contacts, governance, resources and timeline; the flag is gone from all five. Contract validators now sit in the (previously empty) `contracts` layer, spec check modules in a new `spec_checks` layer above it. Real code cycles: activity (`Facets` split from `FacetTable`; normalize, timeline and lifecycle policies merged under `Orbital.Activity.Timeline`), timeline (`Orbital.Timeline.Transitions`).
 
 ## BUG-C5d-2: ResourceSummaryTest expects ArgumentError for atom trust_boundary / source_quality that no longer raises
 - Node: (pre-existing at the C5d start, unverified on a clean integration checkout) | Tags: orbital_dynamics, [test]
@@ -301,6 +304,9 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: the three namespaces were one campaign layer; the carve cut by package, not by namespace. R3 renames them (`Orbital.CampaignEvidence.*`); a follow-up should split them into layers (helpers < families < branches) or sub-namespaces.
 - Files: packages/orbital_campaign_evidence/layers.exs
 - Status: open
+- Update (BF5b): flag kept in orbital_campaign_evidence. Cycles (6): (1) `candidate_refresh <-> families <-> operational_readiness_source_reports <-> source_entries`: ~200 file edges, `families/*` call the shared helpers under `candidate_refresh` (`source_report_summary/common*`, `value_encoding`, `source_objectives/*`, `operational_feedback`, `station_availability`, `station_capacity`, `result_artifact_trust_boundary`) while `candidate_refresh/*` dispatches into `families/*`; (2) `branch_event_application <-> branch_operational_feedback <-> derived_degraded_spacecraft_branches`; (3) `contact_intent_pressure_branches <-> contact_intent_review_rows <-> review_row_sources`; (4) `objective_pressure_contexts <-> score_term_identifiers`; (5) `timeline_diff_contact_feedback_events <-> timeline_diff_link_quality`; (6) `timeline_diff_observation_{events,feedback_events,fields,identity}`.
+  Plan: for (1) rename the shared helpers into a new lowest namespace (`Orbital.CampaignEvidence.Common.*`, about 20 modules; a rename map under refactor/scripts/BF5b and `mix orbital.rename`, no logic change) so `families` and `candidate_refresh` both depend on it only; the `source_entries -> families/collect` back edge then goes through the dispatch layer. For (2) to (6) merge each group into one directory namespace (group by file-name prefix, e.g. `timeline_diff/observation_*`), which is a pure rename. Expect about 60 module renames and ~600 reference rewrites; do it as one node.
+- Status: open (BF5b)
 
 ## BUG-G4a-1: capability catalogue `public_facades` lists name removed `OrbitalDynamics` functions
 - Node: G4a  | Tags: orbital_dynamics, [test]

@@ -65,7 +65,9 @@ defmodule Orbital.Timeline.Transitions.Transition do
         )
       )
 
-    if Orbital.Activity.Timeline.Lifecycle.TransitionReviewPolicy.requires_operator_review?(transition) do
+    if Orbital.Activity.Timeline.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+         transition
+       ) do
       {:error, transition}
     else
       replacement_activity
@@ -142,7 +144,9 @@ defmodule Orbital.Timeline.Transitions.Transition do
         )
       )
 
-    if Orbital.Activity.Timeline.Lifecycle.TransitionReviewPolicy.requires_operator_review?(transition) do
+    if Orbital.Activity.Timeline.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+         transition
+       ) do
       {:error, transition}
     else
       replacement_activity
@@ -190,7 +194,10 @@ defmodule Orbital.Timeline.Transitions.Transition do
     source_activity = Orbital.Activity.Timeline.Normalize.activity_to_map(activity)
 
     replacement_activity =
-      Orbital.Activity.Timeline.Lifecycle.EventPolicy.replacement_activity!(source_activity, event)
+      Orbital.Activity.Timeline.Lifecycle.EventPolicy.replacement_activity!(
+        source_activity,
+        event
+      )
 
     source_state =
       Orbital.Activity.Timeline.Lifecycle.InvalidStateInputPolicy.optional_input(

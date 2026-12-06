@@ -54,7 +54,8 @@ defmodule Orbital.Timeline.Transitions.Diff do
         validate_missing_dependencies?
       )
 
-    invalid_source_rows = Orbital.Activity.Timeline.Normalize.InputPolicy.invalid_rows(source_rows)
+    invalid_source_rows =
+      Orbital.Activity.Timeline.Normalize.InputPolicy.invalid_rows(source_rows)
 
     invalid_replacement_rows =
       Orbital.Activity.Timeline.Normalize.InputPolicy.invalid_rows(replacement_rows)
@@ -295,7 +296,9 @@ defmodule Orbital.Timeline.Transitions.Diff do
   def dependency_impact_summary(source_activities, replacement_activities, opts)
       when is_list(source_activities) and is_list(replacement_activities) do
     diff_report = diff_report(source_activities, replacement_activities, opts)
-    source_rows = Orbital.Activity.Timeline.Normalize.normalize_activities(source_activities, opts)
+
+    source_rows =
+      Orbital.Activity.Timeline.Normalize.normalize_activities(source_activities, opts)
 
     replacement_rows =
       Orbital.Activity.Timeline.Normalize.normalize_activities(replacement_activities, opts)
@@ -346,7 +349,8 @@ defmodule Orbital.Timeline.Transitions.Diff do
         activity = Orbital.Activity.Timeline.Normalize.activity_to_map(activity)
 
         %{
-          "#{prefix}_timeline_id" => Orbital.Activity.Timeline.Normalize.activity_timeline_id(activity),
+          "#{prefix}_timeline_id" =>
+            Orbital.Activity.Timeline.Normalize.activity_timeline_id(activity),
           "#{prefix}_activity_id" => Orbital.Activity.Timeline.Normalize.activity_id(activity)
         }
 
