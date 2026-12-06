@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationRoutingR
     assert CandidateRefresh.timeline_transition_application_replay_summary(refresh) ==
              replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_timeline_transition_application_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_transition_application_replay_summary(
              refresh
            ) == replay_summary
 
@@ -264,7 +264,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationRoutingR
     assert CandidateRefresh.timeline_transition_application_replay_summary(artifact) ==
              replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_timeline_transition_application_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_transition_application_replay_summary(
              artifact
            ) == replay_summary
   end

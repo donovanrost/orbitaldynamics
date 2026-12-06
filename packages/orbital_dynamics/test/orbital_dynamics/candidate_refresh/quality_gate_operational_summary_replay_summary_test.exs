@@ -506,7 +506,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
     compact_summary =
       candidate_id
       |> candidate_quality_gate_report(:blocked)
-      |> OrbitalDynamics.operational_quality_gate_summary()
+      |> OrbitalDynamics.FacadeCompat.operational_quality_gate_summary()
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
              Schema.validate_artifact(compact_summary)
@@ -875,7 +875,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
         }
       ]
     }
-    |> OrbitalDynamics.operational_quality_gate_report()
+    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
     |> Map.put("provenance", %{"trust_boundary" => "candidate_quality_gate_fixture"})
   end
 end

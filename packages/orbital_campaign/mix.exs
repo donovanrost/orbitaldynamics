@@ -22,6 +22,7 @@ defmodule OrbitalCampaign.MixProject do
       extra_applications: [:logger],
       env: [
         artifact_catalogs: [OrbitalDynamics.Campaign.ArtifactCatalog],
+        study_result_artifact_extensions: [OrbitalDynamics.StudyResultArtifact.DynamicsExtension],
         study_manifest_sections: [OrbitalDynamics.CandidateRefresh.ManifestSection]
       ]
     ]

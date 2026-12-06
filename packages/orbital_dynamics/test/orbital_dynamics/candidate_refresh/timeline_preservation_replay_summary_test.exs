@@ -157,7 +157,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
            } = replay_summary
 
     assert replay_summary ==
-             OrbitalDynamics.candidate_refresh_timeline_preservation_replay_summary(artifact)
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_preservation_replay_summary(
+               artifact
+             )
 
     assert %{
              "source_report_timeline_preservation_branch_local_timeline_preservation_pressure" =>

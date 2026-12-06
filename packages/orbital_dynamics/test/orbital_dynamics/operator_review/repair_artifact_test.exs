@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
 
     package = OperatorReview.from_repair_artifact(artifact)
 
-    assert OrbitalDynamics.operator_review_package(artifact) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(artifact) == package
 
     assert %{
              "schema_contract" => "operator_review_package.v2",

@@ -511,7 +511,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              normalized =
              TimelineFeedback.normalize_realized_activity(activity)
 
-    assert OrbitalDynamics.normalize_realized_timeline_activity(activity) == normalized
+    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activity(activity) ==
+             normalized
 
     normalized_rows =
       TimelineFeedback.normalize_realized_activities([
@@ -528,7 +529,9 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "status" => "invalid"
            } = Enum.find(normalized_rows, &(&1["realized_activity_id"] == "missing_status"))
 
-    assert OrbitalDynamics.normalize_realized_timeline_activities([activity]) == [normalized]
+    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activities([activity]) == [
+             normalized
+           ]
 
     assert_raise ArgumentError, ~r/realized activity must be a map/, fn ->
       TimelineFeedback.normalize_realized_activity(:not_a_map)
@@ -566,7 +569,9 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              normalized =
              TimelineFeedback.normalize_realized_activity(activity)
 
-    assert OrbitalDynamics.normalize_realized_timeline_activity(activity) == normalized
+    assert OrbitalDynamics.FacadeCompat.normalize_realized_timeline_activity(activity) ==
+             normalized
+
     assert normalized["direction"] == Timeline.normalize_contact_direction("s-band command")
 
     normalized_directions =
@@ -701,7 +706,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     assert "no_schedule_mutation" in model_limits
     assert "no_command_execution" in model_limits
-    assert OrbitalDynamics.timeline_activity_state(planned, realized) == state
+    assert OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized) == state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
              Schema.validate_artifact(state)
@@ -1348,10 +1353,10 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              TimelineFeedback.operational_feedback(report)
 
     assert report["operational_feedback"] ==
-             OrbitalDynamics.timeline_operational_feedback(report)
+             OrbitalDynamics.FacadeCompat.timeline_operational_feedback(report)
 
     assert report["operational_feedback"] ==
-             OrbitalDynamics.timeline_operational_feedback(%{rows: report["rows"]})
+             OrbitalDynamics.FacadeCompat.timeline_operational_feedback(%{rows: report["rows"]})
 
     assert report["operational_feedback"] == %{
              "contact_success_rate" => %{"equator_prime" => 0.5},
@@ -2922,7 +2927,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
         validate_missing_dependencies?: true
       )
 
-    assert OrbitalDynamics.reconcile_timeline_feedback(
+    assert OrbitalDynamics.FacadeCompat.reconcile_timeline_feedback(
              planned,
              realized,
              validate_missing_dependencies?: true

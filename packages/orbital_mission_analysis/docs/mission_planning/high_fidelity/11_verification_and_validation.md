@@ -138,7 +138,7 @@ deadline observations while preserving the no-provider-write/no-schedule-mutatio
 boundary.
 
 Current implementation note: `Validation.model_acceptance_report/2` and
-`OrbitalDynamics.validation_model_acceptance_report/2` now emit
+`OrbitalDynamics.Validation.model_acceptance_report/2` now emit
 `model_acceptance_report.v1`. The report classifies registered model evidence
 for a declared intended use, exposes accepted/review/blocked rows, validates
 row-derived scalar counts plus optional `status_counts`, exposes deterministic
@@ -149,7 +149,7 @@ operational-import model-acceptance case, so compatibility tests cover
 accepted, review-required, blocked, and unknown-model rows.
 
 Current implementation note: `Validation.safety_case_summary/2` and
-`OrbitalDynamics.validation_safety_case_summary/2` now emit
+`OrbitalDynamics.Validation.safety_case_summary/2` now emit
 `validation_safety_case_summary.v2`, a lintable artifact-only rollup for
 model-acceptance, operational-readiness, quality-gate, schema-validation, and
 validation-fixture evidence. The summary preserves blocked and review-required
@@ -160,7 +160,7 @@ Wrapped handoff inputs can carry both `schema_validation_batch_report` and
 `source_schema_validation_batch_report` evidence without caller-side unpacking.
 
 Current implementation note: `Validation.schema_migration_report/1` and
-`OrbitalDynamics.validation_schema_migration_report/1` now emit
+`OrbitalDynamics.Validation.schema_migration_report/1` now emit
 `schema_migration_report.v1`, a lintable artifact-only compatibility inventory
 over the executable schema registry. It preserves caller-declared deprecation
 hints, caller-declared future-contract hints, row-derived status/action

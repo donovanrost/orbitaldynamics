@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
     }
 
     package = OperatorReview.from_planned_activity(activity)
-    assert OrbitalDynamics.operator_review_package(activity) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(activity) == package
 
     alias_package =
       activity

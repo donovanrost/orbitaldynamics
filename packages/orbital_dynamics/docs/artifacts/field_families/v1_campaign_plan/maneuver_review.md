@@ -1,6 +1,6 @@
 # Maneuver Review Report
 
-`OrbitalDynamics.maneuver_review_report/2` builds
+`Orbital.Governance.ManeuverReview.report/2` builds
 `maneuver_review_report.v2` rows from `maneuver_recommendation.v1` entries.
 Rows carry maneuver IDs, scenario IDs, epoch, frame, delta-v vector and
 magnitude, approval status, required operator action, source recommendation,
@@ -43,7 +43,7 @@ for downstream review tooling. Study result artifacts with maneuver recommendati
 the same report for downstream review tooling.
 Standalone `maneuver_recommendation.v1` rows can also be normalized directly
 through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2`, producing the same
+`OrbitalDynamics.HandoffManifest.manifest/2`, producing the same
 `maneuver_review` / `review_maneuver` handoff rows without requiring a wrapper
 `maneuver_review_report.v2`. When a result artifact carries both
 `maneuver_recommendations` and an embedded `maneuver_review_report.v2`,

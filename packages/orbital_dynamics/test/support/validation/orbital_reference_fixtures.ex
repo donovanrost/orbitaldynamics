@@ -105,7 +105,11 @@ defmodule OrbitalDynamics.Validation.OrbitalReferenceFixtures do
       )
 
     assert {:ok, result} =
-             OrbitalDynamics.atmospheric_drag_acceleration(state, spacecraft, central_body)
+             OrbitalDynamics.FacadeCompat.atmospheric_drag_acceleration(
+               state,
+               spacecraft,
+               central_body
+             )
 
     %{
       "altitude_km" => result.altitude_km,
@@ -155,7 +159,7 @@ defmodule OrbitalDynamics.Validation.OrbitalReferenceFixtures do
         propagator_opts: [max_step_s: 10.0]
       )
 
-    assert [%{status: :ok, value: trajectory}] = OrbitalDynamics.analyze_study(study)
+    assert [%{status: :ok, value: trajectory}] = OrbitalDynamics.FacadeCompat.analyze_study(study)
     final_state = List.last(trajectory.states)
 
     initial_specific_energy = specific_energy(initial_state, central_body.mu_km3_s2)

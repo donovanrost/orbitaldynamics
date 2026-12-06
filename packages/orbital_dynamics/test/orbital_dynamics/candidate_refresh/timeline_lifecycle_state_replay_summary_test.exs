@@ -360,7 +360,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
              "branch_local_lifecycle_preservation_pressure" => true
            } = replay
 
-    assert OrbitalDynamics.candidate_refresh_timeline_lifecycle_state_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_lifecycle_state_replay_summary(
+             refresh
+           ) ==
              replay
 
     artifact = %{
@@ -381,7 +383,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
 
     assert CandidateRefresh.timeline_lifecycle_state_replay_summary(artifact) == replay
 
-    assert OrbitalDynamics.candidate_refresh_timeline_lifecycle_state_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_lifecycle_state_replay_summary(
+             artifact
+           ) ==
              replay
   end
 

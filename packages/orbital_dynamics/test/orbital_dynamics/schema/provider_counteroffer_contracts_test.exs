@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.ProviderCounterofferContractsTest do
 
   test "validates standalone provider counteroffer report contracts" do
     report =
-      OrbitalDynamics.provider_counteroffer_report(
+      OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
         [
           %{
             id: :provider_counteroffer_window,

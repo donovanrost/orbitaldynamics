@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Benchmark.ReportTest do
+defmodule Mix.Tasks.Orbital.Bench.Propagation.ReportTest do
   use ExUnit.Case, async: false
 
   @moduletag :integration
@@ -10,14 +10,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Benchmark.ReportTest do
 
     on_exit(fn ->
       File.rm(path)
-      Mix.Task.reenable("orbital_dynamics.benchmark.report")
+      Mix.Task.reenable("orbital.bench.propagation.report")
     end)
 
     File.write!(path, :json.encode(artifact()))
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.benchmark.report", [
+        Mix.Task.run("orbital.bench.propagation.report", [
           path,
           "--scale-target",
           "v1_campaign"

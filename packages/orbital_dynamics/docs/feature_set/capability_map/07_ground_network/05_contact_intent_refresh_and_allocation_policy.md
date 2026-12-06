@@ -14,7 +14,7 @@ Executable validation checks standalone `contact_intent.v2` `model_limits` again
 
 ## Intent generation from activities
 
-`ContactIntent.from_activities/2` and the public facade `OrbitalDynamics.contact_intents_from_activities/2` generate contact intents from activities.
+`ContactIntent.from_activities/2` and the public facade `Orbital.Contacts.ContactPlanning.ContactIntent.from_activities/2` generate contact intents from activities.
 
 - **Policy attachment** — When supplied an approval policy, they can attach per-intent policy decisions, approval requirements, and rule matches.
 - **Uplink intents** — Treated as command-review authority boundaries.

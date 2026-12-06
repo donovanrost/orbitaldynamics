@@ -101,14 +101,18 @@ defmodule OrbitalDynamics.OperatorReview.TimelineLifecycleStateTest do
              }
            ] = package["rows"]
 
-    assert OrbitalDynamics.operator_review_package(summary) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+             Map.delete(summary, "schema_contract")
+           ) ==
              package
 
-    assert OrbitalDynamics.operator_review_package(atom_key_summary) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(atom_key_summary) == package
 
-    assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_summary, :schema_contract)) ==
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(
+             Map.delete(atom_key_summary, :schema_contract)
+           ) ==
              package
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =

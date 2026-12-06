@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateReplayS
            } = replay_summary
 
     assert replay_summary ==
-             OrbitalDynamics.candidate_refresh_timeline_activity_lifecycle_state_replay_summary(
+             OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_lifecycle_state_replay_summary(
                artifact
              )
 

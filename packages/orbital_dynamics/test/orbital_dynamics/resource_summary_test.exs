@@ -607,10 +607,12 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
       provenance: %{source: "ops"}
     }
 
-    summary = OrbitalDynamics.resource_summary_from_map!(source)
+    summary = OrbitalDynamics.FacadeCompat.resource_summary_from_map!(source)
 
     assert summary == ResourceSummary.from_map!(source)
-    assert OrbitalDynamics.resource_summary_to_map(summary) == ResourceSummary.to_map(summary)
+
+    assert OrbitalDynamics.FacadeCompat.resource_summary_to_map(summary) ==
+             ResourceSummary.to_map(summary)
 
     assert [
              %{
@@ -619,7 +621,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
                "storage_margin" => 0.75,
                "source_quality" => "operator_supplied"
              }
-           ] = OrbitalDynamics.resource_summaries_to_maps([source])
+           ] = OrbitalDynamics.FacadeCompat.resource_summaries_to_maps([source])
   end
 
   test "preserves top-level resource trust boundary" do
@@ -813,7 +815,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
                source: "resource_summary_roll_forward_test"
              )
 
-    assert OrbitalDynamics.resource_summary_roll_forward(
+    assert OrbitalDynamics.FacadeCompat.resource_summary_roll_forward(
              ResourceSummary.from_map!(summary),
              selected_activities,
              source: "resource_summary_roll_forward_test"

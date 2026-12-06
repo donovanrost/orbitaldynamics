@@ -229,10 +229,10 @@ conditional exact `model_limits` constraints for the known
 `artifact_metric_threshold`, `campaign_planner_local_constraint_summary`, and
 `campaign_repair_local_constraint_summary` models while leaving future
 constraint models extensible.
-`OrbitalDynamics.evaluate_artifact_metric_constraints/2` and
-`OrbitalDynamics.artifact_metric_constraint_report/2` expose the same
+`OrbitalDynamics.Constraints.ArtifactMetric.evaluate_all/2` and
+`OrbitalDynamics.Constraints.ArtifactMetric.report/2` expose the same
 artifact-only constraint behavior through the top-level public API.
-`OrbitalDynamics.campaign_local_constraint_report/6` does the same for the
+`OrbitalDynamics.Constraints.CampaignLocal.report/6` does the same for the
 campaign-local row model, so callers do not need to depend on campaign planner
 internals. For embedded campaign artifacts, `constraint_count` remains the
 declared/evaluated constraint-set count and is not reduced to unique row IDs.

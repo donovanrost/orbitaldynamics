@@ -192,7 +192,7 @@ Helpers (all without schedule mutation or command execution):
   invalid, or policy-blocked status regressions, without schedule mutation or
   operator authority.
 - `Timeline.lifecycle_state_summary/3` and
-  `OrbitalDynamics.timeline_lifecycle_state_summary/3` aggregate planned versus
+  `Orbital.Timeline.lifecycle_state_summary/3` aggregate planned versus
   realized activity sets by timeline identity, deriving record/review/preserve
   counts, required-action maps, import-action maps, review ID sets, and
   duplicate/invalid-input review rows without schedule mutation, scheduler handoff,
@@ -223,7 +223,7 @@ Provider alias normalization:
   suppression/incompatibility preconditions, without reserving resources or
   changing schedules.
 - `Timeline.activity_precondition_summary/1` and
-  `OrbitalDynamics.timeline_activity_precondition_summary/1` emit the validated
+  `Orbital.Timeline.activity_precondition_summary/1` emit the validated
   `timeline_activity_precondition_summary.v1` contract for timeline-map
   preflights, including no-authority assumptions, Timeline `model_limits`, and
   review-required invalid input evidence.

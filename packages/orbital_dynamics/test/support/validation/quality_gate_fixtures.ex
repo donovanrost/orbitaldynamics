@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
     review_source
     |> OperationalReadiness.report()
     |> OperationalReadiness.quality_gate_report()
-    |> OrbitalDynamics.operational_quality_gate_unavailable_resource_summary()
+    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_unavailable_resource_summary()
   end
 
   def operational_quality_gate_unavailable_resource_summary_checked_in_observations do

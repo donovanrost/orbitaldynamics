@@ -29,18 +29,18 @@
 These facades expose the assumption and provider-capability boundary for application callers:
 
 - `OrbitalDynamics.environment_models/1`
-- `OrbitalDynamics.fixed_sun_direction/2`
-- `OrbitalDynamics.constant_earth_rotation/1`
-- `OrbitalDynamics.validate_environment_model_capability/1`
-- `OrbitalDynamics.environment_model_capabilities/0`
-- `OrbitalDynamics.environment_provider_capabilities/0`
-- `OrbitalDynamics.validate_environment_provider_capability/1`
-- `OrbitalDynamics.environment_provider_covers_time_span?/2`
+- `Orbital.Astro.Environment.fixed_sun_direction/2`
+- `Orbital.Astro.Environment.constant_earth_rotation/1`
+- `Orbital.Astro.Environment.validate_capability/1`
+- `Orbital.Astro.Environment.model_capabilities/0`
+- `Orbital.Astro.Environment.provider_capabilities/0`
+- `Orbital.Astro.Environment.validate_provider_capability/1`
+- `Orbital.Astro.Environment.provider_covers_time_span?/2`
 
 Additional request-fit facades:
 
-- `OrbitalDynamics.environment_provider_supports_request?/2` additionally checks requested time span, supported body, and provider output/product before a caller selects an environment adapter.
-- `OrbitalDynamics.environment_provider_capabilities_for_request/1` returns the matching provider capability records directly, including product-level `earth_rotation` requests as well as field-level Earth-rotation outputs.
+- `Orbital.Astro.Environment.provider_supports_request?/2` additionally checks requested time span, supported body, and provider output/product before a caller selects an environment adapter.
+- `Orbital.Astro.Environment.provider_capabilities_for_request/1` returns the matching provider capability records directly, including product-level `earth_rotation` requests as well as field-level Earth-rotation outputs.
 
 ### Tabular Earth-orientation provider
 
@@ -58,7 +58,7 @@ Additional request-fit facades:
   source-order and uniform-gap checks before delegating to this adapter.
 - Public configured-provider request-fit helpers can reject out-of-table use before an adapter is selected.
 - Study-runner ground-track validation now uses that configured request-fit check against the full scenario horizon, so unsupported products or short declared sample tables fail as option validation instead of late event-detection errors.
-- The opt-in `OrbitalDynamics.fetch_tabular_earth_orientation_from_file/3`
+- The opt-in `Orbital.Astro.Environment.fetch_tabular_earth_orientation_from_file/3`
   boundary accepts a JSON sample table only after the reusable exact-byte
   verifier matches an explicit lowercase SHA-256 identity. Returned provider
   products preserve verification provenance, a declared or digest-derived

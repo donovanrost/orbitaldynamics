@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
 
     package = OperatorReview.from_command_window_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "command_window_report.v2",

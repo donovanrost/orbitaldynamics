@@ -563,7 +563,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
     assert CandidateRefresh.resource_filter_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_resource_filter_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_resource_filter_replay_summary(refresh) ==
              replay_summary
   end
 

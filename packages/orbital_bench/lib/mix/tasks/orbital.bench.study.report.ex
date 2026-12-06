@@ -1,12 +1,12 @@
-defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.Report do
+defmodule Mix.Tasks.Orbital.Bench.Study.Report do
   @moduledoc """
   Prints a summary report for a saved study benchmark artifact.
 
   Usage:
 
-      mix orbital_dynamics.study.benchmark.report study_results/monte_carlo_scaling.json
-      mix orbital_dynamics.study.benchmark.report study_results/monte_carlo_scaling.json study_results/distributed_chunk_sweep.json
-      mix orbital_dynamics.study.benchmark.report study_results/monte_carlo_scaling.json --format json
+      mix orbital.bench.study.report study_results/monte_carlo_scaling.json
+      mix orbital.bench.study.report study_results/monte_carlo_scaling.json study_results/distributed_chunk_sweep.json
+      mix orbital.bench.study.report study_results/monte_carlo_scaling.json --format json
   """
 
   use Mix.Task
@@ -50,7 +50,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Benchmark.Report do
 
     unless length(rest) >= 1 and invalid == [] do
       Mix.raise(
-        "usage: mix orbital_dynamics.study.benchmark.report PATH [PATH ...] [--scale-target TARGET] [--tolerance-percent PERCENT]"
+        "usage: mix orbital.bench.study.report PATH [PATH ...] [--scale-target TARGET] [--tolerance-percent PERCENT]"
       )
     end
 

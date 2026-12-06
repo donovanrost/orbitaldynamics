@@ -59,7 +59,7 @@ defmodule OrbitalOracle.Jobs do
     |> Enum.sort()
     |> Enum.map(fn name ->
       {"study_#{name}", :dynamics,
-       {:task, "orbital_dynamics.study.run",
+       {:task, "orbital.studies.run",
         [
           "--manifest",
           "studies/#{name}.json",
@@ -82,7 +82,7 @@ defmodule OrbitalOracle.Jobs do
     runs =
       for {type, name} <- requests do
         {"campaign_#{type}", :dynamics,
-         {:task, "orbital_dynamics.campaign.run",
+         {:task, "orbital.replanning.run",
           [
             "--type",
             type,
@@ -96,7 +96,7 @@ defmodule OrbitalOracle.Jobs do
     runs ++
       [
         {"campaign_lint", :dynamics,
-         {:task, "orbital_dynamics.campaign.lint",
+         {:task, "orbital.replanning.lint",
           [
             "--type",
             "repair",
@@ -116,7 +116,7 @@ defmodule OrbitalOracle.Jobs do
        {:task, "orbital_dynamics.manifest.reference",
         ["--output", {:out, "study_results/manifest_field_reference.json"}, "--format", "json"]}},
       {"study_demo", :dynamics,
-       {:task, "orbital_dynamics.study.demo",
+       {:task, "orbital.studies.demo",
         [
           "--output",
           {:out, "study_results/leo_access_demo.json"},

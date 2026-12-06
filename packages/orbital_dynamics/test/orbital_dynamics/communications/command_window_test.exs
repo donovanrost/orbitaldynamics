@@ -2227,20 +2227,20 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
 
   test "public facade builds command window reports" do
     report =
-      OrbitalDynamics.command_window_report([
+      OrbitalDynamics.FacadeCompat.command_window_report([
         %{id: "cmd_1", type: "command", starts_at_s: 0.0, ends_at_s: 10.0}
       ])
 
     assert report["window_count"] == 1
     assert [%{"window_type" => "command_window"}] = report["rows"]
     assert CommandWindow.report(report) == report
-    assert OrbitalDynamics.command_window_report(report) == report
+    assert OrbitalDynamics.FacadeCompat.command_window_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert CommandWindow.report(atom_keyed_report) == report
-    assert OrbitalDynamics.command_window_report(atom_keyed_report) == report
+    assert OrbitalDynamics.FacadeCompat.command_window_report(atom_keyed_report) == report
   end
 
   test "rejects non-list activities" do

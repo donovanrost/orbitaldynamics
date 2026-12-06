@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
   end
 
   defp repair_readiness_source_handoff_fixture do
-    OrbitalDynamics.campaign_repair(repair_readiness_source_handoff_request())
+    OrbitalDynamics.FacadeCompat.campaign_repair(repair_readiness_source_handoff_request())
   end
 
   defp repair_readiness_source_handoff_request do
@@ -270,6 +270,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
   end
 
   defp repair_source_quality_gate_report do
-    OrbitalDynamics.operational_quality_gate_report(repair_source_readiness_report())
+    OrbitalDynamics.FacadeCompat.operational_quality_gate_report(repair_source_readiness_report())
   end
 end

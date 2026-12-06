@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
     assert CandidateRefresh.maneuver_review_replay_summary(refresh) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_maneuver_review_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_maneuver_review_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -165,7 +165,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
     assert CandidateRefresh.maneuver_review_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_maneuver_review_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_maneuver_review_replay_summary(artifact) ==
              replay_summary
   end
 

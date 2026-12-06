@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
 
     package = OperatorReview.from_constraint_report(report)
 
-    assert OrbitalDynamics.operator_review_package(
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(
              %{schema_contract: "constraint_report.v1"}
              |> Map.merge(report)
            ) ==
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
 
     package = OperatorReview.from_objective_satisfaction_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "objective_satisfaction_report.v1",
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
 
     package = OperatorReview.from_score_term_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "score_term_report.v1",
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
 
     package = OperatorReview.from_objective_tradeoff_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "objective_tradeoff_report.v1",

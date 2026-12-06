@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
-    assert OrbitalDynamics.operator_review_package(artifact) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(artifact) == package
 
     assert %{
              "source_artifact_type" => "candidate_refresh.v2",

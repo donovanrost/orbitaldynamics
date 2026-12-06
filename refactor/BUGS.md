@@ -301,3 +301,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Suspected cause: the three namespaces were one campaign layer; the carve cut by package, not by namespace. R3 renames them (`Orbital.CampaignEvidence.*`); a follow-up should split them into layers (helpers < families < branches) or sub-namespaces.
 - Files: packages/orbital_campaign_evidence/layers.exs
 - Status: open
+
+## BUG-G4a-1: capability catalogue `public_facades` lists name removed `OrbitalDynamics` functions
+- Node: G4a  | Tags: orbital_dynamics, [test]
+- Symptom: `capabilities_test` "public capability facades resolve to exported top-level functions" failed once the facade was thinned. It now accepts `OrbitalDynamics.FacadeCompat` as well (temporary).
+- Suspected cause: lower packages declare `public_facades: [...]` capability metadata (including `optimizer_capabilities` in the top facade) naming functions that only existed on the facade. Artifact content, so changing it is a capability-shape change.
+- Files: packages/orbital_dynamics/test/orbital_dynamics/capabilities_test.exs; `public_facades` in the package capability modules
+- Status: open (G4b: replace `public_facades` with the owning package API names, regenerate `study_results/capability_catalog_v1.json`, then drop the FacadeCompat clause)

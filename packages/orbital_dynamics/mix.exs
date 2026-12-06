@@ -30,8 +30,7 @@ defmodule OrbitalDynamics.MixProject do
         artifact_catalogs: [
           OrbitalDynamics.Contracts.CentralCatalog,
           OrbitalDynamics.SpecCatalog
-        ],
-        study_result_artifact_extensions: [OrbitalDynamics.StudyResultArtifact.DynamicsExtension]
+        ]
       ]
     ]
   end
@@ -51,18 +50,17 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_bench, path: "../orbital_bench", only: [:dev, :test]},
       {:orbital_cadence, path: "../orbital_cadence"},
       {:orbital_campaign, path: "../orbital_campaign"},
-      {:orbital_campaign_evidence, path: "../orbital_campaign_evidence"},
       {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_governance, path: "../orbital_governance"},
-      {:orbital_lineage, path: "../orbital_lineage"},
       {:orbital_link, path: "../orbital_link"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
-      {:orbital_mission_reference, path: "../orbital_mission_reference", only: :test},
+      {:orbital_mission_reference, path: "../orbital_mission_reference", only: [:dev, :test]},
       {:orbital_optimization, path: "../orbital_optimization"},
       {:orbital_orbit_data, path: "../orbital_orbit_data"},
       {:orbital_propagators_nx, path: "../orbital_propagators_nx"},

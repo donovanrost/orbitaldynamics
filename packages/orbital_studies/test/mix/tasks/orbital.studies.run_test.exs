@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
+defmodule Mix.Tasks.Orbital.Studies.RunTest do
   use ExUnit.Case, async: false
 
   @moduletag :integration
@@ -12,14 +12,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     on_exit(fn ->
       File.rm(manifest_path)
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     File.write!(manifest_path, json_manifest())
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.run", [
+        Mix.Task.run("orbital.studies.run", [
           "--manifest",
           manifest_path,
           "--output",
@@ -69,14 +69,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     on_exit(fn ->
       File.rm(manifest_path)
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     File.write!(manifest_path, json_manifest())
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.run", [
+        Mix.Task.run("orbital.studies.run", [
           "--manifest",
           manifest_path,
           "--output",
@@ -114,13 +114,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     on_exit(fn ->
       File.rm(manifest_path)
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     File.write!(manifest_path, json_manifest())
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -133,11 +133,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     end)
 
     original = output_path |> File.read!() |> :json.decode()
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.run", [
+        Mix.Task.run("orbital.studies.run", [
           "--manifest",
           manifest_path,
           "--output",
@@ -173,13 +173,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     on_exit(fn ->
       File.rm(manifest_path)
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     File.write!(manifest_path, json_manifest())
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -191,11 +191,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       ])
     end)
 
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error, ~r/cannot resume from study artifact run/, fn ->
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.run", [
+        Mix.Task.run("orbital.studies.run", [
           "--manifest",
           manifest_path,
           "--output",
@@ -222,7 +222,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       File.rm(checkpoint_path)
       File.rm(output_path)
       File.rm(uninterrupted_path)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     File.write!(manifest_path, checkpoint_json_manifest())
@@ -264,7 +264,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
 
     resume_output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.run", [
+        Mix.Task.run("orbital.studies.run", [
           "--manifest",
           manifest_path,
           "--output",
@@ -301,14 +301,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
              Orbital.Studies.ResultSet.ExecutionReport.checkpoint_execution_report_model_limits()
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(resumed_artifact,
+             Orbital.Artifact.Catalog.validate(resumed_artifact,
                contract: "result_artifact.v2"
              )
 
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -343,7 +343,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       File.rm(symlink_parent)
       File.rmdir(real_parent)
       File.rmdir(alias_root)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     File.write!(manifest_path, checkpoint_json_manifest())
@@ -351,7 +351,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     File.ln_s!(real_parent, symlink_parent)
 
     assert_raise Mix.Error, ~r/checkpoint path must differ from --output/, fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -361,10 +361,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       ])
     end
 
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error, ~r/checkpoint path must differ from --output/, fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -374,10 +374,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       ])
     end
 
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error, ~r/checkpoint path must differ from --output/, fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -402,14 +402,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       File.rm(source_path)
       File.rm(manifest_path)
       File.rmdir(alias_root)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     File.mkdir_p!(alias_root)
     File.write!(manifest_path, partial_failure_json_manifest())
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -479,14 +479,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       File.rm(tampered_report_path)
       File.rm(tampered_output_path)
       File.rm(tampered_report_output_path)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     manifest_json = partial_failure_json_manifest()
     File.write!(manifest_path, manifest_json)
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -507,7 +507,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     assert source_artifact["execution_report"]["failed_scenario_count"] == 2
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(source_artifact,
+             Orbital.Artifact.Catalog.validate(source_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -546,11 +546,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
              & &1["scenario_index"]
            ) == [1, 3]
 
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.run", [
+        Mix.Task.run("orbital.studies.run", [
           "--manifest",
           manifest_path,
           "--retry-failed-from",
@@ -633,7 +633,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     assert retry_plan["source_failed_scenario_indexes"] == [1, 3]
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(retry_artifact,
+             Orbital.Artifact.Catalog.validate(retry_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -645,17 +645,17 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       put_in(source_artifact, ["execution_report", "failed_scenarios"], Enum.reverse(failed_rows))
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(reordered_report_artifact,
+             Orbital.Artifact.Catalog.validate(reordered_report_artifact,
                contract: "result_artifact.v2"
              )
 
     File.write!(tampered_report_path, [:json.encode(reordered_report_artifact), "\n"])
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error,
                  ~r/execution_report\.failed_scenarios must match top-level errors order/s,
                  fn ->
-                   Mix.Task.run("orbital_dynamics.study.run", [
+                   Mix.Task.run("orbital.studies.run", [
                      "--manifest",
                      manifest_path,
                      "--retry-failed-from",
@@ -680,17 +680,17 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       )
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(tampered_report_artifact,
+             Orbital.Artifact.Catalog.validate(tampered_report_artifact,
                contract: "result_artifact.v2"
              )
 
     File.write!(tampered_report_path, [:json.encode(tampered_report_artifact), "\n"])
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error,
                  ~r/execution_report\.failed_scenarios must match top-level errors.*retry_1/s,
                  fn ->
-                   Mix.Task.run("orbital_dynamics.study.run", [
+                   Mix.Task.run("orbital.studies.run", [
                      "--manifest",
                      manifest_path,
                      "--retry-failed-from",
@@ -708,12 +708,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       end)
 
     File.write!(tampered_path, [:json.encode(tampered_artifact), "\n"])
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error,
                  ~r/source artifact is invalid.*trajectories\[0\]\.semi_major_axis_km/s,
                  fn ->
-                   Mix.Task.run("orbital_dynamics.study.run", [
+                   Mix.Task.run("orbital.studies.run", [
                      "--manifest",
                      manifest_path,
                      "--retry-failed-from",
@@ -736,13 +736,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       File.rm(manifest_path)
       File.rm(source_path)
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.study.run")
+      Mix.Task.reenable("orbital.studies.run")
     end)
 
     File.write!(manifest_path, all_failure_json_manifest())
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         manifest_path,
         "--output",
@@ -771,15 +771,15 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
            ) == [0, 1]
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(source_artifact,
+             Orbital.Artifact.Catalog.validate(source_artifact,
                contract: "result_artifact.v2"
              )
 
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.study.run", [
+        Mix.Task.run("orbital.studies.run", [
           "--manifest",
           manifest_path,
           "--retry-failed-from",
@@ -822,7 +822,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
     assert retry_artifact["execution_report"]["failed_scenario_count"] == 2
 
     assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(retry_artifact,
+             Orbital.Artifact.Catalog.validate(retry_artifact,
                contract: "result_artifact.v2"
              )
 
@@ -830,10 +830,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
   end
 
   test "rejects conflicting resume and failed-scenario retry modes" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.study.run") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.studies.run") end)
 
     assert_raise Mix.Error, ~r/--resume and --retry-failed-from cannot be used together/, fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         "unused.json",
         "--resume",
@@ -844,12 +844,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
   end
 
   test "keeps whole-artifact resume, checkpoint resume, and failed retry mutually exclusive" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.study.run") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.studies.run") end)
 
     assert_raise Mix.Error,
                  ~r/--checkpoint and --resume-checkpoint cannot be used together/,
                  fn ->
-                   Mix.Task.run("orbital_dynamics.study.run", [
+                   Mix.Task.run("orbital.studies.run", [
                      "--manifest",
                      "unused.json",
                      "--checkpoint",
@@ -859,10 +859,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
                    ])
                  end
 
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error, ~r/--resume cannot be combined with local checkpoint execution/, fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         "unused.json",
         "--resume",
@@ -871,12 +871,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
       ])
     end
 
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error,
                  ~r/--retry-failed-from cannot be combined with local checkpoint execution/,
                  fn ->
-                   Mix.Task.run("orbital_dynamics.study.run", [
+                   Mix.Task.run("orbital.studies.run", [
                      "--manifest",
                      "unused.json",
                      "--retry-failed-from",
@@ -888,10 +888,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
   end
 
   test "rejects unsupported summary formats" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.study.run") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.studies.run") end)
 
     assert_raise Mix.Error, ~r/--format must be text or json/, fn ->
-      Mix.Task.run("orbital_dynamics.study.run", [
+      Mix.Task.run("orbital.studies.run", [
         "--manifest",
         "unused.json",
         "--format",
@@ -1025,12 +1025,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.RunTest do
          source_json,
          source_hash
        ) do
-    Mix.Task.reenable("orbital_dynamics.study.run")
+    Mix.Task.reenable("orbital.studies.run")
 
     assert_raise Mix.Error,
                  ~r/--retry-failed-from must differ from --output/,
                  fn ->
-                   Mix.Task.run("orbital_dynamics.study.run", [
+                   Mix.Task.run("orbital.studies.run", [
                      "--manifest",
                      manifest_path,
                      "--retry-failed-from",

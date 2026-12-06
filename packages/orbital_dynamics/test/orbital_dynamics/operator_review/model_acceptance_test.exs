@@ -25,13 +25,13 @@ defmodule OrbitalDynamics.OperatorReview.ModelAcceptanceTest do
 
   test "builds standalone model acceptance review packages" do
     report =
-      OrbitalDynamics.validation_model_acceptance_report(
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "missing.model"],
         intended_use: :operational_import
       )
 
     package = OperatorReview.from_model_acceptance_report(report)
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "model_acceptance_report.v1",

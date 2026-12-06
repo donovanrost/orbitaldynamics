@@ -7,8 +7,8 @@ input alias for canonical `type`, plus `start_s`/`end_s` and
 `starts_at_s`/`ends_at_s` aliases, while `to_artifact_map/1` emits string-keyed
 activity maps with canonical `type` for adapter and artifact boundaries. The top-level
 `OrbitalDynamics.mission_plan_activity_from_map/1`,
-`OrbitalDynamics.mission_plan_activity_from_map!/1`, and
-`OrbitalDynamics.mission_plan_activity_to_artifact_map/1` facades expose that
+`Orbital.Activity.from_map!/1`, and
+`Orbital.Activity.to_artifact_map/1` facades expose that
 normalization without mutating timelines or executing commands. Study-manifest
 mission-plan activity rows accept the same `activity_type` input alias while
 archiving canonical typed activities. Contact
@@ -81,7 +81,7 @@ subsystem states remain template provenance only. The matching
 artifact-only: it does not mutate schedules, reserve resources, execute
 commands, simulate subsystem state machines, or grant operator authority.
 Timeline-map adapters can use `Timeline.activity_precondition_summary/1` and
-`OrbitalDynamics.timeline_activity_precondition_summary/1` for the same
+`Orbital.Timeline.activity_precondition_summary/1` for the same
 clear/review-required/blocked `timeline_activity_precondition_summary.v1`
 preflight without building a full operational timeline report; malformed
 activity input remains review-required input evidence rather than a resource
@@ -92,7 +92,7 @@ no-authority assumptions, and generated summaries pin the Timeline
 `model_limits` boundary.
 Those compact precondition summaries now route through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/1` as
+`OrbitalDynamics.HandoffManifest.manifest/1` as
 `timeline_activity_precondition_review` handoffs. Review/import rows preserve
 the summary precondition status, counts, typed rows, dependency/exclusivity
 arrays, duplicate dependency/exclusivity evidence, `allow_overlap`,
@@ -183,7 +183,7 @@ late approval or preservation actions do not erase completed, partial, executed,
 missed, failed, canceled/cancelled, or rejected execution evidence. Typed activity
 timeline preservation can also be preflighted for a single activity through
 `Timeline.preservation_status/2` and
-`OrbitalDynamics.timeline_preservation_status/2`, returning the validated
+`Orbital.Timeline.preservation_status/2`, returning the validated
 `timeline_preservation_status.v1` contract with the same
 `clear`/`preservation_required`/`review_required` classification used by batch
 preservation reports without schedule mutation, operator authority, or command
@@ -333,7 +333,7 @@ handoffs cannot accept stale model-limit lists. Existing `timeline_diff_report.v
 artifacts are accepted as idempotent inputs by the diff-report facade when queues
 already hold the standalone diff artifact. Schema-backed diff summaries can also
 be promoted through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/1` as `timeline_diff_summary.v1` handoffs,
+`OrbitalDynamics.HandoffManifest.manifest/1` as `timeline_diff_summary.v1` handoffs,
 preserving review rows and summary-level timeline ID maps.
 CandidateRefresh accepts direct, accepted-state, mission-state, and
 result-artifact-wrapped `timeline_diff_summary.v1` handoffs as compact
@@ -351,7 +351,7 @@ Executable validation checks review-application-derived review counts and
 timeline ID maps while preserving full-report counters as source evidence.
 Those schema-backed summaries can also be promoted through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/1` as
+`OrbitalDynamics.HandoffManifest.manifest/1` as
 `timeline_transition_application_summary.v2` handoffs, preserving review
 applications and summary-level selected/review activity and timeline routing.
 CandidateRefresh accepts those compact transition-application summaries as
@@ -393,7 +393,7 @@ missing `dependency_timeline_ids` fail with the same timeline-integrity issue
 model as missing `dependency_activity_ids`.
 The validated integrity report also routes through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/1` as `timeline_integrity_review`
+`OrbitalDynamics.HandoffManifest.manifest/1` as `timeline_integrity_review`
 adapter rows, preserving each source integrity row plus dependency and
 exclusivity issue IDs under the same schema-backed no-mutation boundary.
 Explicit activity-ID exclusivity overlaps carry the conflicting timeline ID when
@@ -437,7 +437,7 @@ transition/category maps, review/record/preserve timeline ID sets, duplicate
 identity routing, activity-template provenance, and invalid-input routing that
 adapters can consume without scanning source rows.
 `Timeline.lifecycle_state_summary/3` and
-`OrbitalDynamics.timeline_lifecycle_state_summary/3` pair planned and realized
+`Orbital.Timeline.lifecycle_state_summary/3` pair planned and realized
 activity sets by durable timeline identity, derive row-based record/review/
 preserve counts and action maps, and preserve duplicate or invalid timeline
 inputs as review rows without mutating schedules, importing to the scheduler, granting
@@ -451,7 +451,7 @@ transition decisions, status/approval transitions, protection context, source
 rows, and the no-schedule-mutation/no-import/no-operator-authority boundary as
 adapter handoff evidence.
 `TimelineFeedback.activity_state/3` and
-`OrbitalDynamics.timeline_activity_state/3` expose a compact artifact-only
+`Orbital.Timeline.Feedback.activity_state/3` expose a compact artifact-only
 planned/realized activity-state facade over timeline feedback reconciliation,
 including normalized source and realized contexts, status transition,
 status category, approval status/category, approval-transition, lock/executed booleans,
@@ -474,20 +474,20 @@ visible as review-required state rows instead of being collapsed into a single
 arbitrary activity.
 For callers that only need status normalization without full feedback
 reconciliation, `Timeline.activity_status_state/2` and
-`OrbitalDynamics.timeline_activity_status_state/2` normalize common planned and
+`Orbital.Timeline.activity_status_state/2` normalize common planned and
 realized status aliases into the validated
 `timeline_activity_status_state.v1` contract, preserve activity/timeline
 identity and context, and emit deterministic transition decision, review,
 operator-action, and import action fields without changing planner selection
 behavior.
 `Timeline.activity_approval_state/2` and
-`OrbitalDynamics.timeline_activity_approval_state/2` provide the same compact
+`Orbital.Timeline.activity_approval_state/2` provide the same compact
 handoff for planned/realized approval states through
 `timeline_activity_approval_state.v1`, preserving review, protected, blocked,
 and rejected approval routing while keeping the artifact-only
 no-schedule-mutation and no-operator-authority boundary.
 `Timeline.activity_lifecycle_state/2` and
-`OrbitalDynamics.timeline_activity_lifecycle_state/2` combine those status and
+`Orbital.Timeline.activity_lifecycle_state/2` combine those status and
 approval handoffs with lock, executed, and protection evidence into one compact
 validated `timeline_activity_lifecycle_state.v2` artifact-only lifecycle state
 for adapters that need a single review/import preflight without mutating
@@ -498,7 +498,7 @@ state handoffs pin the same no-authority assumption flags that runtime
 validation enforces, including the lifecycle state's no-scheduler-handoff boundary.
 The single-activity status, approval, and lifecycle-state artifacts also route
 through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/1`, preserving their activity/timeline
+`OrbitalDynamics.HandoffManifest.manifest/1`, preserving their activity/timeline
 identity, transition decisions, source state, and review-required versus
 ready-for-import boundary as adapter evidence only.
 CandidateRefresh also preserves single-activity lifecycle states through
@@ -534,7 +534,7 @@ candidate-source summary metadata, and treat partial non-empty branch families
 as authoritative while keeping provenance fallback for absent or empty branch
 families.
 `Timeline.preservation_report/2` and
-`OrbitalDynamics.timeline_preservation_report/2` expose a compact artifact-only
+`Orbital.Timeline.preservation_report/2` expose a compact artifact-only
 `timeline_preservation_report.v1` summary over selected activities that reuses
 `protection_decision/2` rows for locked, approved, executed, or invalid
 activities, returning preservation and review counts plus activity/timeline ID
@@ -543,7 +543,7 @@ approving work, or executing commands.
 Both batch preservation reports and single-activity
 `timeline_preservation_status.v1` artifacts can be routed through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/1` as `timeline_preservation_review`
+`OrbitalDynamics.HandoffManifest.manifest/1` as `timeline_preservation_review`
 adapter rows, keeping preservation-required evidence ready to record while
 leaving invalid or review-change evidence review-required before import.
 Their exported schemas pin the same execution-boundary and scope assumptions
@@ -562,7 +562,7 @@ unless selected dependency validation is explicitly disabled. Selected activity
 and selected application timeline-integrity issue counters also reject negative
 values before transition-application reports are accepted.
 `Timeline.dependency_impact_summary/3` and
-`OrbitalDynamics.timeline_dependency_impact_summary/3` expose a compact
+`Orbital.Timeline.dependency_impact_summary/3` expose a compact
 schema-backed `timeline_dependency_impact_summary.v2` dependency-impact view over
 source/replacement timelines, listing source and replacement activities whose
 dependencies or explicit exclusivity links still point at changed or removed
@@ -580,7 +580,7 @@ downstream review. The generic `OrbitalDynamics.operator_review_package/1` facad
 accepts the same dependency-impact summary artifacts, including schema-contract
 and model-only inputs.
 `Timeline.publication_summary/2` and
-`OrbitalDynamics.timeline_publication_summary/2` expose
+`Orbital.Timeline.publication_summary/2` expose
 `timeline_publication_summary.v2` as an artifact-only publication metadata
 handoff. It preserves deterministic publication ID/sequence, source artifact
 identity/type, superseded artifact IDs, downstream product IDs, invalidated
@@ -615,7 +615,7 @@ changed-field review counts, but remains artifact-only and does not publish,
 notify, import, mutate schedules, or grant operator authority.
 CandidateRefresh publication replay now preserves the same publication summary
 evidence through `CandidateRefresh.timeline_publication_replay_summary/1` and
-`OrbitalDynamics.candidate_refresh_timeline_publication_replay_summary/1`.
+`OrbitalDynamics.CandidateRefresh.timeline_publication_replay_summary/1`.
 Replay accepts direct publication summaries, result-artifact wrapped summaries,
 and review/import handoff rows, including row-only handoffs where embedded
 publication summaries have been stripped, then emits artifact-only branch-local

@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
       Map.put(
         repair,
         "source_validation_safety_case_summary",
-        OrbitalDynamics.validation_safety_case_summary(
+        OrbitalDynamics.FacadeCompat.validation_safety_case_summary(
           [
             %{
               "schema_contract" => "schema_validation_report.v1",

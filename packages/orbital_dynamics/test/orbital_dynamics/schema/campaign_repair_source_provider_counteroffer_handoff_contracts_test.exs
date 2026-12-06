@@ -243,7 +243,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferHandoff
         counteroffer_ends_at_s: 390.0
       }
     ]
-    |> OrbitalDynamics.provider_counteroffer_report(source: :candidate_refresh_v2_handoff)
+    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
+      source: :candidate_refresh_v2_handoff
+    )
     |> mark_ineligible(1)
   end
 

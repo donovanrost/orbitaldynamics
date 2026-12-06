@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.OperatorReview.RankingComparisonTest do
 
     package = OperatorReview.from_ranking_comparison_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "ranking_comparison_report.v1",

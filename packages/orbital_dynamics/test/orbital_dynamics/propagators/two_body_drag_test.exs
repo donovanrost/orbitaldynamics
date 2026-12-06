@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
         propagator_opts: [max_step_s: 10.0]
       )
 
-    assert [result] = OrbitalDynamics.analyze_study(study)
+    assert [result] = OrbitalDynamics.FacadeCompat.analyze_study(study)
     assert result.status == :ok
     assert result.value.assumptions.force_model == :point_mass_two_body_atmospheric_drag
 

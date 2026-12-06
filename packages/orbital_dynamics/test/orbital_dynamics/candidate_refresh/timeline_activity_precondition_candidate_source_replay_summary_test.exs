@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionCandidate
     assert summary["assumptions"]["replay_scope"] ==
              "timeline_activity_precondition_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_activity_precondition_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_precondition_replay_summary(
              artifact
            ) == summary
   end

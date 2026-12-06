@@ -1,13 +1,13 @@
 # Policy Bundles Overview
 
 `policy_bundle.v2` rows are reusable artifact-only approval classifiers. They
-do not approve, schedule, or execute work. `OrbitalDynamics.policy_bundles/0`,
-`OrbitalDynamics.policy_bundle!/1`,
-`OrbitalDynamics.policy_bundle_artifact!/1`,
-`OrbitalDynamics.policy_bundle_artifacts/0`,
-`OrbitalDynamics.normalize_approval_policy/1`,
-`OrbitalDynamics.organization_policy_bundle/3`, and
-`OrbitalDynamics.policy_decision/5` expose bundle lookup, deterministic
+do not approve, schedule, or execute work. `Orbital.Governance.Policy.bundles/0`,
+`Orbital.Governance.Policy.bundle!/1`,
+`Orbital.Governance.Policy.bundle_artifact!/1`,
+`Orbital.Governance.Policy.bundle_artifacts/0`,
+`Orbital.Governance.Policy.normalize_approval_policy/1`,
+`Orbital.Governance.Policy.organization_policy_bundle/3`, and
+`Orbital.Governance.Policy.decide/5` expose bundle lookup, deterministic
 normalization, organization-specific bundle construction, and policy decision
 classification at the top-level API. Built-in bundle artifacts and
 organization-specific bundles carry schema-validated `model_limits` copied from

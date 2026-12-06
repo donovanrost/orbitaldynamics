@@ -2,7 +2,7 @@
 
 ## Facades and core behavior
 
-`ContactAllocation` and the public `OrbitalDynamics.allocate_contacts/3` plus `OrbitalDynamics.contact_allocation_report/3` facades compose:
+`ContactAllocation` and the public `Orbital.Contacts.ContactPlanning.ContactAllocation.allocate_contacts/3` plus `OrbitalDynamics.contact_allocation_report/3` facades compose:
 
 - declared ground-network rows, or singular/list-valued `station_calendar_provider.v1` inputs, with
 - station- and spacecraft-scoped contention recommendations

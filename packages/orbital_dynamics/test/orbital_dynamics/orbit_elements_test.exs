@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.OrbitElementsTest do
     radius_km = 7_000.0
 
     assert {:ok, state} =
-             OrbitalDynamics.state_from_orbital_elements(
+             OrbitalDynamics.FacadeCompat.state_from_orbital_elements(
                %{
                  "semi_major_axis_km" => radius_km,
                  "eccentricity" => 0.0,
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.OrbitElementsTest do
       )
 
     assert {:ok, %OrbitElements{semi_major_axis_km: semi_major_axis_km}} =
-             OrbitalDynamics.orbital_elements(state, earth)
+             OrbitalDynamics.FacadeCompat.orbital_elements(state, earth)
 
     assert_in_delta semi_major_axis_km, radius_km, 1.0e-9
   end

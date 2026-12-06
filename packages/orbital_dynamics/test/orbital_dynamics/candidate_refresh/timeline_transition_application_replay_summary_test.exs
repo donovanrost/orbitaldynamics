@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySu
              "branch_local_operator_review_pressure" => true
            } = replay
 
-    assert OrbitalDynamics.candidate_refresh_timeline_transition_application_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_transition_application_replay_summary(
              refresh
            ) == replay
 

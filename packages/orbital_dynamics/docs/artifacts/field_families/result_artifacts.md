@@ -4,7 +4,7 @@ Result artifacts are emitted by `StudyResultArtifact.build/2` and usually contai
 propagation outputs plus run metadata:
 
 - `schema_version`, `study_id`, and `generated_at`
-- stable run identity from `run.id`; `mix orbital_dynamics.study.run` accepts
+- stable run identity from `run.id`; `mix orbital.studies.run` accepts
   `--run-id` alongside `--generated-at` for repeatable checked-in artifact
   refreshes, `--format json` for machine-readable generation summaries, and
   `--resume` to reuse a checked result only when it validates as
@@ -30,7 +30,7 @@ propagation outputs plus run metadata:
   local recovery only: no automatic retry, persistent queue, within-scenario
   checkpoint, distributed recovery, or planner mutation is implied.
 - explicit failed-scenario retry through
-  `mix orbital_dynamics.study.run --retry-failed-from SOURCE --output NEW`; the
+  `mix orbital.studies.run --retry-failed-from SOURCE --output NEW`; the
   source must pass the same result-artifact, study-ID, and manifest-SHA
   preflight, failed rows must match the source manifest's scenario IDs and
   zero-based indexes, and selection is canonicalized into manifest order. The
@@ -109,7 +109,7 @@ target degrees, frame, crossing direction, sampled/interpolated timing metadata,
 row-level detector capability labels, local boundary timing metadata, and
 coordinate-model assumptions.
 `EventDetectors.GroundTrackCrossings.refine_crossing_boundary/3` and
-`OrbitalDynamics.refine_ground_track_crossing_boundary/3` expose the same
+`Orbital.Events.EventDetectors.GroundTrackCrossings.refine_crossing_boundary/3` expose the same
 linear margin interpolation for a bracketed sample pair, including frame,
 coordinate-model, rotation, root-solved, and sample-cadence confidence
 assumptions.

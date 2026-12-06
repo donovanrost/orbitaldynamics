@@ -32,7 +32,7 @@ the spacecraft scope for this artifact-only contention check. The same behavior
 is available through
 `Orbital.Contacts.ContactPlanning.ContactContention` and the public
 `OrbitalDynamics.contact_contention_report/2`,
-`OrbitalDynamics.annotate_contact_contention/2`, and
+`Orbital.Contacts.ContactPlanning.ContactContention.annotate_contacts/2`, and
 `OrbitalDynamics.contact_contention_resolution_report/3` facades for
 standalone atom- or string-keyed contact inputs, with `start_s`/`end_s`
 normalization, direction-only station-window support for command/uplink/

@@ -20,12 +20,12 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 ### Opt-in file content identity
 
-- `OrbitalDynamics.import_orbit_data_from_file/3` verifies the exact bytes of a
+- `Orbital.OrbitData.import_orbit_data_from_file/3` verifies the exact bytes of a
   file-backed simple JSON orbit-data batch against an explicitly declared,
   lowercase SHA-256 digest before JSON decoding. The accepted planning-state
   provenance preserves deterministic verification identity, path, expected and
   actual digest, byte count, verification order, assumptions, and known limits.
-- `OrbitalDynamics.fetch_tabular_earth_orientation_from_file/3` applies the same
+- `Orbital.Astro.Environment.fetch_tabular_earth_orientation_from_file/3` applies the same
   verifier before decoding or normalizing a JSON Earth-orientation sample
   table. Provider products preserve the verification evidence and a declared or
   digest-derived stable source-table ID.

@@ -598,7 +598,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              )
 
     review_import =
-      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     assert %{
              "branch_event_count" => 1,

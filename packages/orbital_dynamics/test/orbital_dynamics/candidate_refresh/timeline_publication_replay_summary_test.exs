@@ -195,7 +195,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              }
            } = replay_summary = CandidateRefresh.timeline_publication_replay_summary(refresh)
 
-    assert OrbitalDynamics.candidate_refresh_timeline_publication_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_publication_replay_summary(
+             refresh
+           ) ==
              replay_summary
 
     artifact = %{

@@ -9,7 +9,7 @@
   # The artifact contract catalogue. Its contracts check campaign artifacts
   # against their producers; campaign code validates through Orbital.Artifact.Catalog.
   {:contracts, [paths: ["orbital_dynamics/contracts"]]},
-  # Catalog export and lint, validation evidence, benchmarks, the public facade and mix tasks.
+  # Catalog export and lint, validation evidence, the thin public facade and the schema mix tasks.
   {:harness,
    [
      paths: [
@@ -17,10 +17,7 @@
        "orbital_dynamics.ex",
        "orbital_dynamics/capability_catalog_spec",
        "orbital_dynamics/spec_catalog",
-       "orbital_dynamics/benchmark",
-       "orbital_dynamics/operational_scale",
        "orbital_dynamics/schema",
-       "orbital_dynamics/study_result_artifact",
        "orbital_dynamics/validation"
      ]
    ]}

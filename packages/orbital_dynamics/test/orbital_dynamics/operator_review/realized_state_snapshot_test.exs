@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshotTest do
     snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     package = OperatorReview.from_realized_state_snapshot(snapshot)
-    assert OrbitalDynamics.operator_review_package(snapshot) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(snapshot) == package
 
     assert %{
              "source_artifact_type" => "realized_state_snapshot.v2",

@@ -192,13 +192,13 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
                %{id: :provider_cmd, approval_status: "provider magic"}
              )
 
-    assert OrbitalDynamics.timeline_activity_transition(source, replacement) ==
+    assert OrbitalDynamics.FacadeCompat.timeline_activity_transition(source, replacement) ==
              Timeline.activity_transition(source, replacement)
 
-    assert OrbitalDynamics.timeline_status_transition(source, replacement) ==
+    assert OrbitalDynamics.FacadeCompat.timeline_status_transition(source, replacement) ==
              Timeline.status_transition(source, replacement)
 
-    assert OrbitalDynamics.timeline_approval_transition(source, replacement) ==
+    assert OrbitalDynamics.FacadeCompat.timeline_approval_transition(source, replacement) ==
              Timeline.approval_transition(source, replacement)
   end
 
@@ -248,10 +248,13 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     assert completed["activity_context"]["transition_application_provenance"] ==
              completed["transition_application_provenance"]
 
-    assert OrbitalDynamics.timeline_transition_activity_status(activity, "succeeded") ==
+    assert OrbitalDynamics.FacadeCompat.timeline_transition_activity_status(activity, "succeeded") ==
              {:ok, completed}
 
-    assert OrbitalDynamics.timeline_transition_activity_status!(activity, "succeeded") ==
+    assert OrbitalDynamics.FacadeCompat.timeline_transition_activity_status!(
+             activity,
+             "succeeded"
+           ) ==
              completed
 
     assert {:ok,
@@ -279,12 +282,12 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              "requires_operator_review" => false
            } = no_review_required["transition_application_provenance"]
 
-    assert OrbitalDynamics.timeline_transition_activity_approval_status(
+    assert OrbitalDynamics.FacadeCompat.timeline_transition_activity_approval_status(
              activity,
              "No Review Required"
            ) == {:ok, no_review_required}
 
-    assert OrbitalDynamics.timeline_transition_activity_approval_status!(
+    assert OrbitalDynamics.FacadeCompat.timeline_transition_activity_approval_status!(
              activity,
              "No Review Required"
            ) == no_review_required
@@ -316,10 +319,16 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     assert lifecycle_completed["activity_context"]["transition_application_provenance"] ==
              lifecycle_provenance
 
-    assert OrbitalDynamics.timeline_apply_lifecycle_event(activity, "record completion") ==
+    assert OrbitalDynamics.FacadeCompat.timeline_apply_lifecycle_event(
+             activity,
+             "record completion"
+           ) ==
              {:ok, lifecycle_completed}
 
-    assert OrbitalDynamics.timeline_apply_lifecycle_event!(activity, "record completion") ==
+    assert OrbitalDynamics.FacadeCompat.timeline_apply_lifecycle_event!(
+             activity,
+             "record completion"
+           ) ==
              lifecycle_completed
 
     assert %{
@@ -487,7 +496,9 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
               "selected_timeline_integrity_issue_types" => ["missing_dependency_activity"]
             }} = lifecycle_error
 
-    assert OrbitalDynamics.timeline_apply_lifecycle_event(activity, "record completion",
+    assert OrbitalDynamics.FacadeCompat.timeline_apply_lifecycle_event(
+             activity,
+             "record completion",
              validate_selected_integrity?: true
            ) == lifecycle_error
 
@@ -586,7 +597,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
            } = state = Timeline.activity_status_state(planned, realized)
 
     assert model_limits == Timeline.model_limits()
-    assert OrbitalDynamics.timeline_activity_status_state(planned, realized) == state
+    assert OrbitalDynamics.FacadeCompat.timeline_activity_status_state(planned, realized) == state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_status_state.v1"}} =
              Schema.validate_artifact(state)
@@ -741,7 +752,9 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
            } = state = Timeline.activity_approval_state(planned, realized)
 
     assert model_limits == Timeline.model_limits()
-    assert OrbitalDynamics.timeline_activity_approval_state(planned, realized) == state
+
+    assert OrbitalDynamics.FacadeCompat.timeline_activity_approval_state(planned, realized) ==
+             state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_approval_state.v1"}} =
              Schema.validate_artifact(state)
@@ -918,7 +931,9 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
            } = state = Timeline.activity_lifecycle_state(planned, realized)
 
     assert model_limits == Timeline.model_limits()
-    assert OrbitalDynamics.timeline_activity_lifecycle_state(planned, realized) == state
+
+    assert OrbitalDynamics.FacadeCompat.timeline_activity_lifecycle_state(planned, realized) ==
+             state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
              Schema.validate_artifact(state)
@@ -1259,7 +1274,8 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              "required_operator_actions" => ["review_duplicate_timeline_identity"]
            } = Enum.find(summary["rows"], &(&1["timeline_id"] == "timeline:dup"))
 
-    assert OrbitalDynamics.timeline_lifecycle_state_summary(planned, realized) == summary
+    assert OrbitalDynamics.FacadeCompat.timeline_lifecycle_state_summary(planned, realized) ==
+             summary
 
     assert {:ok, %{"schema_contract" => "timeline_lifecycle_state_summary.v1"}} =
              Schema.validate_artifact(summary)

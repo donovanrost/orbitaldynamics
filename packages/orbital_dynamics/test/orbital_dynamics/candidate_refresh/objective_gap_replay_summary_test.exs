@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
     assert CandidateRefresh.objective_gap_replay_summary(refresh) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_objective_gap_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_objective_gap_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -323,7 +323,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
 
     assert CandidateRefresh.objective_gap_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_objective_gap_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_objective_gap_replay_summary(artifact) ==
              replay_summary
   end
 

@@ -1,9 +1,9 @@
 # Operational Timeline and Normalization
 
-`OrbitalDynamics.operational_timeline_report/2` can build the same
+`Orbital.Timeline.operational_report/2` can build the same
 `operational_timeline_report.v2` shape for planned activity lists outside the
 campaign planner. `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2` can now normalize standalone
+`OrbitalDynamics.HandoffManifest.manifest/2` can now normalize standalone
 operational-timeline rows that require command review, approval review,
 conflict resolution, terminal-exception review, or missing scheduler handoff
 preparation into deterministic artifact-only review/import queues.
@@ -170,9 +170,9 @@ normalizing JSON-style resource availability/degraded booleans and dropping
 malformed optional typed values as missing evidence. The
 same metadata flows through operator-review and scheduler-handoff rows without
 implying command execution, finite-burn propagation, or schedule mutation.
-`OrbitalDynamics.normalize_timeline_activity/2` exposes the same typed activity
+`Orbital.Activity.Normalize.normalize_activity/2` exposes the same typed activity
 normalization for a single planned activity without adding a report-row ID, and
-`OrbitalDynamics.normalize_timeline_activities/2` applies it to a list while
+`Orbital.Activity.Normalize.normalize_activities/2` applies it to a list while
 preserving duplicate timeline identity and dependency/exclusivity integrity
 review markers. Repair, approval, review, and import code can share
 command/contact classification, operator action, protection, and timeline
@@ -229,9 +229,9 @@ executable validation enforces those
 stable-ID fields plus numeric/object types for score, throughput, feedback, and
 station-calendar overlap/reservation fields while still allowing
 adapter-specific context keys. The public
-`OrbitalDynamics.timeline_identity/1`,
-`OrbitalDynamics.timeline_activity_context/1`, and
-`OrbitalDynamics.timeline_link/2` helpers expose that durable identity, context,
+`Orbital.Activity.Normalize.timeline_identity/1`,
+`Orbital.Activity.Normalize.activity_context/1`, and
+`Orbital.Timeline.timeline_link/2` helpers expose that durable identity, context,
 and source-to-replacement link shape for repair, approval, review, and import
 rows without requiring consumers to rebuild planner-local identity logic. Generic
 scheduler handoff rows preserve activity context and source/replacement timeline
@@ -363,9 +363,9 @@ know the provider reservation ID but carry a matching `station_reserved_by` or
 `reserved_by` owner are treated as owned reservation overlaps and marked with
 `station_reservation_match_status: owner_matched`; non-matching overlaps remain
 suppressed as `ground_station_reserved`.
-`OrbitalDynamics.timeline_activity_transition/2`,
-`OrbitalDynamics.timeline_status_transition/2`, and
-`OrbitalDynamics.timeline_approval_transition/2` expose the same typed status
+`Orbital.Timeline.activity_transition/2`,
+`Orbital.Timeline.status_transition/2`, and
+`Orbital.Timeline.approval_transition/2` expose the same typed status
 and approval transition objects used by timeline diff rows. Transition objects
 include lifecycle categories, a deterministic transition category, and an
 operator-review recommendation/reason so downstream adapters do not need to
@@ -381,14 +381,14 @@ approval grants, or removals. Status or approval transitions into
 `blocked_by_policy` are also classified as review-required `status_blocked` or
 `approval_blocked` transitions, matching the operational timeline rows that
 route policy-blocked activities to explicit resolution actions.
-`OrbitalDynamics.timeline_transition_decision/3` wraps the same diff semantics
+`Orbital.Timeline.transition_decision/3` wraps the same diff semantics
 for a single proposed source/replacement activity change and returns the
 artifact-only `none`, `record`, `review`, or `preserve_source` decision surface
 with changed fields, required operator action, review-required flag, and
 protection evidence. Timeline-identity changes are always review-required
 because they alter the durable join key used by repair, review, and import
 adapters.
-`OrbitalDynamics.timeline_transition_application/3` adds a pure application
+`Orbital.Timeline.transition_application/3` adds a pure application
 plan over that decision: protected source changes retain the normalized source
 activity with `source_preserved_pending_review`, unchanged rows retain the
 normalized source activity, record-only decisions select the normalized
@@ -433,27 +433,27 @@ application status, required operator action, protection category, or timeline
 integrity context; the resulting rule matches and `policy_decision.v2` evidence
 are preserved through the import row. The top-level
 `OrbitalDynamics.operator_review_package/2` and
-`OrbitalDynamics.scheduler_handoff_manifest/2` facades dispatch the same contract.
+`OrbitalDynamics.HandoffManifest.manifest/2` facades dispatch the same contract.
 V3 strategy branch derivation replays those standalone review/import rows back
 into timeline-diff pressure while preserving `approval_rule_matches`,
 `source_policy_decision`, and policy classification context on the generated
 branch event.
-`OrbitalDynamics.timeline_protection_decision/2` classifies locked, approved,
+`Orbital.Timeline.protection_decision/2` classifies locked, approved,
 executed, review-required, and mutable activity states with the same
 artifact-only preservation vocabulary used by repair metadata. Timeline
 protection normalizes JSON-style `locked` and `approved` true flags before
 classification. Unsupported `realized_status` values passed into the protection helper are now
 `review_change` decisions with `unsupported_status` protection evidence rather
 than mutable or preserved timeline work.
-`OrbitalDynamics.normalize_timeline_activity/2` and
-`OrbitalDynamics.normalize_timeline_activities/2` now share the same invalid
+`Orbital.Activity.Normalize.normalize_activity/2` and
+`Orbital.Activity.Normalize.normalize_activities/2` now share the same invalid
 input preservation path, so a single malformed activity missing identity or type
 becomes a reviewable `invalid_activity_input` payload instead of crashing while
 batch normalization would have preserved it. The single-activity identity,
 context, and protection helpers use the same path, returning synthetic invalid
 timeline identity, invalid-input context, and a `review_change` protection
 decision instead of raising before review/import code can inspect the handoff.
-`OrbitalDynamics.timeline_link/2` also preserves malformed source or replacement
+`Orbital.Timeline.timeline_link/2` also preserves malformed source or replacement
 activity inputs with side-specific invalid-input metadata, so repair/import
 callers can still emit a deterministic link row for operator review.
 Timeline-diff rows now carry source and replacement protection-decision

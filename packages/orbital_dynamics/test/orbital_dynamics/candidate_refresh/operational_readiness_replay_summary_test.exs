@@ -406,7 +406,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     compact_summary =
       candidate_id
       |> candidate_readiness_report(:blocked)
-      |> OrbitalDynamics.operational_readiness_gate_summary()
+      |> OrbitalDynamics.FacadeCompat.operational_readiness_gate_summary()
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
              Schema.validate_artifact(compact_summary)
@@ -677,7 +677,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
         }
       ]
     }
-    |> OrbitalDynamics.operational_readiness_report()
+    |> OrbitalDynamics.FacadeCompat.operational_readiness_report()
     |> Map.put("provenance", %{"trust_boundary" => "candidate_readiness_fixture"})
   end
 

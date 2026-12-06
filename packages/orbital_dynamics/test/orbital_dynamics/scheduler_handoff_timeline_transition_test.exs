@@ -77,7 +77,9 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
     }
 
     manifest =
-      OrbitalDynamics.scheduler_handoff_manifest(report, approval_policy: approval_policy)
+      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report,
+        approval_policy: approval_policy
+      )
 
     direct_manifest =
       HandoffManifest.from_timeline_transition_application_report(report,
@@ -92,7 +94,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
     assert manifest == direct_manifest
     assert HandoffManifest.manifest(report, approval_policy: approval_policy) == direct_manifest
 
-    assert OrbitalDynamics.scheduler_handoff_manifest(atom_key_report,
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_report,
              approval_policy: approval_policy
            ) == direct_manifest
 
@@ -249,14 +251,16 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
 
     assert HandoffManifest.manifest(summary) == manifest
     assert HandoffManifest.manifest(atom_key_summary) == manifest
-    assert OrbitalDynamics.scheduler_handoff_manifest(summary) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
 
-    assert OrbitalDynamics.scheduler_handoff_manifest(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(summary, "schema_contract")
+           ) ==
              manifest
 
-    assert OrbitalDynamics.scheduler_handoff_manifest(atom_key_summary) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.scheduler_handoff_manifest(
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              manifest
@@ -364,14 +368,16 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
 
     assert HandoffManifest.manifest(summary) == manifest
     assert HandoffManifest.manifest(atom_key_summary) == manifest
-    assert OrbitalDynamics.scheduler_handoff_manifest(summary) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
 
-    assert OrbitalDynamics.scheduler_handoff_manifest(Map.delete(summary, "schema_contract")) ==
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+             Map.delete(summary, "schema_contract")
+           ) ==
              manifest
 
-    assert OrbitalDynamics.scheduler_handoff_manifest(atom_key_summary) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.scheduler_handoff_manifest(
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              manifest

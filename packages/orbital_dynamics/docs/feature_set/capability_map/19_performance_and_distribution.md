@@ -87,12 +87,12 @@ A checked-in standalone `execution_report.v1` fixture now demonstrates a distrib
 ### Trend reporting
 
 - Study benchmark reports can now summarize trends across multiple generated benchmark artifacts by matching benchmark groups, ordering them by artifact `generated_at`, and reporting improved/regressed/unchanged median runtime deltas without claiming statistical significance.
-- The same multi-artifact trend view is exposed by `mix orbital_dynamics.study.benchmark.report`, including machine-readable `--format json` output for single-artifact and trend summaries.
+- The same multi-artifact trend view is exposed by `mix orbital.bench.study.report`, including machine-readable `--format json` output for single-artifact and trend summaries.
 - The multi-artifact benchmark report attaches the aggregate `OperationalScale.compare_benchmark_trend/2` comparison in text and JSON output when `--scale-target` is supplied.
 
 ## Status: partial
 
-- `mix orbital_dynamics.study.run --retry-failed-from SOURCE --output NEW` can
+- `mix orbital.studies.run --retry-failed-from SOURCE --output NEW` can
   validate a prior result artifact against the current manifest SHA, reject
   invalid or mismatched failure rows, and run only failed scenarios in original
   manifest order. The new result retains original zero-based scenario indexes

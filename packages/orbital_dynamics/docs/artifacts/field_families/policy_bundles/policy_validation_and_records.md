@@ -6,13 +6,13 @@ Validation records expose typed evidence and known-limit arrays.
 `validation_reference_report.v1` and `validation_check.v1` are exported as
 standalone contracts for linting individual fixture reports or check rows
 without loading the aggregate validation fixture bundle. Top-level
-`OrbitalDynamics.validation_registry/0`,
-`OrbitalDynamics.validation_record/1`,
-`OrbitalDynamics.validation_records_for_result_set/1`,
-`OrbitalDynamics.validation_tolerance_policy/0`,
-`OrbitalDynamics.backend_acceptance_policy/0`,
-`OrbitalDynamics.backend_acceptance_evidence/1`,
-`OrbitalDynamics.dependency_policy/0`, and validation-reference fixture facades
+`OrbitalDynamics.Validation.registry/0`,
+`OrbitalDynamics.Validation.record/1`,
+`OrbitalDynamics.Validation.records_for_result_set/1`,
+`OrbitalDynamics.Validation.tolerance_policy/0`,
+`OrbitalDynamics.Validation.backend_acceptance_policy/0`,
+`OrbitalDynamics.Validation.backend_acceptance_evidence/1`,
+`OrbitalDynamics.Validation.dependency_policy/0`, and validation-reference fixture facades
 expose the same evidence registry, backend package policy, trust policies, and
 reference-check helpers for application callers. Study-run backend-selection
 metadata embeds backend-acceptance evidence from `backend_acceptance_policy.v1`,
@@ -125,7 +125,7 @@ metadata blocks, preserving duration, delta-mass, and maneuver reference-frame
 metadata when present while still applying no maneuver propagation. Standalone
 `maneuver_execution_delta.v1` rows can
 be normalized directly through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2`; without planned maneuver context
+`OrbitalDynamics.HandoffManifest.manifest/2`; without planned maneuver context
 they are treated as `realized_only` maneuver feedback and routed to
 `review_unplanned_realization` / `review_realized_feedback` while preserving the
 original delta under `source_feedback`. The OEM adapter preserves the same header/object/frame/time
@@ -144,14 +144,14 @@ do not drive propagation, both adapters reject duplicate single-value KVN fields
 partial/mismatched covariance declarations, and covariance export override
 conflicts instead of silently overwriting or attaching them, and OEM
 import/export does not interpolate between samples.
-The public `OrbitalDynamics.import_ccsds_opm/2`,
-`OrbitalDynamics.import_ccsds_oem/2`,
-`OrbitalDynamics.export_orbit_data_json/1`,
-`OrbitalDynamics.export_ccsds_opm/2`, and
-`OrbitalDynamics.export_ccsds_oem/2` facades expose those accepted-state
+The public `Orbital.OrbitData.import_ccsds_opm/2`,
+`Orbital.OrbitData.import_ccsds_oem/2`,
+`Orbital.OrbitData.export_simple_json/1`,
+`Orbital.OrbitData.export_ccsds_opm/2`, and
+`Orbital.OrbitData.export_ccsds_oem/2` facades expose those accepted-state
 interchange paths without requiring callers to depend on
 `Orbital.OrbitData` directly.
-`OrbitalDynamics.inspect_tle/2` and `OrbitalDynamics.inspect_ccsds_omm/2`
+`Orbital.OrbitData.inspect_tle/2` and `Orbital.OrbitData.inspect_ccsds_omm/2`
 expose the metadata-only mean-element preflight paths.
 
 ## TLE and OMM Metadata Preflight
@@ -172,7 +172,7 @@ rejects duplicate single-value fields, preserves object/catalog/frame/time-syste
 and declared `MEAN_ELEMENT_THEORY` metadata, derives mean-element period,
 semi-major axis, perigee/apogee altitude, and coarse altitude-regime triage,
 and marks the record as not compatible with `accepted_planning_state.v1`.
-`OrbitalDynamics.import_orbit_data/2` rejects OMM wrappers with the parsed
+`Orbital.OrbitData.import_orbit_data/2` rejects OMM wrappers with the parsed
 metadata attached, so adapters get review evidence without silently converting
 mean elements into Cartesian planning state.
 
@@ -293,7 +293,7 @@ replacement IDs, source-window IDs, semantic change reasons, and budget-dropped
 match evidence can be linted outside the full candidate-refresh artifact.
 Standalone invalidated-candidate rows can be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2` into `candidate_diff_review` and
+`OrbitalDynamics.HandoffManifest.manifest/2` into `candidate_diff_review` and
 `review_candidate_diff` gates.
 
 ## Environment Model and Capability Catalog
@@ -319,19 +319,19 @@ the tabular provider under
 ground-track rows preserve the provider ID, model, rate, interpolation label,
 and before/after rotation angles used for the body-fixed crossing.
 Top-level
-`OrbitalDynamics.fixed_sun_direction/2`,
-`OrbitalDynamics.constant_earth_rotation/1`,
-`OrbitalDynamics.validate_environment_model_capability/1`,
-`OrbitalDynamics.environment_model_capabilities/0`,
-`OrbitalDynamics.environment_provider_capabilities/0`,
-`OrbitalDynamics.validate_environment_provider_capability/1`, and
-`OrbitalDynamics.environment_provider_covers_time_span?/2` expose the same
+`Orbital.Astro.Environment.fixed_sun_direction/2`,
+`Orbital.Astro.Environment.constant_earth_rotation/1`,
+`Orbital.Astro.Environment.validate_capability/1`,
+`Orbital.Astro.Environment.model_capabilities/0`,
+`Orbital.Astro.Environment.provider_capabilities/0`,
+`Orbital.Astro.Environment.validate_provider_capability/1`, and
+`Orbital.Astro.Environment.provider_covers_time_span?/2` expose the same
 model and provider-capability inspection boundary without requiring callers to
-depend on internal provider modules. `OrbitalDynamics.environment_provider_supports_request?/2`
+depend on internal provider modules. `Orbital.Astro.Environment.provider_supports_request?/2`
 checks the same provider record against a requested time span, body, and
 output/product so adapter selection can reject unsupported products before a
 network-backed provider is ever invoked, and
-`OrbitalDynamics.environment_provider_capabilities_for_request/1` returns the
+`Orbital.Astro.Environment.provider_capabilities_for_request/1` returns the
 matching provider capability records for that request. Earth-rotation providers
 declare the product-level `earth_rotation` output alongside
 `earth_rotation_angle_rad` and `earth_rotation_rate_rad_s`, so callers can select
@@ -349,7 +349,7 @@ bundle. `OrbitalDynamics.capability_catalog_artifact/0` and
 `mix orbital_dynamics.capabilities --format json` expose that discovery payload
 as `capability_catalog.v1`, so automation can schema-lint the catalog before
 using it for adapter preflight checks.
-`OrbitalDynamics.task_chunking_recommendation/2` and
-`OrbitalDynamics.resolve_task_chunk_size/2` expose the deterministic chunk-size
+`Orbital.Astro.ScenarioRunner.task_chunking_recommendation/2` and
+`Orbital.Astro.ScenarioRunner.resolve_task_chunk_size/2` expose the deterministic chunk-size
 policy used when `run_study/2` receives `task_chunk_size: :auto`, allowing
 callers to preview distributed task batch sizing before a run.

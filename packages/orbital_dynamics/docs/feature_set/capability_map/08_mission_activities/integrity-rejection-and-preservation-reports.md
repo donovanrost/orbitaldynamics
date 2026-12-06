@@ -22,7 +22,7 @@ Reviewable rejected rows flow through `candidate_rejection_review` and `review_c
 
 ## Timeline integrity report
 
-`Timeline.integrity_report/2` and `OrbitalDynamics.timeline_integrity_report/2` now expose the same dependency/exclusivity validation as a compact validated `timeline_integrity_report.v2` **artifact-only** summary. It includes:
+`Timeline.integrity_report/2` and `Orbital.Timeline.integrity_report/2` now expose the same dependency/exclusivity validation as a compact validated `timeline_integrity_report.v2` **artifact-only** summary. It includes:
 
 - Review rows.
 - Row-derived issue counts.
@@ -93,7 +93,7 @@ Integrity counts, issue-type summaries, and flattened evidence ID lists are cros
 
 ## Activity state facade
 
-`TimelineFeedback.activity_state/3` and `OrbitalDynamics.timeline_activity_state/3` now expose a compact planned/realized activity-state facade over the same reconciliation engine. It returns:
+`TimelineFeedback.activity_state/3` and `Orbital.Timeline.Feedback.activity_state/3` now expose a compact planned/realized activity-state facade over the same reconciliation engine. It returns:
 
 - Normalized source and realized contexts.
 - Status transition.
@@ -109,7 +109,7 @@ It does this without mutating schedules or executing commands. Unmatched planned
 
 ## Preservation report
 
-`Timeline.preservation_report/2` and `OrbitalDynamics.timeline_preservation_report/2` provide a compact validated `timeline_preservation_report.v1` **artifact-only** summary of locked, approved, executed, or invalid selected activities that need preservation or review before repair/import selection. `Timeline.preservation_status/2` and `OrbitalDynamics.timeline_preservation_status/2` expose the single-activity `timeline_preservation_status.v1` preflight. This includes:
+`Timeline.preservation_report/2` and `Orbital.Timeline.preservation_report/2` provide a compact validated `timeline_preservation_report.v1` **artifact-only** summary of locked, approved, executed, or invalid selected activities that need preservation or review before repair/import selection. `Timeline.preservation_status/2` and `Orbital.Timeline.preservation_status/2` expose the single-activity `timeline_preservation_status.v1` preflight. This includes:
 
 - Preserve, review-change, mutable, preservation-sensitive, and protection-category-keyed activity/timeline ID sets derived from the report rows.
 
@@ -140,7 +140,7 @@ Operator-review packages and scheduler-handoff manifests preserve source/replace
 
 ## Dependency impact summary
 
-`Timeline.dependency_impact_summary/3` and `OrbitalDynamics.timeline_dependency_impact_summary/3` identify source and replacement activities whose dependency or explicit exclusivity lists still point at changed or removed source timeline identities. They emit the schema-backed `timeline_dependency_impact_summary.v2` artifact, whose executable validator rejects stale row-derived dependent counts and dependency/exclusivity ID sets. They return:
+`Timeline.dependency_impact_summary/3` and `Orbital.Timeline.dependency_impact_summary/3` identify source and replacement activities whose dependency or explicit exclusivity lists still point at changed or removed source timeline identities. They emit the schema-backed `timeline_dependency_impact_summary.v2` artifact, whose executable validator rejects stale row-derived dependent counts and dependency/exclusivity ID sets. They return:
 
 - Review rows.
 - Row-derived source/replacement dependent ID sets.

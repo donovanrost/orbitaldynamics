@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.OperatorReview.InvalidatedCandidateTest do
     }
 
     package = OperatorReview.from_invalidated_candidate(candidate)
-    assert OrbitalDynamics.operator_review_package(candidate) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(candidate) == package
 
     assert %{
              "source_artifact_type" => "invalidated_candidate.v1",

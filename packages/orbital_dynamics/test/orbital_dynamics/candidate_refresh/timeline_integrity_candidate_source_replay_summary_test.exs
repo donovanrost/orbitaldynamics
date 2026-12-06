@@ -116,7 +116,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityCandidateSourceRepla
     assert summary["assumptions"]["replay_scope"] ==
              "timeline_integrity_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_integrity_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_integrity_replay_summary(
+             artifact
+           ) ==
              summary
   end
 

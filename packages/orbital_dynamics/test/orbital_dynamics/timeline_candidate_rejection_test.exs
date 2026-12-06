@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
     assert OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(report) ==
              report
 
-    assert OrbitalDynamics.candidate_rejection_report(report) == report
+    assert OrbitalDynamics.FacadeCompat.candidate_rejection_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
@@ -147,9 +147,11 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
              atom_keyed_report
            ) == report
 
-    assert OrbitalDynamics.candidate_rejection_report(atom_keyed_report) == report
+    assert OrbitalDynamics.FacadeCompat.candidate_rejection_report(atom_keyed_report) == report
 
-    assert OrbitalDynamics.candidate_rejection_report([%{id: :dl_reserved, type: :downlink}])[
+    assert OrbitalDynamics.FacadeCompat.candidate_rejection_report([
+             %{id: :dl_reserved, type: :downlink}
+           ])[
              "schema_contract"
            ] == "candidate_rejection_report.v2"
   end

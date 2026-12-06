@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     source_report =
-      OrbitalDynamics.validation_model_acceptance_report(
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )

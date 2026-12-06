@@ -16,12 +16,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
 
     on_exit(fn ->
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.campaign.run")
+      Mix.Task.reenable("orbital.replanning.run")
     end)
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.campaign.run", [
+        Mix.Task.run("orbital.replanning.run", [
           "--type",
           "repair",
           "--request",
@@ -56,12 +56,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
 
     on_exit(fn ->
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.campaign.run")
+      Mix.Task.reenable("orbital.replanning.run")
     end)
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.campaign.run", [
+        Mix.Task.run("orbital.replanning.run", [
           "--type",
           "strategy",
           "--request",
@@ -94,12 +94,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
 
     on_exit(fn ->
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.campaign.run")
+      Mix.Task.reenable("orbital.replanning.run")
     end)
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.campaign.run", [
+        Mix.Task.run("orbital.replanning.run", [
           "--type",
           "repair",
           "--request",
@@ -125,10 +125,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
   end
 
   test "rejects unsupported campaign run types" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.campaign.run") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.replanning.run") end)
 
     assert_raise Mix.Error, ~r/--type must be repair or strategy/, fn ->
-      Mix.Task.run("orbital_dynamics.campaign.run", [
+      Mix.Task.run("orbital.replanning.run", [
         "--type",
         "plan",
         "--request",
@@ -155,7 +155,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
     on_exit(fn ->
       File.rm(request_path)
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.campaign.run")
+      Mix.Task.reenable("orbital.replanning.run")
     end)
 
     File.write!(
@@ -169,7 +169,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
     output =
       capture_io(fn ->
         assert_raise Mix.Error, ~r/campaign request lint failed/, fn ->
-          Mix.Task.run("orbital_dynamics.campaign.run", [
+          Mix.Task.run("orbital.replanning.run", [
             "--type",
             "repair",
             "--request",
@@ -187,10 +187,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
   end
 
   test "rejects unsupported campaign run output formats" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.campaign.run") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.replanning.run") end)
 
     assert_raise Mix.Error, ~r/--format must be text or json/, fn ->
-      Mix.Task.run("orbital_dynamics.campaign.run", [
+      Mix.Task.run("orbital.replanning.run", [
         "--type",
         "repair",
         "--request",

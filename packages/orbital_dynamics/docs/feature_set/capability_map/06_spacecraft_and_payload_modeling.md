@@ -14,12 +14,12 @@ Status: **implemented**.
 
 ### Spacecraft identity and `ResourceSummary` normalization
 
-- `Spacecraft` exposes identity, dry mass, propellant mass, area, and drag coefficient fields. `ForceModels.AtmosphericDrag`, the public `OrbitalDynamics.atmospheric_drag_acceleration/4` facade, and opt-in scalar `Propagators.TwoBodyDrag` and `Propagators.J2Drag` consume the mass, area, and coefficient with validated atmosphere-density evidence. `J2Drag` captures those ballistic parameters once for its bounded run. Generated `circular_leo` manifest scenarios preserve those fields for `TwoBodyDrag`; `J2Drag` remains programmatic-only. Other propagators leave them as metadata.
+- `Spacecraft` exposes identity, dry mass, propellant mass, area, and drag coefficient fields. `ForceModels.AtmosphericDrag`, the public `Orbital.Astro.ForceModels.AtmosphericDrag.evaluate/4` facade, and opt-in scalar `Propagators.TwoBodyDrag` and `Propagators.J2Drag` consume the mass, area, and coefficient with validated atmosphere-density evidence. `J2Drag` captures those ballistic parameters once for its bounded run. Generated `circular_leo` manifest scenarios preserve those fields for `TwoBodyDrag`; `J2Drag` remains programmatic-only. Other propagators leave them as metadata.
 - `SubsystemModel` exposes `subsystem_model_capability.v1` records through
-  `OrbitalDynamics.subsystem_model_capabilities/0`,
-  `OrbitalDynamics.battery_energy_storage_model/1`, and
-  `OrbitalDynamics.data_storage_buffer_model/1`, plus
-  `OrbitalDynamics.validate_subsystem_model_capability/1`. The built-in
+  `Orbital.Resources.SubsystemModel.capabilities/0`,
+  `Orbital.Resources.SubsystemModel.battery_energy_storage/1`, and
+  `Orbital.Resources.SubsystemModel.data_storage_buffer/1`, plus
+  `Orbital.Resources.SubsystemModel.validate_capability/1`. The built-in
   records declare the planning-grade battery energy-storage and data-recorder
   storage-buffer models used by selected-activity resource-flow evidence,
   including model identity, provenance, fidelity tier, state variables,
@@ -27,11 +27,11 @@ Status: **implemented**.
   declarative model contracts, not continuous power-bus, thermal, degradation,
   partition-priority, deletion-rule, latency, or charge-dynamics simulation.
 - `ResourceSummary` normalizes planning-grade fuel, power, storage, downlink, payload, antenna, degraded-mode, assumptions, and provenance rows, plus declared or provenance-inferred source quality.
-- Top-level facades `OrbitalDynamics.resource_summary_from_map!/1`, `OrbitalDynamics.resource_summary_to_map/1`, and `OrbitalDynamics.resource_summaries_to_maps/1` provide standalone `resource_summary.v1` normalization. This includes:
+- Top-level facades `Orbital.Resources.ResourceSummary.from_map!/1`, `Orbital.Resources.ResourceSummary.to_map/1`, and `Orbital.Resources.ResourceSummary.to_maps/1` provide standalone `resource_summary.v1` normalization. This includes:
   - clean numeric-string resource quantities and margins;
   - nested `spacecraft` / `satellite` identity aliases advertised through `ResourceSummary.capabilities/0` stable-identity metadata, with capability row semantics also naming provenance aliases and activity-type constraint lists, plus availability aliases/status tokens, degraded aliases, and margin aliases;
   - JSON-style availability booleans normalized into typed artifact fields.
-- `ResourceSummary.roll_forward/3` and `OrbitalDynamics.resource_summary_roll_forward/3` expose a ResourceSummary-centered convenience facade over the schema-validated `ResourceProjection.flow_report/3` model, returning compact selected-activity storage/downlink/battery flow evidence without schedule mutation, subsystem simulation, realized-state reconciliation, or scheduler handoff authority. Station-calendar pressure routing preserves provider IDs, provider-entry IDs, directions, and capacity fractions for review queues. Battery flow evidence is derived only from declared activity energy consumption/generation and externally supplied resource summaries; `ResourceSummary.capabilities/0` advertises this thin selected-activity projection boundary separately from unsupported continuous subsystem propagation.
+- `ResourceSummary.roll_forward/3` and `Orbital.Resources.ResourceProjection.roll_forward/3` expose a ResourceSummary-centered convenience facade over the schema-validated `ResourceProjection.flow_report/3` model, returning compact selected-activity storage/downlink/battery flow evidence without schedule mutation, subsystem simulation, realized-state reconciliation, or scheduler handoff authority. Station-calendar pressure routing preserves provider IDs, provider-entry IDs, directions, and capacity fractions for review queues. Battery flow evidence is derived only from declared activity energy consumption/generation and externally supplied resource summaries; `ResourceSummary.capabilities/0` advertises this thin selected-activity projection boundary separately from unsupported continuous subsystem propagation.
 - ResourceSummary roll-forward capability metadata now also advertises the
   row-derived pressure direction and capacity-fraction maps exposed by compact
   flow summaries, so callers using the ResourceSummary facade can rely on the
@@ -47,7 +47,7 @@ Status: **implemented**.
 ### Tier 1 battery and recorder state trace
 
 - `ResourceStateTrace.trace/3` and the public
-  `OrbitalDynamics.resource_state_trace/3` facade emit an immutable,
+  `Orbital.Resources.ResourceStateTrace.trace/3` facade emit an immutable,
   schema-validated `resource_state_trace.v1` from one initial
   `resource_summary.v1` battery/storage state and explicit selected-activity
   `resource_effects`. Existing trace artifacts are accepted as idempotent
@@ -78,7 +78,7 @@ Status: **implemented**.
 
 ### Ground-network contact filtering (`ContactFilter`)
 
-- `Communications.ContactFilter` plus the public facades `OrbitalDynamics.filter_contact_candidates/3` and `OrbitalDynamics.contact_filter_report/3` expose the **artifact-only** ground-network availability filter for standalone downlink, tracking, and health-check candidate lists.
+- `Communications.ContactFilter` plus the public facades `Orbital.Contacts.GroundNetwork.ContactFilter.filter_candidates/3` and `OrbitalDynamics.contact_filter_report/3` expose the **artifact-only** ground-network availability filter for standalone downlink, tracking, and health-check candidate lists.
 - Accepts either normalized ground-network rows or singular/list-valued declared `station_calendar_provider.v1` artifacts **without provider API calls**.
 - Preserves unavailable, reserved, and zero-capacity suppression rows **without provider reservation or schedule mutation**, aligning outage/maintenance precedence with station-calendar resolution while preserving reservation overlap evidence.
 - **Reservation handling** — downlink candidates with a declared `station_reservation_id` or `reservation_id` matching the provider reservation continue into allocation review. Candidates with matching `station_reserved_by` / `reserved_by` ownership are treated as `station_reservation_match_status: owner_matched`, while unmatched reservation overlaps remain suppressed. `station_reservation_match_status` is carried through suppression approval, review, and import rows.
@@ -86,7 +86,7 @@ Status: **implemented**.
 
 ### Resource candidate filtering (`ResourceFilter`)
 
-- `ResourceFilter` plus the public facades `OrbitalDynamics.filter_resource_candidates/3` and `OrbitalDynamics.resource_filter_report/3` apply the same deterministic resource-summary availability/margin suppression model to standalone candidate lists. Existing `resource_filter_report.v2` artifacts are accepted as idempotent handoff inputs when adapters already hold the suppression report.
+- `ResourceFilter` plus the public facades `Orbital.Resources.ResourceFilter.filter_candidates/3` and `OrbitalDynamics.resource_filter_report/3` apply the same deterministic resource-summary availability/margin suppression model to standalone candidate lists. Existing `resource_filter_report.v2` artifacts are accepted as idempotent handoff inputs when adapters already hold the suppression report.
 - `ResourceFilter.summary/1`/`3` and `OrbitalDynamics.resource_filter_summary/1`/`3` expose a compact artifact-only suppression summary over `resource_filter_report.v2`, including exact ResourceFilter `model_limits`, suppressed candidate IDs, suppression reason and resource-blocking-dimension counts, source-quality/trust-boundary routing maps, invalid input IDs, duplicate suppression counts, review rows, and explicit no-schedule-mutation/no-resource-propagation assumptions. Existing `resource_filter_summary.v2` artifacts are accepted as idempotent handoff inputs for compact-review adapters that already hold the summary. The schema export pins the artifact-only summary model and exact capability limits used by runtime validation. CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `resource_filter_summary.v2` handoffs as compact resource-filter provenance, preserving the summary contract, review rows, invalid resource-summary inputs, suppression routing, source paths, and trust boundaries without rerunning resource filtering.
 - **Scoping** — single spacecraft-specific summaries are scoped to matching spacecraft or scenario IDs, retaining wildcard behavior only for ID-less single summaries.
 - **Optional approval-policy evidence** — for payload/degraded-resource blockers; antenna-unavailable contact/tracking/command/uplink/health-check blockers; and margin-pressure suppressions.
@@ -247,7 +247,7 @@ Status: **implemented**.
 ### `ResourceProjection` and flow artifacts
 
 - `ResourceProjection` plus the public facade `OrbitalDynamics.resource_projection_report/3` expose the same thin storage/downlink projection model for standalone selected-activity lists. Existing `resource_projection_report.v2` artifacts are accepted as idempotent handoff inputs when adapters already hold the full projection report.
-- `ResourceProjection.flow_report/3`, `ResourceProjection.flow_summary/1`, `OrbitalDynamics.resource_projection_flow_report/3`, and `OrbitalDynamics.resource_projection_flow_summary/1` provide a compact schema-validated `resource_projection_flow_summary.v2` selected-activity flow artifact derived from a new or existing projection. Existing `resource_projection_flow_summary.v2` artifacts are accepted as idempotent handoff inputs so adapters that already hold compact flow evidence do not need to reopen full projection rows, including:
+- `ResourceProjection.flow_report/3`, `ResourceProjection.flow_summary/1`, `OrbitalDynamics.resource_projection_flow_report/3`, and `Orbital.Resources.ResourceProjection.flow_summary/1` provide a compact schema-validated `resource_projection_flow_summary.v2` selected-activity flow artifact derived from a new or existing projection. Existing `resource_projection_flow_summary.v2` artifacts are accepted as idempotent handoff inputs so adapters that already hold compact flow evidence do not need to reopen full projection rows, including:
   - row-derived storage/downlink/battery pressure evidence;
   - flattened `activity_resource_flow` rows;
   - resource-pressure type counts;
@@ -457,7 +457,7 @@ Status: **partial**.
 ### Thermal-margin policy threshold
 
 - Resource filters can apply `min_activity_thermal_margin_c` as an artifact-level policy threshold, emitting `thermal_margin_below_policy` suppressions with a `thermal` blocking dimension while still treating the margin as externally supplied evidence rather than propagated thermal state.
-- `ResourceFilter.resource_filter_policy/1` and `OrbitalDynamics.resource_filter_policy/1` normalize the advertised policy threshold fields before filtering, so callers can inspect the effective fuel, thermal, observe-power/storage, and downlink threshold map without running candidate suppression.
+- `ResourceFilter.resource_filter_policy/1` and `Orbital.Resources.ResourceFilter.resource_filter_policy/1` normalize the advertised policy threshold fields before filtering, so callers can inspect the effective fuel, thermal, observe-power/storage, and downlink threshold map without running candidate suppression.
 - V3 campaign strategy branch derivation recognizes those prior resource-filter suppressions as `thermal_margin_c` pressure, carries the report policy threshold into branch-local refresh, and exposes the resulting thermal margin on branch comparison rows.
 
 ### Caveats

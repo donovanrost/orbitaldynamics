@@ -75,6 +75,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessCandidateSourceReplaySummary
              "source_report_freshness_branch_local_freshness_pressure" => true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.candidate_refresh_freshness_replay_summary(artifact) == summary
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_freshness_replay_summary(artifact) ==
+             summary
   end
 end

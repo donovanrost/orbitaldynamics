@@ -65,7 +65,7 @@ V3 strategy artifacts emit `branch_comparison_report.v1` rows that flatten, for 
 
 ### Ranking comparison
 
-- **Functions** — `Optimizer.compare_rankings/3` and `OrbitalDynamics.compare_scenario_rankings/3` compare two ranked scenario lists with deterministic rank/value deltas and winner-change metadata for search and what-if review.
+- **Functions** — `Optimizer.compare_rankings/3` and `Orbital.Optimization.Comparison.compare_rankings/3` compare two ranked scenario lists with deterministic rank/value deltas and winner-change metadata for search and what-if review.
 - **`ranking_comparison_report.v1` contract** — provides the same comparison as an executable/exported artifact contract, **without invoking an external solver**. It uses executable integer validation for left/right ranks and signed rank deltas while objective values remain numeric, plus report-level `model_limits` validation against `Optimizer.ranking_comparison_model_limits/0`. Clean numeric-string ranking values are normalized before report emission, while malformed numeric strings remain missing numeric evidence.
 - **Operator review and import gates** — ranking comparison reports can be normalized into `operator_review_package.v2` `ranking_comparison_review` rows for persisted import-gate review, and scheduler handoff manifests preserve those rows as typed `review_ranking_comparison` gates with left/right rank and value evidence.
 - **Strategy tradeoff gates** — standalone branch-comparison rows likewise preserve source tradeoff and branch objective/feedback/resource risk evidence plus repaired score/link-capacity evidence through typed `review_strategy_tradeoff` import gates, and full-strategy direct branch import rows promote the same branch evidence for selected/rejected strategy branch review.
@@ -74,7 +74,7 @@ V3 strategy artifacts emit `branch_comparison_report.v1` rows that flatten, for 
 
 ### Pareto frontier reporting
 
-- **Functions** — `Optimizer.pareto_frontier_report/2` and `OrbitalDynamics.pareto_frontier_report/2` emit a schema-validated `pareto_frontier_report.v1` dominance summary over supplied objective vectors. It records objective directions, frontier/dominated IDs, and dominance links **without generating alternatives or invoking a solver**, with report-level `model_limits` validation against `Optimizer.pareto_frontier_model_limits/0` and clean numeric-string objective vector values normalized before dominance checks.
+- **Functions** — `Optimizer.pareto_frontier_report/2` and `Orbital.Optimization.Comparison.pareto_frontier_report/2` emit a schema-validated `pareto_frontier_report.v1` dominance summary over supplied objective vectors. It records objective directions, frontier/dominated IDs, and dominance links **without generating alternatives or invoking a solver**, with report-level `model_limits` validation against `Optimizer.pareto_frontier_model_limits/0` and clean numeric-string objective vector values normalized before dominance checks.
 - **Embedded in V3 strategy artifacts** — V3 strategy artifacts embed the same Pareto frontier contract over branch comparison objective vectors, including repaired constraint warning/fail counts as minimization objectives. Both standalone and embedded reports normalize to `pareto_frontier_review` operator-review/import rows, with typed `review_pareto_frontier` Cadence gates preserving objective vectors and dominance context.
 
 ### Bounded explainable local search
@@ -86,7 +86,7 @@ V3 strategy artifacts emit `branch_comparison_report.v1` rows that flatten, for 
   feasible set. At most 32 parameters may be stepped; the default bound is 17
   alternatives and the hard limit is 65 (seed plus two moves per parameter).
 - **Generation plus evaluation** — `Optimizer.explainable_local_search/3` and
-  `OrbitalDynamics.explainable_local_search/3` evaluate the generated set from
+  `Orbital.Optimization.LocalSearch.explainable/3` evaluate the generated set from
   a caller-supplied non-empty numeric score-term map. They select by summed
   score, then generation order, then alternative ID; the result retains seed
   delta, every parameter move, score contribution, rank, selection reason,
@@ -114,7 +114,7 @@ V3 strategy artifacts emit `branch_comparison_report.v1` rows that flatten, for 
 
 - **Opt-in API and unchanged defaults** —
   `Optimizer.certified_local_search/4` and
-  `OrbitalDynamics.certified_local_search/4` reuse the complete finite
+  `Orbital.Optimization.LocalSearchCertificate.build/4` reuse the complete finite
   `Search.Local` neighborhood without changing `explainable_local_search/3`,
   the default greedy optimizer, or the opt-in V1 campaign trace contract. This
   certificate path is not implicitly selected by V1, V2, or V3.

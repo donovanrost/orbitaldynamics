@@ -265,7 +265,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldImportReadiness
 
     assert CandidateRefresh.station_reservation_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_station_reservation_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_station_reservation_replay_summary(
+             artifact
+           ) ==
              replay_summary
   end
 

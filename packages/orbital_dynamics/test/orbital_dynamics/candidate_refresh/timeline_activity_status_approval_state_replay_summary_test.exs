@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStatusApprovalStateRe
     assert status_summary["assumptions"]["replay_scope"] ==
              "timeline_activity_status_state_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_activity_status_state_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_status_state_replay_summary(
              status_artifact
            ) == status_summary
 
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStatusApprovalStateRe
     assert approval_summary["assumptions"]["replay_scope"] ==
              "timeline_activity_approval_state_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_activity_approval_state_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_approval_state_replay_summary(
              approval_artifact
            ) == approval_summary
   end

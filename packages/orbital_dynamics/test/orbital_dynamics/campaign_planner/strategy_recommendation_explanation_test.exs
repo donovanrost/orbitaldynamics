@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
              )
 
     review_import =
-      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     assert %{
              "import_action" => "review_strategy_recommendation",

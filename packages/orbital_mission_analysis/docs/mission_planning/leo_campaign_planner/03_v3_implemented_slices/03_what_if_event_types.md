@@ -29,7 +29,7 @@ Supported what-if event types in the current V3 slice:
   storage, or link-budget simulation.
   The same thin filtering behavior is available through
   `Orbital.Resources.ResourceFilter` and the public
-  `OrbitalDynamics.filter_resource_candidates/3` and
+  `Orbital.Resources.ResourceFilter.filter_candidates/3` and
   `OrbitalDynamics.resource_filter_report/3` facades for standalone candidate
   lists. Suppressed contact and resource rows become typed scheduler handoff
   adapter gates that preserve source suppression context, policy evidence,
@@ -37,7 +37,7 @@ Supported what-if event types in the current V3 slice:
   metadata, and thin resource availability fields for operator review.
 - Standalone contact filtering is available through
   `Orbital.Contacts.GroundNetwork.ContactFilter` and the public
-  `OrbitalDynamics.filter_contact_candidates/3` and
+  `Orbital.Contacts.GroundNetwork.ContactFilter.filter_candidates/3` and
   `OrbitalDynamics.contact_filter_report/3` facades. It applies the same
   artifact-only ground-network availability model used by candidate refresh:
   declared unavailable, reserved, or zero-capacity station windows can suppress

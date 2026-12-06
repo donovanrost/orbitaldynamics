@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityLifecycleStateCandida
     assert summary["assumptions"]["replay_scope"] ==
              "timeline_activity_lifecycle_state_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_activity_lifecycle_state_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_activity_lifecycle_state_replay_summary(
              artifact
            ) == summary
   end

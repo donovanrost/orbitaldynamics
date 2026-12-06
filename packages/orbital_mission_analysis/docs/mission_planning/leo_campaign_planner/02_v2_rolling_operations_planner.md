@@ -547,7 +547,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   stable contact identity or station identity are preserved as invalid-input
   review/import handoffs instead of being dropped before grouping.
 - Standalone `ContactAllocation` APIs plus
-  `OrbitalDynamics.allocate_contacts/3` and
+  `Orbital.Contacts.ContactPlanning.ContactAllocation.allocate_contacts/3` and
   `OrbitalDynamics.contact_allocation_report/3` for composing declared
   ground-network rows or `station_calendar_provider.v1` inputs with station- or
   spacecraft-scoped contention

@@ -806,8 +806,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       summary,
       &ContactAllocation.summary/1,
       &ContactAllocation.summary(&1, now_s: 999.0),
-      &OrbitalDynamics.contact_allocation_summary/1,
-      &OrbitalDynamics.contact_allocation_summary(&1, now_s: 999.0)
+      &OrbitalDynamics.FacadeCompat.contact_allocation_summary/1,
+      &OrbitalDynamics.FacadeCompat.contact_allocation_summary(&1, now_s: 999.0)
     )
 
     expected_station_pressure_capability_assumptions =
@@ -1004,8 +1004,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       station_pressure_summary,
       &ContactAllocation.station_pressure_summary/1,
       &ContactAllocation.station_pressure_summary(&1, now_s: 999.0),
-      &OrbitalDynamics.contact_allocation_station_pressure_summary/1,
-      &OrbitalDynamics.contact_allocation_station_pressure_summary(&1, now_s: 999.0)
+      &OrbitalDynamics.FacadeCompat.contact_allocation_station_pressure_summary/1,
+      &OrbitalDynamics.FacadeCompat.contact_allocation_station_pressure_summary(&1, now_s: 999.0)
     )
 
     assert ContactAllocation.station_pressure_summary(contacts, ground_network,
@@ -1013,10 +1013,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              approval_policy: %{policy_bundle_id: "ground_network_allocation_v1"}
            ) == station_pressure_summary
 
-    assert OrbitalDynamics.contact_allocation_station_pressure_summary(report) ==
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_station_pressure_summary(report) ==
              station_pressure_summary
 
-    assert OrbitalDynamics.contact_allocation_station_pressure_summary(contacts, ground_network,
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_station_pressure_summary(
+             contacts,
+             ground_network,
              source: "unit_test.contacts",
              approval_policy: %{policy_bundle_id: "ground_network_allocation_v1"}
            ) == station_pressure_summary
@@ -1041,7 +1043,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "station_reservation_contact_ids_by_expiration_status" => %{
                "expired" => ["dl_3"]
              }
-           } = OrbitalDynamics.contact_allocation_summary(report, now_s: 500.0)
+           } = OrbitalDynamics.FacadeCompat.contact_allocation_summary(report, now_s: 500.0)
 
     stale_reason_routing_report =
       Map.put(report, "contact_ids_by_allocation_reason", %{"stale_reason" => ["stale"]})
@@ -1098,9 +1100,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                now_s: 500.0
              )
 
-    assert OrbitalDynamics.contact_allocation_summary(report) == summary
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_summary(report) == summary
 
-    assert OrbitalDynamics.contact_allocation_summary(contacts, ground_network,
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_summary(contacts, ground_network,
              source: "unit_test.contacts",
              approval_policy: %{policy_bundle_id: "ground_network_allocation_v1"}
            ) == summary
@@ -1236,7 +1238,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              },
              "review_contact_ids" => ["dl_direct_maintenance", "dl_outage", "dl_reserved"],
              "review_rows" => review_rows
-           } = OrbitalDynamics.contact_allocation_summary(report)
+           } = OrbitalDynamics.FacadeCompat.contact_allocation_summary(report)
 
     assert %{
              "contact_id" => "dl_outage",
@@ -2660,11 +2662,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       summary,
       &ContactAllocation.reservation_conflict_summary/1,
       &ContactAllocation.reservation_conflict_summary(&1, now_s: 999.0),
-      &OrbitalDynamics.contact_allocation_reservation_conflict_summary/1,
-      &OrbitalDynamics.contact_allocation_reservation_conflict_summary(&1, now_s: 999.0)
+      &OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary/1,
+      &OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary(&1,
+        now_s: 999.0
+      )
     )
 
-    assert OrbitalDynamics.contact_allocation_reservation_conflict_summary(report,
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_reservation_conflict_summary(report,
              now_s: 400.0
            ) == summary
 
@@ -3024,13 +3028,15 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       summary,
       &ContactAllocation.provider_reservation_request_summary/1,
       &ContactAllocation.provider_reservation_request_summary(&1, now_s: 999.0),
-      &OrbitalDynamics.contact_allocation_provider_reservation_request_summary/1,
-      &OrbitalDynamics.contact_allocation_provider_reservation_request_summary(&1,
+      &OrbitalDynamics.FacadeCompat.contact_allocation_provider_reservation_request_summary/1,
+      &OrbitalDynamics.FacadeCompat.contact_allocation_provider_reservation_request_summary(&1,
         now_s: 999.0
       )
     )
 
-    assert OrbitalDynamics.contact_allocation_provider_reservation_request_summary(report) ==
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_provider_reservation_request_summary(
+             report
+           ) ==
              summary
 
     assert ContactAllocation.provider_reservation_request_summary(contacts, ground_network,
@@ -3042,7 +3048,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       "contact_allocation_provider_reservation_request_summary" => summary
     }
 
-    review = OrbitalDynamics.operator_review_package(candidate_refresh)
+    review = OrbitalDynamics.FacadeCompat.operator_review_package(candidate_refresh)
 
     assert %{
              "action" => "review_provider_reservation_request",
@@ -3069,7 +3075,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                    &1["review_type"] == "contact_allocation_review")
              )
 
-    manifest = OrbitalDynamics.scheduler_handoff_manifest(candidate_refresh)
+    manifest = OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(candidate_refresh)
 
     assert %{
              "import_action" => "review_provider_reservation_request",
@@ -6510,20 +6516,20 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
   test "public facades allocate contacts and build reports" do
     contacts = [contact(:dl_1, starts_at_s: 10.0, ends_at_s: 20.0)]
 
-    {allocated, report} = OrbitalDynamics.allocate_contacts(contacts)
+    {allocated, report} = OrbitalDynamics.FacadeCompat.allocate_contacts(contacts)
 
     assert Enum.map(allocated, & &1["id"]) == ["dl_1"]
     assert report["allocated_contact_count"] == 1
 
-    assert OrbitalDynamics.contact_allocation_report(contacts) == report
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_report(contacts) == report
     assert ContactAllocation.report(report) == report
-    assert OrbitalDynamics.contact_allocation_report(report) == report
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactAllocation.report(atom_keyed_report) == report
-    assert OrbitalDynamics.contact_allocation_report(atom_keyed_report) == report
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_report(atom_keyed_report) == report
   end
 
   test "blocks resource-suppressed contacts before station allocation" do
@@ -8309,11 +8315,11 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       capacity_pack_summary,
       &ContactAllocation.capacity_pack_summary/1,
       &ContactAllocation.capacity_pack_summary(&1, now_s: 999.0),
-      &OrbitalDynamics.contact_allocation_capacity_pack_summary/1,
-      &OrbitalDynamics.contact_allocation_capacity_pack_summary(&1, now_s: 999.0)
+      &OrbitalDynamics.FacadeCompat.contact_allocation_capacity_pack_summary/1,
+      &OrbitalDynamics.FacadeCompat.contact_allocation_capacity_pack_summary(&1, now_s: 999.0)
     )
 
-    assert OrbitalDynamics.contact_allocation_capacity_pack_summary(report) ==
+    assert OrbitalDynamics.FacadeCompat.contact_allocation_capacity_pack_summary(report) ==
              capacity_pack_summary
 
     assert ContactAllocation.capacity_pack_summary(contacts, ground_network,

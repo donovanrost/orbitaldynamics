@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityRemainingResolu
   end
 
   defp source_report do
-    OrbitalDynamics.link_capacity_report(
+    OrbitalDynamics.FacadeCompat.link_capacity_report(
       [
         %{
           id: :dl_1,
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityRemainingResolu
   end
 
   defp clean_resolution_report do
-    OrbitalDynamics.link_capacity_report(
+    OrbitalDynamics.FacadeCompat.link_capacity_report(
       [
         %{
           id: :dl_1,

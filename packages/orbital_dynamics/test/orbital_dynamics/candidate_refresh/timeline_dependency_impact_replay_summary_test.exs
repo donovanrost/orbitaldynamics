@@ -182,7 +182,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
              }
            } = replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_timeline_dependency_impact_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_dependency_impact_replay_summary(
+             refresh
+           ) ==
              replay_summary
 
     artifact = %{
@@ -206,7 +208,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     assert CandidateRefresh.timeline_dependency_impact_replay_summary(artifact) ==
              replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_timeline_dependency_impact_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_dependency_impact_replay_summary(
+             artifact
+           ) ==
              replay_summary
   end
 

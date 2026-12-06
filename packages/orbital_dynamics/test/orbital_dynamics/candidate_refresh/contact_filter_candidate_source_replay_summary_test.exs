@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterCandidateSourceReplaySum
     assert summary["assumptions"]["replay_scope"] ==
              "contact_filter_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_contact_filter_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_contact_filter_replay_summary(artifact) ==
              summary
   end
 

@@ -110,7 +110,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
 
     assert CandidateRefresh.timeline_feedback_replay_summary(refresh) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_timeline_feedback_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_feedback_replay_summary(
+             refresh
+           ) ==
              replay_summary
 
     artifact = %{
@@ -135,7 +137,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
 
     assert CandidateRefresh.timeline_feedback_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_timeline_feedback_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_feedback_replay_summary(
+             artifact
+           ) ==
              replay_summary
   end
 
@@ -533,7 +537,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
     assert summary["assumptions"]["replay_scope"] ==
              "timeline_feedback_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_feedback_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_feedback_replay_summary(
+             artifact
+           ) ==
              summary
   end
 

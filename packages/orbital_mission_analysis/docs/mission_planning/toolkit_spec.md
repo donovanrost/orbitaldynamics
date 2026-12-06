@@ -258,7 +258,7 @@ tolerances, numeric vector checks use maximum component-wise absolute error, and
 current sampled event detectors only claim timing bounded by maximum adjacent
 trajectory sample spacing.
 
-`OrbitalDynamics.units_policy/0` is the executable summary of the current unit
+`Orbital.Foundation.Units.policy/0` is the executable summary of the current unit
 model. Distance fields use kilometers, velocity fields use kilometers per
 second, epochs and durations use seconds, angles use degrees, and the package
 does not perform hidden frame or time-scale conversions.

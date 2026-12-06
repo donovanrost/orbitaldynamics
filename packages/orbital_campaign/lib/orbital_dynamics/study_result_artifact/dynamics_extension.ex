@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.StudyResultArtifact.DynamicsExtension do
 
   @behaviour Orbital.Studies.ResultArtifact.Extension
 
-  alias OrbitalDynamics.{CampaignPlanner, CandidateRefresh, Schema}
+  alias OrbitalDynamics.{CampaignPlanner, CandidateRefresh}
   alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
   alias OrbitalDynamics.Constraints.ArtifactMetric
 
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.StudyResultArtifact.DynamicsExtension do
     do: maybe_add_constraint_results(artifact)
 
   @impl true
-  def validate_artifact(artifact, opts), do: Schema.validate_artifact(artifact, opts)
+  def validate_artifact(artifact, opts), do: Orbital.Artifact.Catalog.validate(artifact, opts)
 
   defp maybe_add_campaign_plan(
          %{assumptions: %{"study_metadata" => %{"campaign" => campaign}}} = artifact,

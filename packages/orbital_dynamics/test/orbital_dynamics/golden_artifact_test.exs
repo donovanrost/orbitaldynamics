@@ -477,7 +477,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     on_exit(fn -> File.rm(output_path) end)
 
     "studies/leo_constellation_campaign_repair_v2.json"
-    |> OrbitalDynamics.campaign_repair_from_file!()
+    |> OrbitalDynamics.FacadeCompat.campaign_repair_from_file!()
     |> Orbital.Studies.ResultArtifact.write_json!(output_path)
 
     generated_repair =
@@ -666,7 +666,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     on_exit(fn -> File.rm(output_path) end)
 
     "studies/leo_constellation_campaign_strategy_v3.json"
-    |> OrbitalDynamics.campaign_strategy_from_file!()
+    |> OrbitalDynamics.FacadeCompat.campaign_strategy_from_file!()
     |> Orbital.Studies.ResultArtifact.write_json!(output_path)
 
     generated_strategy =

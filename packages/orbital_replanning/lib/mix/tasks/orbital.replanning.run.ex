@@ -1,19 +1,19 @@
-defmodule Mix.Tasks.OrbitalDynamics.Campaign.Run do
+defmodule Mix.Tasks.Orbital.Replanning.Run do
   @moduledoc """
   Runs a campaign repair or strategy request file and writes a compact artifact.
 
   Usage:
 
-      mix orbital_dynamics.campaign.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/leo_constellation_campaign_repair_v2.json
-      mix orbital_dynamics.campaign.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/leo_constellation_campaign_strategy_v3.json
-      mix orbital_dynamics.campaign.run --type strategy --request /tmp/request.json --output /tmp/strategy.json --base-path /tmp
-      mix orbital_dynamics.campaign.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output /tmp/repair.json --format json
+      mix orbital.replanning.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/leo_constellation_campaign_repair_v2.json
+      mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/leo_constellation_campaign_strategy_v3.json
+      mix orbital.replanning.run --type strategy --request /tmp/request.json --output /tmp/strategy.json --base-path /tmp
+      mix orbital.replanning.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output /tmp/repair.json --format json
   """
 
   use Mix.Task
 
   alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
-  alias OrbitalDynamics.Schema
+  alias Orbital.Artifact.Catalog
 
   @shortdoc "Runs a campaign repair or strategy JSON request"
 
@@ -75,13 +75,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.Run do
   end
 
   defp run_request!("repair", request_path, opts),
-    do: OrbitalDynamics.campaign_repair_from_file!(request_path, opts)
+    do: OrbitalDynamics.Replanning.repair_from_file!(request_path, opts)
 
   defp run_request!("strategy", request_path, opts),
-    do: OrbitalDynamics.campaign_strategy_from_file!(request_path, opts)
+    do: OrbitalDynamics.Replanning.strategy_from_file!(request_path, opts)
 
   defp validate_request!(type, request_path, opts, format) do
-    report = OrbitalDynamics.campaign_request_validation_report(type, request_path, opts)
+    report = OrbitalDynamics.Replanning.request_validation_report(type, request_path, opts)
 
     if report["status"] == "fail" do
       print_lint_report(report, format)
@@ -92,7 +92,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.Run do
   end
 
   defp validate_artifact!(artifact) do
-    case Schema.validate_artifact(artifact) do
+    case Catalog.validate(artifact, []) do
       {:ok, _report} ->
         artifact
 
@@ -106,7 +106,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.Run do
   end
 
   defp print_summary(artifact, request_path, output_path, type, format) do
-    {:ok, report} = Schema.validate_artifact(artifact)
+    {:ok, report} = Catalog.validate(artifact, [])
     summary = summary(artifact, request_path, output_path, type, report)
 
     print_summary(summary, format)

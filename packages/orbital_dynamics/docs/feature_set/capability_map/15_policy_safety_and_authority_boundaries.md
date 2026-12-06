@@ -150,13 +150,13 @@ Top-level facades expose reusable policy bundles, organization-specific bundle
 construction, normalization, and classification for application callers without
 executing approvals or workflow:
 
-- `OrbitalDynamics.policy_bundles/0`
-- `OrbitalDynamics.policy_bundle!/1`
-- `OrbitalDynamics.policy_bundle_artifact!/1`
-- `OrbitalDynamics.policy_bundle_artifacts/0`
-- `OrbitalDynamics.organization_policy_bundle/3`
-- `OrbitalDynamics.normalize_approval_policy/1`
-- `OrbitalDynamics.policy_decision/5`
+- `Orbital.Governance.Policy.bundles/0`
+- `Orbital.Governance.Policy.bundle!/1`
+- `Orbital.Governance.Policy.bundle_artifact!/1`
+- `Orbital.Governance.Policy.bundle_artifacts/0`
+- `Orbital.Governance.Policy.organization_policy_bundle/3`
+- `Orbital.Governance.Policy.normalize_approval_policy/1`
+- `Orbital.Governance.Policy.decide/5`
 
 ### Organization-specific bundles
 

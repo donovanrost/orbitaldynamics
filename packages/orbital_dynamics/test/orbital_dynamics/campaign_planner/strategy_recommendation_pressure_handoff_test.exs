@@ -916,7 +916,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     assert selected_import_row["branch_station_reservation_expiration_statuses"] == ["active"]
 
     review_import =
-      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     review_import_row =
       review_import["rows"]
@@ -7486,7 +7486,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       )
 
     review_import =
-      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     review_import_row =
       Enum.find(

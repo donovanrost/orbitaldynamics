@@ -663,6 +663,8 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
              "source_report_station_calendar_branch_local_station_availability_pressure" => true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.candidate_refresh_station_calendar_replay_summary(artifact) == summary
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_station_calendar_replay_summary(
+             artifact
+           ) == summary
   end
 end

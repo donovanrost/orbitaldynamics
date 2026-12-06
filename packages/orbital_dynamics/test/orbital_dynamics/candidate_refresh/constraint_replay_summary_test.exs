@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
     assert CandidateRefresh.constraint_replay_summary(refresh) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_constraint_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_constraint_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
     assert CandidateRefresh.constraint_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_constraint_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_constraint_replay_summary(artifact) ==
              replay_summary
   end
 

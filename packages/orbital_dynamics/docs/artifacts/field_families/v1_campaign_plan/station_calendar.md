@@ -1,6 +1,6 @@
 # Station Calendar Report
 
-`OrbitalDynamics.station_calendar_ground_network/1` converts declared
+`Orbital.Contacts.GroundNetwork.StationCalendar.to_ground_network/1` converts declared
 singular or list-valued `station_calendar_provider.v1` artifacts into the ground-network interval shape
 used by repair, allocation, and station-calendar overlays, enforcing the same
 stable-ID, trust-boundary, and unit-interval capacity boundaries as the provider

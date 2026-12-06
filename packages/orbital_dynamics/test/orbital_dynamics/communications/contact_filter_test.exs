@@ -994,7 +994,8 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
-    facade_report = OrbitalDynamics.contact_filter_report(candidates, station_calendar_provider)
+    facade_report =
+      OrbitalDynamics.FacadeCompat.contact_filter_report(candidates, station_calendar_provider)
 
     assert facade_report["suppressed_candidate_count"] == 1
     assert get_in(facade_report, ["suppressed_candidates", Access.at(0), "id"]) == "dl_1"
@@ -2172,20 +2173,23 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     candidates = [contact(:dl_1, starts_at_s: 100.0, ends_at_s: 160.0)]
     ground_network = [%{ground_station_id: :equator_prime, available: false}]
 
-    {kept, report} = OrbitalDynamics.filter_contact_candidates(candidates, ground_network)
+    {kept, report} =
+      OrbitalDynamics.FacadeCompat.filter_contact_candidates(candidates, ground_network)
 
     assert kept == []
     assert report["suppressed_candidate_count"] == 1
 
-    assert OrbitalDynamics.contact_filter_report(candidates, ground_network) == report
+    assert OrbitalDynamics.FacadeCompat.contact_filter_report(candidates, ground_network) ==
+             report
+
     assert ContactFilter.report(report) == report
-    assert OrbitalDynamics.contact_filter_report(report) == report
+    assert OrbitalDynamics.FacadeCompat.contact_filter_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactFilter.report(atom_keyed_report) == report
-    assert OrbitalDynamics.contact_filter_report(atom_keyed_report) == report
+    assert OrbitalDynamics.FacadeCompat.contact_filter_report(atom_keyed_report) == report
   end
 
   test "filters downlink planned-contact rows" do

@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationReportHand
       Map.put(
         repair,
         "source_contact_allocation_report",
-        OrbitalDynamics.contact_allocation_report([], [])
+        OrbitalDynamics.FacadeCompat.contact_allocation_report([], [])
       )
 
     invalid_cases = [

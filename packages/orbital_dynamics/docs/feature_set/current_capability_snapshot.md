@@ -26,8 +26,8 @@ Implemented or partially implemented modules and artifacts include:
   report tasks.
 - Product planning: `CampaignPlanner.build/2` for V1, `CampaignPlanner.repair/1`
   for V2, and `CampaignPlanner.strategy/1` for V3, with top-level
-  `OrbitalDynamics.campaign_plan/2`, `OrbitalDynamics.campaign_repair/1`, and
-  `OrbitalDynamics.campaign_strategy/1` facades over the in-memory planner
+  `OrbitalDynamics.CampaignPlanner.build/2`, `OrbitalDynamics.Replanning.repair/1`, and
+  `OrbitalDynamics.Replanning.strategy/1` facades over the in-memory planner
   entry points.
 - Artifact contracts: `OrbitalDynamics.Schema` executable contracts for V1
   campaign plans, V2 repair artifacts, V3 strategy artifacts,

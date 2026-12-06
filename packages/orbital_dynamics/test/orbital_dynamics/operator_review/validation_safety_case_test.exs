@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
 
   test "builds standalone validation safety-case review packages" do
     model_acceptance_report =
-      OrbitalDynamics.validation_model_acceptance_report(["missing.model"],
+      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(["missing.model"],
         intended_use: :operational_import
       )
 
@@ -37,13 +37,13 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
     }
 
     summary =
-      OrbitalDynamics.validation_safety_case_summary(
+      OrbitalDynamics.FacadeCompat.validation_safety_case_summary(
         [model_acceptance_report, schema_validation_report],
         case_id: "case:standalone-import"
       )
 
     package = OperatorReview.from_validation_safety_case_summary(summary)
-    assert OrbitalDynamics.operator_review_package(summary) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(summary) == package
 
     assert %{
              "source_artifact_type" => "validation_safety_case_summary.v2",

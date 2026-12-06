@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
       |> put_in(["score_terms", "contact_value"], 9.8)
 
     allocation_report =
-      OrbitalDynamics.contact_allocation_report(
+      OrbitalDynamics.FacadeCompat.contact_allocation_report(
         [reduced_candidate, nominal_candidate],
         [
           %{

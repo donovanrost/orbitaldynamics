@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     }
 
     manifest = HandoffManifest.from_proposed_contact(contact)
-    assert OrbitalDynamics.scheduler_handoff_manifest(contact) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(contact) == manifest
 
     assert %{
              "source_artifact_type" => "proposed_contact.v2",
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.HandoffManifest.ActivityInputTest do
     }
 
     manifest = HandoffManifest.from_planned_activity(activity)
-    assert OrbitalDynamics.scheduler_handoff_manifest(activity) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(activity) == manifest
 
     alias_manifest =
       activity

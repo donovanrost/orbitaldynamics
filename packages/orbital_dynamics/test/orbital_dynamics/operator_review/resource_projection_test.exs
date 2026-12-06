@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
 
     package = OperatorReview.from_resource_projection_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "resource_projection_report.v2",
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
 
     package = OperatorReview.from_resource_projection_flow_summary(flow_summary)
 
-    assert OrbitalDynamics.operator_review_package(flow_summary) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(flow_summary) == package
 
     assert %{
              "source_artifact_type" => "resource_projection_flow_summary.v2",
@@ -496,6 +496,8 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjectionTest do
       }
     ]
 
-    OrbitalDynamics.resource_projection_flow_report(activities, summaries, source: "flow_handoff")
+    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries,
+      source: "flow_handoff"
+    )
   end
 end

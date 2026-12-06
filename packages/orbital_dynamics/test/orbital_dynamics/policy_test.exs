@@ -235,29 +235,31 @@ defmodule OrbitalDynamics.PolicyTest do
       }
     }
 
-    assert OrbitalDynamics.policy_bundles() == Policy.bundles()
+    assert OrbitalDynamics.FacadeCompat.policy_bundles() == Policy.bundles()
 
-    assert OrbitalDynamics.policy_bundle!("ground_network_allocation_v1") ==
+    assert OrbitalDynamics.FacadeCompat.policy_bundle!("ground_network_allocation_v1") ==
              Policy.bundle!("ground_network_allocation_v1")
 
-    assert OrbitalDynamics.policy_bundle_artifact!("ground_network_allocation_v1") ==
+    assert OrbitalDynamics.FacadeCompat.policy_bundle_artifact!("ground_network_allocation_v1") ==
              Policy.bundle_artifact!("ground_network_allocation_v1")
 
     assert Policy.bundle_artifact!("ground_network_allocation_v1")["model_limits"] ==
              Policy.capabilities().known_limits |> Enum.map(&to_string/1)
 
-    assert OrbitalDynamics.policy_bundle_artifacts() == Policy.bundle_artifacts()
+    assert OrbitalDynamics.FacadeCompat.policy_bundle_artifacts() == Policy.bundle_artifacts()
 
-    assert OrbitalDynamics.organization_policy_bundle("org_ops_v1", %{}) ==
+    assert OrbitalDynamics.FacadeCompat.organization_policy_bundle("org_ops_v1", %{}) ==
              Policy.organization_policy_bundle("org_ops_v1", %{})
 
     assert Policy.organization_policy_bundle("org_ops_v1", %{})["model_limits"] ==
              Policy.capabilities().known_limits |> Enum.map(&to_string/1)
 
-    assert OrbitalDynamics.normalize_approval_policy(%{bundle: "ground_network_allocation_v1"}) ==
+    assert OrbitalDynamics.FacadeCompat.normalize_approval_policy(%{
+             bundle: "ground_network_allocation_v1"
+           }) ==
              Policy.normalize_approval_policy(%{bundle: "ground_network_allocation_v1"})
 
-    assert OrbitalDynamics.policy_decision(
+    assert OrbitalDynamics.FacadeCompat.policy_decision(
              [requirement],
              [],
              %{"id" => "station_calendar", "events" => []},
@@ -273,7 +275,7 @@ defmodule OrbitalDynamics.PolicyTest do
              )
 
     {_status, _requirements, _matches, decision} =
-      OrbitalDynamics.policy_decision(
+      OrbitalDynamics.FacadeCompat.policy_decision(
         [requirement],
         [],
         %{"id" => "station_calendar", "events" => []},

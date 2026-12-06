@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
   end
 
   test "public activity template helper exposes deterministic schema-valid baseline templates" do
-    templates = OrbitalDynamics.activity_templates()
+    templates = OrbitalDynamics.FacadeCompat.activity_templates()
 
     assert Enum.map(templates, & &1["id"]) == [
              "template:observe:basic",
@@ -284,10 +284,12 @@ defmodule OrbitalDynamics.CapabilitiesTest do
 
     observe_template = hd(templates)
 
-    assert OrbitalDynamics.activity_template("template:observe:basic") == {:ok, observe_template}
-    assert OrbitalDynamics.activity_template("observe") == {:ok, observe_template}
-    assert OrbitalDynamics.activity_template("payload_warmup") == :error
-    assert OrbitalDynamics.activity_template(:observe) == :error
+    assert OrbitalDynamics.FacadeCompat.activity_template("template:observe:basic") ==
+             {:ok, observe_template}
+
+    assert OrbitalDynamics.FacadeCompat.activity_template("observe") == {:ok, observe_template}
+    assert OrbitalDynamics.FacadeCompat.activity_template("payload_warmup") == :error
+    assert OrbitalDynamics.FacadeCompat.activity_template(:observe) == :error
 
     observe_fixture =
       "study_results/activity_template_v1.json"
@@ -298,7 +300,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
   end
 
   test "public activity template instantiation returns transition-ready timeline rows" do
-    assert {:ok, observe} = OrbitalDynamics.activity_template("observe")
+    assert {:ok, observe} = OrbitalDynamics.FacadeCompat.activity_template("observe")
 
     fields = %{
       id: :obs_template_transition,
@@ -345,9 +347,11 @@ defmodule OrbitalDynamics.CapabilitiesTest do
                 "telemetry_confirmation_required" => true,
                 "telemetry_confirmation_status" => "required"
               }
-            } = replacement} = OrbitalDynamics.activity_from_template("observe", fields)
+            } = replacement} =
+             OrbitalDynamics.FacadeCompat.activity_from_template("observe", fields)
 
-    assert OrbitalDynamics.activity_from_template(observe, fields) == {:ok, replacement}
+    assert OrbitalDynamics.FacadeCompat.activity_from_template(observe, fields) ==
+             {:ok, replacement}
 
     assert replacement["activity_template"]["subsystem_state_hints"] ==
              observe["subsystem_state_hints"]
@@ -380,7 +384,9 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              "assumptions" => %{
                "execution_boundary" => "artifact_only_no_schedule_mutation"
              }
-           } = integrity_report = OrbitalDynamics.timeline_integrity_report([replacement])
+           } =
+             integrity_report =
+             OrbitalDynamics.FacadeCompat.timeline_integrity_report([replacement])
 
     assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
              Schema.validate_artifact(integrity_report)
@@ -410,7 +416,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              "requires_operator_review" => true,
              "required_operator_action" => "review_timeline_change",
              "changed_fields" => changed_fields
-           } = OrbitalDynamics.timeline_transition_application(source, replacement)
+           } = OrbitalDynamics.FacadeCompat.timeline_transition_application(source, replacement)
 
     assert "allow_overlap" in changed_fields
     assert "starts_at_s" in changed_fields
@@ -429,7 +435,9 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              }
            } =
              report =
-             OrbitalDynamics.timeline_transition_application_report([source], [replacement])
+             OrbitalDynamics.FacadeCompat.timeline_transition_application_report([source], [
+               replacement
+             ])
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
              Schema.validate_artifact(report)
@@ -440,7 +448,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
               "allow_overlap" => false,
               "activity_template" => %{"id" => "template:downlink:basic"}
             }} =
-             OrbitalDynamics.activity_from_template("template:downlink:basic", %{
+             OrbitalDynamics.FacadeCompat.activity_from_template("template:downlink:basic", %{
                id: :downlink_from_template,
                ground_station_id: :gs_1,
                starts_at_s: 30.0,
@@ -448,21 +456,24 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              })
 
     assert {:error, %{reason: "unknown_activity_template"}} =
-             OrbitalDynamics.activity_from_template("payload_warmup", fields)
+             OrbitalDynamics.FacadeCompat.activity_from_template("payload_warmup", fields)
 
     assert {:error,
             %{
               reason: "missing_required_activity_template_fields",
               fields: ["target_id"]
             }} =
-             OrbitalDynamics.activity_from_template("observe", Map.delete(fields, :target_id))
+             OrbitalDynamics.FacadeCompat.activity_from_template(
+               "observe",
+               Map.delete(fields, :target_id)
+             )
 
     assert {:error,
             %{
               reason: "undeclared_activity_template_fields",
               fields: ["operator_note"]
             }} =
-             OrbitalDynamics.activity_from_template(
+             OrbitalDynamics.FacadeCompat.activity_from_template(
                "observe",
                Map.put(fields, :operator_note, "go")
              )
@@ -473,7 +484,10 @@ defmodule OrbitalDynamics.CapabilitiesTest do
               activity_type: "downlink",
               template_activity_type: "observe"
             }} =
-             OrbitalDynamics.activity_from_template("observe", Map.put(fields, :type, "downlink"))
+             OrbitalDynamics.FacadeCompat.activity_from_template(
+               "observe",
+               Map.put(fields, :type, "downlink")
+             )
 
     invalid_template = Map.put(observe, "activity_type", "payload_warmup")
 
@@ -484,7 +498,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
                 "schema_contract" => "activity_template.v1",
                 "status" => "fail"
               }
-            }} = OrbitalDynamics.activity_from_template(invalid_template, fields)
+            }} = OrbitalDynamics.FacadeCompat.activity_from_template(invalid_template, fields)
   end
 
   test "public capability facades resolve to exported top-level functions" do
@@ -551,7 +565,12 @@ defmodule OrbitalDynamics.CapabilitiesTest do
   defp public_facade_entries(_value, _path), do: []
 
   defp exported_orbital_dynamics_facade?(facade) when is_atom(facade) do
-    Enum.any?(0..5, &function_exported?(OrbitalDynamics, facade, &1))
+    # G4a: the facade functions that capabilities advertise were removed from OrbitalDynamics;
+    # they still resolve through the temporary FacadeCompat shim (BUG-G4a-1).
+    Enum.any?(0..5, fn arity ->
+      function_exported?(OrbitalDynamics, facade, arity) or
+        function_exported?(OrbitalDynamics.FacadeCompat, facade, arity)
+    end)
   end
 
   defp exported_orbital_dynamics_facade?(_facade), do: false

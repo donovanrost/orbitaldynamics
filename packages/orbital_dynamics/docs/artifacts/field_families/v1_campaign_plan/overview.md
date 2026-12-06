@@ -1,9 +1,9 @@
 # Overview
 
 `campaign_plan.v2` is the current operator-review plan surface. The checked-in
-campaign artifact demonstrates. `OrbitalDynamics.campaign_plan/2`,
-`OrbitalDynamics.campaign_repair/1`, and
-`OrbitalDynamics.campaign_strategy/1` expose the same in-memory V1/V2/V3
+campaign artifact demonstrates. `OrbitalDynamics.CampaignPlanner.build/2`,
+`OrbitalDynamics.Replanning.repair/1`, and
+`OrbitalDynamics.Replanning.strategy/1` expose the same in-memory V1/V2/V3
 planner entry points as the underlying `CampaignPlanner` module, while the
 file-backed helpers remain available for JSON request artifacts:
 

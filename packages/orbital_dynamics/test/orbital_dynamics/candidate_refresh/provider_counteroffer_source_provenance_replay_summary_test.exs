@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
     }
 
     plan_impact_summary =
-      OrbitalDynamics.provider_counteroffer_plan_impact_summary(counteroffer_report,
+      OrbitalDynamics.FacadeCompat.provider_counteroffer_plan_impact_summary(counteroffer_report,
         now_s: 120.0
       )
 
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
 
     import_readiness_summary =
       counteroffer_report
-      |> OrbitalDynamics.provider_counteroffer_import_readiness_summary(now_s: 120.0)
+      |> OrbitalDynamics.FacadeCompat.provider_counteroffer_import_readiness_summary(now_s: 120.0)
       |> Map.put("provenance", %{"trust_boundary" => "ops_import_readiness_summary"})
 
     artifact =

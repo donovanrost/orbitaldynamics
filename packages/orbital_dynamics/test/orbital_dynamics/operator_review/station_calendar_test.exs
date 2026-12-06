@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
 
     package = OperatorReview.from_station_calendar_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "station_calendar_report.v2",
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
 
     package = OperatorReview.from_station_reservation_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "station_reservation_report.v2",
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
     manifest = HandoffManifest.from_operator_review_package(package)
 
     assert HandoffManifest.from_station_reservation_report(report) == manifest
-    assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "station_reservation_report.v2",

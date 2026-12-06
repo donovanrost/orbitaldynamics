@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
 
     package = OperatorReview.from_provider_counteroffer_report(report)
 
-    assert OrbitalDynamics.operator_review_package(report) == package
+    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
 
     assert %{
              "source_artifact_type" => "provider_counteroffer_report.v2",
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounterofferTest do
   end
 
   defp provider_counteroffer_report do
-    OrbitalDynamics.provider_counteroffer_report(
+    OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
       [
         %{
           id: :provider_counteroffer_window,

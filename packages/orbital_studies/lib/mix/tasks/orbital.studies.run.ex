@@ -1,17 +1,17 @@
-defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
+defmodule Mix.Tasks.Orbital.Studies.Run do
   @moduledoc """
   Runs a study from a JSON manifest and writes a compact result artifact.
 
   Usage:
 
-      mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json
-      mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --generated-at 2026-05-14T00:00:00Z
-      mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z
-      mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output /tmp/manifest_run.json --format json
-      mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --resume
-      mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --checkpoint study_results/manifest_run.checkpoint.json
-      mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --resume-checkpoint study_results/manifest_run.checkpoint.json
-      mix orbital_dynamics.study.run --manifest studies/leo_access_demo.json --retry-failed-from study_results/failed_run.json --output study_results/retry_run.json
+      mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json
+      mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --generated-at 2026-05-14T00:00:00Z
+      mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --run-id leo_access_demo-20260514 --generated-at 2026-05-14T00:00:00Z
+      mix orbital.studies.run --manifest studies/leo_access_demo.json --output /tmp/manifest_run.json --format json
+      mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --resume
+      mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --checkpoint study_results/manifest_run.checkpoint.json
+      mix orbital.studies.run --manifest studies/leo_access_demo.json --output study_results/manifest_run.json --resume-checkpoint study_results/manifest_run.checkpoint.json
+      mix orbital.studies.run --manifest studies/leo_access_demo.json --retry-failed-from study_results/failed_run.json --output study_results/retry_run.json
   """
 
   use Mix.Task
@@ -169,7 +169,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Study.Run do
   end
 
   defp run_study!(study, run_opts) do
-    case OrbitalDynamics.run_study(study, run_opts) do
+    case Orbital.Studies.Runner.run(study, run_opts) do
       {:ok, result_set} -> result_set
       {:error, reason} -> Mix.raise("study run failed: #{inspect(reason)}")
     end

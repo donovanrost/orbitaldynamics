@@ -1,10 +1,10 @@
-defmodule Mix.Tasks.OrbitalDynamics.Benchmark.Report do
+defmodule Mix.Tasks.Orbital.Bench.Propagation.Report do
   @moduledoc """
   Prints a summary report for a saved benchmark artifact.
 
   Usage:
 
-      mix orbital_dynamics.benchmark.report benchmark_results/exla_cpu_long_1000.json
+      mix orbital.bench.propagation.report benchmark_results/exla_cpu_long_1000.json
   """
 
   use Mix.Task
@@ -33,7 +33,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Benchmark.Report do
       )
 
     unless length(rest) == 1 and invalid == [] do
-      Mix.raise("usage: mix orbital_dynamics.benchmark.report PATH [--scale-target TARGET]")
+      Mix.raise("usage: mix orbital.bench.propagation.report PATH [--scale-target TARGET]")
     end
 
     Keyword.put(parsed, :path, hd(rest))

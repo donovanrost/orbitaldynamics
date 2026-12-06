@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
         metadata: %{timeline_id: "timeline:#{prefix}:cmd_pending"}
       }
 
-      OrbitalDynamics.timeline_activity_state(planned, realized)
+      OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
     end
 
     direct_state =

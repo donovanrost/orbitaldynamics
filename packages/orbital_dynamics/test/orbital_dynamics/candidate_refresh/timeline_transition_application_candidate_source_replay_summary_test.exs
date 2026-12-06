@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
     assert summary["assumptions"]["replay_scope"] ==
              "timeline_transition_application_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_transition_application_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_transition_application_replay_summary(
              artifact
            ) == summary
   end
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
     assert summary["assumptions"]["replay_scope"] ==
              "timeline_transition_application_candidate_source_report_summary_only"
 
-    assert OrbitalDynamics.candidate_refresh_timeline_transition_application_replay_summary(
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_timeline_transition_application_replay_summary(
              artifact
            ) == summary
   end

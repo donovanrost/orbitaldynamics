@@ -6,11 +6,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
   import ExUnit.CaptureIO
 
   test "prints a passing repair request lint report without running repair" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.campaign.lint") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.replanning.lint") end)
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.campaign.lint", [
+        Mix.Task.run("orbital.replanning.lint", [
           "--type",
           "repair",
           "--request",
@@ -26,11 +26,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
   end
 
   test "prints a passing JSON strategy request lint report" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.campaign.lint") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.replanning.lint") end)
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.campaign.lint", [
+        Mix.Task.run("orbital.replanning.lint", [
           "--type",
           "strategy",
           "--request",
@@ -73,11 +73,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
 
     on_exit(fn ->
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.campaign.lint")
+      Mix.Task.reenable("orbital.replanning.lint")
     end)
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.campaign.lint", [
+      Mix.Task.run("orbital.replanning.lint", [
         "--type",
         "repair",
         "--request",
@@ -113,7 +113,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
       |> :json.decode()
 
     fresh =
-      OrbitalDynamics.campaign_request_validation_report(
+      OrbitalDynamics.FacadeCompat.campaign_request_validation_report(
         "repair",
         "studies/leo_constellation_campaign_repair_v2.json"
       )
@@ -153,7 +153,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
 
     on_exit(fn ->
       File.rm(request_path)
-      Mix.Task.reenable("orbital_dynamics.campaign.lint")
+      Mix.Task.reenable("orbital.replanning.lint")
     end)
 
     File.write!(
@@ -167,7 +167,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
     output =
       capture_io(fn ->
         assert_raise Mix.Error, ~r/campaign request lint failed/, fn ->
-          Mix.Task.run("orbital_dynamics.campaign.lint", [
+          Mix.Task.run("orbital.replanning.lint", [
             "--type",
             "repair",
             "--request",
@@ -197,7 +197,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
     on_exit(fn ->
       File.rm(request_path)
       File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.campaign.lint")
+      Mix.Task.reenable("orbital.replanning.lint")
     end)
 
     File.write!(
@@ -210,7 +210,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
 
     capture_io(fn ->
       assert_raise Mix.Error, ~r/campaign request lint failed/, fn ->
-        Mix.Task.run("orbital_dynamics.campaign.lint", [
+        Mix.Task.run("orbital.replanning.lint", [
           "--type",
           "repair",
           "--request",
@@ -238,10 +238,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
   end
 
   test "rejects unsupported output formats" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.campaign.lint") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.replanning.lint") end)
 
     assert_raise Mix.Error, ~r/--format must be text or json/, fn ->
-      Mix.Task.run("orbital_dynamics.campaign.lint", [
+      Mix.Task.run("orbital.replanning.lint", [
         "--type",
         "repair",
         "--request",

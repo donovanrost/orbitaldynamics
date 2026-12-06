@@ -88,7 +88,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureReplaySummaryT
     summary = CandidateRefresh.source_report_summary(refresh)
     replay_summary = CandidateRefresh.storage_downlink_pressure_replay_summary(refresh)
 
-    assert OrbitalDynamics.candidate_refresh_storage_downlink_pressure_replay_summary(refresh) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_storage_downlink_pressure_replay_summary(
+             refresh
+           ) ==
              replay_summary
 
     assert %{
@@ -370,7 +372,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureReplaySummaryT
 
     assert CandidateRefresh.storage_downlink_pressure_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.candidate_refresh_storage_downlink_pressure_replay_summary(artifact) ==
+    assert OrbitalDynamics.FacadeCompat.candidate_refresh_storage_downlink_pressure_replay_summary(
+             artifact
+           ) ==
              replay_summary
   end
 end
