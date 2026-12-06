@@ -8,6 +8,8 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanScoreContracts do
     only: [
       error: 2,
       expect_non_negative_integer: 4,
+      expect_number: 4,
+      expect_type: 5,
       require_fields: 4
     ]
 
@@ -40,10 +42,21 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanScoreContracts do
     score_terms = Map.get(timeline, "score_terms")
 
     issues
+    |> require_fields(path, timeline, [
+      "scenario_id",
+      "score",
+      "score_terms",
+      "activity_count",
+      "activities"
+    ])
     |> StableIdValidation.validate_stable_ids(path, timeline, ["scenario_id"])
+    |> expect_number(path, timeline, "score")
+    |> expect_type(path, timeline, "score_terms", :map)
     |> require_score_terms(path, score_terms)
     |> validate_selection_count_term_shapes(path, score_terms)
     |> validate_numeric_map(path <> ".score_terms", score_terms)
+    |> expect_non_negative_integer(path, timeline, "activity_count")
+    |> expect_type(path, timeline, "activities", :list)
     |> validate_rows(
       path <> ".activities",
       Map.get(timeline, "activities"),
