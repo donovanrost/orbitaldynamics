@@ -31,8 +31,6 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       organization_adapter_policy_bundle_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated policy bundle reference fixtures" do
     fixture_id = "fixture.artifact.policy_bundle.v2"
 
@@ -67,7 +65,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(report, schema_contract: "policy_bundle.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "policy_bundle.v2")
 
     first_rule_id = get_in(report, ["approval_policy", "action_rules", Access.at(0), "id"])
 
@@ -75,7 +73,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       put_in(report, ["approval_policy", "action_rules", Access.at(1), "id"], first_rule_id)
 
     assert {:error, stale_duplicate_rule_id_report} =
-             Schema.validate_artifact(stale_duplicate_rule_id,
+             Orbital.Artifact.Catalog.validate(stale_duplicate_rule_id,
                schema_contract: "policy_bundle.v2"
              )
 
@@ -88,7 +86,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       put_in(report, ["provenance", "bundle_id"], "other_policy_bundle")
 
     assert {:error, stale_provenance_bundle_id_report} =
-             Schema.validate_artifact(stale_provenance_bundle_id,
+             Orbital.Artifact.Catalog.validate(stale_provenance_bundle_id,
                schema_contract: "policy_bundle.v2"
              )
 
@@ -105,7 +103,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       )
 
     assert {:error, stale_authority_route_report} =
-             Schema.validate_artifact(stale_authority_route,
+             Orbital.Artifact.Catalog.validate(stale_authority_route,
                schema_contract: "policy_bundle.v2"
              )
 
@@ -118,7 +116,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       put_in(report, ["assumptions", "boundary"], "external_authority_lookup")
 
     assert {:error, stale_assumption_boundary_report} =
-             Schema.validate_artifact(stale_assumption_boundary,
+             Orbital.Artifact.Catalog.validate(stale_assumption_boundary,
                schema_contract: "policy_bundle.v2"
              )
 
@@ -131,7 +129,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       Map.put(report, "model_limits", Enum.drop(Map.fetch!(report, "model_limits"), 1))
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "policy_bundle.v2"
              )
 
@@ -175,7 +173,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
            )
 
     assert {:ok, _validated_report} =
-             Schema.validate_artifact(report, schema_contract: "policy_bundle.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "policy_bundle.v2")
 
     missing_classification =
       update_in(
@@ -185,7 +183,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       )
 
     assert {:error, missing_classification_report} =
-             Schema.validate_artifact(missing_classification,
+             Orbital.Artifact.Catalog.validate(missing_classification,
                schema_contract: "policy_bundle.v2"
              )
 
@@ -202,7 +200,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
       )
 
     assert {:error, missing_reason_report} =
-             Schema.validate_artifact(missing_reason,
+             Orbital.Artifact.Catalog.validate(missing_reason,
                schema_contract: "policy_bundle.v2"
              )
 
@@ -330,7 +328,7 @@ defmodule OrbitalDynamics.Validation.PolicyBundleFixtureTest do
              )
 
       assert {:ok, _validated_report} =
-               Schema.validate_artifact(report, schema_contract: "policy_bundle.v2")
+               Orbital.Artifact.Catalog.validate(report, schema_contract: "policy_bundle.v2")
     end
   end
 

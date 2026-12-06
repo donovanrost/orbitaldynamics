@@ -76,7 +76,15 @@ defmodule OrbitalDynamics.MixProject do
     ]
   end
 
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  # Test support of the lower packages is shared by adding its directory (absolute: Mix needs that
+  # for directories outside the project).
+  defp elixirc_paths(:test),
+    do: [
+      "lib",
+      "test/support",
+      Path.expand("../orbital_campaign/test/support", __DIR__),
+      Path.expand("../orbital_replanning/test/support", __DIR__)
+    ]
 
   defp elixirc_paths(_env), do: ["lib"]
 end

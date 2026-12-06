@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end
 
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     manifest = HandoffManifest.from_operational_readiness_report(report)
 
     assert HandoffManifest.manifest(report) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "operational_readiness_report.v2",
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = summary_row
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn rows ->
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_source_evidence_report} =
-             Schema.validate_artifact(invalid_source_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              invalid_source_evidence_report["errors"],
@@ -384,7 +384,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, stale_source_report_result} = Schema.validate_artifact(stale_source_report)
+    assert {:error, stale_source_report_result} =
+             Orbital.Artifact.Catalog.validate(stale_source_report)
 
     assert Enum.any?(
              stale_source_report_result["errors"],
@@ -412,7 +413,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -445,7 +447,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, stale_source_gate_report} = Schema.validate_artifact(stale_source_gate)
+    assert {:error, stale_source_gate_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_gate)
 
     assert Enum.any?(
              stale_source_gate_report["errors"],
@@ -522,7 +525,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds quality gate import rows with resource reason context" do
@@ -530,7 +533,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     manifest = HandoffManifest.from_quality_gate_report(report)
 
     assert HandoffManifest.manifest(report) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "quality_gate_report.v2",
@@ -601,7 +604,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn rows ->
@@ -619,7 +622,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_source_evidence_report} =
-             Schema.validate_artifact(invalid_source_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              invalid_source_evidence_report["errors"],
@@ -631,7 +634,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         Map.put(report, "report_id", "quality_gate:wrong_report")
       end)
 
-    assert {:error, stale_source_report_result} = Schema.validate_artifact(stale_source_report)
+    assert {:error, stale_source_report_result} =
+             Orbital.Artifact.Catalog.validate(stale_source_report)
 
     assert Enum.any?(
              stale_source_report_result["errors"],
@@ -646,7 +650,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         |> Map.put("resource_availability_pressure_count", 1)
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -668,7 +673,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_source_quality_gate_report} =
-             Schema.validate_artifact(stale_source_quality_gate)
+             Orbital.Artifact.Catalog.validate(stale_source_quality_gate)
 
     assert Enum.any?(
              stale_source_quality_gate_report["errors"],
@@ -685,7 +690,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_source_quality_gate_resource_context_report} =
-             Schema.validate_artifact(stale_source_quality_gate_resource_context)
+             Orbital.Artifact.Catalog.validate(stale_source_quality_gate_resource_context)
 
     assert Enum.any?(
              stale_source_quality_gate_resource_context_report["errors"],
@@ -747,7 +752,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "quality gate analysis-only rows remain not-applicable import handoffs" do
@@ -795,14 +800,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "passes through already-built scheduler handoff manifest artifacts" do
     manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     assert HandoffManifest.manifest(manifest) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(manifest) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(manifest) == manifest
 
     atom_key_manifest = %{
       schema_contract: "scheduler_handoff_manifest.v2",
@@ -858,14 +863,15 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       manifest
       |> put_in(["rows", Access.at(0), "value"], 121.0)
       |> put_in(["rows", Access.at(0), "source_score_term", "value"], 121.0)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -875,7 +881,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     stale_model_limits = Map.put(manifest, "model_limits", ["does_not_write_scheduler"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -916,14 +923,15 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = List.last(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       manifest
       |> put_in(["rows", Access.at(1), "score"], 96.0)
       |> put_in(["rows", Access.at(1), "source_objective_tradeoff", "score"], 96.0)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -971,7 +979,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_status =
       update_in(manifest, ["rows"], fn [row] ->
@@ -979,7 +987,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_source_status_report} =
-             Schema.validate_artifact(invalid_source_status)
+             Orbital.Artifact.Catalog.validate(invalid_source_status)
 
     assert Enum.any?(
              invalid_source_status_report["errors"],
@@ -994,7 +1002,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         |> Map.put("error_count", 0)
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -1063,7 +1072,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert %{"row_count" => 0, "import_action_counts" => %{}} = completed_manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_status =
       update_in(manifest, ["rows"], fn [row] ->
@@ -1071,7 +1080,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_source_status_report} =
-             Schema.validate_artifact(invalid_source_status)
+             Orbital.Artifact.Catalog.validate(invalid_source_status)
 
     assert Enum.any?(
              invalid_source_status_report["errors"],
@@ -1086,7 +1095,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         |> Map.put("retry_recommendation", "ignore_failure")
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -1109,7 +1119,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_result_artifact(artifact)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(artifact) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -1144,7 +1154,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
              HandoffManifest.from_result_artifact(completed_artifact)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "lifts result artifact nested constraint and maneuver review rows into import manifest" do
@@ -1190,7 +1200,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
              Enum.find(manifest["rows"], &(&1["source_review_type"] == "maneuver_review"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "deduplicates result artifact maneuver recommendation imports when review report is embedded" do
@@ -1231,7 +1241,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import manifest from failing and warning constraint report rows" do
@@ -1279,14 +1289,15 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       manifest
       |> put_in(["rows", Access.at(0), "constraint_status"], "warning")
       |> put_in(["rows", Access.at(0), "source_constraint_row", "status"], "warning")
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -1334,14 +1345,15 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       manifest
       |> put_in(["rows", Access.at(0), "objective_status"], "unmet")
       |> put_in(["rows", Access.at(0), "source_objective_satisfaction", "status"], "unmet")
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -1416,10 +1428,10 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "schema_validation_batch_report.v1"}} =
-             Schema.validate_artifact(batch)
+             Orbital.Artifact.Catalog.validate(batch)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import manifest from standalone candidate refresh review rows" do
@@ -1714,7 +1726,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(artifact) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(artifact) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -1964,7 +1976,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = Enum.find(manifest["rows"], &(&1["import_action"] == "review_warning"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     candidate_diff_index =
       Enum.find_index(manifest["rows"], &(&1["import_action"] == "review_candidate_diff"))
@@ -1982,7 +1994,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_replacement_lineage_report} =
-             Schema.validate_artifact(invalid_replacement_lineage)
+             Orbital.Artifact.Catalog.validate(invalid_replacement_lineage)
 
     assert Enum.any?(
              invalid_replacement_lineage_report["errors"],
@@ -2105,7 +2117,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = Enum.find(manifest["rows"], &(&1["direction"] == "downlink"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped operational readiness and quality gate summaries" do
@@ -2281,7 +2293,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped operational import eligibility summaries" do
@@ -2349,7 +2361,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import manifests from standalone freshness and refresh-budget reports" do
@@ -2386,7 +2398,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     freshness_manifest = HandoffManifest.from_freshness_report(stale_freshness)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(stale_freshness) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(stale_freshness) ==
              freshness_manifest
 
     assert %{
@@ -2407,7 +2419,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = freshness_manifest
 
     budget_manifest = HandoffManifest.from_refresh_budget_report(budget)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(budget) == budget_manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(budget) == budget_manifest
 
     assert %{
              "source_artifact_type" => "refresh_budget_report.v1",
@@ -2429,10 +2441,10 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = budget_manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(freshness_manifest)
+             Orbital.Artifact.Catalog.validate(freshness_manifest)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(budget_manifest)
+             Orbital.Artifact.Catalog.validate(budget_manifest)
 
     invalid_freshness_source_status_value =
       update_in(freshness_manifest, ["rows"], fn [row] ->
@@ -2446,7 +2458,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_freshness_source_status_value_report} =
-             Schema.validate_artifact(invalid_freshness_source_status_value)
+             Orbital.Artifact.Catalog.validate(invalid_freshness_source_status_value)
 
     assert Enum.any?(
              invalid_freshness_source_status_value_report["errors"],
@@ -2459,7 +2471,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_freshness_source_status_report} =
-             Schema.validate_artifact(invalid_freshness_source_status)
+             Orbital.Artifact.Catalog.validate(invalid_freshness_source_status)
 
     assert Enum.any?(
              invalid_freshness_source_status_report["errors"],
@@ -2474,7 +2486,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         |> Map.put("stale_reasons", ["stale review row"])
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -2500,7 +2513,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_budget_source_evidence_report} =
-             Schema.validate_artifact(invalid_budget_source_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_budget_source_evidence)
 
     assert Enum.any?(
              invalid_budget_source_evidence_report["errors"],
@@ -2517,7 +2530,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end
       )
 
-    assert {:error, stale_budget_source_report} = Schema.validate_artifact(stale_budget_source)
+    assert {:error, stale_budget_source_report} =
+             Orbital.Artifact.Catalog.validate(stale_budget_source)
 
     assert Enum.any?(
              stale_budget_source_report["errors"],
@@ -2534,7 +2548,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_budget_source_review_report} =
-             Schema.validate_artifact(stale_budget_source_review)
+             Orbital.Artifact.Catalog.validate(stale_budget_source_review)
 
     assert Enum.any?(
              stale_budget_source_review_report["errors"],
@@ -2597,7 +2611,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     manifest = HandoffManifest.from_contact_intent(intent)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(intent) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(intent) == manifest
 
     assert %{
              "source_artifact_type" => "contact_intent.v2",
@@ -2634,7 +2648,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn [row] ->
@@ -2643,7 +2657,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -2657,7 +2671,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "ready_without_policy"
       )
 
-    assert {:error, invalid_gate_status_report} = Schema.validate_artifact(invalid_gate_status)
+    assert {:error, invalid_gate_status_report} =
+             Orbital.Artifact.Catalog.validate(invalid_gate_status)
 
     assert Enum.any?(
              invalid_gate_status_report["errors"],
@@ -2673,7 +2688,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_handoff)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_handoff)
 
     assert Enum.any?(
              report["errors"],
@@ -2698,7 +2713,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_handoff)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_handoff)
 
     assert Enum.any?(
              report["errors"],
@@ -2859,7 +2874,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = Enum.find(rows, &(&1["source_review_type"] == "risk_explanation"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review_warning =
       update_in(manifest, ["rows"], fn rows ->
@@ -2878,7 +2893,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_source_review_warning_report} =
-             Schema.validate_artifact(stale_source_review_warning)
+             Orbital.Artifact.Catalog.validate(stale_source_review_warning)
 
     assert Enum.any?(
              stale_source_review_warning_report["errors"],
@@ -2905,7 +2920,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, stale_source_risk_report} = Schema.validate_artifact(stale_source_risk)
+    assert {:error, stale_source_risk_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_risk)
 
     assert Enum.any?(
              stale_source_risk_report["errors"],
@@ -2936,7 +2952,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_source_review_risk_report} =
-             Schema.validate_artifact(stale_source_review_risk)
+             Orbital.Artifact.Catalog.validate(stale_source_review_risk)
 
     assert Enum.any?(
              stale_source_review_risk_report["errors"],
@@ -2986,7 +3002,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     manifest = HandoffManifest.from_approval_requirement(requirement)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(requirement) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(requirement) == manifest
 
     assert %{
              "source_artifact_type" => "approval_requirement.v2",
@@ -3019,7 +3035,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       update_in(manifest, ["rows"], fn [row] ->
@@ -3031,7 +3047,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -3073,7 +3090,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert [%{"semantic_change_reasons" => ["target_priority_changed"]}] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "normalizes unsupported source scheduler handoff statuses to invalid review rows" do
@@ -3124,7 +3141,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "preserves source review row action when required operator action differs" do
@@ -3202,7 +3219,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "derives generic review import presence from scheduler handoff identity" do
@@ -3249,7 +3266,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds strategy recommendation import rows with typed review evidence" do
@@ -3382,7 +3399,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       update_in(manifest, ["rows"], fn [row] ->
@@ -3394,7 +3411,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -3495,7 +3513,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = Enum.find(rows, &(&1["activity_id"] == "cmd_1"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       update_in(manifest, ["rows"], fn rows ->
@@ -3513,7 +3531,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -3546,7 +3565,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_source_protection_report} =
-             Schema.validate_artifact(stale_source_protection)
+             Orbital.Artifact.Catalog.validate(stale_source_protection)
 
     assert Enum.any?(
              stale_source_protection_report["errors"],
@@ -3582,7 +3601,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_source_protection_report} =
-             Schema.validate_artifact(invalid_source_protection)
+             Orbital.Artifact.Catalog.validate(invalid_source_protection)
 
     assert Enum.any?(
              invalid_source_protection_report["errors"],
@@ -3703,7 +3722,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_campaign_artifact(campaign)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(campaign) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(campaign) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -3786,7 +3805,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = timeline_review
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds strategy recommendation import rows from branch comparisons" do
@@ -3972,7 +3991,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_strategy_artifact(strategy)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(strategy) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(strategy) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -4087,7 +4106,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_strategy_branch_source_report} =
-             Schema.validate_artifact(stale_strategy_branch_source)
+             Orbital.Artifact.Catalog.validate(stale_strategy_branch_source)
 
     assert Enum.any?(
              stale_strategy_branch_source_report["errors"],
@@ -4131,7 +4150,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = allocation_review
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "strategy import lifts generated branch resource projection review rows" do
@@ -4206,7 +4225,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds realized feedback import rows from timeline feedback reports" do
@@ -4263,8 +4282,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_timeline_feedback_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_report) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -4322,7 +4341,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = review
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds station-contention import rows from contact contention reports" do
@@ -4403,7 +4422,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_contact_contention_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -4477,7 +4496,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            }
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_manifest =
       update_in(manifest, ["rows"], fn [row] ->
@@ -4488,7 +4507,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -4513,7 +4532,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -4583,14 +4602,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_manifest =
       update_in(manifest, ["rows"], fn [row] ->
         [Map.put(row, "ground_station_id", "stale_station")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -4607,7 +4626,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -4689,7 +4708,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_contact_contention_resolution_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "contact_contention_resolution_report.v2",
@@ -4752,7 +4771,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            }
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn [row] ->
@@ -4765,7 +4784,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -4777,7 +4796,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "selected_contact_id", "stale_contact")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -4796,7 +4815,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -4920,7 +4939,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_command_window_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "command_window_report.v2",
@@ -4997,7 +5016,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = row
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_manifest =
       update_in(manifest, ["rows"], fn [row] ->
@@ -5008,7 +5027,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -5034,7 +5053,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -5063,7 +5082,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
   test "normalizes map-valued provider results in operational timeline import rows" do
     report =
-      OrbitalDynamics.FacadeCompat.operational_timeline_report(
+      Orbital.Timeline.operational_report(
         [
           %{
             "id" => "cmd_provider_map",
@@ -5127,12 +5146,12 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds operational timeline import rows from operational timeline reports" do
     report =
-      OrbitalDynamics.FacadeCompat.operational_timeline_report(
+      Orbital.Timeline.operational_report(
         [
           %{
             "id" => "cmd_1",
@@ -5263,7 +5282,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_operational_timeline_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "operational_timeline_report.v2",
@@ -5412,7 +5431,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = Enum.find(rows, &(&1["activity_id"] == "dl_1"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_operational_timeline =
       update_in(manifest, ["rows"], fn rows ->
@@ -5431,7 +5450,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_source_operational_timeline_report} =
-             Schema.validate_artifact(stale_source_operational_timeline)
+             Orbital.Artifact.Catalog.validate(stale_source_operational_timeline)
 
     assert Enum.any?(
              stale_source_operational_timeline_report["errors"],
@@ -5465,7 +5484,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_source_review_operational_timeline_report} =
-             Schema.validate_artifact(stale_source_review_operational_timeline)
+             Orbital.Artifact.Catalog.validate(stale_source_review_operational_timeline)
 
     assert Enum.any?(
              stale_source_review_operational_timeline_report["errors"],
@@ -5570,7 +5589,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_station_calendar_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "station_calendar_report.v2",
@@ -5652,7 +5671,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
              "reserved_overlap"
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn [row] ->
@@ -5661,7 +5680,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -5679,7 +5698,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_overlap_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_overlap_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -5695,7 +5714,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -5724,7 +5743,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -6142,7 +6161,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, resource_projection_report} =
-             Schema.validate_artifact(invalid_resource_projection_review)
+             Orbital.Artifact.Catalog.validate(invalid_resource_projection_review)
 
     assert Enum.any?(
              resource_projection_report["errors"],
@@ -6240,7 +6259,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_timeline_identity =
       update_in(manifest, ["rows"], fn rows ->
@@ -6259,7 +6278,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_timeline_identity_report} =
-             Schema.validate_artifact(invalid_timeline_identity)
+             Orbital.Artifact.Catalog.validate(invalid_timeline_identity)
 
     assert Enum.any?(
              invalid_timeline_identity_report["errors"],
@@ -6289,7 +6308,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, invalid_timeline_link_report} =
-             Schema.validate_artifact(invalid_timeline_link)
+             Orbital.Artifact.Catalog.validate(invalid_timeline_link)
 
     assert Enum.any?(
              invalid_timeline_link_report["errors"],
@@ -6319,7 +6338,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_source_timeline_diff_report} =
-             Schema.validate_artifact(stale_source_timeline_diff)
+             Orbital.Artifact.Catalog.validate(stale_source_timeline_diff)
 
     assert Enum.any?(
              stale_source_timeline_diff_report["errors"],
@@ -6349,7 +6368,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -6407,7 +6427,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid =
       update_in(manifest, ["rows"], fn [row | rows] ->
@@ -6425,7 +6445,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [stale_row | rows]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -6453,7 +6473,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     manifest = HandoffManifest.from_resource_projection_flow_summary(flow_summary)
 
     assert HandoffManifest.manifest(flow_summary) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(flow_summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(flow_summary) == manifest
 
     assert %{
              "source_artifact_type" => "resource_projection_flow_summary.v2",
@@ -6512,7 +6532,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert length(row["source_resource_projection"]["activity_resource_flow"]) == 2
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_summary =
       update_in(manifest, ["rows"], fn [row] ->
@@ -6529,7 +6549,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_summary)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_summary)
 
     assert Enum.any?(
              report["errors"],
@@ -6550,7 +6570,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -6593,7 +6613,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_policy_decision(decision)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(decision) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(decision) == manifest
 
     assert %{
              "source_artifact_type" => "policy_decision.v2",
@@ -6648,7 +6668,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_review =
       update_in(manifest, ["rows", Access.at(0), "source_review_row"], fn row ->
@@ -6657,7 +6677,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         |> Map.put("escalation_queue", "stale_queue")
       end)
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(stale_source_review)
+    assert {:error, stale_source_review_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -6741,7 +6762,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_link_capacity_report(link_report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(link_report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(link_report) == manifest
 
     assert %{
              "source_artifact_type" => "link_capacity_report.v2",
@@ -6799,7 +6820,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_manifest =
       update_in(manifest, ["rows"], fn [row] ->
@@ -6810,7 +6831,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -6838,7 +6859,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(mismatched_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(mismatched_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -6998,14 +7019,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            }
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_manifest =
       update_in(manifest, ["rows"], fn [row] ->
         [Map.put(row, "station_reservation_id", "stale_reservation")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7025,7 +7046,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7173,14 +7194,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            }
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_manifest =
       update_in(manifest, ["rows"], fn [row] ->
         [Map.put(row, "payload_available", true)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7201,7 +7222,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7224,7 +7245,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
   test "builds maneuver import rows with policy evidence" do
     report =
-      OrbitalDynamics.FacadeCompat.maneuver_review_report(
+      Orbital.Governance.ManeuverReview.report(
         [
           %{
             "id" => "trim_burn",
@@ -7314,12 +7335,12 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert row["delta_v_km_s"] == [0.0, 0.01, 0.0]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "maneuver import rows reject stale nested source review evidence" do
     report =
-      OrbitalDynamics.FacadeCompat.maneuver_review_report([
+      Orbital.Governance.ManeuverReview.report([
         %{
           "id" => "trim_burn",
           "scenario_id" => "leo_1",
@@ -7342,7 +7363,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "trim_burn_stale"
       )
 
-    assert {:error, stale_source_review_report} = Schema.validate_artifact(manifest)
+    assert {:error, stale_source_review_report} = Orbital.Artifact.Catalog.validate(manifest)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -7370,7 +7391,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     manifest = HandoffManifest.from_maneuver_recommendation(recommendation)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(recommendation) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(recommendation) == manifest
 
     assert %{
              "source_artifact_type" => "maneuver_recommendation.v1",
@@ -7395,7 +7416,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import manifest from standalone maneuver execution delta" do
@@ -7411,7 +7432,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     manifest = HandoffManifest.from_maneuver_execution_delta(delta)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(delta) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(delta) == manifest
 
     assert %{
              "source_artifact_type" => "maneuver_execution_delta.v1",
@@ -7447,7 +7468,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import rows from standalone provider counteroffer reports" do
@@ -7455,7 +7476,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_provider_counteroffer_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "provider_counteroffer_report.v2",
@@ -7501,14 +7522,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            }
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn [row] ->
         [put_in(row, ["source_provider_counteroffer", "id"], "provider source with spaces")]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -7524,7 +7545,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7551,7 +7572,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row)]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7582,7 +7603,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_contact_allocation_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "contact_allocation_report.v2",
@@ -7684,7 +7705,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_resource_blocked"))
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn rows ->
@@ -7700,7 +7721,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -7726,7 +7747,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, report} =
-             Schema.validate_artifact(invalid_contention_recommendation_evidence)
+             Orbital.Artifact.Catalog.validate(invalid_contention_recommendation_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -7761,7 +7782,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(valid_duplicate_manifest)
+             Orbital.Artifact.Catalog.validate(valid_duplicate_manifest)
 
     invalid_manifest =
       update_in(valid_duplicate_manifest, ["rows"], fn [row | rest] ->
@@ -7775,7 +7796,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         ]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7808,7 +7829,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row) | rest]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(mismatched_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(mismatched_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7826,7 +7847,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(row, "source_review_row", source_review_row) | rest]
       end)
 
-    assert {:error, report} = Schema.validate_artifact(mismatched_source_review_handoff)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(mismatched_source_review_handoff)
 
     assert Enum.any?(
              report["errors"],
@@ -7851,7 +7872,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(mismatched_source_review_context)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(mismatched_source_review_context)
 
     assert Enum.any?(
              report["errors"],
@@ -7941,7 +7962,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
              )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_evidence =
       update_in(manifest, ["rows"], fn rows ->
@@ -7958,7 +7979,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -7977,7 +7998,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -7999,7 +8020,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_direction_map_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_direction_map_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -8026,7 +8047,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         end)
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_source_review_manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_source_review_manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -8058,7 +8079,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     capacity_pack_manifest =
       HandoffManifest.from_contact_allocation_capacity_pack_summary(capacity_pack_summary)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(capacity_pack_summary) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(capacity_pack_summary) ==
              capacity_pack_manifest
 
     assert %{
@@ -8122,7 +8143,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         reservation_conflict_summary
       )
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(reservation_conflict_summary) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(reservation_conflict_summary) ==
              reservation_conflict_manifest
 
     assert %{
@@ -8159,10 +8180,10 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = reservation_conflict_manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(capacity_pack_manifest)
+             Orbital.Artifact.Catalog.validate(capacity_pack_manifest)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(reservation_conflict_manifest)
+             Orbital.Artifact.Catalog.validate(reservation_conflict_manifest)
   end
 
   test "lifts embedded contact-allocation summary fields from wrapper manifests" do
@@ -9439,7 +9460,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [campaign, refresh, repair, strategy] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -9641,7 +9662,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, routed_identity, scalar_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -9696,7 +9717,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -9787,7 +9808,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -9878,7 +9899,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -9958,7 +9979,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10023,7 +10044,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, scalar_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10081,7 +10102,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10153,7 +10174,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10225,7 +10246,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, route_only, explicit_empty] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10303,7 +10324,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, route_only, explicit_empty] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10347,7 +10368,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, scalar_only, explicit_empty] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10417,7 +10438,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10489,7 +10510,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10573,7 +10594,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10635,7 +10656,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     for manifest <- [repair, explicit_empty, count_only] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(manifest)
+               Orbital.Artifact.Catalog.validate(manifest)
     end
   end
 
@@ -10725,7 +10746,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_operator_review_package(package)
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(package) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(package) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -10752,7 +10773,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       Map.put(manifest, "model", "stale_scheduler_handoff_manifest")
 
     assert {:error, stale_manifest_model_report} =
-             Schema.validate_artifact(stale_manifest_model)
+             Orbital.Artifact.Catalog.validate(stale_manifest_model)
 
     assert Enum.any?(
              stale_manifest_model_report["errors"],
@@ -10786,7 +10807,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = blocked
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_source_delta =
       update_in(manifest, ["rows"], fn [ready, blocked] ->
@@ -10798,7 +10819,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         [Map.put(ready, "source_delta", source_delta), blocked]
       end)
 
-    assert {:error, stale_source_delta_report} = Schema.validate_artifact(stale_source_delta)
+    assert {:error, stale_source_delta_report} =
+             Orbital.Artifact.Catalog.validate(stale_source_delta)
 
     assert Enum.any?(
              stale_source_delta_report["errors"],
@@ -10917,7 +10939,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_dependency_impact =
       put_in(
@@ -10927,7 +10949,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_source_dependency_impact_report} =
-             Schema.validate_artifact(invalid_source_dependency_impact)
+             Orbital.Artifact.Catalog.validate(invalid_source_dependency_impact)
 
     assert Enum.any?(
              invalid_source_dependency_impact_report["errors"],
@@ -10943,7 +10965,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_source_dependency_status_report} =
-             Schema.validate_artifact(invalid_source_dependency_status)
+             Orbital.Artifact.Catalog.validate(invalid_source_dependency_status)
 
     assert Enum.any?(
              invalid_source_dependency_status_report["errors"],
@@ -10965,7 +10987,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_nested_source_dependency_impact_report} =
-             Schema.validate_artifact(invalid_nested_source_dependency_impact)
+             Orbital.Artifact.Catalog.validate(invalid_nested_source_dependency_impact)
 
     assert Enum.any?(
              invalid_nested_source_dependency_impact_report["errors"],
@@ -10987,7 +11009,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_nested_source_dependency_status_report} =
-             Schema.validate_artifact(invalid_nested_source_dependency_status)
+             Orbital.Artifact.Catalog.validate(invalid_nested_source_dependency_status)
 
     assert Enum.any?(
              invalid_nested_source_dependency_status_report["errors"],
@@ -11009,7 +11031,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, stale_nested_source_dependency_impact_report} =
-             Schema.validate_artifact(stale_nested_source_dependency_impact)
+             Orbital.Artifact.Catalog.validate(stale_nested_source_dependency_impact)
 
     assert Enum.any?(
              stale_nested_source_dependency_impact_report["errors"],
@@ -11018,16 +11040,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
                    "must match source_timeline_dependency_impact on scheduler handoff row")
            )
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+    assert OrbitalDynamics.HandoffManifest.manifest(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              manifest
@@ -11160,13 +11180,13 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     stale_publication_status =
       put_in(manifest, ["rows", Access.at(0), "publication_status"], "published")
 
     assert {:error, stale_publication_status_report} =
-             Schema.validate_artifact(stale_publication_status)
+             Orbital.Artifact.Catalog.validate(stale_publication_status)
 
     assert Enum.any?(
              stale_publication_status_report["errors"],
@@ -11183,7 +11203,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_nested_source_publication_report} =
-             Schema.validate_artifact(invalid_nested_source_publication)
+             Orbital.Artifact.Catalog.validate(invalid_nested_source_publication)
 
     assert Enum.any?(
              invalid_nested_source_publication_report["errors"],
@@ -11216,7 +11236,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       end)
 
     assert {:error, stale_nested_source_publication_report} =
-             Schema.validate_artifact(stale_nested_source_publication)
+             Orbital.Artifact.Catalog.validate(stale_nested_source_publication)
 
     assert Enum.any?(
              stale_nested_source_publication_report["errors"],
@@ -11226,16 +11246,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
                    "must match source_timeline_publication_summary on scheduler handoff row")
            )
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+    assert OrbitalDynamics.HandoffManifest.manifest(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              manifest
@@ -11339,22 +11357,20 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(Map.delete(summary, "schema_contract")) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+    assert OrbitalDynamics.HandoffManifest.manifest(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_lifecycle_state =
       put_in(
@@ -11364,7 +11380,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_source_lifecycle_state_report} =
-             Schema.validate_artifact(invalid_source_lifecycle_state)
+             Orbital.Artifact.Catalog.validate(invalid_source_lifecycle_state)
 
     assert Enum.any?(
              invalid_source_lifecycle_state_report["errors"],
@@ -11386,7 +11402,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_source_review_lifecycle_state_report} =
-             Schema.validate_artifact(invalid_source_review_lifecycle_state)
+             Orbital.Artifact.Catalog.validate(invalid_source_review_lifecycle_state)
 
     assert Enum.any?(
              invalid_source_review_lifecycle_state_report["errors"],
@@ -11408,7 +11424,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, stale_source_review_lifecycle_state_report} =
-             Schema.validate_artifact(stale_source_review_lifecycle_state)
+             Orbital.Artifact.Catalog.validate(stale_source_review_lifecycle_state)
 
     assert Enum.any?(
              stale_source_review_lifecycle_state_report["errors"],
@@ -11479,22 +11495,20 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(summary) == manifest
     assert HandoffManifest.manifest(Map.delete(summary, "schema_contract")) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(summary, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_summary) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+    assert OrbitalDynamics.HandoffManifest.manifest(
              Map.delete(atom_key_summary, :schema_contract)
            ) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source =
       put_in(
@@ -11508,7 +11522,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "bad timeline id"
       )
 
-    assert {:error, invalid_source_report} = Schema.validate_artifact(invalid_source)
+    assert {:error, invalid_source_report} = Orbital.Artifact.Catalog.validate(invalid_source)
 
     assert Enum.any?(
              invalid_source_report["errors"],
@@ -11530,7 +11544,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_source_review_report} =
-             Schema.validate_artifact(invalid_source_review)
+             Orbital.Artifact.Catalog.validate(invalid_source_review)
 
     assert Enum.any?(
              invalid_source_review_report["errors"],
@@ -11552,7 +11566,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, stale_source_review_report} =
-             Schema.validate_artifact(stale_source_review)
+             Orbital.Artifact.Catalog.validate(stale_source_review)
 
     assert Enum.any?(
              stale_source_review_report["errors"],
@@ -11620,7 +11634,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh import preserves wrapped timeline activity precondition summaries" do
@@ -11702,7 +11716,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
              summary
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "single activity timeline states become import manifest rows" do
@@ -11728,7 +11742,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     status_state = Timeline.activity_status_state(planned, realized)
     approval_state = Timeline.activity_approval_state(planned, realized)
     lifecycle_state = Timeline.activity_lifecycle_state(planned, realized)
-    activity_state = OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
+    activity_state = Orbital.Timeline.Feedback.activity_state(planned, realized)
 
     atom_key_artifact = fn artifact ->
       artifact
@@ -11845,18 +11859,16 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert HandoffManifest.manifest(Map.delete(activity_state, "schema_contract")) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(activity_state) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(activity_state) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(activity_state, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(activity_state, "schema_contract")) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_activity_state) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_activity_state) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+    assert OrbitalDynamics.HandoffManifest.manifest(
              Map.delete(atom_key_activity_state, :schema_contract)
            ) == activity_state_manifest
 
@@ -11872,16 +11884,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       fn {state, manifest} ->
         atom_key_state = atom_key_artifact.(state)
 
-        assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(state) == manifest
+        assert OrbitalDynamics.HandoffManifest.manifest(state) == manifest
 
-        assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-                 Map.delete(state, "schema_contract")
-               ) ==
+        assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(state, "schema_contract")) ==
                  manifest
 
-        assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_state) == manifest
+        assert OrbitalDynamics.HandoffManifest.manifest(atom_key_state) == manifest
 
-        assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
+        assert OrbitalDynamics.HandoffManifest.manifest(
                  Map.delete(atom_key_state, :schema_contract)
                ) ==
                  manifest
@@ -11889,10 +11899,10 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(lifecycle_manifest)
+             Orbital.Artifact.Catalog.validate(lifecycle_manifest)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(activity_state_manifest)
+             Orbital.Artifact.Catalog.validate(activity_state_manifest)
 
     invalid_activity_state_source =
       put_in(
@@ -11902,7 +11912,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_activity_state_source_report} =
-             Schema.validate_artifact(invalid_activity_state_source)
+             Orbital.Artifact.Catalog.validate(invalid_activity_state_source)
 
     assert Enum.any?(
              invalid_activity_state_source_report["errors"],
@@ -11955,7 +11965,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = invalid_status_manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(invalid_status_manifest)
+             Orbital.Artifact.Catalog.validate(invalid_status_manifest)
 
     invalid_approval_state =
       Timeline.activity_approval_state(
@@ -11981,7 +11991,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = invalid_approval_manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(invalid_approval_manifest)
+             Orbital.Artifact.Catalog.validate(invalid_approval_manifest)
 
     invalid_lifecycle_state =
       Timeline.activity_lifecycle_state(
@@ -12007,7 +12017,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ] = invalid_lifecycle_manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(invalid_lifecycle_manifest)
+             Orbital.Artifact.Catalog.validate(invalid_lifecycle_manifest)
   end
 
   test "timeline preservation artifacts become import manifest rows" do
@@ -12090,18 +12100,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(report) == manifest
     assert HandoffManifest.manifest(Map.delete(report, "schema_contract")) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(report, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(report, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_report) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(atom_key_report, :schema_contract)
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(atom_key_report, :schema_contract)) ==
              manifest
 
     status = Timeline.preservation_status(%{id: :bad_missing_type, status: :planned})
@@ -12117,19 +12123,15 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(status) == status_manifest
     assert HandoffManifest.manifest(Map.delete(status, "schema_contract")) == status_manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(status) == status_manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(status) == status_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(status, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(status, "schema_contract")) ==
              status_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_status) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_status) ==
              status_manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(atom_key_status, :schema_contract)
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(atom_key_status, :schema_contract)) ==
              status_manifest
 
     assert get_in(manifest, [
@@ -12149,10 +12151,10 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            ]) == ["contact_locked"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(status_manifest)
+             Orbital.Artifact.Catalog.validate(status_manifest)
 
     invalid_source_preservation =
       put_in(
@@ -12162,7 +12164,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_source_preservation_report} =
-             Schema.validate_artifact(invalid_source_preservation)
+             Orbital.Artifact.Catalog.validate(invalid_source_preservation)
 
     assert Enum.any?(
              invalid_source_preservation_report["errors"],
@@ -12184,7 +12186,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_nested_source_preservation_report} =
-             Schema.validate_artifact(invalid_nested_source_preservation)
+             Orbital.Artifact.Catalog.validate(invalid_nested_source_preservation)
 
     assert Enum.any?(
              invalid_nested_source_preservation_report["errors"],
@@ -12206,7 +12208,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, stale_nested_source_preservation_report} =
-             Schema.validate_artifact(stale_nested_source_preservation)
+             Orbital.Artifact.Catalog.validate(stale_nested_source_preservation)
 
     assert Enum.any?(
              stale_nested_source_preservation_report["errors"],
@@ -12315,22 +12317,18 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(report) == manifest
     assert HandoffManifest.manifest(atom_key_report) == manifest
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(report, "schema_contract")
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(report, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(atom_key_report) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_report) == manifest
 
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(
-             Map.delete(atom_key_report, :schema_contract)
-           ) ==
+    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(atom_key_report, :schema_contract)) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_source_integrity =
       put_in(
@@ -12340,7 +12338,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_source_integrity_report} =
-             Schema.validate_artifact(invalid_source_integrity)
+             Orbital.Artifact.Catalog.validate(invalid_source_integrity)
 
     assert Enum.any?(
              invalid_source_integrity_report["errors"],
@@ -12362,7 +12360,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       )
 
     assert {:error, invalid_review_source_integrity_report} =
-             Schema.validate_artifact(invalid_review_source_integrity)
+             Orbital.Artifact.Catalog.validate(invalid_review_source_integrity)
 
     assert Enum.any?(
              invalid_review_source_integrity_report["errors"],
@@ -12440,7 +12438,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "schema validation rejects inconsistent manifest counts" do
@@ -12455,7 +12453,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     invalid = Map.put(manifest, "row_count", 99)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.row_count"))
   end
 
@@ -12471,7 +12469,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     invalid = Map.put(manifest, "source_artifact_type", "provider_custom.v1")
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -12897,7 +12895,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
   defp timeline_activity_state do
     {planned, realized} = timeline_activity_state_pair()
-    OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
+    Orbital.Timeline.Feedback.activity_state(planned, realized)
   end
 
   defp timeline_activity_approval_state do
@@ -13133,12 +13131,12 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
   defp operational_readiness_gate_summary do
     operational_readiness_resource_report()
-    |> OrbitalDynamics.FacadeCompat.operational_readiness_gate_summary()
+    |> OrbitalDynamics.OperationalReadiness.gate_summary()
   end
 
   defp operational_execution_boundary_summary do
     operational_readiness_resource_report()
-    |> OrbitalDynamics.FacadeCompat.operational_execution_boundary_summary()
+    |> OrbitalDynamics.OperationalReadiness.execution_boundary_summary()
   end
 
   defp operational_import_eligibility_summary do
@@ -13180,13 +13178,13 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
   defp operational_quality_gate_summary do
     operational_readiness_resource_report()
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_summary()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_summary()
   end
 
   defp quality_gate_report do
     operational_readiness_resource_report()
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
   end
 
   defp stale_import_readiness_quality_gate_report do
@@ -13229,7 +13227,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "scheduler_handoff_status_counts" => %{"present" => 1}
       }
     })
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
   end
 
   defp analysis_only_quality_gate_report do
@@ -13248,11 +13246,11 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "reason" => "resource availability gate is analysis-only before execution"
       })
     end)
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
   end
 
   defp candidate_rejection_report do
-    OrbitalDynamics.FacadeCompat.candidate_rejection_report(
+    OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
       [
         %{
           id: :dl_reserved,
@@ -13269,7 +13267,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
   end
 
   defp provider_counteroffer_report do
-    OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
+    Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_report(
       [
         %{
           id: :provider_counteroffer_window,
@@ -13291,7 +13289,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
   end
 
   defp station_reservation_report do
-    OrbitalDynamics.FacadeCompat.station_reservation_report(%{
+    Orbital.Contacts.GroundNetwork.StationCalendar.reservation_report(%{
       "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
@@ -13447,7 +13445,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       }
     ]
 
-    OrbitalDynamics.FacadeCompat.resource_projection_flow_report(activities, summaries,
+    Orbital.Resources.ResourceProjection.flow_report(activities, summaries,
       source: "flow_handoff"
     )
   end

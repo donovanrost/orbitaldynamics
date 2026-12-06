@@ -56,10 +56,10 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
     validation_fixtures = read_json!("study_results/validation_reference_fixtures.json")
 
     assert {:ok, %{"schema_contract" => "validation_check.v1"}} =
-             Schema.validate_artifact(validation_check)
+             Orbital.Artifact.Catalog.validate(validation_check)
 
     assert {:ok, %{"schema_contract" => "validation_reference_report.v1"}} =
-             Schema.validate_artifact(validation_report)
+             Orbital.Artifact.Catalog.validate(validation_report)
 
     assert validation_report["status_counts"] == %{"pass" => length(validation_report["checks"])}
 
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
       Map.put(validation_report, "validation_level", "stale_validation_level")
 
     assert {:error, invalid_validation_report_level_report} =
-             Schema.validate_artifact(invalid_validation_report_level)
+             Orbital.Artifact.Catalog.validate(invalid_validation_report_level)
 
     assert Enum.any?(
              invalid_validation_report_level_report["errors"],
@@ -75,13 +75,13 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
            )
 
     assert {:ok, %{"schema_contract" => "validation_record.v1"}} =
-             Schema.validate_artifact(validation_record)
+             Orbital.Artifact.Catalog.validate(validation_record)
 
     invalid_validation_record_level =
       Map.put(validation_record, "validation_level", "stale_validation_level")
 
     assert {:error, invalid_validation_record_level_report} =
-             Schema.validate_artifact(invalid_validation_record_level)
+             Orbital.Artifact.Catalog.validate(invalid_validation_record_level)
 
     assert Enum.any?(
              invalid_validation_record_level_report["errors"],
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
       Map.put(validation_record, "model", "stale_validation_record_model")
 
     assert {:error, stale_validation_record_model_report} =
-             Schema.validate_artifact(stale_validation_record_model)
+             Orbital.Artifact.Catalog.validate(stale_validation_record_model)
 
     assert Enum.any?(
              stale_validation_record_model_report["errors"],
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
       |> Map.put("known_limits", ["external validation record remains extensible"])
 
     assert {:ok, %{"schema_contract" => "validation_record.v1"}} =
-             Schema.validate_artifact(external_validation_record)
+             Orbital.Artifact.Catalog.validate(external_validation_record)
 
     assert {:ok, validation_record_schema} = Schema.json_schema("validation_record.v1")
 
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
            )
 
     assert {:ok, %{"schema_contract" => "validation_reference_fixture_report.v1"}} =
-             Schema.validate_artifact(validation_fixtures)
+             Orbital.Artifact.Catalog.validate(validation_fixtures)
 
     assert validation_fixtures["fixture_count"] == map_size(Evidence.reference_fixtures())
 
@@ -166,12 +166,12 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
 
     invalid_check = Map.put(validation_check, "status", "unknown")
 
-    assert {:error, check_report} = Schema.validate_artifact(invalid_check)
+    assert {:error, check_report} = Orbital.Artifact.Catalog.validate(invalid_check)
     assert Enum.any?(check_report["errors"], &(&1["path"] == "$.status"))
 
     invalid_record = put_in(validation_record, ["evidence"], ["ok", 42])
 
-    assert {:error, record_report} = Schema.validate_artifact(invalid_record)
+    assert {:error, record_report} = Orbital.Artifact.Catalog.validate(invalid_record)
     assert Enum.any?(record_report["errors"], &(&1["path"] == "$.evidence[1]"))
   end
 
@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
     report = Evidence.reference_fixture_report(observations_by_fixture)
 
     assert {:ok, %{"schema_contract" => "validation_reference_fixture_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "validation_reference_fixture_report.v1"
              )
 

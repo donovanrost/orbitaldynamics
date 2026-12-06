@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.ScoreReports
-  alias OrbitalDynamics.Schema
 
   setup do
     artifact =
@@ -15,7 +14,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
 
   test "validates the checked-in objective tradeoff correspondence", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "validates a generated multi-timeline objective tradeoff", %{artifact: artifact} do
@@ -60,14 +59,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
       |> Map.put("optimizer_contract", optimizer_contract(artifact, timelines))
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "keeps the objective tradeoff report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "objective_tradeoff_report")
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "validates empty ranked timeline explanations", %{artifact: artifact} do
@@ -97,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
       |> Map.put("optimizer_contract", optimizer_contract(artifact, []))
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "rejects malformed ranked timeline activity envelopes", %{artifact: artifact} do
@@ -113,7 +112,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -191,7 +190,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -203,10 +202,10 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
     invalid_assumptions =
       put_in(artifact, ["objective_tradeoff_report", "assumptions"], [])
 
-    assert {:error, rows_report} = Schema.validate_artifact(invalid_rows)
+    assert {:error, rows_report} = Orbital.Artifact.Catalog.validate(invalid_rows)
     assert Enum.any?(rows_report["errors"], &(&1["path"] == "$.tradeoffs[0]"))
 
-    assert {:error, assumptions_report} = Schema.validate_artifact(invalid_assumptions)
+    assert {:error, assumptions_report} = Orbital.Artifact.Catalog.validate(invalid_assumptions)
     assert Enum.any?(assumptions_report["errors"], &(&1["path"] == "$.assumptions"))
   end
 

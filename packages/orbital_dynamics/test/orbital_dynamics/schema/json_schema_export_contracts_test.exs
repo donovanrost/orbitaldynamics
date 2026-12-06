@@ -1649,7 +1649,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
     report = read_json!("study_results/constraint_report_v1.json")
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "constraint_count" => 2,
@@ -1665,7 +1665,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
 
     invalid_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_model_limits)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_model_limits)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1675,7 +1675,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
 
     invalid_model = Map.put(report, "model", "ad_hoc_constraint_report_model")
 
-    assert {:error, invalid_model_report} = Schema.validate_artifact(invalid_model)
+    assert {:error, invalid_model_report} = Orbital.Artifact.Catalog.validate(invalid_model)
 
     assert Enum.any?(
              invalid_model_report["errors"],
@@ -1696,13 +1696,13 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
       |> Map.put("model_limits", campaign_local_limits)
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
-             Schema.validate_artifact(repair_constraint_report)
+             Orbital.Artifact.Catalog.validate(repair_constraint_report)
 
     invalid_repair_model_limits =
       Map.put(repair_constraint_report, "model_limits", ["planner_local_constraints_only"])
 
     assert {:error, repair_validation_report} =
-             Schema.validate_artifact(invalid_repair_model_limits)
+             Orbital.Artifact.Catalog.validate(invalid_repair_model_limits)
 
     assert Enum.any?(
              repair_validation_report["errors"],
@@ -1712,7 +1712,8 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
 
     invalid_constraint_count = Map.put(report, "constraint_count", 2.0)
 
-    assert {:error, constraint_count_report} = Schema.validate_artifact(invalid_constraint_count)
+    assert {:error, constraint_count_report} =
+             Orbital.Artifact.Catalog.validate(invalid_constraint_count)
 
     assert Enum.any?(
              constraint_count_report["errors"],
@@ -1721,7 +1722,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
 
     invalid_row_count = Map.put(report, "row_count", -1)
 
-    assert {:error, row_count_report} = Schema.validate_artifact(invalid_row_count)
+    assert {:error, row_count_report} = Orbital.Artifact.Catalog.validate(invalid_row_count)
 
     assert Enum.any?(
              row_count_report["errors"],
@@ -1791,7 +1792,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
         ] do
       artifact = path |> read_json!() |> Map.put(field, 1.5)
 
-      assert {:error, report} = Schema.validate_artifact(artifact)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact)
       assert Enum.any?(report["errors"], &(&1["path"] == "$.#{field}"))
     end
 
@@ -1801,7 +1802,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
         ] do
       artifact = path |> read_json!() |> Map.put(field, -1)
 
-      assert {:error, report} = Schema.validate_artifact(artifact)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact)
       assert Enum.any?(report["errors"], &(&1["path"] == "$.#{field}"))
     end
   end

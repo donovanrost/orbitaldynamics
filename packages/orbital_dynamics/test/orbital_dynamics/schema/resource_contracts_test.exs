@@ -538,7 +538,7 @@ defmodule OrbitalDynamics.Schema.ResourceContractsTest do
     report = read_json!("study_results/resource_filter_report_v2.json")
     summary = read_json!("study_results/resource_filter_summary_v2.json")
 
-    generated_summary = OrbitalDynamics.FacadeCompat.resource_filter_summary(report)
+    generated_summary = Orbital.Resources.ResourceFilter.summary(report)
 
     assert generated_summary == summary
 

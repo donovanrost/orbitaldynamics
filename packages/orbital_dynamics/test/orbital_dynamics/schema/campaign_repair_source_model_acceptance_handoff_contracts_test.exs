@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source "campaign_repair.source_model_acceptance_report.rows"
 
@@ -31,7 +30,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected = [
       {@repair_source, "event.access_windows", "review_required"},
@@ -70,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       update_in(repair, ["operator_review_package", "rows"], fn rows ->
@@ -83,7 +82,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source model-acceptance handoff drift", %{repair: repair} do
@@ -131,7 +130,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
       Map.put(
         repair,
         "source_model_acceptance_report",
-        OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
+        OrbitalDynamics.Validation.model_acceptance_report(
           ["orbit_data.simple_json"],
           intended_use: :operational_import
         )
@@ -149,13 +148,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
 
   defp source_report do
-    OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
+    OrbitalDynamics.Validation.model_acceptance_report(
       ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
       intended_use: :operational_import
     )

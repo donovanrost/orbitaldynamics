@@ -563,7 +563,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
     assert CandidateRefresh.resource_filter_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.FacadeCompat.candidate_refresh_resource_filter_replay_summary(refresh) ==
+    assert OrbitalDynamics.CandidateRefresh.resource_filter_replay_summary(refresh) ==
              replay_summary
   end
 
@@ -717,9 +717,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 end

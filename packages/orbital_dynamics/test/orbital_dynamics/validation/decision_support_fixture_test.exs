@@ -13,8 +13,6 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       pareto_frontier_report_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated maneuver review report reference fixtures" do
     fixture_id = "fixture.artifact.maneuver_review_report.v2"
 
@@ -49,12 +47,14 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "maneuver_review_report.v2")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "maneuver_review_report.v2"
+             )
 
     stale_model = Map.put(report, "model", "stale_maneuver_review_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "maneuver_review_report.v2"
              )
 
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     stale_total_delta_v = Map.put(report, "total_delta_v_km_s", 0.0)
 
     assert {:error, stale_total_delta_v_report} =
-             Schema.validate_artifact(stale_total_delta_v,
+             Orbital.Artifact.Catalog.validate(stale_total_delta_v,
                schema_contract: "maneuver_review_report.v2"
              )
 
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     stale_model_limits = Map.put(report, "model_limits", ["no_command_execution"])
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "maneuver_review_report.v2"
              )
 
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       Map.put(report, "required_operator_action_counts", %{"review_maneuver_recommendation" => 0})
 
     assert {:error, stale_operator_action_counts_report} =
-             Schema.validate_artifact(stale_operator_action_counts,
+             Orbital.Artifact.Catalog.validate(stale_operator_action_counts,
                schema_contract: "maneuver_review_report.v2"
              )
 
@@ -136,14 +136,14 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "monte_carlo_reproducibility_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "monte_carlo_reproducibility_report.v1"
              )
 
     stale_model = Map.put(report, "model", "stale_monte_carlo_dispersion_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "monte_carlo_reproducibility_report.v1"
              )
 
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     stale_generated_scenario_count = Map.put(report, "generated_scenario_count", 19)
 
     assert {:error, stale_generated_scenario_count_report} =
-             Schema.validate_artifact(stale_generated_scenario_count,
+             Orbital.Artifact.Catalog.validate(stale_generated_scenario_count,
                schema_contract: "monte_carlo_reproducibility_report.v1"
              )
 
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       Map.put(report, "generated_scenario_ids", duplicate_generated_scenario_ids)
 
     assert {:error, stale_generated_scenario_ids_report} =
-             Schema.validate_artifact(stale_generated_scenario_ids,
+             Orbital.Artifact.Catalog.validate(stale_generated_scenario_ids,
                schema_contract: "monte_carlo_reproducibility_report.v1"
              )
 
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       Map.put(report, "known_limits", Enum.drop(Map.fetch!(report, "known_limits"), 1))
 
     assert {:error, stale_known_limits_report} =
-             Schema.validate_artifact(stale_known_limits,
+             Orbital.Artifact.Catalog.validate(stale_known_limits,
                schema_contract: "monte_carlo_reproducibility_report.v1"
              )
 
@@ -232,14 +232,14 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "pareto_frontier_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "pareto_frontier_report.v1"
              )
 
     stale_model = Map.put(report, "model", "stale_pareto_frontier_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "pareto_frontier_report.v1"
              )
 
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
       stale_report = Map.put(report, field, stale_value)
 
       assert {:error, stale_validation_report} =
-               Schema.validate_artifact(stale_report,
+               Orbital.Artifact.Catalog.validate(stale_report,
                  schema_contract: "pareto_frontier_report.v1"
                )
 
@@ -270,7 +270,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     stale_frontier_ids = Map.put(report, "frontier_ids", ["balanced"])
 
     assert {:error, stale_frontier_ids_report} =
-             Schema.validate_artifact(stale_frontier_ids,
+             Orbital.Artifact.Catalog.validate(stale_frontier_ids,
                schema_contract: "pareto_frontier_report.v1"
              )
 
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     stale_dominated_ids = Map.put(report, "dominated_ids", [])
 
     assert {:error, stale_dominated_ids_report} =
-             Schema.validate_artifact(stale_dominated_ids,
+             Orbital.Artifact.Catalog.validate(stale_dominated_ids,
                schema_contract: "pareto_frontier_report.v1"
              )
 
@@ -294,7 +294,7 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtureTest do
     stale_objective_keys = put_in(report, ["rows", Access.at(0), "objective_keys"], ["coverage"])
 
     assert {:error, stale_objective_keys_report} =
-             Schema.validate_artifact(stale_objective_keys,
+             Orbital.Artifact.Catalog.validate(stale_objective_keys,
                schema_contract: "pareto_frontier_report.v1"
              )
 

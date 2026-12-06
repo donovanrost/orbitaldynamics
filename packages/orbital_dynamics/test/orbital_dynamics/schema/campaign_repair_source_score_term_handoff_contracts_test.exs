@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source_score_term "campaign_repair.source_score_term_report.rows"
 
@@ -31,7 +30,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
     repair: repair,
     source_rows: source_rows
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected = Enum.map(source_rows, &{&1["id"], &1["rank"], &1["term_key"]})
 
@@ -52,7 +51,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -75,7 +74,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source score-term handoff drift", %{repair: repair} do
@@ -150,7 +149,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

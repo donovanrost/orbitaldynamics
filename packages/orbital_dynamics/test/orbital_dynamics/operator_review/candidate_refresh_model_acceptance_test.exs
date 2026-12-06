@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source model acceptance reports become operator review rows" do
     report =
-      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
+      OrbitalDynamics.Validation.model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )
@@ -58,12 +58,12 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh result artifact model acceptance reports become operator review rows" do
     report =
-      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
+      OrbitalDynamics.Validation.model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )
@@ -112,12 +112,12 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh state-scoped model acceptance reports become operator review rows" do
     report =
-      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
+      OrbitalDynamics.Validation.model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )
@@ -163,6 +163,6 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
     assert manifest["rows"] == []
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 end

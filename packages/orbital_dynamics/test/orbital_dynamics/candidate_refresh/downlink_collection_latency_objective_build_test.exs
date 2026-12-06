@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
     assert get_in(downlink, ["activity_context", "required_downlink_mb"]) == 180.0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies collection latency objectives to refreshed observation candidates" do
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
            ]) == 0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "applies every collection latency objective alias consistently" do
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
                "candidate_refresh.objectives.collection_latency"
 
       assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-               Schema.validate_artifact(artifact)
+               Orbital.Artifact.Catalog.validate(artifact)
     end)
   end
 
@@ -226,7 +226,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
            ]
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp result_set do

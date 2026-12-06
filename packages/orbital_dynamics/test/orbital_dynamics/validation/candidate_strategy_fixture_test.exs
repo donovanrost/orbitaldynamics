@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.CandidateStrategyFixtures,
     only: [
       branch_comparison_report_fixture: 0,
@@ -55,13 +53,13 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "proposed_contact.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "proposed_contact.v2")
 
     stale_source_window_id =
       Map.put(report, "source_window_id", "window:leo_1:ground_station_access:equator_prime:2")
 
     assert {:error, stale_source_window_id_report} =
-             Schema.validate_artifact(stale_source_window_id,
+             Orbital.Artifact.Catalog.validate(stale_source_window_id,
                schema_contract: "proposed_contact.v2"
              )
 
@@ -123,12 +121,14 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "branch_comparison_report.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "branch_comparison_report.v1"
+             )
 
     stale_branch_count = Map.put(report, "branch_count", 0)
 
     assert {:error, stale_branch_count_report} =
-             Schema.validate_artifact(stale_branch_count,
+             Orbital.Artifact.Catalog.validate(stale_branch_count,
                schema_contract: "branch_comparison_report.v1"
              )
 
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
       put_in(report, ["rows", Access.at(1), "score_delta_from_recommended"], 0)
 
     assert {:error, stale_score_delta_report} =
-             Schema.validate_artifact(stale_score_delta,
+             Orbital.Artifact.Catalog.validate(stale_score_delta,
                schema_contract: "branch_comparison_report.v1"
              )
 
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
       put_in(report, ["rows", Access.at(0), "repair_score_term_count"], 0)
 
     assert {:error, stale_repair_score_term_count_report} =
-             Schema.validate_artifact(stale_repair_score_term_count,
+             Orbital.Artifact.Catalog.validate(stale_repair_score_term_count,
                schema_contract: "branch_comparison_report.v1"
              )
 
@@ -198,12 +198,12 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "optimizer_contract.v1")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "optimizer_contract.v1")
 
     stale_candidate_count = Map.put(report, "candidate_count", 1)
 
     assert {:error, stale_candidate_count_report} =
-             Schema.validate_artifact(stale_candidate_count,
+             Orbital.Artifact.Catalog.validate(stale_candidate_count,
                schema_contract: "optimizer_contract.v1"
              )
 
@@ -247,12 +247,14 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "invalidated_candidate.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "invalidated_candidate.v1"
+             )
 
     stale_source_target_id = Map.put(report, "source_target_id", "target_b")
 
     assert {:error, stale_source_target_id_report} =
-             Schema.validate_artifact(stale_source_target_id,
+             Orbital.Artifact.Catalog.validate(stale_source_target_id,
                schema_contract: "invalidated_candidate.v1"
              )
 
@@ -296,12 +298,12 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "strategy_branch.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "strategy_branch.v2")
 
     stale_score = Map.put(report, "score", report["score"] + 1.0)
 
     assert {:error, stale_score_report} =
-             Schema.validate_artifact(stale_score,
+             Orbital.Artifact.Catalog.validate(stale_score,
                schema_contract: "strategy_branch.v2"
              )
 
@@ -342,7 +344,9 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "strategy_recommendation.v2")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "strategy_recommendation.v2"
+             )
 
     stale_ranked_branch_ids =
       Map.put(
@@ -352,7 +356,7 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtureTest do
       )
 
     assert {:error, stale_rank_report} =
-             Schema.validate_artifact(stale_ranked_branch_ids,
+             Orbital.Artifact.Catalog.validate(stale_ranked_branch_ids,
                schema_contract: "strategy_recommendation.v2"
              )
 

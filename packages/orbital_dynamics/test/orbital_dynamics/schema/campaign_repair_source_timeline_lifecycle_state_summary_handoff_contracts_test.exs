@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source_summary "campaign_repair.source_timeline_lifecycle_state_summary.review_rows"
 
@@ -33,7 +32,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
   test "validates Repair source timeline lifecycle-state summary handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected = [
       {"timeline:cmd_provider", "review_activity_approval"},
@@ -59,7 +58,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -85,7 +84,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source timeline lifecycle-state summary handoff drift", %{
@@ -163,7 +162,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

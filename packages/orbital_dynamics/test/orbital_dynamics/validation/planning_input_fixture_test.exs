@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.PlanningInputFixtures,
     only: [
       campaign_request_lint_fixture: 0,
@@ -49,12 +47,16 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "campaign_request_lint.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "campaign_request_lint.v1"
+             )
 
     stale_status = Map.put(report, "status", "fail")
 
     assert {:error, stale_status_report} =
-             Schema.validate_artifact(stale_status, schema_contract: "campaign_request_lint.v1")
+             Orbital.Artifact.Catalog.validate(stale_status,
+               schema_contract: "campaign_request_lint.v1"
+             )
 
     assert Enum.any?(
              stale_status_report["errors"],
@@ -65,7 +67,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
       put_in(report, ["request", "sha256"], String.upcase(report["request"]["sha256"]))
 
     assert {:error, stale_request_sha_report} =
-             Schema.validate_artifact(stale_request_sha,
+             Orbital.Artifact.Catalog.validate(stale_request_sha,
                schema_contract: "campaign_request_lint.v1"
              )
 
@@ -78,7 +80,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
       put_in(report, ["source_plan", "sha256"], "not-a-sha")
 
     assert {:error, stale_source_plan_sha_report} =
-             Schema.validate_artifact(stale_source_plan_sha,
+             Orbital.Artifact.Catalog.validate(stale_source_plan_sha,
                schema_contract: "campaign_request_lint.v1"
              )
 
@@ -192,13 +194,13 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "capability_catalog.v1")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "capability_catalog.v1")
 
     stale_contract_list =
       update_in(report, ["validation", "schema", "artifact_contracts"], &tl/1)
 
     assert {:error, stale_contract_list_report} =
-             Schema.validate_artifact(stale_contract_list,
+             Orbital.Artifact.Catalog.validate(stale_contract_list,
                schema_contract: "capability_catalog.v1"
              )
 
@@ -307,7 +309,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
       environment_model_capability_fixture("environment.solar.fixed_inertial_direction")
 
     assert {:ok, _valid_model_capability} =
-             Schema.validate_artifact(model_capability,
+             Orbital.Artifact.Catalog.validate(model_capability,
                schema_contract: "environment_model_capability.v1"
              )
 
@@ -315,7 +317,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
       Map.put(model_capability, "validation_level", "flight_certified")
 
     assert {:error, stale_model_validation_level_report} =
-             Schema.validate_artifact(stale_model_validation_level,
+             Orbital.Artifact.Catalog.validate(stale_model_validation_level,
                schema_contract: "environment_model_capability.v1"
              )
 

@@ -11,8 +11,6 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       contact_allocation_capacity_pack_report_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated provider reservation request summary reference fixtures" do
     fixture_id = "fixture.artifact.contact_allocation_provider_reservation_request_summary.v2"
 
@@ -180,7 +178,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     stale_request_direction_map =
       Map.put(summary, "provider_reservation_request_contact_ids_by_direction", %{
@@ -188,7 +186,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       })
 
     assert {:error, stale_request_direction_map_report} =
-             Schema.validate_artifact(stale_request_direction_map)
+             Orbital.Artifact.Catalog.validate(stale_request_direction_map)
 
     assert Enum.any?(
              stale_request_direction_map_report["errors"],
@@ -273,7 +271,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "contact_allocation_report.v2"
              )
 
@@ -281,7 +279,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       put_in(report, ["reduced_capacity_pack_status_counts", "capacity_limited"], 0)
 
     assert {:error, stale_pack_status_counts_report} =
-             Schema.validate_artifact(stale_pack_status_counts,
+             Orbital.Artifact.Catalog.validate(stale_pack_status_counts,
                schema_contract: "contact_allocation_report.v2"
              )
 
@@ -298,7 +296,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:error, stale_contact_status_counts_report} =
-             Schema.validate_artifact(stale_contact_status_counts,
+             Orbital.Artifact.Catalog.validate(stale_contact_status_counts,
                schema_contract: "contact_allocation_report.v2"
              )
 
@@ -315,7 +313,7 @@ defmodule OrbitalDynamics.Validation.ProviderCapacityPackFixtureTest do
       )
 
     assert {:error, stale_contact_ids_by_status_report} =
-             Schema.validate_artifact(stale_contact_ids_by_status,
+             Orbital.Artifact.Catalog.validate(stale_contact_ids_by_status,
                schema_contract: "contact_allocation_report.v2"
              )
 

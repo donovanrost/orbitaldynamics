@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
   alias OrbitalDynamics.Validation
 
@@ -1192,7 +1192,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              ])
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     invalid_model_acceptance_model_ids =
       put_in(
@@ -1208,7 +1208,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
       )
 
     assert {:error, invalid_model_acceptance_model_ids_report} =
-             Schema.validate_artifact(invalid_model_acceptance_model_ids)
+             Orbital.Artifact.Catalog.validate(invalid_model_acceptance_model_ids)
 
     assert Enum.any?(
              invalid_model_acceptance_model_ids_report["errors"],
@@ -1238,7 +1238,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
       )
 
     assert {:error, invalid_validation_safety_case_summary_report} =
-             Schema.validate_artifact(invalid_validation_safety_case_summary)
+             Orbital.Artifact.Catalog.validate(invalid_validation_safety_case_summary)
 
     invalid_validation_safety_case_errors =
       invalid_validation_safety_case_summary_report["errors"]

@@ -11,8 +11,6 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
       resource_projection_flow_summary_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated resource projection report reference fixtures" do
     fixture_id = "fixture.artifact.resource_projection_report.v2"
 
@@ -47,7 +45,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "resource_projection_report.v2"
              )
 
@@ -63,7 +61,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
       stale_report = Map.put(report, field, stale_value)
 
       assert {:error, stale_validation_report} =
-               Schema.validate_artifact(stale_report,
+               Orbital.Artifact.Catalog.validate(stale_report,
                  schema_contract: "resource_projection_report.v2"
                )
 
@@ -73,7 +71,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
     stale_warnings = Map.put(report, "warnings", ["stale_resource_projection_warning"])
 
     assert {:error, stale_warnings_report} =
-             Schema.validate_artifact(stale_warnings,
+             Orbital.Artifact.Catalog.validate(stale_warnings,
                schema_contract: "resource_projection_report.v2"
              )
 
@@ -83,7 +81,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
       put_in(report, ["resource_source_quality_counts", "operator_supplied"], 0)
 
     assert {:error, stale_source_quality_counts_report} =
-             Schema.validate_artifact(stale_source_quality_counts,
+             Orbital.Artifact.Catalog.validate(stale_source_quality_counts,
                schema_contract: "resource_projection_report.v2"
              )
 
@@ -96,7 +94,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
       put_in(report, ["resource_trust_boundary_status_counts", "missing"], 0)
 
     assert {:error, stale_trust_boundary_counts_report} =
-             Schema.validate_artifact(stale_trust_boundary_counts,
+             Orbital.Artifact.Catalog.validate(stale_trust_boundary_counts,
                schema_contract: "resource_projection_report.v2"
              )
 
@@ -108,7 +106,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
     stale_limits = Map.put(report, "model_limits", ["stale_resource_projection_boundary"])
 
     assert {:error, stale_limits_report} =
-             Schema.validate_artifact(stale_limits,
+             Orbital.Artifact.Catalog.validate(stale_limits,
                schema_contract: "resource_projection_report.v2"
              )
 
@@ -149,7 +147,7 @@ defmodule OrbitalDynamics.Validation.ResourceProjectionFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
-             Schema.validate_artifact(summary,
+             Orbital.Artifact.Catalog.validate(summary,
                schema_contract: "resource_projection_flow_summary.v2"
              )
   end

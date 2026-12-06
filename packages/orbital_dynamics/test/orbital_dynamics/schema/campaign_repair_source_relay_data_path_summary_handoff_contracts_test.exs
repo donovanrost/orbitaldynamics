@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRelayDataPathSummaryHandoff
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source "campaign_repair.source_relay_data_path_summary.rows"
   @summary_context_fields [
@@ -65,7 +64,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRelayDataPathSummaryHandoff
     repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected_source_rows = source_summary_rows(source_summary)
     review_rows = source_review_rows(repair)
@@ -91,7 +90,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRelayDataPathSummaryHandoff
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -114,7 +113,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRelayDataPathSummaryHandoff
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source relay-data-path-summary handoff drift", %{repair: repair} do
@@ -196,7 +195,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRelayDataPathSummaryHandoff
       Map.put(
         repair,
         "source_relay_data_path_summary",
-        OrbitalDynamics.FacadeCompat.relay_data_path_summary([], source: "relay_ops")
+        Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary([],
+          source: "relay_ops"
+        )
       )
 
     invalid_cases = [
@@ -214,7 +215,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRelayDataPathSummaryHandoff
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

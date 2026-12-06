@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Validation.LocalSearchOptimizationCertificateFixtureTe
     assert certificate["global_optimality_claimed"] === false
     assert certificate["search_space_exhausted"] === true
     assert certificate["budget_limited"] === false
-    assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(certificate)
+    assert {:ok, %{"status" => "pass"}} = Orbital.Artifact.Catalog.validate(certificate)
     assert {:ok, schema} = Schema.json_schema(@contract)
     assert schema["additionalProperties"] === false
 

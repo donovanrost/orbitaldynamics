@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
     artifact = candidate_refresh_artifact()
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              artifact
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
                  "duration_s" => 600.0
                })
              )
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     invalid_cases = [
       {Map.delete(artifact["remaining_horizon"], "starts_at_s"),
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       assert {:error, report} =
                artifact
                |> Map.put("remaining_horizon", remaining_horizon)
-               |> Schema.validate_artifact()
+               |> Orbital.Artifact.Catalog.validate()
 
       assert Enum.any?(report["errors"], &(&1["path"] == path))
     end)
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
     assert {:error, report} =
              artifact
              |> Map.put("remaining_horizon", [])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert Enum.any?(report["errors"], &(&1["path"] == "$.remaining_horizon"))
   end
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
                  "source_family" => "fleet_snapshot"
                })
              end)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     invalid_cases = [
       {Map.delete(artifact["accepted_planning_state"], "snapshot_id"),
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       assert {:error, report} =
                artifact
                |> Map.put("accepted_planning_state", accepted_state)
-               |> Schema.validate_artifact()
+               |> Orbital.Artifact.Catalog.validate()
 
       assert Enum.any?(report["errors"], &(&1["path"] == path))
     end)
@@ -446,7 +446,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     invalid_sources =
       put_in(
@@ -455,7 +455,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         42
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_sources)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_sources)
 
     assert Enum.any?(
              report["errors"],
@@ -516,7 +516,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     invalid_objective_gap_count =
       put_in(
@@ -531,7 +531,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:error, invalid_objective_gap_count_report} =
-             Schema.validate_artifact(invalid_objective_gap_count)
+             Orbital.Artifact.Catalog.validate(invalid_objective_gap_count)
 
     assert Enum.any?(
              invalid_objective_gap_count_report["errors"],
@@ -553,7 +553,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:error, invalid_tradeoff_activity_count_report} =
-             Schema.validate_artifact(invalid_tradeoff_activity_count)
+             Orbital.Artifact.Catalog.validate(invalid_tradeoff_activity_count)
 
     assert Enum.any?(
              invalid_tradeoff_activity_count_report["errors"],
@@ -575,7 +575,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:error, invalid_score_term_count_report} =
-             Schema.validate_artifact(invalid_score_term_count)
+             Orbital.Artifact.Catalog.validate(invalid_score_term_count)
 
     assert Enum.any?(
              invalid_score_term_count_report["errors"],
@@ -609,7 +609,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     invalid_status_count =
       put_in(
@@ -625,7 +625,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:error, invalid_status_count_report} =
-             Schema.validate_artifact(invalid_status_count)
+             Orbital.Artifact.Catalog.validate(invalid_status_count)
 
     assert Enum.any?(
              invalid_status_count_report["errors"],
@@ -646,7 +646,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:error, invalid_reason_count_report} =
-             Schema.validate_artifact(invalid_reason_count)
+             Orbital.Artifact.Catalog.validate(invalid_reason_count)
 
     assert Enum.any?(
              invalid_reason_count_report["errors"],
@@ -667,7 +667,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         42
       )
 
-    assert {:error, invalid_reason_report} = Schema.validate_artifact(invalid_reason)
+    assert {:error, invalid_reason_report} = Orbital.Artifact.Catalog.validate(invalid_reason)
 
     assert Enum.any?(
              invalid_reason_report["errors"],
@@ -702,7 +702,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     invalid_reason_count =
       put_in(
@@ -718,7 +718,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
 
     assert {:error, invalid_reason_count_report} =
-             Schema.validate_artifact(invalid_reason_count)
+             Orbital.Artifact.Catalog.validate(invalid_reason_count)
 
     assert Enum.any?(
              invalid_reason_count_report["errors"],
@@ -739,7 +739,8 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         "bad candidate id"
       )
 
-    assert {:error, invalid_candidate_id_report} = Schema.validate_artifact(invalid_candidate_id)
+    assert {:error, invalid_candidate_id_report} =
+             Orbital.Artifact.Catalog.validate(invalid_candidate_id)
 
     assert Enum.any?(
              invalid_candidate_id_report["errors"],
@@ -1017,7 +1018,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
     artifact = candidate_refresh_artifact()
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     invalid_feedback =
       put_in(artifact, ["operational_feedback"], %{
@@ -1025,7 +1026,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         "image_quality_status" => %{"target_a" => 5}
       })
 
-    assert {:error, report} = Schema.validate_artifact(invalid_feedback)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_feedback)
 
     assert Enum.any?(
              report["errors"],
@@ -1044,7 +1045,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         %{"id" => "bad", "type" => "observe", "scenario_id" => "leo_1"}
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_resource)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_resource)
 
     assert Enum.any?(
              report["errors"],
@@ -1059,7 +1060,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         %{"id" => "bad", "type" => "downlink", "scenario_id" => "leo_1"}
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_contact)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_contact)
 
     assert Enum.any?(
              report["errors"],
@@ -1074,7 +1075,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         %{"id" => "bad", "type" => "observe", "scenario_id" => "leo_1"}
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_diff)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_diff)
 
     assert Enum.any?(
              report["errors"],
@@ -1084,7 +1085,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
     invalid_freshness =
       put_in(artifact, ["freshness_report", "status"], "maybe_current")
 
-    assert {:error, report} = Schema.validate_artifact(invalid_freshness)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_freshness)
 
     assert Enum.any?(
              report["errors"],
@@ -1099,7 +1100,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       )
       |> put_in(["refresh_budget_report", "kept_candidate_count"], 99)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_refresh_budget)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_refresh_budget)
 
     assert Enum.any?(
              report["errors"],
@@ -1117,7 +1118,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         }
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_lineage)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_lineage)
 
     assert Enum.any?(
              report["errors"],
@@ -1131,7 +1132,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         %{"id" => "old_observe_1"}
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_invalidated_candidate)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_invalidated_candidate)
 
     assert Enum.any?(
              report["errors"],
@@ -1156,7 +1157,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       assert {:ok, %{"schema_contract" => ^contract}} =
                path
                |> read_json!()
-               |> Schema.validate_artifact()
+               |> Orbital.Artifact.Catalog.validate()
     end)
 
     invalid_diff =
@@ -1164,7 +1165,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> read_json!()
       |> Map.put("diff_reason", "surprising_change")
 
-    assert {:error, diff_report} = Schema.validate_artifact(invalid_diff)
+    assert {:error, diff_report} = Orbital.Artifact.Catalog.validate(invalid_diff)
     assert Enum.any?(diff_report["errors"], &(&1["path"] == "$.diff_reason"))
 
     candidate_diff_report = read_json!("study_results/candidate_diff_report_v1.json")
@@ -1265,7 +1266,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
     invalid_diff_limits =
       Map.put(candidate_diff_report, "model_limits", ["stale_candidate_refresh_boundary"])
 
-    assert {:error, diff_limits_report} = Schema.validate_artifact(invalid_diff_limits)
+    assert {:error, diff_limits_report} = Orbital.Artifact.Catalog.validate(invalid_diff_limits)
     # The spec reports the offending item (path refined from $.model_limits).
     assert Enum.any?(
              diff_limits_report["errors"],
@@ -1278,7 +1279,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("model_limits", ["artifact_only_no_schedule_mutation"])
 
     assert {:error, freshness_limits_report} =
-             Schema.validate_artifact(invalid_freshness_limits)
+             Orbital.Artifact.Catalog.validate(invalid_freshness_limits)
 
     assert Enum.any?(
              freshness_limits_report["errors"],
@@ -1292,7 +1293,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("model_limits", ["artifact_only_no_schedule_mutation"])
 
     assert {:error, refresh_budget_limits_report} =
-             Schema.validate_artifact(invalid_refresh_budget_limits)
+             Orbital.Artifact.Catalog.validate(invalid_refresh_budget_limits)
 
     assert Enum.any?(
              refresh_budget_limits_report["errors"],
@@ -1303,7 +1304,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
     invalid_diff_model =
       Map.put(candidate_diff_report, "model", "stale_candidate_diff_model")
 
-    assert {:error, diff_model_report} = Schema.validate_artifact(invalid_diff_model)
+    assert {:error, diff_model_report} = Orbital.Artifact.Catalog.validate(invalid_diff_model)
     assert Enum.any?(diff_model_report["errors"], &(&1["path"] == "$.model"))
 
     invalid_diff_lineage =
@@ -1313,7 +1314,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         "unknown_candidate"
       )
 
-    assert {:error, diff_lineage_report} = Schema.validate_artifact(invalid_diff_lineage)
+    assert {:error, diff_lineage_report} = Orbital.Artifact.Catalog.validate(invalid_diff_lineage)
 
     assert Enum.any?(
              diff_lineage_report["errors"],
@@ -1323,7 +1324,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
     invalid_negative_diff_count = Map.put(candidate_diff_report, "prior_candidate_count", -1)
 
     assert {:error, negative_diff_count_report} =
-             Schema.validate_artifact(invalid_negative_diff_count)
+             Orbital.Artifact.Catalog.validate(invalid_negative_diff_count)
 
     assert Enum.any?(
              negative_diff_count_report["errors"],
@@ -1333,7 +1334,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
     invalid_float_prior_count = Map.put(candidate_diff_report, "valid_prior_candidate_count", 1.0)
 
     assert {:error, float_prior_count_report} =
-             Schema.validate_artifact(invalid_float_prior_count)
+             Orbital.Artifact.Catalog.validate(invalid_float_prior_count)
 
     assert Enum.any?(
              float_prior_count_report["errors"],
@@ -1346,7 +1347,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("sample_count", -1)
 
     assert {:error, window_sample_count_report} =
-             Schema.validate_artifact(invalid_window_sample_count)
+             Orbital.Artifact.Catalog.validate(invalid_window_sample_count)
 
     assert Enum.any?(
              window_sample_count_report["errors"],
@@ -1359,7 +1360,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("sample_count", 1.0)
 
     assert {:error, float_window_sample_count_report} =
-             Schema.validate_artifact(invalid_float_window_sample_count)
+             Orbital.Artifact.Catalog.validate(invalid_float_window_sample_count)
 
     assert Enum.any?(
              float_window_sample_count_report["errors"],
@@ -1371,7 +1372,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> read_json!()
       |> Map.put("kept_candidate_count", 99)
 
-    assert {:error, budget_report} = Schema.validate_artifact(invalid_budget)
+    assert {:error, budget_report} = Orbital.Artifact.Catalog.validate(invalid_budget)
     assert Enum.any?(budget_report["errors"], &(&1["path"] == "$.kept_candidate_count"))
 
     invalid_negative_budget =
@@ -1379,7 +1380,8 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> read_json!()
       |> Map.put("dropped_candidate_count", -1)
 
-    assert {:error, negative_budget_report} = Schema.validate_artifact(invalid_negative_budget)
+    assert {:error, negative_budget_report} =
+             Orbital.Artifact.Catalog.validate(invalid_negative_budget)
 
     assert Enum.any?(
              negative_budget_report["errors"],
@@ -1391,7 +1393,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> read_json!()
       |> Map.put("input_candidate_count", 99)
 
-    assert {:error, input_budget_report} = Schema.validate_artifact(invalid_input_budget)
+    assert {:error, input_budget_report} = Orbital.Artifact.Catalog.validate(invalid_input_budget)
     assert Enum.any?(input_budget_report["errors"], &(&1["path"] == "$.input_candidate_count"))
 
     invalid_budget_model =
@@ -1399,7 +1401,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> read_json!()
       |> Map.put("model", "stale_refresh_budget_model")
 
-    assert {:error, budget_model_report} = Schema.validate_artifact(invalid_budget_model)
+    assert {:error, budget_model_report} = Orbital.Artifact.Catalog.validate(invalid_budget_model)
 
     assert Enum.any?(
              budget_model_report["errors"],
@@ -1414,7 +1416,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("product_ids", ["bad product id"])
 
     assert {:error, candidate_product_report} =
-             Schema.validate_artifact(invalid_candidate_product)
+             Orbital.Artifact.Catalog.validate(invalid_candidate_product)
 
     assert Enum.any?(
              candidate_product_report["errors"],
@@ -1427,7 +1429,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("required_downlink_mb", -1.0)
 
     assert {:error, candidate_downlink_report} =
-             Schema.validate_artifact(invalid_candidate_downlink)
+             Orbital.Artifact.Catalog.validate(invalid_candidate_downlink)
 
     assert Enum.any?(
              candidate_downlink_report["errors"],
@@ -1440,7 +1442,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("cloud_cover_fraction", -0.1)
 
     assert {:error, candidate_quality_report} =
-             Schema.validate_artifact(invalid_candidate_quality)
+             Orbital.Artifact.Catalog.validate(invalid_candidate_quality)
 
     assert Enum.any?(
              candidate_quality_report["errors"],
@@ -1453,7 +1455,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("eclipse_overlap_fraction", 1.2)
 
     assert {:error, candidate_eclipse_overlap_report} =
-             Schema.validate_artifact(invalid_candidate_eclipse_overlap)
+             Orbital.Artifact.Catalog.validate(invalid_candidate_eclipse_overlap)
 
     assert Enum.any?(
              candidate_eclipse_overlap_report["errors"],
@@ -1466,7 +1468,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("lighting_confidence", 0.72)
 
     assert {:ok, %{"schema_contract" => "candidate_activity.v2"}} =
-             Schema.validate_artifact(valid_candidate_numeric_lighting_confidence)
+             Orbital.Artifact.Catalog.validate(valid_candidate_numeric_lighting_confidence)
 
     invalid_candidate_lighting_confidence =
       "study_results/candidate_activity_v2.json"
@@ -1474,7 +1476,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
       |> Map.put("lighting_confidence", false)
 
     assert {:error, candidate_lighting_confidence_report} =
-             Schema.validate_artifact(invalid_candidate_lighting_confidence)
+             Orbital.Artifact.Catalog.validate(invalid_candidate_lighting_confidence)
 
     assert Enum.any?(
              candidate_lighting_confidence_report["errors"],

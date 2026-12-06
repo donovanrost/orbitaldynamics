@@ -24,18 +24,18 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "plan_delta.v2"}} =
-             Schema.validate_artifact(plan_delta)
+             Orbital.Artifact.Catalog.validate(plan_delta)
 
     fixture_plan_delta = read_json!("study_results/plan_delta_v2.json")
 
     assert {:ok, %{"schema_contract" => "plan_delta.v2"}} =
-             Schema.validate_artifact(fixture_plan_delta)
+             Orbital.Artifact.Catalog.validate(fixture_plan_delta)
 
     invalid_planned_delta =
       put_in(fixture_plan_delta, ["planned", "target_id"], "target id with spaces")
 
     assert {:error, invalid_planned_delta_report} =
-             Schema.validate_artifact(invalid_planned_delta)
+             Orbital.Artifact.Catalog.validate(invalid_planned_delta)
 
     assert Enum.any?(
              invalid_planned_delta_report["errors"],
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       put_in(fixture_plan_delta, ["realized", "completed_fraction"], 1.2)
 
     assert {:error, invalid_realized_delta_report} =
-             Schema.validate_artifact(invalid_realized_delta)
+             Orbital.Artifact.Catalog.validate(invalid_realized_delta)
 
     assert Enum.any?(
              invalid_realized_delta_report["errors"],
@@ -54,16 +54,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
            )
 
     assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
-             Schema.validate_artifact(approval_requirement)
+             Orbital.Artifact.Catalog.validate(approval_requirement)
 
     fixture_requirement = read_json!("study_results/approval_requirement_v2.json")
 
     assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
-             Schema.validate_artifact(fixture_requirement)
+             Orbital.Artifact.Catalog.validate(fixture_requirement)
 
     invalid_requirement = Map.put(approval_requirement, "requirement_type", "ambiguous")
 
-    assert {:error, invalid_requirement_report} = Schema.validate_artifact(invalid_requirement)
+    assert {:error, invalid_requirement_report} =
+             Orbital.Artifact.Catalog.validate(invalid_requirement)
 
     assert Enum.any?(
              invalid_requirement_report["errors"],
@@ -74,7 +75,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       Map.put(fixture_requirement, "policy_classification", "maybe")
 
     assert {:error, invalid_policy_requirement_report} =
-             Schema.validate_artifact(invalid_policy_requirement)
+             Orbital.Artifact.Catalog.validate(invalid_policy_requirement)
 
     assert Enum.any?(
              invalid_policy_requirement_report["errors"],
@@ -89,7 +90,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_report} =
-             Schema.validate_artifact(invalid_context_objective_id)
+             Orbital.Artifact.Catalog.validate(invalid_context_objective_id)
 
     assert Enum.any?(
              invalid_context_report["errors"],
@@ -104,7 +105,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_objective_ids_report} =
-             Schema.validate_artifact(invalid_context_objective_ids)
+             Orbital.Artifact.Catalog.validate(invalid_context_objective_ids)
 
     assert Enum.any?(
              invalid_context_objective_ids_report["errors"],
@@ -119,7 +120,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_selector_report} =
-             Schema.validate_artifact(invalid_context_selector_id)
+             Orbital.Artifact.Catalog.validate(invalid_context_selector_id)
 
     assert Enum.any?(
              invalid_context_selector_report["errors"],
@@ -134,7 +135,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_count_report} =
-             Schema.validate_artifact(invalid_context_count)
+             Orbital.Artifact.Catalog.validate(invalid_context_count)
 
     assert Enum.any?(
              invalid_context_count_report["errors"],
@@ -149,7 +150,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_station_id_report} =
-             Schema.validate_artifact(invalid_context_station_id)
+             Orbital.Artifact.Catalog.validate(invalid_context_station_id)
 
     assert Enum.any?(
              invalid_context_station_id_report["errors"],
@@ -164,7 +165,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_source_event_id_report} =
-             Schema.validate_artifact(invalid_context_source_event_id)
+             Orbital.Artifact.Catalog.validate(invalid_context_source_event_id)
 
     assert Enum.any?(
              invalid_context_source_event_id_report["errors"],
@@ -179,7 +180,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_source_event_provenance_report} =
-             Schema.validate_artifact(invalid_context_source_event_provenance)
+             Orbital.Artifact.Catalog.validate(invalid_context_source_event_provenance)
 
     assert Enum.any?(
              invalid_context_source_event_provenance_report["errors"],
@@ -194,7 +195,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_source_event_trust_boundary_report} =
-             Schema.validate_artifact(invalid_context_source_event_trust_boundary)
+             Orbital.Artifact.Catalog.validate(invalid_context_source_event_trust_boundary)
 
     assert Enum.any?(
              invalid_context_source_event_trust_boundary_report["errors"],
@@ -209,7 +210,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_score_terms_report} =
-             Schema.validate_artifact(invalid_context_score_terms)
+             Orbital.Artifact.Catalog.validate(invalid_context_score_terms)
 
     assert Enum.any?(
              invalid_context_score_terms_report["errors"],
@@ -224,7 +225,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_throughput_derivation_report} =
-             Schema.validate_artifact(invalid_context_throughput_derivation)
+             Orbital.Artifact.Catalog.validate(invalid_context_throughput_derivation)
 
     assert Enum.any?(
              invalid_context_throughput_derivation_report["errors"],
@@ -240,7 +241,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_source_window_report} =
-             Schema.validate_artifact(invalid_context_source_window)
+             Orbital.Artifact.Catalog.validate(invalid_context_source_window)
 
     assert Enum.any?(
              invalid_context_source_window_report["errors"],
@@ -255,7 +256,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_source_window_id_report} =
-             Schema.validate_artifact(invalid_context_source_window_id)
+             Orbital.Artifact.Catalog.validate(invalid_context_source_window_id)
 
     assert Enum.any?(
              invalid_context_source_window_id_report["errors"],
@@ -270,7 +271,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_source_window_timing_report} =
-             Schema.validate_artifact(invalid_context_source_window_timing)
+             Orbital.Artifact.Catalog.validate(invalid_context_source_window_timing)
 
     assert Enum.any?(
              invalid_context_source_window_timing_report["errors"],
@@ -283,7 +284,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       |> put_in(["activity_context", "candidate_diff_changed_field_count"], 2)
 
     assert {:error, invalid_context_changed_field_count_report} =
-             Schema.validate_artifact(invalid_context_changed_field_count)
+             Orbital.Artifact.Catalog.validate(invalid_context_changed_field_count)
 
     assert Enum.any?(
              invalid_context_changed_field_count_report["errors"],
@@ -298,7 +299,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_station_overlap_id_report} =
-             Schema.validate_artifact(invalid_context_station_overlap_id)
+             Orbital.Artifact.Catalog.validate(invalid_context_station_overlap_id)
 
     assert Enum.any?(
              invalid_context_station_overlap_id_report["errors"],
@@ -313,7 +314,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_integrity_issue_types_report} =
-             Schema.validate_artifact(invalid_context_integrity_issue_types)
+             Orbital.Artifact.Catalog.validate(invalid_context_integrity_issue_types)
 
     assert Enum.any?(
              invalid_context_integrity_issue_types_report["errors"],
@@ -328,7 +329,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, stale_context_integrity_issue_type_report} =
-             Schema.validate_artifact(stale_context_integrity_issue_type)
+             Orbital.Artifact.Catalog.validate(stale_context_integrity_issue_type)
 
     assert Enum.any?(
              stale_context_integrity_issue_type_report["errors"],
@@ -343,7 +344,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_integrity_issues_report} =
-             Schema.validate_artifact(invalid_context_integrity_issues)
+             Orbital.Artifact.Catalog.validate(invalid_context_integrity_issues)
 
     assert Enum.any?(
              invalid_context_integrity_issues_report["errors"],
@@ -363,7 +364,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_integrity_issue_id_report} =
-             Schema.validate_artifact(invalid_context_integrity_issue_id)
+             Orbital.Artifact.Catalog.validate(invalid_context_integrity_issue_id)
 
     assert Enum.any?(
              invalid_context_integrity_issue_id_report["errors"],
@@ -386,7 +387,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       ])
 
     assert {:error, invalid_context_integrity_issue_count_report} =
-             Schema.validate_artifact(invalid_context_integrity_issue_count)
+             Orbital.Artifact.Catalog.validate(invalid_context_integrity_issue_count)
 
     assert Enum.any?(
              invalid_context_integrity_issue_count_report["errors"],
@@ -408,7 +409,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       ])
 
     assert {:error, invalid_context_integrity_issue_ids_report} =
-             Schema.validate_artifact(invalid_context_integrity_issue_ids)
+             Orbital.Artifact.Catalog.validate(invalid_context_integrity_issue_ids)
 
     assert Enum.any?(
              invalid_context_integrity_issue_ids_report["errors"],
@@ -431,7 +432,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
         )
 
       assert {:error, invalid_context_timeline_integrity_id_report} =
-               Schema.validate_artifact(invalid_context_timeline_integrity_id)
+               Orbital.Artifact.Catalog.validate(invalid_context_timeline_integrity_id)
 
       assert Enum.any?(
                invalid_context_timeline_integrity_id_report["errors"],
@@ -447,7 +448,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_overlap_count_report} =
-             Schema.validate_artifact(invalid_context_overlap_count)
+             Orbital.Artifact.Catalog.validate(invalid_context_overlap_count)
 
     assert Enum.any?(
              invalid_context_overlap_count_report["errors"],
@@ -462,7 +463,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_success_factor_report} =
-             Schema.validate_artifact(invalid_context_success_factor)
+             Orbital.Artifact.Catalog.validate(invalid_context_success_factor)
 
     assert Enum.any?(
              invalid_context_success_factor_report["errors"],
@@ -477,7 +478,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_resource_margin_report} =
-             Schema.validate_artifact(invalid_context_resource_margin)
+             Orbital.Artifact.Catalog.validate(invalid_context_resource_margin)
 
     assert Enum.any?(
              invalid_context_resource_margin_report["errors"],
@@ -492,7 +493,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_blur_score_report} =
-             Schema.validate_artifact(invalid_context_blur_score)
+             Orbital.Artifact.Catalog.validate(invalid_context_blur_score)
 
     assert Enum.any?(
              invalid_context_blur_score_report["errors"],
@@ -507,7 +508,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_image_quality_score_report} =
-             Schema.validate_artifact(invalid_context_image_quality_score)
+             Orbital.Artifact.Catalog.validate(invalid_context_image_quality_score)
 
     assert Enum.any?(
              invalid_context_image_quality_score_report["errors"],
@@ -522,7 +523,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
-             Schema.validate_artifact(valid_context_lighting_confidence)
+             Orbital.Artifact.Catalog.validate(valid_context_lighting_confidence)
 
     valid_numeric_context_lighting_confidence =
       put_in(
@@ -532,7 +533,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
-             Schema.validate_artifact(valid_numeric_context_lighting_confidence)
+             Orbital.Artifact.Catalog.validate(valid_numeric_context_lighting_confidence)
 
     invalid_context_lighting_confidence =
       put_in(
@@ -542,7 +543,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       )
 
     assert {:error, invalid_context_lighting_confidence_report} =
-             Schema.validate_artifact(invalid_context_lighting_confidence)
+             Orbital.Artifact.Catalog.validate(invalid_context_lighting_confidence)
 
     assert Enum.any?(
              invalid_context_lighting_confidence_report["errors"],
@@ -872,14 +873,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
              "integer"
 
     assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
-             Schema.validate_artifact(repair["policy_decision"])
+             Orbital.Artifact.Catalog.validate(repair["policy_decision"])
 
     assert {:ok, %{"schema_contract" => "strategy_recommendation.v2"}} =
-             Schema.validate_artifact(strategy["recommendation"])
+             Orbital.Artifact.Catalog.validate(strategy["recommendation"])
 
     invalid_decision = Map.put(repair["policy_decision"], "classification", "maybe")
 
-    assert {:error, report} = Schema.validate_artifact(invalid_decision)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_decision)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.classification"))
 
     invalid_rule_match_decision =
@@ -910,7 +911,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
         }
       ])
 
-    assert {:error, rule_match_report} = Schema.validate_artifact(invalid_rule_match_decision)
+    assert {:error, rule_match_report} =
+             Orbital.Artifact.Catalog.validate(invalid_rule_match_decision)
 
     assert Enum.any?(
              rule_match_report["errors"],
@@ -994,19 +996,19 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
     strategy = strategy_artifact(repair)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(repair)
+             Orbital.Artifact.Catalog.validate(repair)
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
-             Schema.validate_artifact(repair["score_term_report"])
+             Orbital.Artifact.Catalog.validate(repair["score_term_report"])
 
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
-             Schema.validate_artifact(repair["objective_tradeoff_report"])
+             Orbital.Artifact.Catalog.validate(repair["objective_tradeoff_report"])
 
     assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
-             Schema.validate_artifact(repair["link_capacity_report"])
+             Orbital.Artifact.Catalog.validate(repair["link_capacity_report"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
-             Schema.validate_artifact(strategy)
+             Orbital.Artifact.Catalog.validate(strategy)
 
     invalid_strategy_event =
       put_in(strategy, ["branches", Access.at(0), "events"], [
@@ -1024,7 +1026,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       ])
 
     assert {:error, invalid_strategy_event_report} =
-             Schema.validate_artifact(invalid_strategy_event)
+             Orbital.Artifact.Catalog.validate(invalid_strategy_event)
 
     for path <- [
           "$.branches[0].events[0].trust_boundary",
@@ -1040,7 +1042,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
     end
 
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
-             Schema.validate_artifact(strategy["ranking_comparison_report"])
+             Orbital.Artifact.Catalog.validate(strategy["ranking_comparison_report"])
 
     assert {:ok, strategy_schema} = Schema.json_schema("campaign_strategy.v4")
 
@@ -1100,7 +1102,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
         "schema_contract" => "station_calendar_report.v2"
       })
 
-    assert {:error, invalid_repair_report} = Schema.validate_artifact(invalid_repair)
+    assert {:error, invalid_repair_report} = Orbital.Artifact.Catalog.validate(invalid_repair)
 
     assert Enum.any?(
              invalid_repair_report["errors"],

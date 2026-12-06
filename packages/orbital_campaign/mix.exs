@@ -8,6 +8,7 @@ defmodule OrbitalCampaign.MixProject do
       workspace: [tags: [:library]],
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
+      test_ignore_filters: [~r"/support/", ~r"/(?:local_search_)?support\.exs$"],
       aliases: [
         "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_campaign"]

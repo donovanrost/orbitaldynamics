@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.ValidationTest do
              )
 
     assert {:ok, %{"schema_contract" => "validation_reference_fixture_report.v1"}} =
-             OrbitalDynamics.Schema.validate_artifact(invalid_observation_report)
+             Orbital.Artifact.Catalog.validate(invalid_observation_report)
   end
 
   test "builds deterministic reference fixture reports" do
@@ -172,12 +172,12 @@ defmodule OrbitalDynamics.ValidationTest do
              |> Enum.sort()
 
     assert {:ok, %{"schema_contract" => "validation_reference_fixture_report.v1"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_fixture_count = Map.put(report, "fixture_count", 99)
 
     assert {:error, fixture_count_report} =
-             OrbitalDynamics.Schema.validate_artifact(invalid_fixture_count)
+             Orbital.Artifact.Catalog.validate(invalid_fixture_count)
 
     assert Enum.any?(
              fixture_count_report["errors"],
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.ValidationTest do
       |> Map.put("status", "pass")
 
     assert {:error, inconsistent_status_errors} =
-             OrbitalDynamics.Schema.validate_artifact(inconsistent_status_report)
+             Orbital.Artifact.Catalog.validate(inconsistent_status_report)
 
     # The spec runs a contract's own semantic checks only once its nested reports are valid
     # (the old validator reported both); the nested report is the one that is wrong here.
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.ValidationTest do
     inconsistent_rollup_report = Map.put(report, "status", "fail")
 
     assert {:error, inconsistent_rollup_errors} =
-             OrbitalDynamics.Schema.validate_artifact(inconsistent_rollup_report)
+             Orbital.Artifact.Catalog.validate(inconsistent_rollup_report)
 
     assert Enum.any?(
              inconsistent_rollup_errors["errors"],
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.ValidationTest do
     invalid_negative_fixture_count = Map.put(report, "fixture_count", -1)
 
     assert {:error, negative_fixture_count_report} =
-             OrbitalDynamics.Schema.validate_artifact(invalid_negative_fixture_count)
+             Orbital.Artifact.Catalog.validate(invalid_negative_fixture_count)
 
     assert Enum.any?(
              negative_fixture_count_report["errors"],
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.ValidationTest do
     stale_status_counts = put_in(report, ["status_counts", "pass"], 123)
 
     assert {:error, stale_status_counts_report} =
-             OrbitalDynamics.Schema.validate_artifact(stale_status_counts)
+             Orbital.Artifact.Catalog.validate(stale_status_counts)
 
     assert Enum.any?(
              stale_status_counts_report["errors"],

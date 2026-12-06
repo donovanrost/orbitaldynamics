@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.ResourceProjection
-  alias OrbitalDynamics.Schema
 
   @field "source_resource_projection_flow_summary"
   @source "campaign_repair.source_resource_projection_flow_summary.projected_resources"
@@ -28,7 +27,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
   end
 
   test "replays normalized resource-flow projections", %{repair: repair, expected: expected} do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
     review = source_rows(repair, "operator_review_package")
     imports = source_rows(repair, "scheduler_handoff_manifest")
     ids = Enum.map(expected, & &1["subject_id"])
@@ -47,7 +46,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -60,7 +59,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
         &Enum.map(&1, fn row -> drop_copy(row, true) end)
       )
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects flow-summary identity drift at every produced path", %{repair: repair} do
@@ -201,7 +200,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
     do: (row["source"] || get_in(row, ["source_review_row", "source"])) == @source
 
   defp assert_error(invalid, path) do
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     assert Enum.any?(report["errors"], &(&1["path"] == path))
   end
 

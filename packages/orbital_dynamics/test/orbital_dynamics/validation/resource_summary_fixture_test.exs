@@ -13,8 +13,6 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
       resource_filter_summary_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated resource summary reference fixtures" do
     fixture_id = "fixture.artifact.resource_summary.v1"
 
@@ -49,12 +47,12 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
            )
 
     assert {:ok, _validated_report} =
-             Schema.validate_artifact(report, schema_contract: "resource_summary.v1")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "resource_summary.v1")
 
     stale_battery_margin = Map.put(report, "battery_state_of_charge", 0.9)
 
     assert {:error, stale_battery_margin_report} =
-             Schema.validate_artifact(stale_battery_margin,
+             Orbital.Artifact.Catalog.validate(stale_battery_margin,
                schema_contract: "resource_summary.v1"
              )
 
@@ -98,12 +96,14 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "resource_filter_report.v2")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "resource_filter_report.v2"
+             )
 
     stale_kept_candidate_count = Map.put(report, "kept_candidate_count", 0)
 
     assert {:error, stale_kept_candidate_count_report} =
-             Schema.validate_artifact(stale_kept_candidate_count,
+             Orbital.Artifact.Catalog.validate(stale_kept_candidate_count,
                schema_contract: "resource_filter_report.v2"
              )
 
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
     stale_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "resource_filter_report.v2"
              )
 
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
       Map.put(report, "suppressed_resource_trust_boundary_status_counts", %{"missing" => 0})
 
     assert {:error, stale_suppressed_trust_counts_report} =
-             Schema.validate_artifact(stale_suppressed_trust_counts,
+             Orbital.Artifact.Catalog.validate(stale_suppressed_trust_counts,
                schema_contract: "resource_filter_report.v2"
              )
 
@@ -224,6 +224,8 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "resource_filter_summary.v2"}} =
-             Schema.validate_artifact(report, schema_contract: "resource_filter_summary.v2")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "resource_filter_summary.v2"
+             )
   end
 end

@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
     for {_schema_path, {access, path}} <- activity_surfaces() do
       invalid = update_in(artifact, access, &Map.delete(&1, "source_window_id"))
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert error?(report, path <> ".source_window_id", "is required")
     end
   end
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
     for {_schema_path, {access, path}} <- activity_surfaces() do
       invalid = update_in(artifact, access, &Map.delete(&1, "source_window"))
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert error?(report, path <> ".source_window", "is required")
     end
   end
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
     for {_schema_path, {access, path}} <- activity_surfaces() do
       invalid = put_in(artifact, access ++ ["source_window"], [])
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert error?(report, path <> ".source_window", "must be a map")
     end
   end
@@ -92,11 +92,11 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
   } do
     for {_schema_path, {access, path}} <- activity_surfaces() do
       missing = update_in(artifact, access ++ ["source_window"], &Map.delete(&1, "id"))
-      assert {:error, missing_report} = Schema.validate_artifact(missing)
+      assert {:error, missing_report} = Orbital.Artifact.Catalog.validate(missing)
       assert error?(missing_report, path <> ".source_window.id", "is required")
 
       unstable = put_in(artifact, access ++ ["source_window", "id"], "bad id")
-      assert {:error, unstable_report} = Schema.validate_artifact(unstable)
+      assert {:error, unstable_report} = Orbital.Artifact.Catalog.validate(unstable)
 
       assert Enum.any?(
                unstable_report["errors"],
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
              )
 
       unstable_outer = put_in(artifact, access ++ ["source_window_id"], "bad id")
-      assert {:error, unstable_outer_report} = Schema.validate_artifact(unstable_outer)
+      assert {:error, unstable_outer_report} = Orbital.Artifact.Catalog.validate(unstable_outer)
 
       assert Enum.any?(
                unstable_outer_report["errors"],
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
     for {_schema_path, {access, path}} <- activity_surfaces() do
       invalid = put_in(artifact, access ++ ["source_window", "id"], "different_window")
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert error?(report, path <> ".source_window.id", "must match source_window_id")
     end
   end
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
           |> update_in(["source_window"], &Map.delete(&1, "type"))
         end)
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       source_window_type_path = path <> ".source_window.type"
 
@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
           |> put_in(["source_window", "type"], value)
         end)
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert [%{"message" => ^message}] =
                Enum.filter(report["errors"], &(&1["path"] == path <> ".source_window.type"))
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
           )
         end)
 
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert error?(
                report,
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
       |> Map.put("contact_intents", [])
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "retains downlink source-window shape validation", %{artifact: artifact} do
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
         &Map.delete(&1, "source_window")
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
     assert error?(report, "$.candidate_activities[0].source_window", "is required")
   end
 

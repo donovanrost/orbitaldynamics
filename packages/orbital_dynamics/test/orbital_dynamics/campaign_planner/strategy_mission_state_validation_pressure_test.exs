@@ -5,8 +5,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.Schema
-
   test "strategy derives branch refresh from mission-state candidate diff reports" do
     mission_state =
       mission_state_with_refresh_inputs()
@@ -94,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state candidate rejection reports" do
@@ -165,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
     assert_candidate_rejection_pressure_score_terms(rejection_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state provider counteroffer reports" do
@@ -277,7 +275,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
     assert_provider_counteroffer_pressure_score_terms(counteroffer_branch, artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy derives branch refresh from mission-state schema validation reports" do
@@ -357,7 +355,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
     assert_validation_refresh_pressure_score_terms(schema_branch, artifact, "schema_validation")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_candidate_rejection_pressure_score_terms(branch, artifact) do

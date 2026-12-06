@@ -16,8 +16,6 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       ranking_comparison_report_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated objective satisfaction report reference fixtures" do
     fixture_id = "fixture.artifact.objective_satisfaction_report.v1"
 
@@ -96,14 +94,14 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "objective_satisfaction_report.v1"
              )
 
     stale_model = Map.put(report, "model", "stale_objective_satisfaction_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "objective_satisfaction_report.v1"
              )
 
@@ -117,7 +115,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     stale_objective_count = Map.put(report, "objective_count", 3)
 
     assert {:error, stale_objective_count_report} =
-             Schema.validate_artifact(stale_objective_count,
+             Orbital.Artifact.Catalog.validate(stale_objective_count,
                schema_contract: "objective_satisfaction_report.v1"
              )
 
@@ -129,7 +127,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     stale_candidate_count = put_in(report, ["rows", Access.at(0), "candidate_count"], 2)
 
     assert {:error, stale_candidate_count_report} =
-             Schema.validate_artifact(stale_candidate_count,
+             Orbital.Artifact.Catalog.validate(stale_candidate_count,
                schema_contract: "objective_satisfaction_report.v1"
              )
 
@@ -141,7 +139,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     stale_selected_count = put_in(report, ["rows", Access.at(0), "selected_count"], 2)
 
     assert {:error, stale_selected_count_report} =
-             Schema.validate_artifact(stale_selected_count,
+             Orbital.Artifact.Catalog.validate(stale_selected_count,
                schema_contract: "objective_satisfaction_report.v1"
              )
 
@@ -185,14 +183,14 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "objective_tradeoff_report.v1"
              )
 
     stale_model = Map.put(report, "model", "stale_objective_tradeoff_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "objective_tradeoff_report.v1"
              )
 
@@ -204,7 +202,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     stale_ranking_count = Map.put(report, "ranking_count", 0)
 
     assert {:error, stale_ranking_count_report} =
-             Schema.validate_artifact(stale_ranking_count,
+             Orbital.Artifact.Catalog.validate(stale_ranking_count,
                schema_contract: "objective_tradeoff_report.v1"
              )
 
@@ -216,7 +214,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     stale_score_term_keys = Map.put(report, "score_term_keys", ["activity_score"])
 
     assert {:error, stale_score_term_keys_report} =
-             Schema.validate_artifact(stale_score_term_keys,
+             Orbital.Artifact.Catalog.validate(stale_score_term_keys,
                schema_contract: "objective_tradeoff_report.v1"
              )
 
@@ -228,7 +226,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     stale_activity_count = put_in(report, ["tradeoffs", Access.at(0), "activity_count"], 0)
 
     assert {:error, stale_activity_count_report} =
-             Schema.validate_artifact(stale_activity_count,
+             Orbital.Artifact.Catalog.validate(stale_activity_count,
                schema_contract: "objective_tradeoff_report.v1"
              )
 
@@ -294,14 +292,14 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "score_term_report.v1"
              )
 
     stale_row_count = Map.put(report, "row_count", 6)
 
     assert {:error, stale_row_count_report} =
-             Schema.validate_artifact(stale_row_count,
+             Orbital.Artifact.Catalog.validate(stale_row_count,
                schema_contract: "score_term_report.v1"
              )
 
@@ -311,7 +309,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       Map.put(report, "score_term_keys", ["activity_count_penalty"])
 
     assert {:error, stale_score_term_keys_report} =
-             Schema.validate_artifact(stale_score_term_keys,
+             Orbital.Artifact.Catalog.validate(stale_score_term_keys,
                schema_contract: "score_term_report.v1"
              )
 
@@ -397,14 +395,14 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
            )
 
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
-             Schema.validate_artifact(report,
+             Orbital.Artifact.Catalog.validate(report,
                schema_contract: "ranking_comparison_report.v1"
              )
 
     stale_model = Map.put(report, "model", "stale_ranking_comparison_model")
 
     assert {:error, stale_model_report} =
-             Schema.validate_artifact(stale_model,
+             Orbital.Artifact.Catalog.validate(stale_model,
                schema_contract: "ranking_comparison_report.v1"
              )
 
@@ -427,7 +425,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
       stale_report = Map.put(report, field, stale_value)
 
       assert {:error, stale_validation_report} =
-               Schema.validate_artifact(stale_report,
+               Orbital.Artifact.Catalog.validate(stale_report,
                  schema_contract: "ranking_comparison_report.v1"
                )
 
@@ -437,7 +435,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     stale_rank_delta = put_in(report, ["rows", Access.at(0), "rank_delta"], 0)
 
     assert {:error, stale_rank_delta_report} =
-             Schema.validate_artifact(stale_rank_delta,
+             Orbital.Artifact.Catalog.validate(stale_rank_delta,
                schema_contract: "ranking_comparison_report.v1"
              )
 
@@ -449,7 +447,7 @@ defmodule OrbitalDynamics.Validation.ObjectiveScoringFixtureTest do
     stale_value_delta = put_in(report, ["rows", Access.at(0), "value_delta"], 0)
 
     assert {:error, stale_value_delta_report} =
-             Schema.validate_artifact(stale_value_delta,
+             Orbital.Artifact.Catalog.validate(stale_value_delta,
                schema_contract: "ranking_comparison_report.v1"
              )
 

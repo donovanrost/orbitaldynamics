@@ -13,8 +13,6 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       scheduler_handoff_manifest_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated timeline diff report reference fixtures" do
     fixture_id = "fixture.artifact.timeline_diff_report.v2"
 
@@ -63,12 +61,12 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "timeline_diff_report.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "timeline_diff_report.v2")
 
     stale_row_count = Map.put(report, "row_count", 0)
 
     assert {:error, stale_row_count_report} =
-             Schema.validate_artifact(stale_row_count,
+             Orbital.Artifact.Catalog.validate(stale_row_count,
                schema_contract: "timeline_diff_report.v2"
              )
 
@@ -80,7 +78,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
     stale_added_count = Map.put(report, "added_count", 0)
 
     assert {:error, stale_added_count_report} =
-             Schema.validate_artifact(stale_added_count,
+             Orbital.Artifact.Catalog.validate(stale_added_count,
                schema_contract: "timeline_diff_report.v2"
              )
 
@@ -92,7 +90,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
     stale_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "timeline_diff_report.v2"
              )
 
@@ -151,12 +149,14 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "timeline_feedback_report.v2")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "timeline_feedback_report.v2"
+             )
 
     stale_row_count = Map.put(report, "row_count", 0)
 
     assert {:error, stale_row_count_report} =
-             Schema.validate_artifact(stale_row_count,
+             Orbital.Artifact.Catalog.validate(stale_row_count,
                schema_contract: "timeline_feedback_report.v2"
              )
 
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
     stale_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "timeline_feedback_report.v2"
              )
 
@@ -226,14 +226,14 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
            )
 
     assert {:ok, _schema_report} =
-             Schema.validate_artifact(artifact,
+             Orbital.Artifact.Catalog.validate(artifact,
                schema_contract: "scheduler_handoff_manifest.v2"
              )
 
     stale_row_count = Map.put(artifact, "row_count", 1)
 
     assert {:error, stale_row_count_report} =
-             Schema.validate_artifact(stale_row_count,
+             Orbital.Artifact.Catalog.validate(stale_row_count,
                schema_contract: "scheduler_handoff_manifest.v2"
              )
 
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
     stale_ready_count = Map.put(artifact, "ready_count", 0)
 
     assert {:error, stale_ready_count_report} =
-             Schema.validate_artifact(stale_ready_count,
+             Orbital.Artifact.Catalog.validate(stale_ready_count,
                schema_contract: "scheduler_handoff_manifest.v2"
              )
 
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
     stale_import_action_counts = Map.put(artifact, "import_action_counts", %{})
 
     assert {:error, stale_import_action_counts_report} =
-             Schema.validate_artifact(stale_import_action_counts,
+             Orbital.Artifact.Catalog.validate(stale_import_action_counts,
                schema_contract: "scheduler_handoff_manifest.v2"
              )
 
@@ -270,7 +270,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       put_in(artifact, ["import_status_counts", "blocked_missing_scheduler_handoff"], 0)
 
     assert {:error, stale_import_status_counts_report} =
-             Schema.validate_artifact(stale_import_status_counts,
+             Orbital.Artifact.Catalog.validate(stale_import_status_counts,
                schema_contract: "scheduler_handoff_manifest.v2"
              )
 
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       Map.put(artifact, "model_limits", Enum.drop(Map.fetch!(artifact, "model_limits"), 1))
 
     assert {:error, stale_model_limits_report} =
-             Schema.validate_artifact(stale_model_limits,
+             Orbital.Artifact.Catalog.validate(stale_model_limits,
                schema_contract: "scheduler_handoff_manifest.v2"
              )
 
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       put_in(artifact, ["assumptions", "execution_boundary"], "cadence_api_write_ready")
 
     assert {:error, stale_execution_boundary_report} =
-             Schema.validate_artifact(stale_execution_boundary,
+             Orbital.Artifact.Catalog.validate(stale_execution_boundary,
                schema_contract: "scheduler_handoff_manifest.v2"
              )
 
@@ -309,7 +309,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       put_in(artifact, ["assumptions", "authorization_boundary"], "already_authorized")
 
     assert {:error, stale_authorization_boundary_report} =
-             Schema.validate_artifact(stale_authorization_boundary,
+             Orbital.Artifact.Catalog.validate(stale_authorization_boundary,
                schema_contract: "scheduler_handoff_manifest.v2"
              )
 

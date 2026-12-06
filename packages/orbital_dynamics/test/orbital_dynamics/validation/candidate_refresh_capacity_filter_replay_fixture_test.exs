@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixtures,
     only: [
       candidate_refresh_link_capacity_fixture: 0,
@@ -103,7 +101,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh resource filter replay fixtures" do
@@ -211,6 +209,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 end

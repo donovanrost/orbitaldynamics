@@ -3,7 +3,6 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProposedContactContractsTest do
 
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization
   alias OrbitalDynamics.Contracts.CampaignPlanProposedContactContracts
-  alias OrbitalDynamics.Schema
 
   setup do
     artifact =
@@ -17,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProposedContactContractsTest do
 
   test "accepts producer-derived proposed contact snapshots", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "rejects missing and orphaned proposed contact rows", %{artifact: artifact} do
@@ -29,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProposedContactContractsTest do
       end)
 
     for invalid <- [missing, orphaned] do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
       assert error?(
                report,
@@ -47,7 +46,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProposedContactContractsTest do
         "other_station"
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert error?(
              report,
@@ -93,7 +92,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProposedContactContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(enriched)
+             Orbital.Artifact.Catalog.validate(enriched)
   end
 
   test "allows synchronized candidate and proposed-contact enrichment", %{artifact: artifact} do
@@ -109,7 +108,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanProposedContactContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(enriched)
+             Orbital.Artifact.Catalog.validate(enriched)
   end
 
   test "accepts empty handoffs and leaves malformed rows to field validation" do

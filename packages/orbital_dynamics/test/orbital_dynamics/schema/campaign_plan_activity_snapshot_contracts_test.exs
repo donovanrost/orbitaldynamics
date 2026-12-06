@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Contracts.CampaignPlanActivitySnapshotContracts
-  alias OrbitalDynamics.Schema
 
   setup do
     artifact =
@@ -16,13 +15,13 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
 
   test "accepts producer-selected activity snapshots", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "rejects selected activity drift from first ranked timeline", %{artifact: artifact} do
     invalid = put_snapshot_value(artifact, :selected, 12.5)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert error?(
              report,
@@ -34,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
   test "rejects ranked activity drift from selection and candidate", %{artifact: artifact} do
     invalid = put_snapshot_value(artifact, :ranked, 12.5)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert error?(
              report,
@@ -55,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
       |> put_snapshot_value(:selected, 12.5)
       |> put_snapshot_value(:ranked, 12.5)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     refute error?(
              report,
@@ -73,7 +72,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
   test "rejects candidate drift from ranked snapshot", %{artifact: artifact} do
     invalid = put_snapshot_value(artifact, :candidate, 12.5)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert error?(
              report,
@@ -88,7 +87,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
         Enum.reject(candidates, &(&1["id"] == "leo_1_observe_target_a_1"))
       end)
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert error?(
              report,
@@ -106,7 +105,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
       |> Map.put("candidate_activities", candidates)
       |> Map.put("optimizer_contract", optimizer_contract(artifact, candidates))
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert error?(
              report,
@@ -142,7 +141,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
       |> Map.put("candidate_activities", candidates)
       |> Map.put("optimizer_contract", optimizer_contract(artifact, candidates))
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert error?(
              report,
@@ -250,7 +249,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
-             Schema.validate_artifact(enriched)
+             Orbital.Artifact.Catalog.validate(enriched)
   end
 
   defp put_snapshot_value(artifact, :selected, value) do

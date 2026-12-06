@@ -27,10 +27,10 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
     declared_fields = schema["properties"] |> Map.keys() |> MapSet.new()
 
-    assert {:ok, inferred_report} = Schema.validate_artifact(strategy)
+    assert {:ok, inferred_report} = Orbital.Artifact.Catalog.validate(strategy)
 
     assert {:ok, explicit_report} =
-             Schema.validate_artifact(strategy, contract: "campaign_strategy.v4")
+             Orbital.Artifact.Catalog.validate(strategy, contract: "campaign_strategy.v4")
 
     assert inferred_report == explicit_report
     assert inferred_report["schema_contract"] == "campaign_strategy.v4"
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     artifact = Map.drop(strategy, @produced_fields)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "rejects CampaignStrategy branch metadata drift", %{strategy: strategy} do
@@ -1992,7 +1992,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     for {field, value} <- feedback_details do
       drift =
@@ -2381,7 +2381,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
         HandoffManifest.from_strategy_artifact(coherent)
       )
 
-    assert {:ok, _validation_report} = Schema.validate_artifact(coherent)
+    assert {:ok, _validation_report} = Orbital.Artifact.Catalog.validate(coherent)
   end
 
   test "rejects CampaignStrategy branch comparison first resource pressure context drift", %{
@@ -2608,7 +2608,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
       )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
-             Schema.validate_artifact(older)
+             Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects CampaignStrategy source provenance drift", %{strategy: strategy} do
@@ -2678,14 +2678,14 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     assert {:error, semantic_report} =
              strategy
              |> put_in(["operational_feedback_provenance", "source_count"], 2)
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert Enum.any?(
              semantic_report["errors"],
              &(&1["path"] == "$.operational_feedback_provenance.source_count")
            )
 
-    assert {:error, public_validation_report} = Schema.validate_artifact(invalid)
+    assert {:error, public_validation_report} = Orbital.Artifact.Catalog.validate(invalid)
 
     expected_paths = [
       "$.source_repair_id",

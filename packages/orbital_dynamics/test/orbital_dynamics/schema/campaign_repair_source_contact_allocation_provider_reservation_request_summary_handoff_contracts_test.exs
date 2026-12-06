@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationProviderRe
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CampaignPlanner.TestSupport
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.Schema
 
   @plural_prefix "campaign_repair.source_contact_allocation_provider_reservation_request_summaries[0]"
   @plural_source @plural_prefix <> ".provider_reservation_request_rows"
@@ -51,7 +50,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationProviderRe
   test "validates ordered Repair source provider-reservation-request handoffs", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     reviews = source_review_rows(repair, @plural_source)
     imports = source_import_rows(repair, @plural_source)
@@ -104,7 +103,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationProviderRe
   test "validates the singular provider-reservation-request compatibility fallback", %{
     singular_repair: repair
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     reviews = source_review_rows(repair, @singular_source)
     imports = source_import_rows(repair, @singular_source)
@@ -129,7 +128,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationProviderRe
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -151,7 +150,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationProviderRe
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects provider-reservation-request identity and copy drift", %{
@@ -226,7 +225,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationProviderRe
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -270,7 +269,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationProviderRe
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

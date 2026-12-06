@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state schema-validation reports into branch refresh requests" do
     schema_validation_report = fn prefix,
@@ -286,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "schema_validation")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy challenge scores schema-validation replay from evidence when top-level status is stale" do
@@ -400,7 +399,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "schema_validation")
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy carries mission-state schema validation batch reports into branch refresh requests" do
@@ -617,7 +616,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp assert_validation_refresh_pressure_score_terms(branch, artifact, feedback_scope) do

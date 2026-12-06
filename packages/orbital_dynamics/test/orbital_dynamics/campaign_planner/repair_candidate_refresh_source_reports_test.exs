@@ -5,8 +5,6 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.Schema
-
   test "repair can use candidate_refresh.v2 candidates instead of stale prior candidates" do
     refreshed_candidate = refreshed_downlink("dl_refreshed", 500.0, 560.0)
     source_reports = passive_candidate_refresh_source_reports()
@@ -147,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       "study_results/station_calendar_report_v2.json"
       |> File.read!()
       |> :json.decode()
-      |> OrbitalDynamics.FacadeCompat.station_reservation_report()
+      |> Orbital.Contacts.GroundNetwork.StationCalendar.reservation_report()
 
     source_station_reservation_review_summary =
       "study_results/station_reservation_review_summary_v2.json"
@@ -367,7 +365,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       })
 
     source_model_acceptance_report =
-      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
+      OrbitalDynamics.Validation.model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )
@@ -378,7 +376,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       |> :json.decode()
 
     source_provider_counteroffer_report =
-      OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
+      Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_report(
         [
           %{
             id: :provider_counteroffer_window,
@@ -4409,14 +4407,14 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            } = artifact["operational_timeline_report"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(artifact["operational_timeline_report"])
+             Orbital.Artifact.Catalog.validate(artifact["operational_timeline_report"])
 
     assert "candidate refresh freshness policy marked the snapshot, horizon, or state quality stale" in artifact[
              "warnings"
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair preserves every capacity-pack source summary without double-counting its mirror" do
@@ -4500,10 +4498,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_artifact)
+             Orbital.Artifact.Catalog.validate(legacy_artifact)
   end
 
   test "repair preserves every station-pressure source summary without double-counting its mirror" do
@@ -4587,10 +4585,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_artifact)
+             Orbital.Artifact.Catalog.validate(legacy_artifact)
   end
 
   test "repair preserves every reservation-conflict source summary without double-counting its mirror" do
@@ -4674,10 +4672,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_artifact)
+             Orbital.Artifact.Catalog.validate(legacy_artifact)
   end
 
   test "repair preserves every provider-reservation-request source summary without double-counting its mirror" do
@@ -4764,10 +4762,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_artifact)
+             Orbital.Artifact.Catalog.validate(legacy_artifact)
   end
 
   test "repair preserves every compact allocation source summary without double-counting its mirror" do
@@ -4850,10 +4848,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_artifact)
+             Orbital.Artifact.Catalog.validate(legacy_artifact)
   end
 
   test "repair omits candidate diff pressure for empty and absent reports" do
@@ -4902,10 +4900,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            ]
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(empty_artifact)
+             Orbital.Artifact.Catalog.validate(empty_artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(absent_artifact)
+             Orbital.Artifact.Catalog.validate(absent_artifact)
   end
 
   test "repair scores unknown freshness once and omits an absent freshness report" do
@@ -4990,10 +4988,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(unknown_artifact)
+             Orbital.Artifact.Catalog.validate(unknown_artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(absent_artifact)
+             Orbital.Artifact.Catalog.validate(absent_artifact)
   end
 
   test "repair preserves canonical candidate refresh readiness and quality source reports" do
@@ -5115,7 +5113,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair scores each selected pressured contact intent once" do
@@ -5140,7 +5138,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
              )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     tampered_score = artifact["score"] + 1.0
 
@@ -5158,7 +5156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
         end)
       end)
 
-    assert {:error, score_term_report} = Schema.validate_artifact(mismatched_score_term)
+    assert {:error, score_term_report} = Orbital.Artifact.Catalog.validate(mismatched_score_term)
 
     assert Enum.any?(
              score_term_report["errors"],
@@ -5186,7 +5184,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
     refute Map.has_key?(artifact["score_terms"], "contact_intent_pressure_penalty")
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair reuses every exact V3 contact-intent gate pressure status" do
@@ -5258,7 +5256,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
         ["blocked_by_policy"]
       )
 
-    assert {:error, mismatch_report} = Schema.validate_artifact(mismatched_statuses)
+    assert {:error, mismatch_report} = Orbital.Artifact.Catalog.validate(mismatched_statuses)
 
     assert Enum.any?(
              mismatch_report["errors"],
@@ -5273,7 +5271,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
     refute Map.has_key?(artifact["score_terms"], "contact_intent_pressure_penalty")
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "repair replacement ranking preserves zero-weight pressure evidence" do
@@ -5297,7 +5295,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
     assert artifact["score_terms"]["contact_intent_pressure_penalty"] == 0.0
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     legacy_ranking =
       update_in(
@@ -5314,7 +5312,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(legacy_ranking)
+             Orbital.Artifact.Catalog.validate(legacy_ranking)
   end
 
   test "repair replacement ranking keeps review-only intent evidence neutral" do
@@ -5342,7 +5340,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
     refute Map.has_key?(artifact["score_terms"], "contact_intent_pressure_penalty")
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
@@ -5889,7 +5887,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
   end
 
   defp passive_quality_gate_report do
-    OrbitalDynamics.FacadeCompat.operational_quality_gate_report(passive_readiness_report())
+    OrbitalDynamics.OperationalReadiness.quality_gate_report(passive_readiness_report())
   end
 
   defp passive_readiness_report do

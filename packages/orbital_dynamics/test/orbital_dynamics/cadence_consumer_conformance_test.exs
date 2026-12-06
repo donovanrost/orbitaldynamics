@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   alias OrbitalDynamics.Cadence
   alias OrbitalDynamics.Cadence.Adapter
   alias OrbitalDynamics.Cadence.OuterAdmission
-  alias OrbitalDynamics.Schema
 
   defmodule AdapterFixture do
     def capabilities do
@@ -433,7 +432,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
 
     for rebound_manifest <- [source_id_rebound, source_type_rebound] do
       assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-               Schema.validate_artifact(rebound_manifest)
+               Orbital.Artifact.Catalog.validate(rebound_manifest)
 
       rebound_strategy = Map.put(strategy, "scheduler_handoff_manifest", rebound_manifest)
 
@@ -1512,7 +1511,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     }
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     manifest
   end

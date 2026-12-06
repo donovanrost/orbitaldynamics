@@ -140,10 +140,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
            )
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(recommended_artifact)
+             Orbital.Artifact.Catalog.validate(recommended_artifact)
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(deferred_artifact)
+             Orbital.Artifact.Catalog.validate(deferred_artifact)
 
     assert_pressure_drift_rejected(deferred_artifact)
   end
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
         end
       )
 
-    assert {:error, penalty_report} = Schema.validate_artifact(invalid_penalty)
+    assert {:error, penalty_report} = Orbital.Artifact.Catalog.validate(invalid_penalty)
 
     assert Enum.any?(
              penalty_report["errors"],
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
         ["station:equator_prime:contention:drift"]
       )
 
-    assert {:error, group_report} = Schema.validate_artifact(invalid_groups)
+    assert {:error, group_report} = Orbital.Artifact.Catalog.validate(invalid_groups)
 
     assert Enum.any?(
              group_report["errors"],
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
         &Map.delete(&1, "contact_contention_resolution_pressure_penalty")
       )
 
-    assert {:error, partial_report} = Schema.validate_artifact(partial_current)
+    assert {:error, partial_report} = Orbital.Artifact.Catalog.validate(partial_current)
 
     assert Enum.any?(
              partial_report["errors"],
@@ -250,7 +250,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPress
       )
       |> Map.update!("score", &(&1 - 0.1))
 
-    assert {:error, score_report} = Schema.validate_artifact(invalid_score_term)
+    assert {:error, score_report} = Orbital.Artifact.Catalog.validate(invalid_score_term)
 
     assert Enum.any?(
              score_report["errors"],

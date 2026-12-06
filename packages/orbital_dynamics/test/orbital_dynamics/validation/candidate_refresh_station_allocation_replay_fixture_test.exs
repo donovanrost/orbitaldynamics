@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
   alias Orbital.Evidence
 
   alias OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthority
-  alias OrbitalDynamics.Schema
 
   import OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures,
     only: [
@@ -202,7 +201,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh contact allocation contradiction replay fixtures" do
@@ -283,7 +282,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies row-derived allocation resource selection without stale aggregate leakage" do
@@ -358,9 +357,9 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
       })
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(corrected_source_report)
+             Orbital.Artifact.Catalog.validate(corrected_source_report)
 
-    assert {:error, _stale_aggregate_report} = Schema.validate_artifact(source_report)
+    assert {:error, _stale_aggregate_report} = Orbital.Artifact.Catalog.validate(source_report)
 
     assert [
              %{
@@ -405,10 +404,10 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
            )
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-             Schema.validate_artifact(artifact["candidate_rejection_report"])
+             Orbital.Artifact.Catalog.validate(artifact["candidate_rejection_report"])
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   defp input_node_count(%{} = map) do

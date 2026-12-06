@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
     only: [
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh quality gate replay fixtures" do
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies exact unavailable-resource quality-gate selection without scope leakage" do
@@ -282,19 +282,19 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
     assert {:ok,
             %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-             Schema.validate_artifact(artifact["candidate_rejection_report"])
+             Orbital.Artifact.Catalog.validate(artifact["candidate_rejection_report"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "verifies candidate refresh operational readiness replay fixtures" do
@@ -375,7 +375,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies exact readiness selection without cross-spacecraft leakage" do
@@ -461,13 +461,13 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       ])
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
 
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
-             Schema.validate_artifact(artifact["candidate_rejection_report"])
+             Orbital.Artifact.Catalog.validate(artifact["candidate_rejection_report"])
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "verifies exact candidate-scoped readiness selection challenge evidence" do
@@ -533,16 +533,16 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
       get_in(request, ["accepted_planning_state", "operational_readiness_report"])
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
-             Schema.validate_artifact(readiness_report)
+             Orbital.Artifact.Catalog.validate(readiness_report)
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
 
     stale_identity_observations =
       Map.put(
@@ -587,10 +587,10 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     assert nonmatching_artifact["candidate_rejection_report"]["rejected_count"] == 0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(nonmatching_artifact)
+             Orbital.Artifact.Catalog.validate(nonmatching_artifact)
   end
 
   test "verifies exact candidate-scoped quality-gate selection challenge evidence" do
@@ -652,16 +652,16 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     quality_gate_report = get_in(request, ["accepted_planning_state", "quality_gate_report"])
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
-             Schema.validate_artifact(quality_gate_report)
+             Orbital.Artifact.Catalog.validate(quality_gate_report)
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
     import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
 
     stale_identity_observations =
       Map.put(
@@ -707,9 +707,9 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     assert nonmatching_artifact["candidate_rejection_report"]["rejected_count"] == 0
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
-             Schema.validate_artifact(nonmatching_artifact)
+             Orbital.Artifact.Catalog.validate(nonmatching_artifact)
   end
 end

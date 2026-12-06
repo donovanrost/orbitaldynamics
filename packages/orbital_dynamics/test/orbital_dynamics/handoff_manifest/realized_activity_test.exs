@@ -2,7 +2,6 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Schema
 
   test "builds import manifest from standalone realized activity" do
     activity = %{
@@ -29,7 +28,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
     }
 
     manifest = HandoffManifest.from_realized_activity(activity)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(activity) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(activity) == manifest
 
     alias_manifest =
       activity
@@ -71,7 +70,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
            } = manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "realized feedback imports reject stale nested source review evidence" do
@@ -96,7 +95,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
       |> put_in(["rows", Access.at(0), "realized_status"], "completed")
       |> put_in(["rows", Access.at(0), "source_feedback", "realized_status"], "completed")
 
-    assert {:error, report} = Schema.validate_artifact(manifest)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(manifest)
 
     assert Enum.any?(
              report["errors"],
@@ -144,14 +143,14 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "builds import manifest from realized state snapshot activities" do
     snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     manifest = HandoffManifest.from_realized_state_snapshot(snapshot)
-    assert OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(snapshot) == manifest
+    assert OrbitalDynamics.HandoffManifest.manifest(snapshot) == manifest
 
     assert %{
              "source_artifact_type" => "realized_state_snapshot.v2",
@@ -185,7 +184,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
            )
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   defp read_json!(path) do

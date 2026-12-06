@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtures,
     only: [
       candidate_refresh_candidate_rejection_fixture: 0,
@@ -105,7 +103,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh candidate rejection replay fixtures" do
@@ -174,6 +172,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 end

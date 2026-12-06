@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source_prefix "campaign_repair.source_schema_validation_batch_report"
 
@@ -33,7 +32,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
   test "validates Repair source schema-validation-batch handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected = [
       {
@@ -76,7 +75,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -95,7 +94,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source schema-validation-batch handoff drift", %{repair: repair} do
@@ -297,7 +296,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

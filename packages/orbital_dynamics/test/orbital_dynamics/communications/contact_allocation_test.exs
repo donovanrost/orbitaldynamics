@@ -515,7 +515,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_3"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, contact_allocation_report_schema} =
              Schema.json_schema("contact_allocation_report.v2")
@@ -538,7 +538,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     stale_report_model = Map.put(report, "model", "stale_contact_allocation_report")
 
-    assert {:error, stale_report_model_errors} = Schema.validate_artifact(stale_report_model)
+    assert {:error, stale_report_model_errors} =
+             Orbital.Artifact.Catalog.validate(stale_report_model)
 
     assert Enum.any?(
              stale_report_model_errors["errors"],
@@ -548,7 +549,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     stale_report_source = Map.put(report, "source", %{"source" => "unit_test.contacts"})
 
-    assert {:error, stale_report_source_errors} = Schema.validate_artifact(stale_report_source)
+    assert {:error, stale_report_source_errors} =
+             Orbital.Artifact.Catalog.validate(stale_report_source)
 
     assert Enum.any?(
              stale_report_source_errors["errors"],
@@ -558,7 +560,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     stale_report_model_limits = Map.put(report, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_report_model_limits_errors} =
-             Schema.validate_artifact(stale_report_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_report_model_limits)
 
     assert Enum.any?(
              stale_report_model_limits_errors["errors"],
@@ -678,7 +680,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert Enum.map(review_rows, & &1["contact_id"]) == ["dl_1", "dl_2", "dl_3"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, contact_allocation_summary_schema} =
              Schema.json_schema("contact_allocation_summary.v2")
@@ -705,7 +707,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     stale_summary_model = Map.put(summary, "model", "stale_contact_allocation_summary")
 
-    assert {:error, stale_summary_model_errors} = Schema.validate_artifact(stale_summary_model)
+    assert {:error, stale_summary_model_errors} =
+             Orbital.Artifact.Catalog.validate(stale_summary_model)
 
     assert Enum.any?(
              stale_summary_model_errors["errors"],
@@ -716,7 +719,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     stale_summary_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_summary_model_limits_errors} =
-             Schema.validate_artifact(stale_summary_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_summary_model_limits)
 
     assert Enum.any?(
              stale_summary_model_limits_errors["errors"],
@@ -726,7 +729,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     stale_summary_count = Map.put(summary, "allocated_contact_count", 0)
 
-    assert {:error, stale_summary_count_errors} = Schema.validate_artifact(stale_summary_count)
+    assert {:error, stale_summary_count_errors} =
+             Orbital.Artifact.Catalog.validate(stale_summary_count)
 
     assert Enum.any?(
              stale_summary_count_errors["errors"],
@@ -749,7 +753,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       end)
 
     assert {:error, stale_summary_review_row_errors} =
-             Schema.validate_artifact(stale_summary_review_rows)
+             Orbital.Artifact.Catalog.validate(stale_summary_review_rows)
 
     assert Enum.any?(
              stale_summary_review_row_errors["errors"],
@@ -787,7 +791,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       stale_summary_assumption = put_in(summary, ["assumptions", field], stale_value)
 
       assert {:error, stale_summary_assumption_errors} =
-               Schema.validate_artifact(stale_summary_assumption)
+               Orbital.Artifact.Catalog.validate(stale_summary_assumption)
 
       assert Enum.any?(
                stale_summary_assumption_errors["errors"],
@@ -800,7 +804,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       drop_contact_allocation_summary_capability_assumptions(summary)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_summary.v2"}} =
-             Schema.validate_artifact(omitted_summary_capability_assumptions)
+             Orbital.Artifact.Catalog.validate(omitted_summary_capability_assumptions)
 
     assert_summary_handoff(
       summary,
@@ -870,7 +874,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert Enum.map(station_pressure_review_rows, & &1["contact_id"]) == ["dl_3"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_station_pressure_summary.v2"}} =
-             Schema.validate_artifact(station_pressure_summary)
+             Orbital.Artifact.Catalog.validate(station_pressure_summary)
 
     assert {:ok, station_pressure_schema} =
              Schema.json_schema("contact_allocation_station_pressure_summary.v2")
@@ -915,7 +919,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, stale_station_pressure_model_errors} =
-             Schema.validate_artifact(stale_station_pressure_model)
+             Orbital.Artifact.Catalog.validate(stale_station_pressure_model)
 
     assert Enum.any?(
              stale_station_pressure_model_errors["errors"],
@@ -928,7 +932,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(station_pressure_summary, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_station_pressure_model_limits_errors} =
-             Schema.validate_artifact(stale_station_pressure_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_station_pressure_model_limits)
 
     assert Enum.any?(
              stale_station_pressure_model_limits_errors["errors"],
@@ -940,7 +944,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(station_pressure_summary, "station_pressure_contact_count", 0)
 
     assert {:error, stale_station_pressure_count_errors} =
-             Schema.validate_artifact(stale_station_pressure_count)
+             Orbital.Artifact.Catalog.validate(stale_station_pressure_count)
 
     assert Enum.any?(
              stale_station_pressure_count_errors["errors"],
@@ -963,7 +967,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       end)
 
     assert {:error, stale_station_pressure_review_row_errors} =
-             Schema.validate_artifact(stale_station_pressure_review_rows)
+             Orbital.Artifact.Catalog.validate(stale_station_pressure_review_rows)
 
     assert Enum.any?(
              stale_station_pressure_review_row_errors["errors"],
@@ -985,7 +989,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
         put_in(station_pressure_summary, ["assumptions", field], stale_value)
 
       assert {:error, stale_station_pressure_assumption_errors} =
-               Schema.validate_artifact(stale_station_pressure_assumption)
+               Orbital.Artifact.Catalog.validate(stale_station_pressure_assumption)
 
       assert Enum.any?(
                stale_station_pressure_assumption_errors["errors"],
@@ -998,7 +1002,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       drop_contact_allocation_station_pressure_capability_assumptions(station_pressure_summary)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_station_pressure_summary.v2"}} =
-             Schema.validate_artifact(omitted_station_pressure_capability_assumptions)
+             Orbital.Artifact.Catalog.validate(omitted_station_pressure_capability_assumptions)
 
     assert_summary_handoff(
       station_pressure_summary,
@@ -1276,12 +1280,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     stale_overlap_count =
       put_in(report, ["rows", Access.at(0), "station_calendar_overlap_count"], 1)
 
-    assert {:error, overlap_validation} = Schema.validate_artifact(stale_overlap_count)
+    assert {:error, overlap_validation} = Orbital.Artifact.Catalog.validate(stale_overlap_count)
 
     assert Enum.any?(
              overlap_validation["errors"],
@@ -1292,7 +1296,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     stale_ambiguous_count =
       put_in(report, ["rows", Access.at(0), "station_calendar_ambiguous_entry_count"], 2)
 
-    assert {:error, ambiguous_validation} = Schema.validate_artifact(stale_ambiguous_count)
+    assert {:error, ambiguous_validation} =
+             Orbital.Artifact.Catalog.validate(stale_ambiguous_count)
 
     assert Enum.any?(
              ambiguous_validation["errors"],
@@ -1303,7 +1308,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     stale_reservation_count =
       put_in(report, ["rows", Access.at(0), "station_calendar_reservation_overlap_count"], 2)
 
-    assert {:error, reservation_validation} = Schema.validate_artifact(stale_reservation_count)
+    assert {:error, reservation_validation} =
+             Orbital.Artifact.Catalog.validate(stale_reservation_count)
 
     assert Enum.any?(
              reservation_validation["errors"],
@@ -1382,7 +1388,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "urgent_command"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "allocation preserves custom priority field evidence from contention resolution" do
@@ -1494,13 +1500,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(manifest["rows"], &(&1["contact_id"] == "routine_downlink"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "allocation preserves reservation aliases selected by contention priority" do
@@ -1605,7 +1611,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(manifest["rows"], &(&1["contact_id"] == "alias_reserved_candidate"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "station_reservation_contact_ids_by_match_status" => %{
@@ -1614,10 +1620,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = ContactAllocation.summary(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "honors station-calendar direction aliases through allocation filtering" do
@@ -1699,7 +1705,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves declared station-calendar trust evidence on allocation review and import rows" do
@@ -1773,12 +1779,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_ratio =
       put_in(report, ["rows", Access.at(0), "downlink_completion_ratio"], 1.5)
 
-    assert {:error, invalid_ratio_report} = Schema.validate_artifact(invalid_ratio)
+    assert {:error, invalid_ratio_report} = Orbital.Artifact.Catalog.validate(invalid_ratio)
 
     assert Enum.any?(
              invalid_ratio_report["errors"],
@@ -1788,7 +1794,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     invalid_sources =
       put_in(report, ["rows", Access.at(0), "downlink_completion_sources"], [42])
 
-    assert {:error, invalid_sources_report} = Schema.validate_artifact(invalid_sources)
+    assert {:error, invalid_sources_report} = Orbital.Artifact.Catalog.validate(invalid_sources)
 
     assert Enum.any?(
              invalid_sources_report["errors"],
@@ -1798,7 +1804,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     invalid_directions =
       put_in(report, ["rows", Access.at(0), "station_calendar_directions"], [42])
 
-    assert {:error, invalid_directions_report} = Schema.validate_artifact(invalid_directions)
+    assert {:error, invalid_directions_report} =
+             Orbital.Artifact.Catalog.validate(invalid_directions)
 
     assert Enum.any?(
              invalid_directions_report["errors"],
@@ -1808,7 +1815,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     invalid_provenance =
       put_in(report, ["rows", Access.at(0), "provenance"], "ground_partner_api")
 
-    assert {:error, invalid_provenance_report} = Schema.validate_artifact(invalid_provenance)
+    assert {:error, invalid_provenance_report} =
+             Orbital.Artifact.Catalog.validate(invalid_provenance)
 
     assert Enum.any?(
              invalid_provenance_report["errors"],
@@ -1818,7 +1826,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     invalid_provider_id =
       put_in(report, ["rows", Access.at(0), "station_calendar_provider_id"], "bad provider")
 
-    assert {:error, invalid_provider_id_report} = Schema.validate_artifact(invalid_provider_id)
+    assert {:error, invalid_provider_id_report} =
+             Orbital.Artifact.Catalog.validate(invalid_provider_id)
 
     assert Enum.any?(
              invalid_provider_id_report["errors"],
@@ -1937,7 +1946,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves station-calendar entry trust counts when allocation rows are unaffected" do
@@ -1971,7 +1980,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert report["rows"] |> Enum.all?(&(not Map.has_key?(&1, "station_calendar_entry_id")))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
     manifest = HandoffManifest.from_contact_allocation_report(report)
@@ -1982,10 +1991,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert manifest["rows"] |> Enum.all?(&(not Map.has_key?(&1, "station_calendar_entry_id")))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "surfaces provider calendar contention from allocation reports into review and import rows" do
@@ -2092,13 +2101,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "flattens nested station-calendar entry id on allocation review and import rows" do
@@ -2149,7 +2158,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert [
              %{
@@ -2232,7 +2241,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "allocates downlink contacts that match provider reservation identity" do
@@ -2307,7 +2316,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     end)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -2358,10 +2367,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     end)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "summarizes reservation conflicts from allocation reports" do
@@ -2498,7 +2507,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert Enum.map(review_rows, & &1["contact_id"]) == ["dl_reserved_intruder"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, reservation_conflict_schema} =
              Schema.json_schema("contact_allocation_reservation_conflict_summary.v2")
@@ -2558,7 +2567,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
         put_in(summary, ["assumptions", field], stale_value)
 
       assert {:error, stale_reservation_conflict_assumption_errors} =
-               Schema.validate_artifact(stale_reservation_conflict_assumption)
+               Orbital.Artifact.Catalog.validate(stale_reservation_conflict_assumption)
 
       assert Enum.any?(
                stale_reservation_conflict_assumption_errors["errors"],
@@ -2570,13 +2579,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       drop_contact_allocation_reservation_conflict_capability_assumptions(summary)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v2"}} =
-             Schema.validate_artifact(summary_without_optional_capability_assumptions)
+             Orbital.Artifact.Catalog.validate(summary_without_optional_capability_assumptions)
 
     stale_conflict_model =
       Map.put(summary, "model", "stale_contact_allocation_reservation_conflict_summary")
 
     assert {:error, stale_conflict_model_errors} =
-             Schema.validate_artifact(stale_conflict_model)
+             Orbital.Artifact.Catalog.validate(stale_conflict_model)
 
     assert Enum.any?(
              stale_conflict_model_errors["errors"],
@@ -2588,7 +2597,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     stale_conflict_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_conflict_model_limits_errors} =
-             Schema.validate_artifact(stale_conflict_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_conflict_model_limits)
 
     assert Enum.any?(
              stale_conflict_model_limits_errors["errors"],
@@ -2600,7 +2609,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(summary, "reservation_conflict_contact_count", 0)
 
     assert {:error, stale_conflict_count_errors} =
-             Schema.validate_artifact(stale_conflict_count)
+             Orbital.Artifact.Catalog.validate(stale_conflict_count)
 
     assert Enum.any?(
              stale_conflict_count_errors["errors"],
@@ -2614,7 +2623,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       })
 
     assert {:error, stale_conflict_direction_errors} =
-             Schema.validate_artifact(stale_conflict_direction)
+             Orbital.Artifact.Catalog.validate(stale_conflict_direction)
 
     assert Enum.any?(
              stale_conflict_direction_errors["errors"],
@@ -2629,7 +2638,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       })
 
     assert {:error, stale_conflict_direction_station_errors} =
-             Schema.validate_artifact(stale_conflict_direction_station)
+             Orbital.Artifact.Catalog.validate(stale_conflict_direction_station)
 
     assert Enum.any?(
              stale_conflict_direction_station_errors["errors"],
@@ -2650,7 +2659,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
         end)
       end)
 
-    assert {:error, stale_conflict_row_errors} = Schema.validate_artifact(stale_conflict_rows)
+    assert {:error, stale_conflict_row_errors} =
+             Orbital.Artifact.Catalog.validate(stale_conflict_rows)
 
     assert Enum.any?(
              stale_conflict_row_errors["errors"],
@@ -2830,7 +2840,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, provider_reservation_request_schema} =
              Schema.json_schema("contact_allocation_provider_reservation_request_summary.v2")
@@ -2887,7 +2897,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
         put_in(summary, ["assumptions", field], stale_value)
 
       assert {:error, stale_provider_request_assumption_errors} =
-               Schema.validate_artifact(stale_provider_request_assumption)
+               Orbital.Artifact.Catalog.validate(stale_provider_request_assumption)
 
       assert Enum.any?(
                stale_provider_request_assumption_errors["errors"],
@@ -2900,7 +2910,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(summary_without_optional_capability_assumptions)
+             Orbital.Artifact.Catalog.validate(summary_without_optional_capability_assumptions)
 
     stale_request_model =
       Map.put(
@@ -2909,7 +2919,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
         "stale_contact_allocation_provider_reservation_request_summary"
       )
 
-    assert {:error, stale_request_model_errors} = Schema.validate_artifact(stale_request_model)
+    assert {:error, stale_request_model_errors} =
+             Orbital.Artifact.Catalog.validate(stale_request_model)
 
     assert Enum.any?(
              stale_request_model_errors["errors"],
@@ -2920,7 +2931,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     stale_request_source = Map.put(summary, "source", %{"source" => "stale"})
 
-    assert {:error, stale_request_source_errors} = Schema.validate_artifact(stale_request_source)
+    assert {:error, stale_request_source_errors} =
+             Orbital.Artifact.Catalog.validate(stale_request_source)
 
     assert Enum.any?(
              stale_request_source_errors["errors"],
@@ -2930,7 +2942,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     stale_request_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_request_model_limits_errors} =
-             Schema.validate_artifact(stale_request_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_request_model_limits)
 
     assert Enum.any?(
              stale_request_model_limits_errors["errors"],
@@ -2941,7 +2953,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     stale_request_count =
       Map.put(summary, "provider_reservation_request_contact_count", 2)
 
-    assert {:error, stale_request_count_errors} = Schema.validate_artifact(stale_request_count)
+    assert {:error, stale_request_count_errors} =
+             Orbital.Artifact.Catalog.validate(stale_request_count)
 
     assert Enum.any?(
              stale_request_count_errors["errors"],
@@ -2956,7 +2969,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       })
 
     assert {:error, stale_request_direction_map_errors} =
-             Schema.validate_artifact(stale_request_direction_map)
+             Orbital.Artifact.Catalog.validate(stale_request_direction_map)
 
     assert Enum.any?(
              stale_request_direction_map_errors["errors"],
@@ -2975,7 +2988,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, stale_request_direction_station_map_errors} =
-             Schema.validate_artifact(stale_request_direction_station_map)
+             Orbital.Artifact.Catalog.validate(stale_request_direction_station_map)
 
     assert Enum.any?(
              stale_request_direction_station_map_errors["errors"],
@@ -2995,7 +3008,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, stale_no_request_direction_station_map_errors} =
-             Schema.validate_artifact(stale_no_request_direction_station_map)
+             Orbital.Artifact.Catalog.validate(stale_no_request_direction_station_map)
 
     assert Enum.any?(
              stale_no_request_direction_station_map_errors["errors"],
@@ -3016,7 +3029,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
         end)
       end)
 
-    assert {:error, stale_request_row_errors} = Schema.validate_artifact(stale_request_rows)
+    assert {:error, stale_request_row_errors} =
+             Orbital.Artifact.Catalog.validate(stale_request_rows)
 
     assert Enum.any?(
              stale_request_row_errors["errors"],
@@ -3048,7 +3062,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       "contact_allocation_provider_reservation_request_summary" => summary
     }
 
-    review = OrbitalDynamics.FacadeCompat.operator_review_package(candidate_refresh)
+    review = OrbitalDynamics.OperatorReview.from_artifact(candidate_refresh)
 
     assert %{
              "action" => "review_provider_reservation_request",
@@ -3075,7 +3089,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                    &1["review_type"] == "contact_allocation_review")
              )
 
-    manifest = OrbitalDynamics.FacadeCompat.scheduler_handoff_manifest(candidate_refresh)
+    manifest = OrbitalDynamics.HandoffManifest.manifest(candidate_refresh)
 
     assert %{
              "import_action" => "review_provider_reservation_request",
@@ -3113,7 +3127,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(request_ready_summary)
+             Orbital.Artifact.Catalog.validate(request_ready_summary)
 
     assert %{
              "provider_reservation_request_status" => "clear",
@@ -3169,7 +3183,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
   end
 
   test "provider reservation routes preserve scalar and list reservation identities" do
@@ -3227,7 +3241,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
   end
 
   test "provider reservation request summary normalizes legacy allocated rows" do
@@ -3265,7 +3279,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     assert {:ok,
             %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
   end
 
   test "allocates downlink contacts that match provider reservation ownership" do
@@ -3364,13 +3378,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "rejects contact allocation summaries that diverge from rows" do
@@ -3408,12 +3422,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       ContactAllocation.allocate_contacts(contacts, station_calendar_provider)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_trust_counts =
       Map.put(report, "station_calendar_trust_boundary_status_counts", %{"missing" => 1})
 
-    assert {:error, trust_count_report} = Schema.validate_artifact(invalid_trust_counts)
+    assert {:error, trust_count_report} = Orbital.Artifact.Catalog.validate(invalid_trust_counts)
 
     assert Enum.any?(
              trust_count_report["errors"],
@@ -3426,7 +3440,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(report, "calendar_entry_trust_boundary_status_counts", %{"missing" => 1})
 
     assert {:error, calendar_entry_trust_count_report} =
-             Schema.validate_artifact(invalid_calendar_entry_trust_counts)
+             Orbital.Artifact.Catalog.validate(invalid_calendar_entry_trust_counts)
 
     assert Enum.any?(
              calendar_entry_trust_count_report["errors"],
@@ -3437,7 +3451,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     invalid_input_ids = Map.put(report, "invalid_contact_input_ids", ["other_contact"])
 
-    assert {:error, invalid_input_ids_report} = Schema.validate_artifact(invalid_input_ids)
+    assert {:error, invalid_input_ids_report} =
+             Orbital.Artifact.Catalog.validate(invalid_input_ids)
 
     assert Enum.any?(
              invalid_input_ids_report["errors"],
@@ -3448,7 +3463,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     omitted_invalid_input_ids = Map.put(report, "invalid_contact_input_ids", [])
 
     assert {:error, omitted_invalid_input_ids_report} =
-             Schema.validate_artifact(omitted_invalid_input_ids)
+             Orbital.Artifact.Catalog.validate(omitted_invalid_input_ids)
 
     assert Enum.any?(
              omitted_invalid_input_ids_report["errors"],
@@ -3458,7 +3473,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     status_ids = Map.put(report, "status_blocked_contact_ids", ["other_contact"])
 
-    assert {:error, status_ids_report} = Schema.validate_artifact(status_ids)
+    assert {:error, status_ids_report} = Orbital.Artifact.Catalog.validate(status_ids)
 
     assert Enum.any?(
              status_ids_report["errors"],
@@ -3468,7 +3483,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     omitted_status_ids = Map.put(report, "status_blocked_contact_ids", [])
 
-    assert {:error, omitted_status_ids_report} = Schema.validate_artifact(omitted_status_ids)
+    assert {:error, omitted_status_ids_report} =
+             Orbital.Artifact.Catalog.validate(omitted_status_ids)
 
     assert Enum.any?(
              omitted_status_ids_report["errors"],
@@ -3478,7 +3494,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     reservation_ids = Map.put(report, "station_reservation_ids", ["other_reservation"])
 
-    assert {:error, reservation_ids_report} = Schema.validate_artifact(reservation_ids)
+    assert {:error, reservation_ids_report} = Orbital.Artifact.Catalog.validate(reservation_ids)
 
     assert Enum.any?(
              reservation_ids_report["errors"],
@@ -3488,7 +3504,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     duplicate_count = Map.put(report, "duplicate_contact_candidate_count", 1)
 
-    assert {:error, duplicate_count_report} = Schema.validate_artifact(duplicate_count)
+    assert {:error, duplicate_count_report} = Orbital.Artifact.Catalog.validate(duplicate_count)
 
     assert Enum.any?(
              duplicate_count_report["errors"],
@@ -3549,7 +3565,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_dsn"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -3626,7 +3642,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Enum.filter(report["rows"], &(&1["contact_id"] == "unique_contact"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     duplicate_row_index =
       Enum.find_index(report["rows"], &(&1["allocation_reason"] == "duplicate_contact_id"))
@@ -3639,7 +3655,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, mismatched_duplicate_candidate_ids_report} =
-             Schema.validate_artifact(mismatched_duplicate_candidate_ids)
+             Orbital.Artifact.Catalog.validate(mismatched_duplicate_candidate_ids)
 
     assert Enum.any?(
              mismatched_duplicate_candidate_ids_report["errors"],
@@ -3656,7 +3672,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, invalid_duplicate_candidate_id_report} =
-             Schema.validate_artifact(invalid_duplicate_candidate_id)
+             Orbital.Artifact.Catalog.validate(invalid_duplicate_candidate_id)
 
     assert Enum.any?(
              invalid_duplicate_candidate_id_report["errors"],
@@ -3673,7 +3689,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, missing_duplicate_evidence_report} =
-             Schema.validate_artifact(missing_duplicate_evidence)
+             Orbital.Artifact.Catalog.validate(missing_duplicate_evidence)
 
     assert Enum.any?(
              missing_duplicate_evidence_report["errors"],
@@ -3862,7 +3878,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = reserved["approval_requirements"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -3940,7 +3956,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = report["contact_contention_resolution_report"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -4030,7 +4046,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -4136,7 +4152,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -4168,7 +4184,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = review["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_contact_allocation_report(report)
 
@@ -4200,7 +4216,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "preserves actual throughput evidence on status-blocked realized contacts" do
@@ -4245,7 +4261,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -4259,7 +4275,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = review["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_contact_allocation_report(report)
 
@@ -4273,7 +4289,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "derives status-blocked actual throughput from realized data rate evidence" do
@@ -4345,7 +4361,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_nested_actual_rate"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -4434,7 +4450,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert_in_delta context_ratio, 360.0 / 420.0, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -4460,7 +4476,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert_in_delta review_ratio, 360.0 / 420.0, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_contact_allocation_report(report)
 
@@ -4491,7 +4507,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert_in_delta import_ratio, 360.0 / 420.0, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "reads downlink completion evidence from nested throughput model" do
@@ -4539,7 +4555,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert_in_delta ratio, 120.0 / 180.0, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves station-calendar context on status-blocked realized contacts" do
@@ -4602,7 +4618,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -4619,7 +4635,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = review["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_contact_allocation_report(report)
 
@@ -4636,7 +4652,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = manifest["rows"]
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "station overlays do not overwrite status-blocked allocation reasons" do
@@ -4692,7 +4708,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_rejected_unavailable"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
     manifest = HandoffManifest.from_contact_allocation_report(report)
@@ -4750,7 +4766,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "status_blocked_contact_count" => 0,
@@ -4819,7 +4835,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     refute Map.has_key?(overcomplete_row, "completed_fraction")
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
     partial_review_row = Enum.find(review["rows"], &(&1["contact_id"] == "dl_partial"))
@@ -4836,7 +4852,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = partial_review_row
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     manifest = HandoffManifest.from_contact_allocation_report(report)
     partial_import_row = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_partial"))
@@ -4850,7 +4866,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = partial_import_row
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "review-gates out-of-range contact and command success factors" do
@@ -4889,7 +4905,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "cmd_bad_command_factor"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
     manifest = HandoffManifest.from_contact_allocation_report(report)
@@ -4907,10 +4923,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "preserves ambiguous station-calendar context on allocation review and import rows" do
@@ -4973,7 +4989,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = row["approval_requirements"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -5036,7 +5052,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "tracking_window"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "allocates direction-only station windows and blocks direction-only downlinks" do
@@ -5117,7 +5133,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_direction_only"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "allocates station-id-only provider contacts" do
@@ -5160,7 +5176,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "allocates provider contacts with nested station identity objects" do
@@ -5220,7 +5236,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "blocks non-downlink station windows when station calendar marks station unavailable" do
@@ -5308,7 +5324,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "cmd_reserved"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "accepts station calendar provider artifacts as ground network input" do
@@ -5402,7 +5418,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert report["policy_blocked_allocated_contact_count"] == 1
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "allocated_contact_ids_by_ground_station_id" => %{
@@ -5481,7 +5497,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = deferred
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "passes allocation contention priority into approval policy evidence" do
@@ -5558,7 +5574,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = deferred
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "blocks terminal rejected or policy-blocked contacts before allocation" do
@@ -5680,7 +5696,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_completed_rejected"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
     manifest = HandoffManifest.from_contact_allocation_report(report)
@@ -5718,10 +5734,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_approval_blocked"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "blocks invalid contact-like inputs instead of silently dropping them" do
@@ -5788,7 +5804,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "missing_contact_id:4"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -5904,7 +5920,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = bad_scenario_row
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -6037,7 +6053,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "missing_contact_id:4"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -6182,13 +6198,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "preserves provider counteroffer evidence from source station-calendar overlaps" do
@@ -6260,13 +6276,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "preserves provider counteroffer evidence from wrapped station-calendar overlaps" do
@@ -6352,13 +6368,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "lifts nested provider source windows into allocation rows" do
@@ -6420,7 +6436,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
 
@@ -6465,10 +6481,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(manifest["rows"], &(&1["contact_id"] == "provider_source_window"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "review-gates malformed nested provider source-window identity" do
@@ -6510,26 +6526,27 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "public facades allocate contacts and build reports" do
     contacts = [contact(:dl_1, starts_at_s: 10.0, ends_at_s: 20.0)]
 
-    {allocated, report} = OrbitalDynamics.FacadeCompat.allocate_contacts(contacts)
+    {allocated, report} =
+      Orbital.Contacts.ContactPlanning.ContactAllocation.allocate_contacts(contacts)
 
     assert Enum.map(allocated, & &1["id"]) == ["dl_1"]
     assert report["allocated_contact_count"] == 1
 
-    assert OrbitalDynamics.FacadeCompat.contact_allocation_report(contacts) == report
+    assert Orbital.Contacts.ContactPlanning.ContactAllocation.report(contacts) == report
     assert ContactAllocation.report(report) == report
-    assert OrbitalDynamics.FacadeCompat.contact_allocation_report(report) == report
+    assert Orbital.Contacts.ContactPlanning.ContactAllocation.report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactAllocation.report(atom_keyed_report) == report
-    assert OrbitalDynamics.FacadeCompat.contact_allocation_report(atom_keyed_report) == report
+    assert Orbital.Contacts.ContactPlanning.ContactAllocation.report(atom_keyed_report) == report
   end
 
   test "blocks resource-suppressed contacts before station allocation" do
@@ -6717,7 +6734,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_resource_ready"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "resource_blocking_dimension_counts" => %{
@@ -6833,10 +6850,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     invalid_resource_evidence_report =
       update_in(report, ["rows"], fn rows ->
@@ -6850,7 +6867,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       end)
 
     assert {:error, invalid_resource_evidence} =
-             Schema.validate_artifact(invalid_resource_evidence_report)
+             Orbital.Artifact.Catalog.validate(invalid_resource_evidence_report)
 
     assert Enum.any?(
              invalid_resource_evidence["errors"],
@@ -6915,7 +6932,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "uses health-check review requirements at allocation policy boundaries" do
@@ -6959,7 +6976,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "canonicalizes direct station calendar statuses before allocation policy decisions" do
@@ -7189,7 +7206,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = ContactAllocation.summary(report)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "schema_contract" => "contact_allocation_station_pressure_summary.v2",
@@ -7202,7 +7219,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = station_pressure_summary = ContactAllocation.station_pressure_summary(report)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_station_pressure_summary.v2"}} =
-             Schema.validate_artifact(station_pressure_summary)
+             Orbital.Artifact.Catalog.validate(station_pressure_summary)
 
     stale_precedence_rank_report =
       Map.put(report, "station_pressure_contact_ids_by_precedence_rank", %{
@@ -7210,7 +7227,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       })
 
     assert {:error, stale_precedence_rank_validation} =
-             Schema.validate_artifact(stale_precedence_rank_report)
+             Orbital.Artifact.Catalog.validate(stale_precedence_rank_report)
 
     assert Enum.any?(
              stale_precedence_rank_validation["errors"],
@@ -7225,7 +7242,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       })
 
     assert {:error, stale_precedence_rank_count_validation} =
-             Schema.validate_artifact(stale_precedence_rank_count_report)
+             Orbital.Artifact.Catalog.validate(stale_precedence_rank_count_report)
 
     assert Enum.any?(
              stale_precedence_rank_count_validation["errors"],
@@ -7240,7 +7257,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       })
 
     assert {:error, stale_direction_station_validation} =
-             Schema.validate_artifact(stale_direction_station_report)
+             Orbital.Artifact.Catalog.validate(stale_direction_station_report)
 
     assert Enum.any?(
              stale_direction_station_validation["errors"],
@@ -7256,7 +7273,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       })
 
     assert {:error, stale_status_validation} =
-             Schema.validate_artifact(stale_status_report)
+             Orbital.Artifact.Catalog.validate(stale_status_report)
 
     assert Enum.any?(
              stale_status_validation["errors"],
@@ -7392,13 +7409,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = import_row
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "uses source station calendar capacity aliases for reduced capacity allocation" do
@@ -7518,7 +7535,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_bad_source_overlap_capacity"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes numeric string timing and capacity fields for reduced capacity allocation" do
@@ -7614,7 +7631,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_capacity_context"))
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "blocks out-of-range allocation capacity fractions as invalid inputs" do
@@ -7718,7 +7735,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       end)
 
     assert {:error, validation_report} =
-             Schema.validate_artifact(invalid_required_capacity_report)
+             Orbital.Artifact.Catalog.validate(invalid_required_capacity_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -7727,7 +7744,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "packs overlapping reduced-capacity contacts when declared capacity requirements fit" do
@@ -8158,7 +8175,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            ]
 
     assert {:ok, %{"schema_contract" => "contact_allocation_capacity_pack_summary.v2"}} =
-             Schema.validate_artifact(capacity_pack_summary)
+             Orbital.Artifact.Catalog.validate(capacity_pack_summary)
 
     assert {:ok, capacity_pack_schema} =
              Schema.json_schema("contact_allocation_capacity_pack_summary.v2")
@@ -8221,7 +8238,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
         put_in(capacity_pack_summary, ["assumptions", field], stale_value)
 
       assert {:error, stale_capacity_pack_assumption_errors} =
-               Schema.validate_artifact(stale_capacity_pack_assumption)
+               Orbital.Artifact.Catalog.validate(stale_capacity_pack_assumption)
 
       assert Enum.any?(
                stale_capacity_pack_assumption_errors["errors"],
@@ -8233,7 +8250,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       drop_contact_allocation_capacity_pack_capability_assumptions(capacity_pack_summary)
 
     assert {:ok, %{"schema_contract" => "contact_allocation_capacity_pack_summary.v2"}} =
-             Schema.validate_artifact(
+             Orbital.Artifact.Catalog.validate(
                capacity_pack_summary_without_optional_capability_assumptions
              )
 
@@ -8241,7 +8258,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(capacity_pack_summary, "model", "stale_contact_allocation_capacity_pack_summary")
 
     assert {:error, stale_capacity_pack_model_errors} =
-             Schema.validate_artifact(stale_capacity_pack_model)
+             Orbital.Artifact.Catalog.validate(stale_capacity_pack_model)
 
     assert Enum.any?(
              stale_capacity_pack_model_errors["errors"],
@@ -8254,7 +8271,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(capacity_pack_summary, "model_limits", ["artifact_level_only"])
 
     assert {:error, stale_capacity_pack_model_limits_errors} =
-             Schema.validate_artifact(stale_capacity_pack_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_capacity_pack_model_limits)
 
     assert Enum.any?(
              stale_capacity_pack_model_limits_errors["errors"],
@@ -8266,7 +8283,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(capacity_pack_summary, "capacity_pack_contact_count", 2)
 
     assert {:error, stale_capacity_pack_count_errors} =
-             Schema.validate_artifact(stale_capacity_pack_count)
+             Orbital.Artifact.Catalog.validate(stale_capacity_pack_count)
 
     assert Enum.any?(
              stale_capacity_pack_count_errors["errors"],
@@ -8282,7 +8299,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, stale_capacity_pack_direction_errors} =
-             Schema.validate_artifact(stale_capacity_pack_direction)
+             Orbital.Artifact.Catalog.validate(stale_capacity_pack_direction)
 
     assert Enum.any?(
              stale_capacity_pack_direction_errors["errors"],
@@ -8303,7 +8320,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       end)
 
     assert {:error, stale_capacity_pack_row_errors} =
-             Schema.validate_artifact(stale_capacity_pack_rows)
+             Orbital.Artifact.Catalog.validate(stale_capacity_pack_rows)
 
     assert Enum.any?(
              stale_capacity_pack_row_errors["errors"],
@@ -8399,7 +8416,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(report, "required_capacity_fraction_source_counts", %{})
 
     assert {:error, stale_required_source_counts_errors} =
-             Schema.validate_artifact(stale_required_source_counts_report)
+             Orbital.Artifact.Catalog.validate(stale_required_source_counts_report)
 
     assert Enum.any?(
              stale_required_source_counts_errors["errors"],
@@ -8412,7 +8429,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(report, "required_capacity_fraction_contact_ids_by_source", %{})
 
     assert {:error, stale_required_source_ids_errors} =
-             Schema.validate_artifact(stale_required_source_ids_report)
+             Orbital.Artifact.Catalog.validate(stale_required_source_ids_report)
 
     assert Enum.any?(
              stale_required_source_ids_errors["errors"],
@@ -8425,7 +8442,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(report, "capacity_pack_required_capacity_fraction", 99.0)
 
     assert {:error, stale_capacity_pack_demand_errors} =
-             Schema.validate_artifact(stale_capacity_pack_demand_report)
+             Orbital.Artifact.Catalog.validate(stale_capacity_pack_demand_report)
 
     assert Enum.any?(
              stale_capacity_pack_demand_errors["errors"],
@@ -8438,7 +8455,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(report, "capacity_pack_required_capacity_fraction_by_status", %{})
 
     assert {:error, stale_capacity_pack_status_demand_errors} =
-             Schema.validate_artifact(stale_capacity_pack_status_demand_report)
+             Orbital.Artifact.Catalog.validate(stale_capacity_pack_status_demand_report)
 
     assert Enum.any?(
              stale_capacity_pack_status_demand_errors["errors"],
@@ -8451,7 +8468,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       Map.put(report, "reduced_capacity_packed_contact_ids", [])
 
     assert {:error, stale_reduced_capacity_packed_ids_errors} =
-             Schema.validate_artifact(stale_reduced_capacity_packed_ids_report)
+             Orbital.Artifact.Catalog.validate(stale_reduced_capacity_packed_ids_report)
 
     assert Enum.any?(
              stale_reduced_capacity_packed_ids_errors["errors"],
@@ -8467,7 +8484,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, stale_pack_used_errors} =
-             Schema.validate_artifact(stale_pack_used_report)
+             Orbital.Artifact.Catalog.validate(stale_pack_used_report)
 
     assert Enum.any?(
              stale_pack_used_errors["errors"],
@@ -8483,7 +8500,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, stale_pack_unused_errors} =
-             Schema.validate_artifact(stale_pack_unused_report)
+             Orbital.Artifact.Catalog.validate(stale_pack_unused_report)
 
     assert Enum.any?(
              stale_pack_unused_errors["errors"],
@@ -8499,7 +8516,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       )
 
     assert {:error, stale_pack_deferred_ids_errors} =
-             Schema.validate_artifact(stale_pack_deferred_ids_report)
+             Orbital.Artifact.Catalog.validate(stale_pack_deferred_ids_report)
 
     assert Enum.any?(
              stale_pack_deferred_ids_errors["errors"],
@@ -8508,13 +8525,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            )
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "packs reduced-capacity contacts with a declared default capacity requirement" do
@@ -8619,13 +8636,13 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = secondary_import
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "does not allocate reduced-capacity contacts whose default demand exceeds station capacity" do
@@ -8725,7 +8742,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert_in_delta secondary_capacity_pack_used_fraction, 0.0, 1.0e-12
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "rejects invalid default reduced-capacity requirements" do

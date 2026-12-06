@@ -669,5 +669,6 @@
   {"OrbitalDynamics.CampaignPlanner.RepairValidationRecordsTest", "Orbital.CampaignEvidence.RepairValidationRecordsTest"},
   {"OrbitalDynamics.CampaignPlanner.RepairValidationSafetyCaseSourceTest", "Orbital.CampaignEvidence.RepairValidationSafetyCaseSourceTest"},
   {"OrbitalDynamics.CandidateRefresh.EncodedValueTest", "Orbital.CampaignEvidence.CandidateRefresh.EncodedValueTest"},
-  {"OrbitalDynamics.CandidateRefresh.EncodedValueTest.SampleStruct", "Orbital.CampaignEvidence.CandidateRefresh.EncodedValueTest.SampleStruct"}
+  {"OrbitalDynamics.CandidateRefresh.EncodedValueTest.SampleStruct", "Orbital.CampaignEvidence.CandidateRefresh.EncodedValueTest.SampleStruct"},
+
 ]

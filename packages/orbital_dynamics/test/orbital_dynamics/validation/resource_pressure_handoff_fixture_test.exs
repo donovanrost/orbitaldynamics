@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.ResourcePressureHandoffFixtures,
     only: [
       scheduler_handoff_resource_pressure_fixture: 0,
@@ -60,7 +58,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
       assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
       assert {:ok, _schema_report} =
-               Schema.validate_artifact(artifact, schema_contract: contract)
+               Orbital.Artifact.Catalog.validate(artifact, schema_contract: contract)
     end
 
     quality_gate_observations = quality_gate_resource_pressure_fixture_observations()

@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source "campaign_repair.source_link_capacity_summary.rows"
   @summary_context_fields [
@@ -65,7 +64,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
     repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected_source_rows = source_summary_rows(source_summary)
     review_rows = source_review_rows(repair)
@@ -88,7 +87,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -111,7 +110,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source link-capacity-summary handoff drift", %{repair: repair} do
@@ -206,13 +205,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
 
   defp source_summary do
-    OrbitalDynamics.FacadeCompat.link_capacity_summary(
+    Orbital.Contacts.ContactPlanning.LinkCapacity.summary(
       [
         %{
           id: :contact_1,
@@ -248,7 +247,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacitySummaryHandoffC
   end
 
   defp empty_summary do
-    OrbitalDynamics.FacadeCompat.link_capacity_summary([], [], source: "timeline_feedback")
+    Orbital.Contacts.ContactPlanning.LinkCapacity.summary([], [], source: "timeline_feedback")
     |> Map.put("contact_ids", [])
     |> Map.put("selected_contact_ids", [])
   end

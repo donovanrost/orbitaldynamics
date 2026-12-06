@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_source "campaign_repair.source_provider_counteroffer_plan_impact_summary.impact_rows"
   @summary_context_fields [
@@ -58,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
 
   test "validates Repair source provider-counteroffer plan-impact-summary handoffs in producer order",
        %{repair: repair, source_summary: source_summary} do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     expected_source_rows = enriched_impact_rows(source_summary)
     review_rows = source_review_rows(repair)
@@ -91,7 +90,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -114,7 +113,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects Repair source provider-counteroffer plan-impact-summary handoff drift", %{
@@ -217,21 +216,25 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
 
   defp source_summary do
     source_report()
-    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_plan_impact_summary(now_s: 360.0)
+    |> Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_plan_impact_summary(
+      now_s: 360.0
+    )
   end
 
   defp no_impact_summary do
     source_report()
     |> mark_ineligible(0)
     |> mark_ineligible(2)
-    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_plan_impact_summary(now_s: 360.0)
+    |> Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_plan_impact_summary(
+      now_s: 360.0
+    )
   end
 
   defp source_report do
@@ -279,7 +282,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
         counteroffer_ends_at_s: 390.0
       }
     ]
-    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_report(
+    |> Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_report(
       source: :candidate_refresh_v2_handoff
     )
     |> mark_ineligible(1)

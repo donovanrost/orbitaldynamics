@@ -10,5 +10,6 @@
   {"OrbitalDynamics.Cadence.Adapter", "Orbital.Cadence.Adapter"},
   {"OrbitalDynamics.Cadence.ConsumerConformance", "Orbital.Cadence.ConsumerConformance"},
   {"OrbitalDynamics.Cadence.ConsumerConformance.Lifecycle", "Orbital.Cadence.ConsumerConformance.Lifecycle"},
-  {"OrbitalDynamics.Cadence.OuterAdmission", "Orbital.Cadence.OuterAdmission"}
+  {"OrbitalDynamics.Cadence.OuterAdmission", "Orbital.Cadence.OuterAdmission"},
+
 ]

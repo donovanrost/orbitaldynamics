@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityRemainingResolu
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @resolution_fields [
     {"unmatched_selected_contact_ids", "unmatched_selected_contact_count", ["missing_downlink"]},
@@ -38,7 +37,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityRemainingResolu
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     for {id_field, count_field, expected_ids} <- @resolution_fields do
       source = source(id_field)
@@ -65,7 +64,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityRemainingResolu
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -88,7 +87,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityRemainingResolu
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects remaining Repair source link-capacity resolution handoff drift", %{
@@ -214,13 +213,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityRemainingResolu
         ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
 
   defp source_report do
-    OrbitalDynamics.FacadeCompat.link_capacity_report(
+    Orbital.Contacts.ContactPlanning.LinkCapacity.report(
       [
         %{
           id: :dl_1,
@@ -246,7 +245,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityRemainingResolu
   end
 
   defp clean_resolution_report do
-    OrbitalDynamics.FacadeCompat.link_capacity_report(
+    Orbital.Contacts.ContactPlanning.LinkCapacity.report(
       [
         %{
           id: :dl_1,

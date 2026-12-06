@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source schema validation reports become operator review rows" do
     source_schema_validation_report = %{
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh source schema validation batch reports become operator review rows" do
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "candidate refresh state-scoped schema validation reports become review and import rows" do
@@ -202,10 +202,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
            ]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "candidate refresh schema validation containers become operator review rows" do
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
            ] = package["rows"]
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp schema_validation_report do

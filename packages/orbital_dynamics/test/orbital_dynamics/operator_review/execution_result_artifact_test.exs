@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "execution report source ids use generated report ids" do
     assert %{"source_artifact_id" => "execution:study:run"} =
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
 
     package = OperatorReview.from_execution_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "execution_report.v1",
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
              OperatorReview.from_execution_report(completed_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_status =
       update_in(package, ["rows"], fn [row] ->
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
       end)
 
     assert {:error, invalid_source_status_report} =
-             Schema.validate_artifact(invalid_source_status)
+             Orbital.Artifact.Catalog.validate(invalid_source_status)
 
     assert Enum.any?(
              invalid_source_status_report["errors"],
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
 
     package = OperatorReview.from_result_artifact(artifact)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(artifact) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(artifact) == package
 
     assert %{
              "source_artifact_type" => "result_artifact.v2",
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
              OperatorReview.from_result_artifact(completed_artifact)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "lifts result artifact nested constraint and maneuver review rows" do
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
              Enum.find(package["rows"], &(&1["review_type"] == "maneuver_review"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "deduplicates result artifact maneuver recommendations when review report is embedded" do
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp read_json!(path) do

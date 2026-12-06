@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.StationReservation
-  alias OrbitalDynamics.Schema
 
   @source "campaign_repair.source_station_reservation_report.affected_contacts"
 
@@ -12,7 +11,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
     source_report =
       "study_results/station_calendar_report_v2.json"
       |> read_json!()
-      |> OrbitalDynamics.FacadeCompat.station_reservation_report()
+      |> Orbital.Contacts.GroundNetwork.StationCalendar.reservation_report()
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"
@@ -35,7 +34,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     assert [%{"source" => @source, "subject_id" => "cmd_1"} = review_row] =
              source_review_rows(repair)
@@ -55,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -74,7 +73,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects source station-reservation identity drift at every produced path", %{
@@ -106,7 +105,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -140,7 +139,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -186,7 +185,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationHandoffCo
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

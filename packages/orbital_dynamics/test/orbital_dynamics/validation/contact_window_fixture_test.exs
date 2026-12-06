@@ -15,8 +15,6 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
       source_window_lineage_fixture: 0
     ]
 
-  alias OrbitalDynamics.Schema
-
   test "verifies curated contact intent reference fixtures" do
     fixture_id = "fixture.artifact.contact_intent.v2"
 
@@ -51,13 +49,13 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "contact_intent.v2")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "contact_intent.v2")
 
     stale_policy_classification =
       put_in(report, ["policy_decision", "classification"], "auto_approvable")
 
     assert {:error, stale_policy_report} =
-             Schema.validate_artifact(stale_policy_classification,
+             Orbital.Artifact.Catalog.validate(stale_policy_classification,
                schema_contract: "contact_intent.v2"
              )
 
@@ -147,7 +145,9 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "contact_intent_summary.v2")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "contact_intent_summary.v2"
+             )
   end
 
   test "verifies curated refreshed window reference fixtures" do
@@ -184,12 +184,14 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "refreshed_window.v1")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "refreshed_window.v1")
 
     stale_sample_count = Map.put(report, "sample_count", 4)
 
     assert {:error, stale_sample_count_report} =
-             Schema.validate_artifact(stale_sample_count, schema_contract: "refreshed_window.v1")
+             Orbital.Artifact.Catalog.validate(stale_sample_count,
+               schema_contract: "refreshed_window.v1"
+             )
 
     assert Enum.any?(
              stale_sample_count_report["errors"],
@@ -231,12 +233,14 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "source_window_lineage.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "source_window_lineage.v1"
+             )
 
     stale_source_window_type = Map.put(report, "source_window_type", "target_visibility")
 
     assert {:error, stale_source_window_type_report} =
-             Schema.validate_artifact(stale_source_window_type,
+             Orbital.Artifact.Catalog.validate(stale_source_window_type,
                schema_contract: "source_window_lineage.v1"
              )
 

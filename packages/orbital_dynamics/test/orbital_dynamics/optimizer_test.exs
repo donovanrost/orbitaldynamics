@@ -1,7 +1,6 @@
 defmodule OrbitalDynamics.OptimizerTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Schema
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSelection
 
   test "declares optimizer contract capabilities" do
@@ -210,10 +209,10 @@ defmodule OrbitalDynamics.OptimizerTest do
     opts = [steps: %{x: 1.0}, bounds: %{x: {0.0, 5.0}}, id_prefix: "repeatable"]
 
     first =
-      OrbitalDynamics.FacadeCompat.explainable_local_search(%{x: 3.0}, score_terms_fun, opts)
+      Orbital.Optimization.LocalSearch.explainable(%{x: 3.0}, score_terms_fun, opts)
 
     second =
-      OrbitalDynamics.FacadeCompat.explainable_local_search(%{"x" => 3.0}, score_terms_fun, opts)
+      Orbital.Optimization.LocalSearch.explainable(%{"x" => 3.0}, score_terms_fun, opts)
 
     assert first == second
     assert first["selected_id"] == "repeatable:x:increase"
@@ -255,7 +254,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     assert contract["scoring_policy"] == %{"target_value_weight" => 1.0}
 
     assert {:ok, %{"schema_contract" => "optimizer_contract.v1"}} =
-             Schema.validate_artifact(contract)
+             Orbital.Artifact.Catalog.validate(contract)
   end
 
   test "compares ranked scenario rows with deterministic rank and value deltas" do
@@ -304,7 +303,7 @@ defmodule OrbitalDynamics.OptimizerTest do
              %{"scenario_id" => "burn_a", "status" => "left_only"}
            ] = comparison["rows"]
 
-    api_comparison = OrbitalDynamics.FacadeCompat.compare_scenario_rankings(left, right)
+    api_comparison = Orbital.Optimization.Comparison.compare_rankings(left, right)
 
     assert get_in(api_comparison, ["winner", "changed"]) == true
   end
@@ -341,7 +340,7 @@ defmodule OrbitalDynamics.OptimizerTest do
            } = Enum.find(report["rows"], &(&1["scenario_id"] == "burn_b"))
 
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "builds schema-versioned ranking comparison reports" do
@@ -362,10 +361,10 @@ defmodule OrbitalDynamics.OptimizerTest do
              Orbital.Optimization.Comparison.ranking_comparison_model_limits()
 
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     api_report =
-      OrbitalDynamics.FacadeCompat.ranking_comparison_report(
+      Orbital.Optimization.Comparison.ranking_comparison_report(
         [%{scenario_id: "burn_a", value: 7010.0}],
         [%{scenario_id: "burn_a", value: 7011.0}]
       )
@@ -425,9 +424,9 @@ defmodule OrbitalDynamics.OptimizerTest do
     assert report["assumptions"]["search_performed"] == false
 
     assert {:ok, %{"schema_contract" => "pareto_frontier_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
-    assert OrbitalDynamics.FacadeCompat.pareto_frontier_report(rows,
+    assert Orbital.Optimization.Comparison.pareto_frontier_report(rows,
              objective_directions: %{coverage: "maximize", risk: "minimize"}
            )["frontier_count"] == 3
   end
@@ -459,7 +458,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     assert report["dominated_ids"] == ["dominated"]
 
     assert {:ok, %{"schema_contract" => "pareto_frontier_report.v1"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "schema rejects incomplete optimizer contracts" do
@@ -469,7 +468,7 @@ defmodule OrbitalDynamics.OptimizerTest do
       "optimizer" => "per_spacecraft_greedy_non_overlapping"
     }
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],
@@ -483,7 +482,7 @@ defmodule OrbitalDynamics.OptimizerTest do
       "model" => "objective_vector_pareto_frontier"
     }
 
-    assert {:error, report} = Schema.validate_artifact(invalid)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
 
     assert Enum.any?(
              report["errors"],

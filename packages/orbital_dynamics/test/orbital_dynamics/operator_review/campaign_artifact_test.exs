@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
 
     package = OperatorReview.from_campaign_artifact(artifact)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(artifact) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(artifact) == package
 
     assert %{
              "source_artifact_type" => "campaign_plan.v2",
@@ -73,11 +73,11 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_package = Map.put(package, "review_type_counts", %{"contact_contention_review" => 1})
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_package)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_package)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
 
     invalid_scalar_count = Map.put(package, "contention_recommendation_count", 0)
 
-    assert {:error, scalar_count_report} = Schema.validate_artifact(invalid_scalar_count)
+    assert {:error, scalar_count_report} = Orbital.Artifact.Catalog.validate(invalid_scalar_count)
 
     assert Enum.any?(
              scalar_count_report["errors"],
@@ -96,7 +96,8 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
 
     stale_model_limits = Map.put(package, "model_limits", ["no_schedule_mutation"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -207,7 +208,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   test "campaign review package lifts one exact local-search trace row" do
@@ -237,6 +238,6 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
     assert row["selected_activity_ids"] == trace["selected_activity_ids"]
     assert row["selected_activity_count"] == trace["selected_activity_count"]
     assert row["required_operator_action"] == "review_local_search"
-    assert {:ok, _report} = Schema.validate_artifact(package)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(package)
   end
 end

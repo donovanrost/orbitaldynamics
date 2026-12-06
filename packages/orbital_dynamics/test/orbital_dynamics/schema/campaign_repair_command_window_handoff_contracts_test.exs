@@ -4,7 +4,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.Schema
 
   @repair_command_window_source "command_window_report.rows"
   @repair_source_command_window_source "campaign_repair.source_command_window_report.rows"
@@ -51,14 +50,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
   end
 
   test "validates generated Repair command-window review handoffs", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
   end
 
   test "keeps additive generated command-window handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     review_index = command_window_review_index(repair)
     import_index = command_window_import_index(repair)
@@ -78,7 +77,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
         end
       )
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects generated Repair command-window review handoff drift", %{repair: repair} do
@@ -142,7 +141,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -150,7 +149,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
   test "validates source Repair command-window review handoffs", %{
     source_repair: repair
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     assert ["cmd_window", "uplink_contact"] ==
              repair
@@ -169,7 +168,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -192,7 +191,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects source Repair command-window review handoff drift", %{
@@ -257,7 +256,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end

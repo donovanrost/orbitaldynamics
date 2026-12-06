@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
   test "validates generated V1 campaign artifacts and proposed contact contracts" do
     artifact = campaign_artifact()
 
-    assert {:ok, report} = Schema.validate_artifact(artifact)
+    assert {:ok, report} = Orbital.Artifact.Catalog.validate(artifact)
     assert report["schema_contract"] == "campaign_plan.v2"
     assert report["status"] == "pass"
 
@@ -157,45 +157,47 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     }
 
     assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
-             Schema.validate_artifact(contention_report)
+             Orbital.Artifact.Catalog.validate(contention_report)
 
     assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
-             Schema.validate_artifact(resolution_report)
+             Orbital.Artifact.Catalog.validate(resolution_report)
 
     invalid_contention_input_count =
       Map.put(contention_report, "input_contact_count", 1.0)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_contention_input_count)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_contention_input_count)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.input_contact_count"))
 
     invalid_contention_optional_count =
       Map.put(contention_report, "invalid_contact_input_count", -1)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_contention_optional_count)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_contention_optional_count)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.invalid_contact_input_count"))
 
     invalid_contention_group_count =
       put_in(contention_report, ["conflict_groups", Access.at(0), "contact_count"], 1.0)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_contention_group_count)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_contention_group_count)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.conflict_groups[0].contact_count"))
 
     invalid_resolution_count =
       Map.put(resolution_report, "recommendation_count", -1)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_resolution_count)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_resolution_count)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.recommendation_count"))
 
     invalid_resolution_candidate_count =
       put_in(resolution_report, ["recommendations", Access.at(0), "candidate_count"], 1.0)
 
-    assert {:error, report} = Schema.validate_artifact(invalid_resolution_candidate_count)
+    assert {:error, report} =
+             Orbital.Artifact.Catalog.validate(invalid_resolution_candidate_count)
+
     assert Enum.any?(report["errors"], &(&1["path"] == "$.recommendations[0].candidate_count"))
 
     invalid_contention =
       put_in(contention_report, ["conflict_groups", Access.at(0), "id"], "bad id")
 
-    assert {:error, report} = Schema.validate_artifact(invalid_contention)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_contention)
     assert Enum.any?(report["errors"], &(&1["path"] == "$.conflict_groups[0].id"))
 
     invalid_resolution =
@@ -205,7 +207,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
         "bad id"
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_resolution)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_resolution)
 
     assert Enum.any?(
              report["errors"],
@@ -219,7 +221,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
         -1
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_priority_evidence)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_priority_evidence)
 
     assert Enum.any?(
              report["errors"],
@@ -233,7 +235,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
         -1
       )
 
-    assert {:error, report} = Schema.validate_artifact(invalid_missing_priority_count)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid_missing_priority_count)
 
     assert Enum.any?(
              report["errors"],
@@ -250,7 +252,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       read_json!("study_results/contact_contention_resolution_report_v2.json")
 
     assert {:ok, %{"schema_contract" => "station_calendar_provider.v1"}} =
-             Schema.validate_artifact(station_provider)
+             Orbital.Artifact.Catalog.validate(station_provider)
 
     provider_with_direction_aliases =
       update_in(station_provider, ["entries", Access.at(0)], fn entry ->
@@ -262,7 +264,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       end)
 
     assert {:ok, %{"schema_contract" => "station_calendar_provider.v1"}} =
-             Schema.validate_artifact(provider_with_direction_aliases)
+             Orbital.Artifact.Catalog.validate(provider_with_direction_aliases)
 
     invalid_provider_direction_alias =
       put_in(provider_with_direction_aliases, ["entries", Access.at(0), "directions"], [
@@ -271,7 +273,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       ])
 
     assert {:error, invalid_provider_direction_report} =
-             Schema.validate_artifact(invalid_provider_direction_alias)
+             Orbital.Artifact.Catalog.validate(invalid_provider_direction_alias)
 
     assert Enum.any?(
              invalid_provider_direction_report["errors"],
@@ -291,7 +293,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
            } = station_provider
 
     assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
-             Schema.validate_artifact(contention_report)
+             Orbital.Artifact.Catalog.validate(contention_report)
 
     expected_contention_assumptions = contact_contention_report_capability_assumptions()
 
@@ -383,7 +385,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       Map.put(contention_report, "model_limits", ["artifact_level_only"])
 
     assert {:error, contention_limits_report} =
-             Schema.validate_artifact(invalid_contention_limits)
+             Orbital.Artifact.Catalog.validate(invalid_contention_limits)
 
     assert Enum.any?(contention_limits_report["errors"], &(&1["path"] == "$.model_limits"))
 
@@ -391,7 +393,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       Map.put(contention_report, "duplicate_contact_candidate_count", 99)
 
     assert {:error, contention_duplicate_count_report} =
-             Schema.validate_artifact(invalid_contention_duplicate_count)
+             Orbital.Artifact.Catalog.validate(invalid_contention_duplicate_count)
 
     assert Enum.any?(
              contention_duplicate_count_report["errors"],
@@ -403,7 +405,8 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
         "bad id"
       ])
 
-    assert {:error, group_station_id_report} = Schema.validate_artifact(invalid_group_station_id)
+    assert {:error, group_station_id_report} =
+             Orbital.Artifact.Catalog.validate(invalid_group_station_id)
 
     assert Enum.any?(
              group_station_id_report["errors"],
@@ -418,7 +421,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       )
 
     assert {:error, group_duplicate_id_count_report} =
-             Schema.validate_artifact(invalid_group_duplicate_id_count)
+             Orbital.Artifact.Catalog.validate(invalid_group_duplicate_id_count)
 
     assert Enum.any?(
              group_duplicate_id_count_report["errors"],
@@ -433,7 +436,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       )
 
     assert {:error, group_source_candidate_id_report} =
-             Schema.validate_artifact(invalid_group_source_candidate_id)
+             Orbital.Artifact.Catalog.validate(invalid_group_source_candidate_id)
 
     assert Enum.any?(
              group_source_candidate_id_report["errors"],
@@ -459,7 +462,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
            } = contention_report
 
     assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
-             Schema.validate_artifact(resolution_report)
+             Orbital.Artifact.Catalog.validate(resolution_report)
 
     assert {:ok, resolution_schema} =
              Schema.json_schema("contact_contention_resolution_report.v2")
@@ -521,7 +524,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       Map.put(resolution_report, "model_limits", ["artifact_level_only"])
 
     assert {:error, resolution_limits_report} =
-             Schema.validate_artifact(invalid_resolution_limits)
+             Orbital.Artifact.Catalog.validate(invalid_resolution_limits)
 
     assert Enum.any?(resolution_limits_report["errors"], &(&1["path"] == "$.model_limits"))
 
@@ -533,7 +536,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       )
 
     assert {:error, recommendation_station_id_report} =
-             Schema.validate_artifact(invalid_recommendation_station_id)
+             Orbital.Artifact.Catalog.validate(invalid_recommendation_station_id)
 
     assert Enum.any?(
              recommendation_station_id_report["errors"],
@@ -548,7 +551,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
       )
 
     assert {:error, source_candidate_id_report} =
-             Schema.validate_artifact(invalid_source_candidate_id)
+             Orbital.Artifact.Catalog.validate(invalid_source_candidate_id)
 
     assert Enum.any?(
              source_candidate_id_report["errors"],
@@ -579,12 +582,12 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     summary = read_json!("study_results/contact_contention_resolution_summary_v2.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(resolution_report)
+      Orbital.Contacts.ContactPlanning.ContactContention.resolution_summary(resolution_report)
 
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "source_artifact_type" => "contact_contention_resolution_report.v2",
@@ -695,7 +698,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     ]
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.contact_contention_report(
+      Orbital.Contacts.ContactPlanning.ContactContention.report(
         contacts,
         source: "generated_cross_station_spacecraft_contention_fixture"
       )
@@ -703,7 +706,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     assert generated_report == report
 
     assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "schema_contract" => "contact_contention_report.v2",
@@ -793,7 +796,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     ]
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.contact_intent_summary(
+      Orbital.Contacts.ContactPlanning.ContactIntent.summary(
         activities,
         approval_policy: %{policy_bundle_id: "ground_network_allocation_v1"}
       )
@@ -801,7 +804,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "contact_intent_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "source_artifact_type" => "contact_intent.v2",
@@ -908,7 +911,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     ]
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.link_capacity_summary(
+      Orbital.Contacts.ContactPlanning.LinkCapacity.summary(
         contacts,
         selected_contacts,
         policy: %{required_downlink_mb_by_ground_station: %{equator_prime: 100.0}},
@@ -918,7 +921,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "link_capacity_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "source_artifact_type" => "link_capacity_report.v2",
@@ -992,14 +995,14 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     summary = read_json!("study_results/relay_data_path_summary_v1.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.relay_data_path_summary(summary["rows"],
+      Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary(summary["rows"],
         source: summary["source"]
       )
 
     assert generated_summary == summary
 
     assert {:ok, %{"schema_contract" => "relay_data_path_summary.v1"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert %{
              "schema_contract" => "relay_data_path_summary.v1",

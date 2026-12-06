@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
     only: [
       candidate_refresh_contact_contention_challenge_fixture: 0,
@@ -60,7 +58,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtureTest do
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh contact intent direction replay fixtures" do
@@ -180,6 +178,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtureTest do
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
   end
 end

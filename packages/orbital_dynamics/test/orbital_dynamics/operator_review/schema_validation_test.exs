@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
+  alias OrbitalDynamics.{OperatorReview}
 
   test "schema validation report source ids use generated report ids" do
     assert %{"source_artifact_id" => "schema_validation:campaign_plan.v2:artifact_file:fail"} =
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     package = OperatorReview.from_schema_validation_report(report)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(report) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "schema_validation_report.v1",
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
 
     invalid_source_status =
       update_in(package, ["rows"], fn [row] ->
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
       end)
 
     assert {:error, invalid_source_status_report} =
-             Schema.validate_artifact(invalid_source_status)
+             Orbital.Artifact.Catalog.validate(invalid_source_status)
 
     assert Enum.any?(
              invalid_source_status_report["errors"],
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     package = OperatorReview.from_schema_validation_batch_report(batch)
 
-    assert OrbitalDynamics.FacadeCompat.operator_review_package(batch) == package
+    assert OrbitalDynamics.OperatorReview.from_artifact(batch) == package
 
     assert %{
              "source_artifact_type" => "schema_validation_batch_report.v1",
@@ -152,10 +152,10 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
            } = package
 
     assert {:ok, %{"schema_contract" => "schema_validation_batch_report.v1"}} =
-             Schema.validate_artifact(batch)
+             Orbital.Artifact.Catalog.validate(batch)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(package)
+             Orbital.Artifact.Catalog.validate(package)
   end
 
   defp schema_validation_report do

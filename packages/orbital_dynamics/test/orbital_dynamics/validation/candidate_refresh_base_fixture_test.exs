@@ -3,8 +3,6 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Schema
-
   import OrbitalDynamics.Validation.CandidateRefreshBaseFixtures,
     only: [
       candidate_refresh_fixture: 0,
@@ -33,7 +31,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
 
     stale_validation_level =
       put_in(
@@ -43,7 +41,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
       )
 
     assert {:error, stale_validation_level_report} =
-             Schema.validate_artifact(stale_validation_level,
+             Orbital.Artifact.Catalog.validate(stale_validation_level,
                schema_contract: "candidate_refresh.v2"
              )
 
@@ -87,7 +85,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
            ]) == ["antenna_unavailable", "payload_unavailable"]
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "candidate_refresh.v2")
 
     stale_resource_pressure_count =
       put_in(
@@ -102,7 +100,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
       )
 
     assert {:error, stale_resource_pressure_report} =
-             Schema.validate_artifact(stale_resource_pressure_count,
+             Orbital.Artifact.Catalog.validate(stale_resource_pressure_count,
                schema_contract: "candidate_refresh.v2"
              )
 

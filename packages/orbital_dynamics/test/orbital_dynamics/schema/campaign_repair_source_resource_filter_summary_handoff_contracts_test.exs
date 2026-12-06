@@ -6,7 +6,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
   alias OrbitalDynamics.CampaignPlanner.TestSupport
   alias OrbitalDynamics.OperatorReview.FilterReview
   alias Orbital.Resources.ResourceFilter
-  alias OrbitalDynamics.Schema
 
   @source_prefix "campaign_repair.source_resource_filter_summary"
   @source @source_prefix <> ".review_rows"
@@ -39,7 +38,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     review_rows = source_review_rows(repair)
     import_rows = source_import_rows(repair)
@@ -111,7 +110,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
         candidate_refresh: candidate_refresh
       )
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(repair)
 
     assert Enum.map(source_review_rows(repair), &{&1["source"], &1["subject_id"]}) == [
              {@source_prefix <> ".invalid_resource_summary_inputs", "summary_bad_resource"},
@@ -128,7 +127,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     assert {:ok, %{"schema_version" => 3}} =
              repair
              |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     older =
       repair
@@ -147,7 +146,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Orbital.Artifact.Catalog.validate(older)
   end
 
   test "rejects source resource-filter summary identity drift at every produced path", %{
@@ -179,7 +178,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -212,7 +211,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
@@ -253,7 +252,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     ]
 
     for {expected_path, invalid} <- invalid_cases do
-      assert {:error, report} = Schema.validate_artifact(invalid)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(invalid)
       assert Enum.any?(report["errors"], &(&1["path"] == expected_path))
     end
   end
