@@ -196,11 +196,13 @@
   {"OrbitalDynamics.Contracts.CampaignPlanProposedContactContracts", "Orbital.Campaign.Contracts.CampaignPlanProposedContactContracts"},
   {"OrbitalDynamics.Contracts.CampaignPlanProvenanceContracts", "Orbital.Campaign.Contracts.CampaignPlanProvenanceContracts"},
   {"OrbitalDynamics.Contracts.CampaignPlanScoreContracts", "Orbital.Campaign.Contracts.CampaignPlanScoreContracts"},
+  {"OrbitalDynamics.Contracts.CampaignPlanSpec", "Orbital.Campaign.Contracts.CampaignPlanSpec"},
   {"OrbitalDynamics.Contracts.CampaignPlanSpec.Activities", "Orbital.Campaign.Contracts.CampaignPlanSpec.Activities"},
   {"OrbitalDynamics.Contracts.CampaignPlanSpec.ActivityContext", "Orbital.Campaign.Contracts.CampaignPlanSpec.ActivityContext"},
   {"OrbitalDynamics.Contracts.CampaignPlanSpec.ApprovalRequirements", "Orbital.Campaign.Contracts.CampaignPlanSpec.ApprovalRequirements"},
   {"OrbitalDynamics.Contracts.CampaignPlanSpec.ApprovalRuleMatches", "Orbital.Campaign.Contracts.CampaignPlanSpec.ApprovalRuleMatches"},
   {"OrbitalDynamics.Contracts.CampaignPlanSpec.BaseScoringPolicy", "Orbital.Campaign.Contracts.CampaignPlanSpec.BaseScoringPolicy"},
+  {"OrbitalDynamics.Contracts.CampaignPlanSpec.Checks", "Orbital.Campaign.Contracts.CampaignPlanSpec.Checks"},
   {"OrbitalDynamics.Contracts.CampaignPlanSpec.ContactIntents", "Orbital.Campaign.Contracts.CampaignPlanSpec.ContactIntents"},
   {"OrbitalDynamics.Contracts.CampaignPlanSpec.Escalations", "Orbital.Campaign.Contracts.CampaignPlanSpec.Escalations"},
   {"OrbitalDynamics.Contracts.CampaignPlanSpec.PlanningHorizon", "Orbital.Campaign.Contracts.CampaignPlanSpec.PlanningHorizon"},
@@ -425,5 +427,11 @@
   {"OrbitalDynamics.Constraints.CampaignLocalTest", "Orbital.Campaign.Constraints.CampaignLocalTest"},
   {"OrbitalDynamics.OptimizerHardFeasibilityTest", "Orbital.Campaign.OptimizerHardFeasibilityTest"},
   {"OrbitalDynamics.OrbitDataOemInterpolationTest", "Orbital.Campaign.OrbitDataOemInterpolationTest"},
-  {"OrbitalDynamics.TimelineCandidateRejectionTest", "Orbital.Campaign.TimelineCandidateRejectionTest"}
+  {"OrbitalDynamics.TimelineCandidateRejectionTest", "Orbital.Campaign.TimelineCandidateRejectionTest"},
+  {"OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest", "Orbital.Campaign.Planner.CampaignEclipseFilteringTest"},
+  {"OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest", "Orbital.Campaign.Planner.CampaignObjectiveDownlinkTest"},
+  {"OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest", "Orbital.Campaign.Planner.CampaignStationAvailabilityTest"},
+  {"OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest", "Orbital.Campaign.Planner.V1LocalSearchSelectionTest"},
+  {"OrbitalDynamics.CampaignPlannerTest", "Orbital.Campaign.CampaignPlannerTest"},
+  {"OrbitalDynamics.StudyResultArtifactTest", "Orbital.Campaign.StudyResultArtifactTest"}
 ]

@@ -12,24 +12,24 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationSourceContracts
     source_report =
       "study_results/station_calendar_report_v2.json"
       |> read_json!()
-      |> OrbitalDynamics.FacadeCompat.station_reservation_report()
+      |> Orbital.Contacts.GroundNetwork.StationCalendar.reservation_report()
 
     %{artifact: Map.put(artifact, "source_station_reservation_report", source_report)}
   end
 
   test "validates the optional V2 source station-reservation report", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "station_reservation_report.v2"}} =
              artifact
              |> Map.fetch!("source_station_reservation_report")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_station_reservation_report")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   test "rejects V2 source station-reservation drift at the source path", %{
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationSourceContracts
         "legacy_station_reservation"
       )
 
-    assert {:error, model_report} = Schema.validate_artifact(invalid_model)
+    assert {:error, model_report} = Orbital.Artifact.Catalog.validate(invalid_model)
 
     assert Enum.any?(
              model_report["errors"],
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationSourceContracts
 
     invalid_shape = Map.put(artifact, "source_station_reservation_report", [])
 
-    assert {:error, shape_report} = Schema.validate_artifact(invalid_shape)
+    assert {:error, shape_report} = Orbital.Artifact.Catalog.validate(invalid_shape)
 
     assert Enum.any?(
              shape_report["errors"],
