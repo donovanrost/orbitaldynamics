@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Timeline.Model do
   Declared vocabulary, model limits and capabilities of the timeline reports.
   """
 
-  alias OrbitalDynamics.Timeline.RevisionReplay
+  alias OrbitalDynamics.Timeline.RevisionIdentity
 
   @schema_contract "operational_timeline_report.v1"
   @diff_schema_contract "timeline_diff_report.v1"
@@ -469,9 +469,9 @@ defmodule OrbitalDynamics.Timeline.Model do
       transition_application_artifact_contract: @transition_application_schema_contract,
       transition_application_summary_artifact_contract:
         @transition_application_summary_schema_contract,
-      timeline_revision_contract: RevisionReplay.schema_contract(),
-      timeline_revision_identity_scheme: RevisionReplay.identity_scheme(),
-      timeline_revision_canonicalization: RevisionReplay.canonicalization(),
+      timeline_revision_contract: RevisionIdentity.schema_contract(),
+      timeline_revision_identity_scheme: RevisionIdentity.identity_scheme(),
+      timeline_revision_canonicalization: RevisionIdentity.canonicalization(),
       timeline_revision_replay_limits: [
         :pure_artifact_replay,
         :no_revision_store,
@@ -605,7 +605,7 @@ defmodule OrbitalDynamics.Timeline.Model do
         :timeline_transition_selected_activities,
         :timeline_preservation_status
       ],
-      cadence_import_statuses: OrbitalDynamics.Policy.cadence_import_statuses(),
+      cadence_import_statuses: OrbitalDynamics.Timeline.CadenceImportPolicy.statuses(),
       execution_boundaries: @execution_boundaries,
       timeline_integrity_issue_types: @timeline_integrity_issue_types,
       dependency_impact_summary_fields: @dependency_impact_summary_fields,

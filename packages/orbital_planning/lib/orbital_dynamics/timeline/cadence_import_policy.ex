@@ -1,6 +1,10 @@
 defmodule OrbitalDynamics.Timeline.CadenceImportPolicy do
   @moduledoc false
 
+  @statuses ~w(invalid missing not_applicable present)
+
+  def statuses, do: @statuses
+
   def normalize(%{"cadence_import" => %{} = cadence_import} = activity) do
     Map.put(
       activity,

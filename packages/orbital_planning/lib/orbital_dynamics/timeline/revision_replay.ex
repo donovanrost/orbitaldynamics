@@ -3,15 +3,17 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
 
   alias Orbital.Artifact.Encoding
 
-  @schema_contract "timeline_revision.v1"
-  @identity_scheme "sha256_canonical_json"
-  @canonicalization "timeline_revision_content.v1"
+  alias OrbitalDynamics.Timeline.RevisionIdentity
+
+  @schema_contract RevisionIdentity.schema_contract()
+  @identity_scheme RevisionIdentity.identity_scheme()
+  @canonicalization RevisionIdentity.canonicalization()
   @revision_id_prefix "timeline_revision.sha256:"
   @batch_id_prefix "timeline_transition_batch.sha256:"
 
-  def schema_contract, do: @schema_contract
-  def identity_scheme, do: @identity_scheme
-  def canonicalization, do: @canonicalization
+  defdelegate schema_contract, to: RevisionIdentity
+  defdelegate identity_scheme, to: RevisionIdentity
+  defdelegate canonicalization, to: RevisionIdentity
 
   def put_revision_evidence(
         report,

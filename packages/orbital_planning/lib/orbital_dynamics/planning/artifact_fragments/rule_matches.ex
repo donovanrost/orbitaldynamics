@@ -21,10 +21,10 @@ defmodule OrbitalDynamics.Planning.ArtifactFragments.RuleMatches do
   field :approval_statuses, list_of(:string)
 
   field :cadence_import_status,
-        enum({OrbitalDynamics.Timeline, :capabilities, [], :cadence_import_statuses})
+        enum({OrbitalDynamics.Timeline.Model, :capabilities, [], :cadence_import_statuses})
 
   field :cadence_import_statuses,
-        list_of(enum({OrbitalDynamics.Timeline, :capabilities, [], :cadence_import_statuses}))
+        list_of(enum({OrbitalDynamics.Timeline.Model, :capabilities, [], :cadence_import_statuses}))
 
   field :capacity_fraction, :number
   field :classification, enum({OrbitalDynamics.Policy, :capabilities, [], :classifications})

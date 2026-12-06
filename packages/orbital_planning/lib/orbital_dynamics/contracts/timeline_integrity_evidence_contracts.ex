@@ -267,6 +267,6 @@ defmodule OrbitalDynamics.Contracts.TimelineIntegrityEvidenceContracts do
   defp issue_ids(_issues_list, _field), do: nil
 
   defp timeline_integrity_issue_types do
-    OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+    OrbitalDynamics.Timeline.Model.capabilities().timeline_integrity_issue_types
   end
 end

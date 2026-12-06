@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog.TemplateSpec do
   field :id, :stable_id, required: true
 
   field :activity_type,
-        enum({OrbitalDynamics.Timeline, :capabilities, [], :supported_activity_types}),
+        enum({OrbitalDynamics.Timeline.Model, :capabilities, [], :supported_activity_types}),
         required: true
 
   field :template_version, :integer, required: true, min: 1
@@ -30,10 +30,10 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog.TemplateSpec do
     field :allow_overlap, :boolean
 
     field :approval_status,
-          enum({OrbitalDynamics.Timeline, :capabilities, [], :approval_statuses})
+          enum({OrbitalDynamics.Timeline.Model, :capabilities, [], :approval_statuses})
 
     field :locked, :boolean
-    field :status, enum({OrbitalDynamics.Timeline, :capabilities, [], :activity_statuses})
+    field :status, enum({OrbitalDynamics.Timeline.Model, :capabilities, [], :activity_statuses})
   end
 
   field :operational_hints, :object do
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog.TemplateSpec do
 
   field :precondition_hints, list_of(:object) do
     field :precondition_type,
-          enum({OrbitalDynamics.Timeline, :capabilities, [], :activity_precondition_types}),
+          enum({OrbitalDynamics.Timeline.Model, :capabilities, [], :activity_precondition_types}),
           required: true
 
     field :blocking, :boolean
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog.TemplateSpec do
     field :reason, :string
 
     field :status,
-          enum({OrbitalDynamics.Timeline, :capabilities, [], :activity_precondition_statuses})
+          enum({OrbitalDynamics.Timeline.Model, :capabilities, [], :activity_precondition_statuses})
 
     field :value, :json_term
   end
@@ -105,6 +105,6 @@ defmodule OrbitalDynamics.ActivityTemplateCatalog.TemplateSpec do
         [],
         path,
         artifact,
-        OrbitalDynamics.Timeline.capabilities()
+        OrbitalDynamics.Timeline.Model.capabilities()
       )
 end

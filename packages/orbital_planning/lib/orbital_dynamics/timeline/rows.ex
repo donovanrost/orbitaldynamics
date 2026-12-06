@@ -332,4 +332,12 @@ defmodule OrbitalDynamics.Timeline.Rows do
       OrbitalDynamics.Timeline.Report.provider_result_failure?(Map.get(row, "contact_result")) or
       OrbitalDynamics.Timeline.Report.provider_result_failure?(Map.get(row, "command_result"))
   end
+
+  @doc false
+  def maybe_preserve_transition_application_provenance(row, activity) do
+    case Map.get(activity, "transition_application_provenance") do
+      %{} = provenance -> Map.put(row, "transition_application_provenance", provenance)
+      _other -> row
+    end
+  end
 end

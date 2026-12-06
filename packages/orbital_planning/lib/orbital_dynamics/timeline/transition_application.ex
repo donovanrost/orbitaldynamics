@@ -504,14 +504,6 @@ defmodule OrbitalDynamics.Timeline.TransitionApplication do
   end
 
   @doc false
-  def maybe_preserve_transition_application_provenance(row, activity) do
-    case Map.get(activity, "transition_application_provenance") do
-      %{} = provenance -> Map.put(row, "transition_application_provenance", provenance)
-      _other -> row
-    end
-  end
-
-  @doc false
   def selection("preserve_source", source, _replacement) when is_map(source) do
     %{
       "application_status" => "source_preserved_pending_review",

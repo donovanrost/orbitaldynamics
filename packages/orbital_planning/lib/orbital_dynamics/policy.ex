@@ -382,7 +382,7 @@ defmodule OrbitalDynamics.Policy do
   @doc """
   Cadence import status vocabulary shared by policy rule matches and the timeline.
   """
-  def cadence_import_statuses, do: ~w(invalid missing not_applicable present)
+  def cadence_import_statuses, do: OrbitalDynamics.Timeline.CadenceImportPolicy.statuses()
 
   @doc "Known model limits as strings."
   def model_limits do

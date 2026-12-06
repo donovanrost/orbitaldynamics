@@ -28,10 +28,10 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
   alias OrbitalDynamics.Communications.SpecFragments.ApprovalRuleMatches
   alias OrbitalDynamics.Communications.SpecFragments.PolicyDecision
   alias OrbitalDynamics.Contracts.StationCalendarContactCountContracts
-  alias OrbitalDynamics.Timeline
+  alias OrbitalDynamics.Timeline.Model, as: TimelineModel
 
   @model_limits {ContactIntent, :model_limits, []}
-  @issue_types {Timeline, :capabilities, [], :timeline_integrity_issue_types}
+  @issue_types {TimelineModel, :capabilities, [], :timeline_integrity_issue_types}
   @directions ["downlink", "uplink", "command", "tracking", "health_check"]
   @classifications ["auto_approvable", "operator_review_required", "blocked_by_policy"]
 

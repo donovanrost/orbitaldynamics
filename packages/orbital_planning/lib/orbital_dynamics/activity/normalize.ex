@@ -833,7 +833,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   end
 
   defp maybe_preserve_transition_application_provenance(row, activity) do
-    OrbitalDynamics.Timeline.TransitionApplication.maybe_preserve_transition_application_provenance(
+    OrbitalDynamics.Timeline.Rows.maybe_preserve_transition_application_provenance(
       row,
       activity
     )
