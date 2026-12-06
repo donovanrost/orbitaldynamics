@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanAssumptionContractsTest do
     "timeline_selector" => "per_spacecraft_greedy_non_overlapping",
     "resource_filter" => "resource_summary_availability_and_margin_filter",
     "contact_filter" => "ground_network_availability_filter_before_ranking",
-    "cadence_integration" => "artifact_only_no_api_or_database_writes"
+    "scheduler_handoff_integration" => "artifact_only_no_api_or_database_writes"
   }
 
   @required_fields Map.keys(@fixed_fields) ++ ["constraints", "scoring_policy"]

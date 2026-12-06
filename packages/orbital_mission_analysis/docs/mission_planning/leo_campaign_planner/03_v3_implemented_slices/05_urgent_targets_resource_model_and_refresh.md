@@ -126,7 +126,7 @@ into ground-network intervals before branch-local candidate refresh. Derived
 station outage, reservation, and reduced-capacity branches then carry provider
 provenance and trust-boundary evidence into generated contact filtering without
 calling provider APIs or reserving station time. Prior station-calendar,
-operator-review, and Cadence-import station availability evidence is normalized
+operator-review, and scheduler-handoff station availability evidence is normalized
 for case, whitespace, hyphen, atom, and outage/down/offline variants before V3
 branch-event typing, so provider-shaped `Reserved` or `Reduced Capacity` rows
 replay the same branch-local refresh as canonical planner rows. Catalog-only ground-station
@@ -135,11 +135,11 @@ event interval exists for the same station, so declared provider trust remains
 declared in contact-filter review evidence. Suppressed-contact rows flatten the
 applied provider entry ID as `station_calendar_entry_id`, including provider
 rows that only supplied `id` or nested the provider ID under
-`source_station_calendar_entry`, so Cadence-facing queues can route by stable
+`source_station_calendar_entry`, so scheduler-facing queues can route by stable
 calendar entry without reopening nested source evidence, even when the contact
 itself is malformed and routed to invalid-input review.
 Strategy-level `operator_review_package.v1` rows lift those branch-local
-allocation rows out of nested repair results, so Cadence-facing review queues
+allocation rows out of nested repair results, so scheduler-facing review queues
 can see allocated, deferred, and blocked contact decisions alongside branch
 comparison rows. Branch-comparison rows also flatten repaired link-capacity
 requirement evidence, including selected capacity, required downlink demand,

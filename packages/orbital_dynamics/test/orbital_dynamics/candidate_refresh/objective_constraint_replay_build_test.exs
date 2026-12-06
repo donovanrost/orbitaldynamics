@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
              Schema.validate_artifact(artifact)
   end
 
-  test "replays constraint downlink pressure from Cadence import manifests" do
+  test "replays constraint downlink pressure from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "constraint_report.v1",
       "rows" => [
@@ -132,14 +132,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
       ]
     }
 
-    manifest = CadenceImport.from_constraint_report(report)
+    manifest = HandoffManifest.from_constraint_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 

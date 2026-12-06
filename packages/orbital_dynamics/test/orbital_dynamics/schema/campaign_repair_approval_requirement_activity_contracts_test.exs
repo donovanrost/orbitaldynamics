@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
   end
 
   defp drop_approval_handoffs(repair) do
-    Map.drop(repair, ["operator_review_package", "cadence_import_manifest"])
+    Map.drop(repair, ["operator_review_package", "scheduler_handoff_manifest"])
   end
 
   defp read_json!(path) do

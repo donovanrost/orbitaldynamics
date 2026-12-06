@@ -24,7 +24,7 @@
   "drop:$.mission_state_snapshot@0": {"accept":false,"issues":[["$.mission_state_snapshot","is required"],["$.mission_state_snapshot","must be a map"]]},
   "drop:$.planner@0": {"accept":false,"issues":[["$.planner","is required"],["$.planner","must equal \"campaign_planner.v3\""]]},
   "drop:$.schema_version@0": {"accept":false,"issues":[["$.schema_version","is required"],["$.schema_version","must equal 3"]]},
-  "drop:$.source_plan_id@0": {"accept":false,"issues":[["$.cadence_import_manifest.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.source_plan_id","is required"]]},
+  "drop:$.source_plan_id@0": {"accept":false,"issues":[["$.scheduler_handoff_manifest.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.source_plan_id","is required"]]},
   "enum:$.branches[0].approval_status@0": {"accept":false,"issues":[["$.branch_comparison_report.rows[0].approval_status","must match the enclosing branch approval_status"],["$.branches[0].policy_decision.classification","must match branch approval_status"],["$.recommendation.approval_status","must match the recommended branch approval_status"]]},
   "enum:$.branches[0].events[0].provider_counteroffer_negotiation_state@0": {"accept":true,"issues":[]},
   "enum:$.branches[0].events[0].station_calendar_trust_boundary_status@0": {"accept":false,"issues":[["$.branches[0].events[0].station_calendar_trust_boundary_status","must be one of [\"declared\", \"missing\"]"]]},
@@ -146,7 +146,7 @@
   "pattern:$.branches[0].risk_indicators[0].station_calendar_provider_id@0": {"accept":false,"issues":[["$.recommendation.risks_remaining","must match the recommended branch risk_indicators"]]},
   "pattern:$.branches[0].risk_indicators[0].target_id@0": {"accept":false,"issues":[["$.recommendation.risks_remaining","must match the recommended branch risk_indicators"]]},
   "pattern:$.branches[0].risk_indicators[0].target_ids@0": {"accept":false,"issues":[["$.recommendation.risks_remaining","must match the recommended branch risk_indicators"]]},
-  "pattern:$.source_plan_id@0": {"accept":false,"issues":[["$.cadence_import_manifest.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.source_plan_id","must match stable ID pattern ^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"]]},
+  "pattern:$.source_plan_id@0": {"accept":false,"issues":[["$.scheduler_handoff_manifest.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.source_plan_id","must match stable ID pattern ^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"]]},
   "range2:$.branches[0].approval_requirements[0].activity_context.attitude_confidence@0": {"accept":false,"issues":[["$.branches[0].approval_requirements[0].activity_context.attitude_confidence","must be between 0.0 and 1.0"],["$.recommendation.requires_approval","must match the recommended branch approval_requirements"]]},
   "range2:$.branches[0].approval_requirements[0].activity_context.battery_state_of_charge@0": {"accept":false,"issues":[["$.branches[0].approval_requirements[0].activity_context.battery_state_of_charge","must be between 0.0 and 1.0"],["$.recommendation.requires_approval","must match the recommended branch approval_requirements"]]},
   "range2:$.branches[0].approval_requirements[0].activity_context.bit_error_rate@0": {"accept":false,"issues":[["$.branches[0].approval_requirements[0].activity_context.bit_error_rate","must be between 0.0 and 1.0"],["$.recommendation.requires_approval","must match the recommended branch approval_requirements"]]},
@@ -799,5 +799,5 @@
   "type:$.mission_state_snapshot@0": {"accept":false,"issues":[["$.mission_state_snapshot","must be a map"]]},
   "type:$.planner@0": {"accept":false,"issues":[["$.planner","must equal \"campaign_planner.v3\""]]},
   "type:$.schema_version@0": {"accept":false,"issues":[["$.schema_version","must equal 3"]]},
-  "type:$.source_plan_id@0": {"accept":false,"issues":[["$.cadence_import_manifest.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.source_plan_id","must be a stable ID string"]]}
+  "type:$.source_plan_id@0": {"accept":false,"issues":[["$.scheduler_handoff_manifest.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.provenance.source_plan_id","must match enclosing CampaignStrategy source_plan_id"],["$.source_plan_id","must be a stable ID string"]]}
 }

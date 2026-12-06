@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
   def gate_reason(_status), do: "import readiness summary requires review"
 
   def single_gate_id([id | _rest]) when id not in [nil, ""], do: id
-  def single_gate_id(_ids), do: "cadence_import"
+  def single_gate_id(_ids), do: "scheduler_handoff"
 
   def source_row(
         summary,

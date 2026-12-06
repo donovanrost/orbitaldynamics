@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
              Schema.validate_artifact(artifact)
   end
 
-  test "replays station calendar reports from operator review packages and Cadence import manifests" do
+  test "replays station calendar reports from operator review packages and scheduler handoff manifests" do
     report = %{
       "schema_contract" => "station_calendar_report.v1",
       "affected_contacts" => [
@@ -89,11 +89,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
     }
 
     package = OperatorReview.from_station_calendar_report(report)
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     for source <- [
           %{"source_operator_review_package" => package},
-          %{"source_cadence_import_manifest" => manifest}
+          %{"source_scheduler_handoff_manifest" => manifest}
         ] do
       artifact =
         result_set()
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
     }
 
     package = OperatorReview.from_station_calendar_report(report)
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     for {source, expected_path} <- [
           {
@@ -166,11 +166,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
             %{
               "source_result_artifact" => %{
                 "schema_contract" => "result_artifact.v1",
-                "cadence_import_manifest" => manifest,
+                "scheduler_handoff_manifest" => manifest,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
             },
-            "source_result_artifact.cadence_import_manifest.rows.source_station_calendar_review"
+            "source_result_artifact.scheduler_handoff_manifest.rows.source_station_calendar_review"
           }
         ] do
       artifact =

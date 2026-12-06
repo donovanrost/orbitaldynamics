@@ -381,7 +381,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
            ]) == ["timeline:health_check:0.0"]
 
     dependency_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == prior_source_branch_id)

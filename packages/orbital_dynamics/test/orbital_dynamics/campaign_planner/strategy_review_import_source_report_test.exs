@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
@@ -60,8 +60,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
       |> merge_artifact_rows(OperatorReview.from_contact_intent(contact_intent))
 
     import_manifest =
-      CadenceImport.from_schema_validation_report(schema_validation_report)
-      |> merge_artifact_rows(CadenceImport.from_contact_intent(contact_intent))
+      HandoffManifest.from_schema_validation_report(schema_validation_report)
+      |> merge_artifact_rows(HandoffManifest.from_contact_intent(contact_intent))
 
     mission_state =
       mission_state_with_refresh_inputs()
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
         review_package
       )
       |> Map.put(
-        :source_cadence_import_manifest,
+        :source_scheduler_handoff_manifest,
         import_manifest
       )
 
@@ -92,9 +92,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
 
     for source_path <- [
           "mission_state.source_operator_review_package.rows.source_schema_validation_report",
-          "mission_state.source_cadence_import_manifest.rows.source_schema_validation_report",
+          "mission_state.source_scheduler_handoff_manifest.rows.source_schema_validation_report",
           "mission_state.source_operator_review_package.rows.source_contact_intent[0]",
-          "mission_state.source_cadence_import_manifest.rows.source_contact_intent[0]"
+          "mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]"
         ] do
       assert source_path in get_in(urgent, [
                "assumptions",
@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
            } = schema_validation_replay_summary
 
     assert Enum.sort(schema_validation_source_paths) == [
-             "mission_state.source_cadence_import_manifest.rows.source_schema_validation_report",
+             "mission_state.source_scheduler_handoff_manifest.rows.source_schema_validation_report",
              "mission_state.source_operator_review_package.rows.source_schema_validation_report"
            ]
 
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
              "row_count" => 2,
              "station_feedback_count" => 2,
              "station_calendar_status_counts" => %{"reserved" => 2},
-             "cadence_import_status_counts" => %{"present" => 2},
+             "scheduler_handoff_status_counts" => %{"present" => 2},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["mission_state_contact_intent_review"]
            } =
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
              ])
 
     assert Enum.sort(contact_intent_summary["paths"]) == [
-             "mission_state.source_cadence_import_manifest.rows.source_contact_intent[0]",
+             "mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]",
              "mission_state.source_operator_review_package.rows.source_contact_intent[0]"
            ]
 
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
              "source_report_paths",
              "station_feedback_count",
              "station_calendar_status_counts",
-             "cadence_import_status_counts",
+             "scheduler_handoff_status_counts",
              "trust_boundary_status",
              "trust_boundaries",
              "branch_local_contact_intent_pressure",
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
              "source_report_paths" => contact_intent_source_paths,
              "station_feedback_count" => 2,
              "station_calendar_status_counts" => %{"reserved" => 2},
-             "cadence_import_status_counts" => %{"present" => 2},
+             "scheduler_handoff_status_counts" => %{"present" => 2},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["mission_state_contact_intent_review"],
              "branch_local_contact_intent_pressure" => true,
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportSourceReportTest d
            }
 
     assert Enum.sort(contact_intent_source_paths) == [
-             "mission_state.source_cadence_import_manifest.rows.source_contact_intent[0]",
+             "mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]",
              "mission_state.source_operator_review_package.rows.source_contact_intent[0]"
            ]
 

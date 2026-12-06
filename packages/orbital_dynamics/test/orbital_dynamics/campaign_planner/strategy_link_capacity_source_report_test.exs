@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
              "assumptions" => %{
                "contact_allocation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.link_capacity_replay_summary(candidate_source)
 

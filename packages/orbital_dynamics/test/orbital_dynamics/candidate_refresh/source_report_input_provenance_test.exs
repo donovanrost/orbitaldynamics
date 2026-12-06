@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
             "manifest_review_required_count" => 1,
             "blocked_import_count" => 0,
             "missing_import_count" => 1,
-            "invalid_cadence_import_count" => 0,
+            "invalid_scheduler_handoff_count" => 0,
             "review_required_count" => 1,
             "current_freshness_count" => 0,
             "schema_validation_fail_count" => 1,
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
             "freshness_status_counts" => %{"stale" => 2},
             "schema_validation_status_counts" => %{"fail" => 1},
             "import_status_counts" => %{"review_required_before_import" => 1},
-            "cadence_import_status_counts" => %{"missing" => 1},
+            "scheduler_handoff_status_counts" => %{"missing" => 1},
             "source_model_limit_count" => 1,
             "adapter_context_count" => 1,
             "adapter_trust_boundary_declared_count" => 0,
@@ -291,9 +291,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
               "resource_blocking_dimension_counts" => %{"communications" => 1}
             },
             %{
-              "id" => "quality_gate:activity_1:cadence_import:3",
+              "id" => "quality_gate:activity_1:scheduler_handoff:3",
               "rank" => 3,
-              "gate_id" => "cadence_import",
+              "gate_id" => "scheduler_handoff",
               "status" => "review_required",
               "classification" => "review_only",
               "reason" => "source freshness evidence is stale or unknown",
@@ -307,7 +307,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
               "schema_validation_remediation_count" => 1,
               "schema_validation_status_counts" => %{"fail" => 1},
               "import_status_counts" => %{"review_required_before_import" => 1},
-              "cadence_import_status_counts" => %{"missing" => 1}
+              "scheduler_handoff_status_counts" => %{"missing" => 1}
             }
           ],
           "provenance" => %{"trust_boundary" => "mission_state_quality_gate_report"}
@@ -404,7 +404,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           "starts_at_s" => 15.0,
           "ends_at_s" => 25.0,
           "station_calendar_status" => "reserved",
-          "cadence_import_status" => "missing",
+          "scheduler_handoff_status" => "missing",
           "policy_classification" => "blocked_by_policy",
           "provenance" => %{"trust_boundary" => "mission_state_contact_intent"}
         },
@@ -755,7 +755,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              "manifest_review_required_count" => 1,
              "blocked_import_count" => 0,
              "missing_import_count" => 1,
-             "invalid_cadence_import_count" => 0,
+             "invalid_scheduler_handoff_count" => 0,
              "review_required_count" => 1,
              "current_freshness_count" => 0,
              "schema_validation_fail_count" => 1,
@@ -767,7 +767,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              "freshness_status_counts" => %{"stale" => 2},
              "schema_validation_status_counts" => %{"fail" => 1},
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "source_model_limit_count" => 1,
              "adapter_context_count" => 1,
              "adapter_trust_boundary_declared_count" => 0,
@@ -825,7 +825,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              "schema_validation_remediation_count" => 1,
              "schema_validation_status_counts" => %{"fail" => 1},
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "resource_availability_pressure_count" => 2,
              "resource_availability_reason_counts" => %{
                "antenna_unavailable" => 1,
@@ -991,7 +991,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              "row_count" => 1,
              "station_feedback_count" => 1,
              "station_calendar_status_counts" => %{"reserved" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "policy_classification_counts" => %{"blocked_by_policy" => 1},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["mission_state_contact_intent"]

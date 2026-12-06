@@ -1,6 +1,6 @@
 {
   "schema_contract": "planned_activity.v1",
-  "cadence_import": {
+  "scheduler_handoff": {
     "activity_type": "command",
     "external_id": "cadence_cmd_repoint",
     "schema_contract": "planned_activity.v1"

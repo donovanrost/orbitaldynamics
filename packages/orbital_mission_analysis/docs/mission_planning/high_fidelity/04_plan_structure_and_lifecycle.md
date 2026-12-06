@@ -209,7 +209,7 @@ operators, writing schedules, or executing commands. Existing
 idempotent inputs by the transition-application report facade when downstream
 queues already hold the standalone transition artifact.
 Schema-backed transition-application summaries can also route through the public
-operator-review and Cadence-import facades as
+operator-review and scheduler-handoff facades as
 `timeline_transition_application_summary.v1` handoffs that preserve review
 applications plus selected/review timeline ID maps without mutating schedules.
 Lifecycle preservation summaries are artifact-only as well: they preserve
@@ -219,7 +219,7 @@ category/reason counts, activity/timeline ID sets by decision, category, and
 reason, and no-mutation assumptions before repair or import selection. Batch
 `timeline_preservation_report.v1` and single-activity
 `timeline_preservation_status.v1` artifacts route through the public
-operator-review and Cadence-import facades as adapter-only preservation review
+operator-review and scheduler-handoff facades as adapter-only preservation review
 rows, separating ready-to-record preservation evidence from review-required
 invalid or changed protected activity evidence. Generated preservation reports
 and single-activity statuses also carry the timeline model-limit list, and
@@ -234,7 +234,7 @@ handoffs are validated as `timeline_activity_status_state.v1`,
 `timeline_activity_lifecycle_state.v1`; generated status-state,
 approval-state, and lifecycle-state handoffs also carry the exact timeline
 `model_limits` list in runtime validation and schema export. The public
-operator-review and Cadence-import facades route those artifacts directly for
+operator-review and scheduler-handoff facades route those artifacts directly for
 adapter-only preflight review or ready-for-import classification.
 Timeline-diff summaries provide the same compact triage surface for
 `timeline_diff_report.v1`, preserving review rows, changed-field counts,
@@ -243,7 +243,7 @@ duplicate identity IDs, invalid source/replacement input IDs, and no-authority
 assumptions. Existing `timeline_diff_report.v1` artifacts are accepted as
 idempotent inputs by the diff-report facade when downstream queues already hold
 the standalone diff artifact. Schema-backed diff summaries can also route
-through the public operator-review and Cadence-import facades as
+through the public operator-review and scheduler-handoff facades as
 `timeline_diff_summary.v1` handoffs that preserve review rows and summary-level
 timeline ID maps without mutating schedules.
 
@@ -294,7 +294,7 @@ changed or removed source timeline identities and keep the result as review
 evidence, including scoped dependent IDs and impacted dependency/exclusivity
 IDs, rather than publication or operator authority. The same artifact can be
 promoted through `OperatorReview.from_timeline_dependency_impact_summary/1` and
-`CadenceImport.from_timeline_dependency_impact_summary/2` into review-required
+`HandoffManifest.from_timeline_dependency_impact_summary/2` into review-required
 handoff rows that carry source/replacement scope, scoped dependent IDs, and
 impacted IDs without changing schedules. The generic
 `OrbitalDynamics.operator_review_package/1` facade routes those
@@ -305,7 +305,7 @@ IDs for dependency/exclusivity integrity review, including review activity and
 timeline IDs, invalid-input IDs, issue-type counts, and flattened missing,
 self, cycle, order, and exclusivity evidence IDs without mutating schedules.
 Those schema-backed integrity reports can be promoted through the public
-operator-review and Cadence-import facades as `timeline_integrity_report.v1`
+operator-review and scheduler-handoff facades as `timeline_integrity_report.v1`
 source-artifact handoffs with `timeline_integrity_review` rows that preserve
 the source integrity row and dependency/exclusivity issue IDs without mutating
 schedules.
@@ -337,9 +337,9 @@ boundary. Cadence or another host system still owns actual notification
 delivery, import authority, and publication execution.
 The same publication summary can be promoted through
 `OperatorReview.from_timeline_publication_summary/1`,
-`CadenceImport.from_timeline_publication_summary/2`, and the public
+`HandoffManifest.from_timeline_publication_summary/2`, and the public
 `OrbitalDynamics.operator_review_package/1` /
-`OrbitalDynamics.cadence_import_manifest/2` facades as handoff-only
+`OrbitalDynamics.scheduler_handoff_manifest/2` facades as handoff-only
 `timeline_publication_review` and `review_timeline_publication` rows. Those rows
 preserve publication ID/sequence/status/authority, supersession and downstream
 invalidation IDs, dependency-impact counts, changed-field audit routing, and the

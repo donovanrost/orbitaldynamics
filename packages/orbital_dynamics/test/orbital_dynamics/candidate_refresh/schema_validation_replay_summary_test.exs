@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
                "replay_scope" => "schema_validation_source_report_provenance_only",
                "operator_authority" => "not_granted_by_schema_validation_replay_summary",
                "import_approval" => "not_granted_by_schema_validation_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.schema_validation_replay_summary(refresh)

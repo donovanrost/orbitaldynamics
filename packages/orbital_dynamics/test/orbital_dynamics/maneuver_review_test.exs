@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ManeuverReviewTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, ManeuverReview, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, ManeuverReview, OperatorReview, Schema}
   alias Orbital.Artifact.JsonSafety
 
   test "declares artifact-only maneuver review capabilities" do
@@ -460,7 +460,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
     refute Map.has_key?(bad_delta_v_magnitude_source, "delta_v_magnitude_km_s")
 
     review = OperatorReview.from_maneuver_review_report(report)
-    import = CadenceImport.from_maneuver_review_report(report)
+    import = HandoffManifest.from_maneuver_review_report(report)
 
     assert Enum.all?(
              review["rows"],
@@ -494,7 +494,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -790,7 +790,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
            ] = report["rows"]
 
     review = OperatorReview.from_maneuver_review_report(report)
-    import = CadenceImport.from_maneuver_review_report(report)
+    import = HandoffManifest.from_maneuver_review_report(report)
 
     assert Enum.all?(
              review["rows"],
@@ -808,7 +808,7 @@ defmodule OrbitalDynamics.ManeuverReviewTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 

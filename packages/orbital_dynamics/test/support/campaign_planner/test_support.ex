@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
         "type" => "ground_station_access"
       },
       "score_terms" => %{"contact_value" => 10.0},
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
         "schema_contract" => "proposed_contact.v1"
@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
             }
           ],
           "maneuver_execution_deltas" => [],
-          "source" => %{"system" => "cadence_snapshot"},
+          "source" => %{"system" => "scheduler_handoff_snapshot"},
           "quality" => %{"level" => "planning_accepted"},
           "provenance" => %{"created_by" => "campaign_planner_test"}
         },

@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
       |> Map.put("source_refresh_budget_report", refresh_budget_report)
       |> put_in(["repair_metadata", "candidate_window_count"], 1)
       |> put_candidate_source_count(2)
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     %{
       artifact: artifact,
@@ -163,12 +163,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
     |> put_in(["repair_metadata", "repair_id"], repair_id)
     |> put_in(["operator_review_package", "provenance", "candidate_source"], candidate_source)
     |> put_in(["operator_review_package", "source_artifact_id"], repair_id)
-    |> put_in(["cadence_import_manifest", "source_artifact_id"], repair_id)
+    |> put_in(["scheduler_handoff_manifest", "source_artifact_id"], repair_id)
     |> put_in(
-      ["cadence_import_manifest", "provenance", "source_artifact_id"],
+      ["scheduler_handoff_manifest", "provenance", "source_artifact_id"],
       repair_id
     )
-    |> put_in(["cadence_import_manifest", "provenance", "source_repair_id"], repair_id)
+    |> put_in(["scheduler_handoff_manifest", "provenance", "source_repair_id"], repair_id)
   end
 
   defp read_json!(path) do

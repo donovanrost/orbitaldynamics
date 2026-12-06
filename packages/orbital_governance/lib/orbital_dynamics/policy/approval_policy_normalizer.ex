@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
     replacement_protection_category
     review_queue
     review_queue_key
-    cadence_import_status
+    scheduler_handoff_status
     status
     approval_status
     policy_classification
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
     replacement_protection_categories
     review_queues
     review_queue_keys
-    cadence_import_statuses
+    scheduler_handoff_statuses
     statuses
     approval_statuses
     policy_classifications
@@ -503,7 +503,7 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
       end
     end)
 
-    validate_cadence_import_status_rule!(rule)
+    validate_scheduler_handoff_status_rule!(rule)
     validate_policy_classification_rule!(rule)
 
     case Map.get(rule, "sla_s") do
@@ -520,31 +520,31 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
     rule
   end
 
-  defp validate_cadence_import_status_rule!(rule) do
-    allowed = cadence_import_statuses()
+  defp validate_scheduler_handoff_status_rule!(rule) do
+    allowed = scheduler_handoff_statuses()
 
-    case Map.get(rule, "cadence_import_status") do
+    case Map.get(rule, "scheduler_handoff_status") do
       nil ->
         :ok
 
       value when is_binary(value) ->
         unless value in allowed do
           raise ArgumentError,
-                "policy action rule cadence_import_status must be one of #{inspect(allowed)}"
+                "policy action rule scheduler_handoff_status must be one of #{inspect(allowed)}"
         end
 
       _value ->
         :ok
     end
 
-    case Map.get(rule, "cadence_import_statuses") do
+    case Map.get(rule, "scheduler_handoff_statuses") do
       nil ->
         :ok
 
       values when is_list(values) ->
         unless Enum.all?(values, &(&1 in allowed)) do
           raise ArgumentError,
-                "policy action rule cadence_import_statuses must use values from #{inspect(allowed)}"
+                "policy action rule scheduler_handoff_statuses must use values from #{inspect(allowed)}"
         end
 
       _value ->
@@ -582,8 +582,8 @@ defmodule OrbitalDynamics.Policy.ApprovalPolicyNormalizer do
     end
   end
 
-  defp cadence_import_statuses do
-    OrbitalDynamics.Policy.cadence_import_statuses()
+  defp scheduler_handoff_statuses do
+    OrbitalDynamics.Policy.scheduler_handoff_statuses()
   end
 
   defp normalize_rule_station_aliases(rule) do

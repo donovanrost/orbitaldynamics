@@ -267,7 +267,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
            )
 
     assert Enum.any?(
-             pressured_artifact["cadence_import_manifest"]["rows"],
+             pressured_artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_resource_projection" and
                  &1["spacecraft_id"] == "leo_1")
            )
@@ -657,7 +657,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
              "source_resource_projection" => ^row
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_resource_projection")
              )
 

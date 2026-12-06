@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Timeline.Model do
     monitor_activity
     none_locked_activity
     none_terminal_activity
-    prepare_cadence_import
+    prepare_scheduler_handoff
     resolve_blocked_activity
     resolve_contact_conflict
     resolve_rejected_activity
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.Timeline.Model do
     review_command_contact
     review_duplicate_timeline_identity
     review_invalid_activity_input
-    review_invalid_cadence_import
+    review_invalid_scheduler_handoff
     review_terminal_activity_exception
     review_timeline_integrity
   )
@@ -605,7 +605,7 @@ defmodule OrbitalDynamics.Timeline.Model do
         :timeline_transition_selected_activities,
         :timeline_preservation_status
       ],
-      cadence_import_statuses: OrbitalDynamics.Timeline.CadenceImportPolicy.statuses(),
+      scheduler_handoff_statuses: OrbitalDynamics.Timeline.SchedulerHandoffPolicy.statuses(),
       execution_boundaries: @execution_boundaries,
       timeline_integrity_issue_types: @timeline_integrity_issue_types,
       dependency_impact_summary_fields: @dependency_impact_summary_fields,
@@ -646,9 +646,9 @@ defmodule OrbitalDynamics.Timeline.Model do
         :required_operator_action,
         :required_operator_action_counts,
         :operator_action_reason,
-        :cadence_import_status,
-        :cadence_import_status_counts,
-        :cadence_import_identity,
+        :scheduler_handoff_status,
+        :scheduler_handoff_status_counts,
+        :scheduler_handoff_identity,
         :execution_boundary,
         :timeline_diff_status,
         :timeline_diff_compare_fields,

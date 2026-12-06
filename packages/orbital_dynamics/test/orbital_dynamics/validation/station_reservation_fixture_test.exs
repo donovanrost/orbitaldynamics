@@ -454,9 +454,9 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
                "review_station_provider_contention" => 1,
                "review_station_reservation_overlap" => 1
              },
-             "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+             "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
              "provider_write" => "not_performed_by_summary",
-             "cadence_write" => "not_performed_by_summary"
+             "scheduler_write" => "not_performed_by_summary"
            } = observations
 
     stale_import_status_observations =
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
 
     stale_boundary_observations =
       observations
-      |> Map.put("cadence_write", "performed_by_summary")
+      |> Map.put("scheduler_write", "performed_by_summary")
 
     assert {:ok, stale_boundary_verification} =
              Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
@@ -506,7 +506,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
 
     assert Enum.any?(
              stale_boundary_verification["checks"],
-             &(&1["field"] == "cadence_write" and &1["status"] == "fail")
+             &(&1["field"] == "scheduler_write" and &1["status"] == "fail")
            )
 
     assert {:ok,
@@ -817,7 +817,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
 
     stale_import_boundary_observations =
       provider_counteroffer_import_readiness_summary_fixture_observations()
-      |> Map.put("cadence_write", "performed_by_summary")
+      |> Map.put("scheduler_write", "performed_by_summary")
 
     assert {:ok, stale_import_boundary_verification} =
              Evidence.verify_reference_fixture(
@@ -829,7 +829,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtureTest do
 
     assert Enum.any?(
              stale_import_boundary_verification["checks"],
-             &(&1["field"] == "cadence_write" and &1["status"] == "fail")
+             &(&1["field"] == "scheduler_write" and &1["status"] == "fail")
            )
 
     stale_impact_observations =

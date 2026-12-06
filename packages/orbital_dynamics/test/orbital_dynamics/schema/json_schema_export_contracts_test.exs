@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
   test "exports recommendation risk context" do
     assert {:ok, strategy_schema} = Schema.json_schema("campaign_strategy.v3")
     assert {:ok, review_schema} = Schema.json_schema("operator_review_package.v1")
-    assert {:ok, import_schema} = Schema.json_schema("cadence_import_manifest.v1")
+    assert {:ok, import_schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
 
     scalar_field = "station_reservation_expiration_status"
     stable_id_pattern = Schema.identity_policy()["stable_id_pattern"]
@@ -337,7 +337,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
       {"station_reservation_hold_required_import_action_count_maps", "object", nil},
       {"station_reservation_hold_import_execution_boundaries", "string", nil},
       {"station_reservation_hold_provider_write_values", "string", nil},
-      {"station_reservation_hold_cadence_write_values", "string", nil},
+      {"station_reservation_hold_scheduler_write_values", "string", nil},
       {"station_reservation_hold_reservation_acceptance_values", "string", nil},
       {"station_reservation_hold_feedback_sources", "string", nil},
       {"station_reservation_hold_feedback_scopes", "string", nil},
@@ -393,12 +393,12 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
       {"contact_intent_pressure_timeline_ids", "string", stable_id_pattern},
       {"contact_intent_pressure_approval_statuses", "string", nil},
       {"contact_intent_pressure_required_operator_actions", "string", nil},
-      {"contact_intent_pressure_cadence_import_statuses", "string", nil},
+      {"contact_intent_pressure_scheduler_handoff_statuses", "string", nil},
       {"contact_intent_pressure_gate_statuses", "string", nil},
       {"contact_intent_pressure_policy_classifications", "string", nil},
       {"contact_intent_pressure_policy_bundle_ids", "string", stable_id_pattern},
-      {"contact_intent_pressure_invalid_cadence_import_values", "boolean", nil},
-      {"contact_intent_pressure_invalid_cadence_import_reasons", "string", nil},
+      {"contact_intent_pressure_invalid_scheduler_handoff_values", "boolean", nil},
+      {"contact_intent_pressure_invalid_scheduler_handoff_reasons", "string", nil},
       {"contact_intent_pressure_invalid_activity_input_values", "boolean", nil},
       {"contact_intent_pressure_invalid_activity_input_reasons", "string", nil},
       {"contact_intent_pressure_station_availabilities", "string", nil},
@@ -1783,7 +1783,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
           {"study_results/contact_allocation_report_v1.json", "deferred_contact_count"},
           {"study_results/contact_contention_report_v1.json", "conflict_group_count"},
           {"study_results/contact_contention_resolution_report_v1.json", "conflict_group_count"},
-          {"study_results/cadence_import_manifest_v1.json", "ready_count"},
+          {"study_results/scheduler_handoff_manifest_v1.json", "ready_count"},
           {"study_results/timeline_transition_application_report_v1.json", "application_count"},
           {"study_results/manifest_field_reference.json", "field_count"},
           {"study_results/refreshed_window_v1.json", "sample_count"},

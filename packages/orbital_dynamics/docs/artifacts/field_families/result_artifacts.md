@@ -135,13 +135,13 @@ failure-isolation purpose, source, resumability label, and acceptance-tier
 description so run-review tooling can consume them without parsing opaque
 assumption maps. Failed-scenario rows from an execution report can
 now be normalized into `execution_review` operator-review rows and
-`review_execution` Cadence import gates, while completed reports with no failed
+`review_execution` scheduler handoff gates, while completed reports with no failed
 scenarios produce an empty review package. Top-level `result_artifact.v1`
 wrappers now use the same public review/import facades before the generic V1
 campaign fallback, preserving the result artifact ID and routing embedded
 execution failures, constraint report rows, and maneuver review rows to the
 same `execution_review`, `constraint_review`, and `maneuver_review`
-operator-review and Cadence-import gates.
+operator-review and scheduler-handoff gates.
 `result_artifact.v1` executable validation now also recomputes the emitted `result_payload_metrics.v1`
 `artifact_body_bytes`, top-level key count, and per-section byte/row counts
 against the submitted artifact body, excluding the metrics block itself, so

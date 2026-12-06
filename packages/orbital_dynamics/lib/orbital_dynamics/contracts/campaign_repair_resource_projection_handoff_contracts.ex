@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceProjectionHandoffContr
 
     issues
     |> validate_operator_review_handoff(artifact, expected_sources, projections, source)
-    |> validate_cadence_handoff(artifact, expected_sources, projections, source)
+    |> validate_scheduler_handoff_fields(artifact, expected_sources, projections, source)
   end
 
   defp validate_operator_review_handoff(
@@ -88,31 +88,32 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceProjectionHandoffContr
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          projections,
          source
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_projection_row?(&1, source))
+    import_rows =
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_projection_row?(&1, source))
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain one Repair resource-projection import row per enclosing report row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair resource-projection source identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       projections,
       [
@@ -123,7 +124,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceProjectionHandoffContr
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _expected_sources,
@@ -137,7 +138,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceProjectionHandoffContr
       projection_source?(row_source(row), source)
   end
 
-  defp cadence_projection_row?(row, source) do
+  defp scheduler_handoff_projection_row?(row, source) do
     (Map.get(row, "source_review_type") == "resource_projection_review" or
        Map.get(row, "import_action") == "review_resource_projection") and
       projection_source?(row_source(row), source)

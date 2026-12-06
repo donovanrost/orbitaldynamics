@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_model_acceptance_report", source_report)
 
     %{artifact: artifact}

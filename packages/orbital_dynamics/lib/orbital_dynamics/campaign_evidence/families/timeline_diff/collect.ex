@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Collect do
   @review %{type: "timeline_diff_review", action: "review_timeline_diff"}
   @review_row_paths %{
     "operator_review_package" => "rows",
-    "cadence_import_manifest" => "rows.source_review_row"
+    "scheduler_handoff_manifest" => "rows.source_review_row"
   }
   @row_defaults ~w(diff_status timeline_id source_activity_id replacement_activity_id
                    source_activity_type replacement_activity_type source_activity_context

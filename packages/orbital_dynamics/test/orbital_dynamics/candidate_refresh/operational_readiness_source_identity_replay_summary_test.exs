@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
             "manifest_review_required_count" => 0,
             "missing_import_count" => 0,
             "blocked_import_count" => 0,
-            "invalid_cadence_import_count" => 0,
+            "invalid_scheduler_handoff_count" => 0,
             "resource_availability_pressure_count" => 0,
             "resource_availability_reason_counts" => %{"antenna_unavailable" => 1},
             "resource_availability_reason_ids" => ["antenna_unavailable"],
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
       "manifest_review_required_count" => 0,
       "missing_import_count" => 0,
       "blocked_import_count" => 0,
-      "invalid_cadence_import_count" => 0,
+      "invalid_scheduler_handoff_count" => 0,
       "resource_availability_pressure_count" => 0,
       "resource_availability_reason_counts" => %{},
       "resource_availability_reason_ids" => [],
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
       assert summary["manifest_review_required_count"] == 0, label
       assert summary["missing_import_count"] == 0, label
       assert summary["blocked_import_count"] == 0, label
-      assert summary["invalid_cadence_import_count"] == 0, label
+      assert summary["invalid_scheduler_handoff_count"] == 0, label
       refute summary["branch_local_resource_pressure"], label
       assert summary[expected_pressure], label
     end

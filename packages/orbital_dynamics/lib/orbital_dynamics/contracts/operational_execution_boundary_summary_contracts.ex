@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Contracts.OperationalExecutionBoundarySummaryContracts
     |> expect_type(path, summary, "import_eligible", :boolean)
     |> expect_type(path, summary, "handoff_only", :boolean)
     |> expect_type(path, summary, "execution_allowed", :boolean)
-    |> expect_type(path, summary, "cadence_write_allowed", :boolean)
+    |> expect_type(path, summary, "scheduler_write_allowed", :boolean)
     |> expect_type(path, summary, "operator_authority_granted", :boolean)
     |> expect_one_of(path, summary, "execution_boundary", [
       "adapter_handoff_only",
@@ -102,10 +102,10 @@ defmodule OrbitalDynamics.Contracts.OperationalExecutionBoundarySummaryContracts
     case Map.get(summary, "assumptions") do
       %{} = assumptions ->
         [
-          {"execution_boundary", "artifact_only_no_cadence_write_no_command_execution"},
+          {"execution_boundary", "artifact_only_no_scheduler_write_no_command_execution"},
           {"source", "operational_readiness_report.v1"},
           {"operator_authority", "not_granted_by_execution_boundary_summary"},
-          {"cadence_write", "not_performed_by_summary"},
+          {"scheduler_write", "not_performed_by_summary"},
           {"command_execution", "not_performed_by_summary"}
         ]
         |> Enum.reduce(issues, fn {field, expected}, acc ->
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.Contracts.OperationalExecutionBoundarySummaryContracts
     )
     |> expect_field_equals(path, summary, "handoff_only", true)
     |> expect_field_equals(path, summary, "execution_allowed", false)
-    |> expect_field_equals(path, summary, "cadence_write_allowed", false)
+    |> expect_field_equals(path, summary, "scheduler_write_allowed", false)
     |> expect_field_equals(path, summary, "operator_authority_granted", false)
   end
 

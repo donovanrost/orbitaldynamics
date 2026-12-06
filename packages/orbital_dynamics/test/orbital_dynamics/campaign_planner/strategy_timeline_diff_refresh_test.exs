@@ -656,10 +656,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "timeline_transition_application_report.v1",
-          "manifest_id" => "cadence_import_manifest:timeline_transition_application_report",
+          "manifest_id" => "scheduler_handoff_manifest:timeline_transition_application_report",
           "row_count" => 2,
           "ready_count" => 0,
           "review_required_count" => 2,
@@ -668,11 +668,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           "provenance" => %{"trust_boundary" => "cadence_transition_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:timeline_application:obs_import_application",
+              "id" => "scheduler_handoff:timeline_application:obs_import_application",
               "rank" => 1,
               "import_action" => "review_timeline_diff",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "timeline_diff_review",
               "source_review_row" => %{
                 "id" => "operator_review:timeline_application:obs_import_application",
@@ -709,11 +709,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
               }
             },
             %{
-              "id" => "cadence_import:timeline_diff:obs_flat_import_application",
+              "id" => "scheduler_handoff:timeline_diff:obs_flat_import_application",
               "rank" => 2,
               "import_action" => "review_timeline_diff",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "timeline_diff_review",
               "source_review_row_id" =>
                 "operator_review:timeline_diff:obs_flat_import_application",
@@ -832,7 +832,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
                "policy_bundle_id" => "timeline_transition_import_policy"
              },
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_review_row.source_timeline_application",
+               "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_timeline_application",
              "trust_boundary" => "cadence_transition_import_queue"
            } = List.first(import_branch["events"])
 
@@ -843,7 +843,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
              "type" => "urgent_target",
              "target_id" => "target_a",
              "source_activity_id" => "obs_flat_import_application",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.timeline_diff_review",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.timeline_diff_review",
              "feedback_scope" => "timeline_diff",
              "trust_boundary" => "cadence_transition_import_queue"
            } = List.first(flat_import_branch["events"])
@@ -851,7 +852,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
     assert Enum.any?(
              import_branch["candidate_plan"]["strategic_additions"],
              &(get_in(&1, ["feasibility", "feedback_source"]) ==
-                 "prior_plan.cadence_import_manifest.rows.source_review_row.source_timeline_application" and
+                 "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_timeline_application" and
                  get_in(&1, ["feasibility", "source_activity_id"]) == "obs_import_application")
            )
 
@@ -925,10 +926,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "timeline_transition_application_report.v1",
-          "manifest_id" => "cadence_import_manifest:timeline_transition_application_aliases",
+          "manifest_id" => "scheduler_handoff_manifest:timeline_transition_application_aliases",
           "row_count" => 1,
           "ready_count" => 0,
           "review_required_count" => 1,
@@ -937,11 +938,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           "provenance" => %{"trust_boundary" => "cadence_transition_alias_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:timeline_application:obs_alias_import",
+              "id" => "scheduler_handoff:timeline_application:obs_alias_import",
               "rank" => 1,
               "import_action" => "review_timeline_diff",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "timeline_diff_review",
               "source_review_row" => %{
                 "id" => "operator_review:timeline_application:obs_alias_import",
@@ -982,7 +983,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
              "target_id" => "target_a",
              "source_activity_id" => "obs_alias_import",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_review_row.source_timeline_transition_application",
+               "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_timeline_transition_application",
              "trust_boundary" => "cadence_transition_alias_import_queue"
            } = List.first(import_branch["events"])
 

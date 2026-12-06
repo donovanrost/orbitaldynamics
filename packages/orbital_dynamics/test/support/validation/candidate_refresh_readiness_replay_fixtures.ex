@@ -306,7 +306,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_candidate_scoped_readiness_selection_challenge_report(candidate_id) do
     %{
-      "schema_contract" => "cadence_import_manifest.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v1",
       "model" => "candidate_scoped_readiness_selection_challenge_manifest",
       "manifest_id" => "manifest:#{candidate_id}",
       "source_artifact_type" => "planned_activity.v1",
@@ -317,8 +317,8 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
           "id" => "import:#{candidate_id}",
           "rank" => 1,
           "import_action" => "review_candidate_activity",
-          "import_status" => "blocked_missing_cadence_import",
-          "cadence_import_status" => "invalid"
+          "import_status" => "blocked_missing_scheduler_handoff",
+          "scheduler_handoff_status" => "invalid"
         }
       ]
     }
@@ -383,7 +383,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_candidate_scoped_quality_gate_selection_challenge_report(candidate_id) do
     %{
-      "schema_contract" => "cadence_import_manifest.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v1",
       "model" => "candidate_scoped_quality_gate_selection_challenge_manifest",
       "manifest_id" => "manifest:#{candidate_id}",
       "source_artifact_type" => "planned_activity.v1",
@@ -394,8 +394,8 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
           "id" => "import:#{candidate_id}",
           "rank" => 1,
           "import_action" => "review_candidate_activity",
-          "import_status" => "blocked_missing_cadence_import",
-          "cadence_import_status" => "invalid"
+          "import_status" => "blocked_missing_scheduler_handoff",
+          "scheduler_handoff_status" => "invalid"
         }
       ]
     }

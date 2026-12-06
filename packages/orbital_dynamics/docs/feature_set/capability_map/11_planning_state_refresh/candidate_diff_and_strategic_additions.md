@@ -2,7 +2,7 @@
 
 ## Objective-satisfaction replay into refresh objectives
 
-`source_objective_satisfaction_report` / `objective_satisfaction_report` rows, result-artifact embedded `objective_satisfaction_report.v1` rows, and preserved operator-review or Cadence-import objective-satisfaction rows now replay into executable candidate-refresh objectives:
+`source_objective_satisfaction_report` / `objective_satisfaction_report` rows, result-artifact embedded `objective_satisfaction_report.v1` rows, and preserved operator-review or scheduler-handoff objective-satisfaction rows now replay into executable candidate-refresh objectives:
 
 - Non-passing downlink-completion rows become `downlink_completion` objectives.
 - Target coverage/commitment rows become target revisit/coverage objectives.
@@ -11,9 +11,9 @@
 
 ## Branch-local refresh from preserved review and import packages
 
-### Cadence-import manifests
+### scheduler-handoff manifests
 
-Prior `cadence_import_manifest.v1` rows that preserve source review rows can also feed the same branch-local refresh derivation as operator-review packages. This includes:
+Prior `scheduler_handoff_manifest.v1` rows that preserve source review rows can also feed the same branch-local refresh derivation as operator-review packages. This includes:
 
 - Timeline-diff, including nested or flattened timeline-diff rows.
 - Timeline-transition-application.
@@ -24,7 +24,7 @@ Prior `cadence_import_manifest.v1` rows that preserve source review rows can als
 - Link-capacity, including nested or flattened link-capacity rows.
 - Contact-contention recommendation.
 - Contact-allocation, including nested or flattened contact-allocation rows.
-- Direct Cadence import `source_recommendation` rows and flattened contact-contention recommendation rows for contact-contention resolution.
+- Direct scheduler handoff `source_recommendation` rows and flattened contact-contention recommendation rows for contact-contention resolution.
 
 This works without requiring the original review package or source report to be resubmitted.
 
@@ -46,7 +46,7 @@ Non-resource derived operational-feedback branches now preserve the same unambig
 
 Strategy branch-event contracts now expose and validate branch-event `trust_boundary` and `provenance` fields instead of leaving them as opaque extra JSON.
 
-Branch-comparison, operator-review, and Cadence-import rows now also surface row-derived `branch_event_trust_boundary_status_counts` so review queues can distinguish declared-boundary branch drivers from missing-boundary branch drivers without reopening nested event payloads. Executable validation requires those counts to use only `declared` / `missing` keys and to add up to the row's `branch_event_count`.
+Branch-comparison, operator-review, and scheduler-handoff rows now also surface row-derived `branch_event_trust_boundary_status_counts` so review queues can distinguish declared-boundary branch drivers from missing-boundary branch drivers without reopening nested event payloads. Executable validation requires those counts to use only `declared` / `missing` keys and to add up to the row's `branch_event_count`.
 
 ## Resource-availability overrides
 
@@ -89,7 +89,7 @@ Explicit collection/product/payload/instrument identities on planned or realized
 
 - Branch `objective_satisfaction` summaries now include collection-latency rows that report per-observation latency, planned latency-window volume, contact count, and satisfied/unsatisfied status.
 - `branch_comparison_report.v1` rows flatten collection-latency ratio and satisfied/unsatisfied counts for branch scan and Pareto comparison.
-- Strategy recommendation explanations include those objective-satisfaction summaries for the recommended branch, with operator-review and Cadence-import strategy rows preserving that recommendation explanation as source context.
+- Strategy recommendation explanations include those objective-satisfaction summaries for the recommended branch, with operator-review and scheduler-handoff strategy rows preserving that recommendation explanation as source context.
 
 ## Repair reasons and realized-feedback pressure
 
@@ -145,11 +145,11 @@ V3 strategic additions sourced from refreshed candidates now also preserve the s
 
 **Approval activity-context schema typing** — approval activity contexts now schema-type the replay source event, source branch, source timeline, feedback, trust-boundary, derivation, and source-event provenance fields used for review routing, including nested source-event provenance trust-boundary labels, plus staged candidate score terms, source window, feasibility status, repair reason, and candidate-diff changed-field evidence.
 
-Nested source-window evidence is checked for stable identity and timing fields. Strategic-addition approval requirements now carry staged candidate activity context including timing, source-window, score, target-priority, and observation-feedback evidence through operator-review and Cadence-import rows.
+Nested source-window evidence is checked for stable identity and timing fields. Strategic-addition approval requirements now carry staged candidate activity context including timing, source-window, score, target-priority, and observation-feedback evidence through operator-review and scheduler-handoff rows.
 
 ## Candidate-diff metadata and changed-field routing
 
-- Standalone candidate-refresh candidate-diff handoff rows now preserve candidate-activity source-target metadata and target latitude/longitude/minimum-elevation fields plus target-priority value/source/objective evidence through both operator-review and Cadence import schemas, and generated candidate-diff rows now carry the same metadata at the producer.
+- Standalone candidate-refresh candidate-diff handoff rows now preserve candidate-activity source-target metadata and target latitude/longitude/minimum-elevation fields plus target-priority value/source/objective evidence through both operator-review and scheduler handoff schemas, and generated candidate-diff rows now carry the same metadata at the producer.
 - Semantic candidate-diff rows also carry deterministic `semantic_change_details` before/after value evidence through producer, review/import, and V3 replay surfaces, plus sorted `candidate_diff_changed_fields` and count summaries derived from that evidence, including station-reservation hold expiration changes, so standalone candidate-diff reports remain self-contained and review queues can route by changed field.
 - Refreshed candidate station-calendar contexts also preserve reservation expiration seconds from unambiguous reservation rows, ambiguous overlaps, and provider-contention source reports.
 

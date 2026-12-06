@@ -58,19 +58,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_contact_intent_review"},
           "rows" => [
             %{
-              "id" => "cadence_import:contact_intent:missing",
+              "id" => "scheduler_handoff:contact_intent:missing",
               "import_action" => "review_contact_intent",
               "source_review_type" => "contact_intent_review",
               "approval_status" => "operator_review_required",
-              "cadence_import_status" => "missing",
+              "scheduler_handoff_status" => "missing",
               "required_operator_action" => "review_contact_intent",
               "source_contact_intent" => %{
                 "schema_contract" => "contact_intent.v1",
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     missing_branch =
       branch(
         artifact,
-        "derived_contact_intent_pressure_cadence_import_missing_dl_intent_missing_import"
+        "derived_contact_intent_pressure_scheduler_handoff_missing_dl_intent_missing_import"
       )
 
     assert %{
@@ -173,8 +173,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "required_downlink_mb" => 41.0,
              "source_window_id" =>
                "window:leo_1:ground_station_access:deep_space_net:intent_missing",
-             "cadence_import_status" => "missing",
-             "contact_intent_gate_status" => "cadence_import_missing",
+             "scheduler_handoff_status" => "missing",
+             "contact_intent_gate_status" => "scheduler_handoff_missing",
              "station_calendar_entry_id" => "intent_missing_calendar_entry",
              "station_calendar_provider_id" => "cadence_partner_calendar",
              "station_calendar_provider_entry_id" => "cadence_partner_entry_7",
@@ -183,7 +183,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "station_reserved_by" => "maintenance_team",
              "station_reservation_status" => "confirmed",
              "station_reservation_match_status" => "unmatched_overlap",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_contact_intent",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_intent",
              "trust_boundary" => "cadence_contact_intent_review"
            } = List.first(missing_branch["events"])
 
@@ -245,7 +246,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             "ends_at_s" => 860.0,
             "estimated_throughput_mb" => 42.0,
             "approval_status" => "operator_review_required",
-            "cadence_import" => %{"status" => "missing"},
+            "scheduler_handoff" => %{"status" => "missing"},
             "station_calendar_entry_id" => "direct_intent_missing_calendar_entry",
             "station_calendar_provider_id" => "cadence_partner_calendar",
             "station_calendar_provider_entry_id" => "cadence_partner_entry_8",
@@ -271,7 +272,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             "ends_at_s" => 960.0,
             "estimated_throughput_mb" => 12.0,
             "approval_status" => "operator_review_required",
-            "cadence_import" => %{"status" => "ready"},
+            "scheduler_handoff" => %{"status" => "ready"},
             "source_window_id" => "window:leo_1:ground_station_access:equator_prime:review_only",
             "trust_boundary" => "direct_contact_intent_export"
           },
@@ -340,7 +341,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     missing_branch =
       branch(
         artifact,
-        "derived_contact_intent_pressure_cadence_import_missing_dl_intent_direct_missing"
+        "derived_contact_intent_pressure_scheduler_handoff_missing_dl_intent_direct_missing"
       )
 
     assert %{
@@ -351,8 +352,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "source_window_id" =>
                "window:leo_1:ground_station_access:deep_space_net:direct_intent_missing",
              "approval_status" => "operator_review_required",
-             "cadence_import_status" => "missing",
-             "contact_intent_gate_status" => "cadence_import_missing",
+             "scheduler_handoff_status" => "missing",
+             "contact_intent_gate_status" => "scheduler_handoff_missing",
              "station_calendar_entry_id" => "direct_intent_missing_calendar_entry",
              "station_calendar_provider_id" => "cadence_partner_calendar",
              "station_calendar_provider_entry_id" => "cadence_partner_entry_8",
@@ -539,15 +540,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_plan_delta_review"},
           "rows" => [
             %{
-              "id" => "cadence_import:plan_delta:dl_plan_delta_import",
+              "id" => "scheduler_handoff:plan_delta:dl_plan_delta_import",
               "import_action" => "review_plan_delta",
               "source_review_type" => "plan_delta_review",
               "activity_id" => "dl_plan_delta_import",
@@ -606,7 +607,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "source_activity_id" => "dl_plan_delta_import",
              "timeline_id" => "timeline:dl_plan_delta_import",
              "required_downlink_mb" => 52.0,
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_delta",
+             "feedback_source" => "prior_plan.scheduler_handoff_manifest.rows.source_delta",
              "trust_boundary" => "cadence_plan_delta_review"
            } = List.first(downlink_branch["events"])
 

@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.OperationalReadiness.GateSummary do
       "non_passed_gates" => non_passed_gates,
       "gates" => gates,
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "source" => "operational_readiness_report.v1",
         "operator_authority" => "not_granted_by_summary"
       },

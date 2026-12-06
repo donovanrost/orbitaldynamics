@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
     assert get_in(artifact, [
              "provenance",
              "operational_feedback",
-             "source_cadence_import_status_counts"
+             "source_scheduler_handoff_status_counts"
            ]) == %{"missing" => 2, "not_applicable" => 4}
 
     assert get_in(artifact, [
@@ -505,13 +505,13 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
               }
             ]
           })
-          |> Map.put("cadence_import_manifest", %{
-            "schema_contract" => "cadence_import_manifest.v1",
+          |> Map.put("scheduler_handoff_manifest", %{
+            "schema_contract" => "scheduler_handoff_manifest.v1",
             "source_artifact_type" => "operator_review_package.v1",
             "provenance" => %{"trust_boundary" => "cadence_review_queue"},
             "rows" => [
               %{
-                "id" => "cadence_import:realized_feedback:obs_import_feedback",
+                "id" => "scheduler_handoff:realized_feedback:obs_import_feedback",
                 "source_review_type" => "realized_feedback",
                 "required_operator_action" => "review_realized_feedback",
                 "source_review_row" => %{
@@ -535,7 +535,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
                 }
               },
               %{
-                "id" => "cadence_import:realized_feedback:cmd_import_feedback",
+                "id" => "scheduler_handoff:realized_feedback:cmd_import_feedback",
                 "source_review_type" => "realized_feedback",
                 "source_review_action" => "review_realized_feedback",
                 "activity_id" => "cmd_import_feedback",
@@ -575,8 +575,8 @@ defmodule OrbitalDynamics.CandidateRefresh.RealizedActivityFeedbackBuildTest do
     assert provenance["source_realized_activity_count"] == 3
 
     assert provenance["source_realized_activity_paths"] == [
-             "cadence_import_manifest.rows.source_feedback",
-             "cadence_import_manifest.rows.source_review_row.source_feedback",
+             "scheduler_handoff_manifest.rows.source_feedback",
+             "scheduler_handoff_manifest.rows.source_review_row.source_feedback",
              "operator_review_package.rows.source_feedback"
            ]
 

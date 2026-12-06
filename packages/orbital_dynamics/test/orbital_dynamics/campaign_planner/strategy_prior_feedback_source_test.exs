@@ -449,7 +449,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
              Schema.validate_artifact(artifact)
   end
 
-  test "strategy replays Cadence import manifests embedded in prior result artifacts" do
+  test "strategy replays scheduler handoff manifests embedded in prior result artifacts" do
     prior_plan =
       base_plan(%{
         "planning_horizon" => %{"duration_s" => 2_000.0},
@@ -458,15 +458,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
         ],
         "source_result_artifact" => %{
           "schema_contract" => "result_artifact.v1",
-          "metadata" => %{"trust_boundary" => "ops_cadence_import_result_artifact"},
-          "cadence_import_manifest" => %{
-            "schema_contract" => "cadence_import_manifest.v1",
+          "metadata" => %{"trust_boundary" => "ops_scheduler_handoff_result_artifact"},
+          "scheduler_handoff_manifest" => %{
+            "schema_contract" => "scheduler_handoff_manifest.v1",
             "source_artifact_type" => "operator_review_package.v1",
             "row_count" => 1,
             "review_required_count" => 1,
             "rows" => [
               %{
-                "id" => "cadence_import:command_window:cmd_result_import",
+                "id" => "scheduler_handoff:command_window:cmd_result_import",
                 "import_action" => "review_command_window",
                 "source_review_type" => "command_window_review",
                 "activity_id" => "cmd_result_import",
@@ -484,7 +484,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
                   "starts_at_s" => 100.0,
                   "ends_at_s" => 130.0,
                   "command_success_factor" => 0.25,
-                  "command_success_factor_source" => "cadence_import_queue"
+                  "command_success_factor_source" => "scheduler_handoff_queue"
                 }
               }
             ]
@@ -506,13 +506,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
 
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
-             &(&1["source"] == "prior_plan.cadence_import_manifest.rows.source_review_row" and
-                 &1["source_report_contract"] == "cadence_import_manifest.v1" and
+             &(&1["source"] == "prior_plan.scheduler_handoff_manifest.rows.source_review_row" and
+                 &1["source_report_contract"] == "scheduler_handoff_manifest.v1" and
                  &1["source_report_count"] == 1 and
                  &1["source_report_row_count"] == 1 and
                  &1["source_review_type_counts"] == %{"command_window_review" => 1} and
                  &1["source_review_action_counts"] == %{"review_command_contact" => 1} and
-                 &1["trust_boundaries"] == ["ops_cadence_import_result_artifact"])
+                 &1["trust_boundaries"] == ["ops_scheduler_handoff_result_artifact"])
            )
 
     review_branch = branch(artifact, "derived_command_window_feedback_cmd_result_import")
@@ -522,9 +522,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
              "activity_id" => "cmd_result_import",
              "command_success_factor" => 0.25,
              "feedback_source" =>
-               "prior_plan.source_result_artifact.cadence_import_manifest.rows.source_command_window",
+               "prior_plan.source_result_artifact.scheduler_handoff_manifest.rows.source_command_window",
              "feedback_scope" => "command_window",
-             "trust_boundary" => "ops_cadence_import_result_artifact"
+             "trust_boundary" => "ops_scheduler_handoff_result_artifact"
            } = List.first(review_branch["events"])
 
     feedback_branch = branch(artifact, "derived_command_success_feedback")
@@ -534,7 +534,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorFeedbackSourceTest do
              "activity_id" => "cmd_result_import",
              "command_success_factor" => 0.25,
              "feedback_source" => "operational_feedback.command_success_rate",
-             "trust_boundary" => "ops_cadence_import_result_artifact"
+             "trust_boundary" => "ops_scheduler_handoff_result_artifact"
            } = List.first(feedback_branch["events"])
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =

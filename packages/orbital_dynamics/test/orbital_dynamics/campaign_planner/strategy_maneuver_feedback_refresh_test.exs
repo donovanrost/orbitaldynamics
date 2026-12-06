@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
              "branch_maneuver_execution_uncertainty_max_delta_v_3sigma_magnitude_km_s" => 0.002
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "derived_maneuver_execution_uncertainty_feedback")
              )

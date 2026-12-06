@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.HandoffRows do
   @moduledoc """
-  The Cadence import manifest row of a station reservation review row: the station calendar row
+  The scheduler handoff manifest row of a station reservation review row: the station calendar row
   with its own id, import action and source reservation.
   """
 
@@ -16,7 +16,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.HandoffRo
           calendar.computed ++
             [
               {"id",
-               {:text, ["cadence_import:station_reservation:", {:first, ["id", {:env, :rank}]}]}},
+               {:text,
+                ["scheduler_handoff:station_reservation:", {:first, ["id", {:env, :rank}]}]}},
               {"import_action", {:const, "review_station_reservation"}}
             ],
         passthrough: calendar.passthrough ++ ["source_station_reservation"]

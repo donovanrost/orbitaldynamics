@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
            ]
 
     readiness_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == "urgent")
@@ -367,7 +367,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
   defp import_readiness_source_report_pressure?(
          %{"type" => "operational_readiness_pressure"} = risk
        ) do
-    risk["readiness_gate_id"] in ["cadence_import", "import_readiness"] or
+    risk["readiness_gate_id"] in ["scheduler_handoff", "import_readiness"] or
       risk["import_blocked"] == true or
       risk["freshness_review_required"] == true or
       risk["import_preparation_required"] == true or
@@ -375,10 +375,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalReadinessSourceRepo
       risk["manifest_review_required_count"] not in [nil, 0] or
       risk["blocked_import_count"] not in [nil, 0] or
       risk["missing_import_count"] not in [nil, 0] or
-      risk["invalid_cadence_import_count"] not in [nil, 0] or
+      risk["invalid_scheduler_handoff_count"] not in [nil, 0] or
       is_map(risk["freshness_status_counts"]) or
       is_map(risk["import_status_counts"]) or
-      is_map(risk["cadence_import_status_counts"])
+      is_map(risk["scheduler_handoff_status_counts"])
   end
 
   defp import_readiness_source_report_pressure?(_risk), do: false

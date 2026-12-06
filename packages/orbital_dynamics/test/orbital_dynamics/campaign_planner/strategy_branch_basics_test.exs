@@ -586,7 +586,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
              Schema.validate_artifact(artifact["operator_review_package"])
 
     assert %{
-             "schema_contract" => "cadence_import_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v1",
              "source_artifact_type" => "campaign_strategy.v3",
              "source_artifact_id" => strategy_id,
              "row_count" => row_count,
@@ -595,7 +595,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
              "blocked_count" => 0,
              "missing_import_count" => 0,
              "rows" => strategy_import_rows
-           } = artifact["cadence_import_manifest"]
+           } = artifact["scheduler_handoff_manifest"]
 
     assert strategy_id == artifact["strategy_metadata"]["strategy_id"]
     assert row_count == length(strategy_import_rows)
@@ -655,7 +655,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchBasicsTest do
              &(&1["source_review_type"] == "strategy_recommendation")
            )
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(artifact["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
   end
 end

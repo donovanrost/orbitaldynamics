@@ -9,14 +9,14 @@
       "blocked_import_count": 0,
       "blocked_import_quality_gate_row_keys": "",
       "blocked_quality_gate_row_keys": "",
-      "cadence_import_status_counts": {
+      "scheduler_handoff_status_counts": {
         "present": 1
       },
-      "cadence_import_status_keys": "present",
-      "cadence_write": "not_performed_by_summary",
+      "scheduler_handoff_status_keys": "present",
+      "scheduler_write": "not_performed_by_summary",
       "command_execution": "not_performed_by_summary",
       "current_freshness_count": 0,
-      "execution_boundary": "artifact_only_no_cadence_write",
+      "execution_boundary": "artifact_only_no_scheduler_write",
       "freshness_review_required": true,
       "freshness_status_counts": {
         "stale": 1
@@ -25,28 +25,28 @@
       "import_blocked": false,
       "import_preparation_quality_gate_row_keys": "",
       "import_preparation_required": false,
-      "import_readiness_gate_keys": "cadence_import",
+      "import_readiness_gate_keys": "scheduler_handoff",
       "import_readiness_row_count": 1,
       "import_status_counts": {
         "ready_for_import": 1
       },
       "import_status_keys": "ready_for_import",
-      "invalid_cadence_import_count": 0,
+      "invalid_scheduler_handoff_count": 0,
       "manifest_review_required_count": 0,
       "missing_import_count": 0,
       "model": "artifact_only_quality_gate_import_readiness_summary",
       "model_limit_count": 2,
       "operator_authority": "not_granted_by_import_readiness_summary",
       "quality_gate_ids_by_status": {
-        "review_required": ["cadence_import"]
+        "review_required": ["scheduler_handoff"]
       },
       "quality_gate_row_ids_by_status": {
-        "review_required": ["quality_gate:planned_activity.v1:activity_1:cadence_import:5"]
+        "review_required": ["quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"]
       },
       "ready_for_import_count": 1,
       "ready_quality_gate_row_keys": "",
-      "review_required_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:cadence_import:5",
-      "row_derived_cadence_import_present_count": 1,
+      "review_required_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5",
+      "row_derived_scheduler_handoff_present_count": 1,
       "row_derived_ready_for_import_count": 1,
       "row_derived_review_required_quality_gate_row_count": 1,
       "row_derived_stale_freshness_count": 1,
@@ -58,7 +58,7 @@
       "source_quality_gate_report_id": "quality_gate:planned_activity.v1:activity_1",
       "source_readiness_report_id": "operational_readiness:planned_activity.v1:activity_1",
       "stale_freshness_count": 1,
-      "stale_or_unknown_freshness_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:cadence_import:5",
+      "stale_or_unknown_freshness_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5",
       "unknown_freshness_count": 0
     },
     "fixture_type": "curated_internal_artifact_regression",
@@ -78,12 +78,12 @@
       "blocked_import_count": 0,
       "current_freshness_count": 0,
       "import_readiness_row_count": 0,
-      "invalid_cadence_import_count": 0,
+      "invalid_scheduler_handoff_count": 0,
       "manifest_review_required_count": 0,
       "missing_import_count": 0,
       "model_limit_count": 0,
       "ready_for_import_count": 0,
-      "row_derived_cadence_import_present_count": 0,
+      "row_derived_scheduler_handoff_present_count": 0,
       "row_derived_ready_for_import_count": 0,
       "row_derived_review_required_quality_gate_row_count": 0,
       "row_derived_stale_freshness_count": 0,
@@ -100,9 +100,9 @@
     ],
     "expected": {
       "blocked_quality_gate_row_keys": "",
-      "cadence_write": "not_performed_by_summary",
+      "scheduler_write": "not_performed_by_summary",
       "command_execution": "not_performed_by_summary",
-      "execution_boundary": "artifact_only_no_cadence_write",
+      "execution_boundary": "artifact_only_no_scheduler_write",
       "model": "artifact_only_quality_gate_operator_training_summary",
       "model_limit_count": 2,
       "operator_authority": "not_granted_by_operator_training_summary",
@@ -129,7 +129,7 @@
       "quality_gate_row_ids_by_status": {
         "review_required": ["quality_gate:planned_activity.v1:activity_1:operator_training:4"]
       },
-      "required_certification_keys": "cadence_import_cert",
+      "required_certification_keys": "scheduler_handoff_cert",
       "required_operator_role_keys": "contact_operator|mission_director",
       "required_qualification_keys": "sat_ops_current",
       "required_training_keys": "contact_replan_drill",
@@ -174,19 +174,19 @@
       "schema-linted by operational_quality_gate_schema_validation_summary.v1 validation tests"
     ],
     "expected": {
-      "blocked_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:cadence_import:5",
-      "cadence_write": "not_performed_by_summary",
+      "blocked_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5",
+      "scheduler_write": "not_performed_by_summary",
       "command_execution": "not_performed_by_summary",
-      "execution_boundary": "artifact_only_no_cadence_write",
-      "failed_schema_validation_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:cadence_import:5",
+      "execution_boundary": "artifact_only_no_scheduler_write",
+      "failed_schema_validation_quality_gate_row_keys": "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5",
       "model": "artifact_only_quality_gate_schema_validation_summary",
       "model_limit_count": 2,
       "operator_authority": "not_granted_by_schema_validation_summary",
       "quality_gate_ids_by_status": {
-        "blocked": ["cadence_import"]
+        "blocked": ["scheduler_handoff"]
       },
       "quality_gate_row_ids_by_status": {
-        "blocked": ["quality_gate:planned_activity.v1:activity_1:cadence_import:5"]
+        "blocked": ["quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"]
       },
       "review_required_quality_gate_row_keys": "",
       "row_derived_blocked_quality_gate_row_count": 1,
@@ -196,7 +196,7 @@
       "schema_contract": "operational_quality_gate_schema_validation_summary.v1",
       "schema_validation_error_count": 1,
       "schema_validation_fail_count": 1,
-      "schema_validation_gate_keys": "cadence_import",
+      "schema_validation_gate_keys": "scheduler_handoff",
       "schema_validation_import_blocked": true,
       "schema_validation_pass_count": 0,
       "schema_validation_remediation_count": 1,
@@ -248,11 +248,11 @@
     "expected": {
       "analysis_gate_count": 0,
       "blocked_gate_count": 0,
-      "cadence_write": "not_performed_by_summary",
-      "cadence_write_allowed": false,
+      "scheduler_write": "not_performed_by_summary",
+      "scheduler_write_allowed": false,
       "command_execution": "not_performed_by_summary",
       "execution_allowed": false,
-      "execution_boundary": "artifact_only_no_cadence_write",
+      "execution_boundary": "artifact_only_no_scheduler_write",
       "gate_classification_counts": {
         "importable": 3,
         "review_only": 3
@@ -260,11 +260,11 @@
       "gate_count": 6,
       "gate_ids_by_classification": {
         "importable": ["adapter_boundary","operational_mode","source_contract"],
-        "review_only": ["cadence_import","operator_review","resource_availability"]
+        "review_only": ["scheduler_handoff","operator_review","resource_availability"]
       },
       "gate_ids_by_status": {
         "passed": ["adapter_boundary","operational_mode","source_contract"],
-        "review_required": ["cadence_import","operator_review","resource_availability"]
+        "review_required": ["scheduler_handoff","operator_review","resource_availability"]
       },
       "gate_status_counts": {
         "passed": 3,
@@ -274,8 +274,8 @@
       "model": "artifact_only_quality_gate_summary",
       "model_limit_count": 2,
       "non_passed_gate_count": 3,
-      "non_passed_gate_keys": "cadence_import|operator_review|resource_availability",
-      "non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v1:resource_summaries:cadence_import:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4",
+      "non_passed_gate_keys": "scheduler_handoff|operator_review|resource_availability",
+      "non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4",
       "operator_authority": "not_granted_by_quality_gate_summary",
       "operator_authority_granted": false,
       "passed_gate_count": 3,
@@ -290,20 +290,20 @@
       "row_derived_gate_count": 6,
       "row_derived_gate_ids_by_classification": {
         "importable": ["adapter_boundary","operational_mode","source_contract"],
-        "review_only": ["cadence_import","operator_review","resource_availability"]
+        "review_only": ["scheduler_handoff","operator_review","resource_availability"]
       },
       "row_derived_gate_ids_by_status": {
         "passed": ["adapter_boundary","operational_mode","source_contract"],
-        "review_required": ["cadence_import","operator_review","resource_availability"]
+        "review_required": ["scheduler_handoff","operator_review","resource_availability"]
       },
       "row_derived_gate_status_counts": {
         "passed": 3,
         "review_required": 3
       },
       "row_derived_non_passed_gate_count": 3,
-      "row_derived_non_passed_gate_keys": "cadence_import|operator_review|resource_availability",
+      "row_derived_non_passed_gate_keys": "scheduler_handoff|operator_review|resource_availability",
       "row_derived_non_passed_quality_gate_row_count": 3,
-      "row_derived_non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v1:resource_summaries:cadence_import:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4",
+      "row_derived_non_passed_quality_gate_row_keys": "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4",
       "row_derived_passed_gate_count": 3,
       "row_derived_review_gate_count": 3,
       "schema_contract": "operational_quality_gate_summary.v1",
@@ -355,9 +355,9 @@
       "blocked_contact_ids_by_spacecraft_id": {},
       "blocked_contact_ids_by_status": {},
       "blocked_quality_gate_row_keys": "",
-      "cadence_write": "not_performed_by_summary",
+      "scheduler_write": "not_performed_by_summary",
       "command_execution": "not_performed_by_summary",
-      "execution_boundary": "artifact_only_no_cadence_write",
+      "execution_boundary": "artifact_only_no_scheduler_write",
       "model": "artifact_only_quality_gate_unavailable_resource_summary",
       "model_limit_count": 2,
       "operator_authority": "not_granted_by_unavailable_resource_summary",
@@ -432,9 +432,9 @@
         "review_required": ["dl_resource_blocked"]
       },
       "blocked_quality_gate_row_keys": "",
-      "cadence_write": "not_performed_by_summary",
+      "scheduler_write": "not_performed_by_summary",
       "command_execution": "not_performed_by_summary",
-      "execution_boundary": "artifact_only_no_cadence_write",
+      "execution_boundary": "artifact_only_no_scheduler_write",
       "model": "artifact_only_quality_gate_unavailable_resource_summary",
       "model_limit_count": 2,
       "operator_authority": "not_granted_by_unavailable_resource_summary",
@@ -504,16 +504,16 @@
     "expected": {
       "analysis_gate_count": 0,
       "blocked_gate_count": 0,
-      "execution_boundary": "artifact_only_no_cadence_write",
+      "execution_boundary": "artifact_only_no_scheduler_write",
       "gate_classification_counts": {
         "importable": 5
       },
       "gate_count": 5,
       "gate_ids_by_classification": {
-        "importable": ["adapter_boundary","cadence_import","operational_mode","operator_review","source_contract"]
+        "importable": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
       },
       "gate_ids_by_status": {
-        "passed": ["adapter_boundary","cadence_import","operational_mode","operator_review","source_contract"]
+        "passed": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
       },
       "gate_status_counts": {
         "passed": 5
@@ -530,7 +530,7 @@
       "row_derived_analysis_gate_count": 0,
       "row_derived_blocked_gate_count": 0,
       "row_derived_blocked_import_count": 0,
-      "row_derived_cadence_import_status_counts": {
+      "row_derived_scheduler_handoff_status_counts": {
         "present": 1
       },
       "row_derived_current_freshness_count": 0,
@@ -540,10 +540,10 @@
       },
       "row_derived_gate_count": 5,
       "row_derived_gate_ids_by_classification": {
-        "importable": ["adapter_boundary","cadence_import","operational_mode","operator_review","source_contract"]
+        "importable": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
       },
       "row_derived_gate_ids_by_status": {
-        "passed": ["adapter_boundary","cadence_import","operational_mode","operator_review","source_contract"]
+        "passed": ["adapter_boundary","scheduler_handoff","operational_mode","operator_review","source_contract"]
       },
       "row_derived_gate_status_counts": {
         "passed": 5
@@ -551,7 +551,7 @@
       "row_derived_import_status_counts": {
         "ready_for_import": 1
       },
-      "row_derived_invalid_cadence_import_count": 0,
+      "row_derived_invalid_scheduler_handoff_count": 0,
       "row_derived_manifest_review_required_count": 0,
       "row_derived_missing_import_count": 0,
       "row_derived_passed_gate_count": 5,
@@ -597,7 +597,7 @@
       "row_derived_blocked_import_count": 0,
       "row_derived_current_freshness_count": 0,
       "row_derived_gate_count": 0,
-      "row_derived_invalid_cadence_import_count": 0,
+      "row_derived_invalid_scheduler_handoff_count": 0,
       "row_derived_manifest_review_required_count": 0,
       "row_derived_missing_import_count": 0,
       "row_derived_passed_gate_count": 0,

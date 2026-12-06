@@ -21,10 +21,10 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec do
   field :assumptions, :map, required: true
   field :ambiguous_timeline_feedback_count, :integer, min: 0
   field :ambiguous_timeline_match_count, :integer, min: 0
-  field :cadence_import_manifest, :map
+  field :scheduler_handoff_manifest, :map
 
-  field :cadence_import_status_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.OperatorReview, :capabilities, [], :cadence_import_statuses}
+  field :scheduler_handoff_status_counts, map_of(integer(min: 0)),
+    keys: {OrbitalDynamics.OperatorReview, :capabilities, [], :scheduler_handoff_statuses}
 
   field :duplicate_realized_feedback_count, :integer, min: 0
   field :duplicate_realized_match_count, :integer, min: 0
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec do
       field :input_keys, list_of(:string)
       field :realized_activity_count, :integer, min: 0
       field :source, :string
-      field :source_cadence_import_status_counts, map_of(integer(min: 0))
+      field :source_scheduler_handoff_status_counts, map_of(integer(min: 0))
       field :source_feedback_kind_counts, map_of(integer(min: 0))
       field :source_match_strategy_counts, map_of(integer(min: 0))
       field :source_operational_feedback_excluded_count, :integer, min: 0

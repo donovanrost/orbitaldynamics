@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRoutingAggregateReplaySumm
             "manifest_review_required_count" => 1,
             "blocked_import_count" => 1,
             "missing_import_count" => 1,
-            "invalid_cadence_import_count" => 1,
+            "invalid_scheduler_handoff_count" => 1,
             "stale_freshness_count" => 1,
             "freshness_status_counts" => %{"stale" => 1},
             "schema_validation_fail_count" => 1,
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRoutingAggregateReplaySumm
             "schema_validation_remediation_count" => 1,
             "schema_validation_status_counts" => %{"fail" => 1},
             "import_status_counts" => %{"review_required_before_import" => 1},
-            "cadence_import_status_counts" => %{"missing" => 1},
+            "scheduler_handoff_status_counts" => %{"missing" => 1},
             "resource_availability_pressure_count" => 2,
             "resource_availability_reason_counts" => %{
               "ground_station_reserved" => 1,
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRoutingAggregateReplaySumm
             "publication_ids" => ["timeline_publication:quality_review"],
             "source_artifact_ids" => ["operational_timeline:quality_activity"],
             "supersedes_artifact_ids" => ["timeline_publication:quality_prior"],
-            "downstream_product_ids" => ["cadence_import:quality_activity"],
+            "downstream_product_ids" => ["scheduler_handoff:quality_activity"],
             "invalidated_downstream_product_ids" => ["timeline_product:quality_stale"],
             "dependency_impact_row_count" => 1,
             "impacted_dependency_activity_ids" => ["activity_dependency:quality_antenna"],
@@ -108,13 +108,13 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRoutingAggregateReplaySumm
              "source_report_quality_gate_manifest_review_required_count" => 1,
              "source_report_quality_gate_blocked_import_count" => 1,
              "source_report_quality_gate_missing_import_count" => 1,
-             "source_report_quality_gate_invalid_cadence_import_count" => 1,
+             "source_report_quality_gate_invalid_scheduler_handoff_count" => 1,
              "source_report_quality_gate_freshness_status_counts" => %{"stale" => 1},
              "source_report_quality_gate_schema_validation_status_counts" => %{"fail" => 1},
              "source_report_quality_gate_import_status_counts" => %{
                "review_required_before_import" => 1
              },
-             "source_report_quality_gate_cadence_import_status_counts" => %{
+             "source_report_quality_gate_scheduler_handoff_status_counts" => %{
                "missing" => 1
              },
              "source_report_quality_gate_adapter_boundary_status_counts" => %{"missing" => 1},
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRoutingAggregateReplaySumm
                "timeline_publication:quality_prior"
              ],
              "source_report_quality_gate_downstream_product_ids" => [
-               "cadence_import:quality_activity"
+               "scheduler_handoff:quality_activity"
              ],
              "source_report_quality_gate_invalidated_downstream_product_ids" => [
                "timeline_product:quality_stale"
@@ -260,11 +260,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRoutingAggregateReplaySumm
              "manifest_review_required_count" => 1,
              "blocked_import_count" => 1,
              "missing_import_count" => 1,
-             "invalid_cadence_import_count" => 1,
+             "invalid_scheduler_handoff_count" => 1,
              "freshness_status_counts" => %{"stale" => 1},
              "schema_validation_status_counts" => %{"fail" => 1},
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "resource_availability_pressure_count" => 2,
              "resource_availability_reason_counts" => %{
                "ground_station_reserved" => 1,
@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRoutingAggregateReplaySumm
              "publication_ids" => ["timeline_publication:quality_review"],
              "source_artifact_ids" => ["operational_timeline:quality_activity"],
              "supersedes_artifact_ids" => ["timeline_publication:quality_prior"],
-             "downstream_product_ids" => ["cadence_import:quality_activity"],
+             "downstream_product_ids" => ["scheduler_handoff:quality_activity"],
              "invalidated_downstream_product_ids" => ["timeline_product:quality_stale"],
              "dependency_impact_row_count" => 1,
              "impacted_dependency_activity_ids" => ["activity_dependency:quality_antenna"],
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateRoutingAggregateReplaySumm
                "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
                "replay_scope" => "quality_gate_source_report_provenance_only",
                "operator_authority" => "not_granted_by_quality_gate_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.quality_gate_replay_summary(refresh)

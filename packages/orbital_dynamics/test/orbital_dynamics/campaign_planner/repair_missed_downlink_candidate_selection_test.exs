@@ -400,7 +400,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
                "replacement_activity_id" => "planned_dl_2",
                "replacement_activity_context" => %{
                  "direction" => "downlink",
-                 "cadence_import" => %{"schema_contract" => "proposed_contact.v1"}
+                 "scheduler_handoff" => %{"schema_contract" => "proposed_contact.v1"}
                }
              }
            ] = artifact["deltas"]

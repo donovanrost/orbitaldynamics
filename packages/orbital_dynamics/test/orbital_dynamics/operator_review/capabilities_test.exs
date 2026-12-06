@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.OperatorReview.CapabilitiesTest do
     assert :operational_readiness_resource_summary_context in handoff_row_semantics
     assert :operational_readiness_resource_gate_context in handoff_row_semantics
     assert :operational_readiness_adapter_boundary_context in handoff_row_semantics
-    assert :operational_readiness_cadence_import_gate_context in handoff_row_semantics
+    assert :operational_readiness_handoff_gate_context in handoff_row_semantics
     assert :quality_gate_review_rows in handoff_row_semantics
     assert :quality_gate_resource_row_context in handoff_row_semantics
     assert :link_capacity_count_handoff_consistency in handoff_row_semantics

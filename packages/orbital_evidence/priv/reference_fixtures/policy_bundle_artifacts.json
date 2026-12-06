@@ -27,7 +27,7 @@
       "operator_review_risk_limit": 2,
       "provenance_source": "policy.bundle",
       "required_authority_counts": {
-        "cadence_import_boundary_authority": 1,
+        "scheduler_handoff_boundary_authority": 1,
         "command_authority": 5,
         "contact_schedule_authority": 6,
         "mission_planning_authority": 1,
@@ -48,7 +48,7 @@
           "invalid_command_window_input_review",
           "low_command_success_confidence_review",
           "low_contact_success_confidence_review",
-          "missing_cadence_import_review",
+          "missing_scheduler_handoff_review",
           "tracking_coordination_review"
         ]
       },

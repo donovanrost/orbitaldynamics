@@ -90,7 +90,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not provider-reservation execution validation",
-      "checks branch-local replay of contradictory provider-calendar, reservation, and contact-allocation evidence without schedule mutation, candidate selection, import approval, provider reservation, or Cadence writes"
+      "checks branch-local replay of contradictory provider-calendar, reservation, and contact-allocation evidence without schedule mutation, candidate selection, import approval, provider reservation, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of contradictory provider-calendar, reservation, and contact-allocation evidence",
@@ -179,7 +179,7 @@
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
       "the intentionally stale aggregate source map is challenge input; only exact row-derived contact and spacecraft evidence is selection-authoritative",
-      "proves review-only filtering without granting execution, operator authority, import approval, provider reservation, or Cadence writes"
+      "proves review-only filtering without granting execution, operator authority, import approval, provider reservation, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "row-derived allocation resource evidence rejects an exact contact without stale aggregate or cross-spacecraft leakage",
@@ -272,7 +272,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not station-calendar policy validation",
-      "checks candidate-refresh replay of station-calendar provenance without schedule mutation, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of station-calendar provenance without schedule mutation, candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of station-calendar provider-contention provenance",

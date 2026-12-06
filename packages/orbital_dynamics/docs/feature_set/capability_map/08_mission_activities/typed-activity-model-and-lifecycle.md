@@ -25,7 +25,7 @@ activities survive as metadata.
 
 Typed activities have atom-keyed and JSON/string-keyed `from_map!/1` ingress
 and string-keyed `to_artifact_map/1` egress. Both are exposed through
-top-level `OrbitalDynamics` facades for Cadence-facing adapter boundaries.
+top-level `OrbitalDynamics` facades for scheduler-facing adapter boundaries.
 
 Ingress normalization:
 
@@ -132,12 +132,12 @@ Preserved across string-keyed artifact ingress and egress:
 - Fixed-rate Mbps and MB/s link aliases.
 - Realized actual-rate and contact-duration telemetry.
 
-## Cadence import metadata
+## scheduler handoff metadata
 
-Cadence import metadata canonicalizes provider aliases such as `id`,
+scheduler handoff metadata canonicalizes provider aliases such as `id`,
 `import_type`, and `contract` into `external_id`, `activity_type`, and
 `schema_contract` before review/import handoff, while preserving the
-artifact-only no-schedule-mutation boundary. Artifact-only `cadence_import`
+artifact-only no-schedule-mutation boundary. Artifact-only `scheduler_handoff`
 metadata is also carried for downstream adapter preflight.
 
 ## Manifest-backed activities (`study_manifest.v1`)
@@ -151,7 +151,7 @@ metadata is also carried for downstream adapter preflight.
   station-calendar overlap evidence, aggregate station reservation evidence,
   station-capacity fraction evidence, observation-quality evidence, fixed-rate
   and realized link-rate/duration telemetry, source-window and command-window
-  context, Cadence import metadata, and dependency/exclusivity arrays.
+  context, scheduler handoff metadata, and dependency/exclusivity arrays.
 - Manifest-backed activities inherit the parent mission-plan ID and spacecraft
   ID when omitted, and reject conflicting child scope.
 - Each manifest-backed activity carries status, approval status, lock state,
@@ -195,12 +195,12 @@ Helpers (all without schedule mutation or command execution):
   `OrbitalDynamics.timeline_lifecycle_state_summary/3` aggregate planned versus
   realized activity sets by timeline identity, deriving record/review/preserve
   counts, required-action maps, import-action maps, review ID sets, and
-  duplicate/invalid-input review rows without schedule mutation, Cadence import,
+  duplicate/invalid-input review rows without schedule mutation, scheduler handoff,
   operator authority, or command execution. They publish the validated
   `timeline_lifecycle_state_summary.v1` contract so counts, review rows, review
   IDs, action/category maps, and Timeline `model_limits` remain row-derived and
   schema-pinned.
-- Operator-review packages and Cadence-import manifests accept lifecycle-state
+- Operator-review packages and scheduler-handoff manifests accept lifecycle-state
   summaries as artifact-only handoff inputs, carrying lifecycle review rows,
   status/approval transition evidence, protection context, and source rows
   without approving, importing, mutating schedules, or executing commands.

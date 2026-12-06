@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
              Schema.validate_artifact(artifact)
   end
 
-  test "replays resource projection downlink pressure from Cadence import manifests" do
+  test "replays resource projection downlink pressure from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "resource_projection_report.v1",
       "projected_resources" => [
@@ -226,14 +226,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
       ]
     }
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
              Schema.validate_artifact(artifact)
   end
 
-  test "preserves invalid resource projection summary replay provenance from Cadence imports" do
+  test "preserves invalid resource projection summary replay provenance from scheduler handoffs" do
     report =
       ResourceProjection.report(
         [
@@ -273,19 +273,19 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceProjectionReplaySummaryTest d
         ]
       )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
     assert %{
-             "paths" => ["source_cadence_import_manifest.rows.source_resource_projection"],
+             "paths" => ["source_scheduler_handoff_manifest.rows.source_resource_projection"],
              "contract" => "resource_projection_report.v1",
              "count" => 1,
              "row_count" => 2,

@@ -14,15 +14,15 @@ resource risks, grouped branch events, feasibility statuses, and resource
 projection pressure promoted into branch risks. Built-in maneuver-authority
 policy covers maneuver timing changes and impulsive-burn approval boundaries
 with artifact-only escalation metadata; Cadence still owns any approval
-workflow or schedule mutation. Cadence import manifests preserve maneuver
+workflow or schedule mutation. scheduler handoff manifests preserve maneuver
 reviews as typed `review_maneuver` gates with source maneuver-review rows,
 source recommendations, delta-v vectors, and policy evidence.
-`policy_decision.v1` records are stored beside branch approvals so Cadence can
+`policy_decision.v1` records are stored beside branch approvals so the scheduler can
 explain which policy fired, which fallback limits applied, and whether the
 branch is auto-approvable, operator-review-required, or blocked by policy.
 The same schema registry can validate and export standalone
 `planned_activity.v1`, `proposed_contact.v1`, `contact_intent.v1`, and
-`resource_summary.v1` rows for narrower Cadence import checks without requiring
+`resource_summary.v1` rows for narrower scheduler handoff checks without requiring
 the full campaign, repair, or strategy artifact envelope; proposed-contact rows
 also replay directly into V3 contact-success and station-throughput feedback
 when they carry realized provider factors, and standalone realized-activity rows
@@ -40,7 +40,7 @@ context, including dependency-cycle and other timeline-integrity evidence from
 the planned row so completed provider feedback remains review-gated when the
 source plan is cyclic. Their realized activity-context maps also carry provider-declared
 planned IDs, reconciled planned IDs, match strategy, and ambiguous planned-ID
-evidence, so Cadence adapters can correlate record/review rows without
+evidence, so the scheduler adapters can correlate record/review rows without
 unpacking the source feedback report. Realized-only uplink contact feedback is
 classified as command feedback, matching the command-window authority boundary.
 If Cadence or a provider emits multiple realized
@@ -71,7 +71,7 @@ overwrite another during identity matching.
 Operational timeline reports also count and mark duplicate timeline identities
 as `review_duplicate_timeline_identity` rows, preserving the colliding activity
 IDs and normalized source rows for downstream review/import gates.
-Newly generated operator-review packages, Cadence import manifests, and
+Newly generated operator-review packages, scheduler handoff manifests, and
 scoring/comparison reports also include top-level `model_limits` arrays that
 declare the artifact-only limits behind those review/import rows.
 Repair deltas, approval requirements, policy decisions, and strategy
@@ -85,7 +85,7 @@ types, and schema contract/version identifiers, plus a stable public-ID policy
 that rejects blank or whitespace-containing artifact identifiers during linting.
 The V3 schema also covers every field emitted by the strategy producer:
 optional source-repair identity and operational-feedback provenance are typed
-directly, while score-term, objective-tradeoff, Pareto-frontier, and Cadence
+directly, while score-term, objective-tradeoff, Pareto-frontier, and the scheduler
 import outputs embed their standalone V1 contracts. Runtime validation keeps
 those fields optional for older strategies but validates and reconciles them
 when present, including provenance source counts and effective input routing.

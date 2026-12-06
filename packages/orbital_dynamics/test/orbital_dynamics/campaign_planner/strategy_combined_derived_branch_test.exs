@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCombinedDerivedBranchTest do
              "combined_source_branch_ids" => ^source_branch_ids
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_strategy_branch_alternative" and
                    &1["branch_id"] == "derived_combined_mission_state")
              )

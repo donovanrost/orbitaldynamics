@@ -30,8 +30,8 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
     assert get_in(schema, ["properties", "contact_allocation_report", "type"]) == "object"
     assert get_in(schema, ["$defs", "contact_allocation_report.v1", "type"]) == "object"
 
-    assert get_in(schema, ["properties", "cadence_import_manifest", "type"]) == "object"
-    assert get_in(schema, ["$defs", "cadence_import_manifest.v1", "type"]) == "object"
+    assert get_in(schema, ["properties", "scheduler_handoff_manifest", "type"]) == "object"
+    assert get_in(schema, ["$defs", "scheduler_handoff_manifest.v1", "type"]) == "object"
 
     assert get_in(schema, ["properties", "command_window_report", "type"]) == "object"
     assert get_in(schema, ["$defs", "command_window_report.v1", "type"]) == "object"
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
              "nested_contracts"
            ])
 
-    assert "cadence_import_manifest.v1" in get_in(schema, [
+    assert "scheduler_handoff_manifest.v1" in get_in(schema, [
              "x-orbital-dynamics",
              "nested_contracts"
            ])
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
              "score_terms",
              "source_window_id",
              "source_window",
-             "cadence_import"
+             "scheduler_handoff"
            ]
 
     assert get_in(activity_schema, ["properties", "source_window_id", "pattern"]) ==
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
              "direction",
              "estimated_throughput_mb",
              "source_window",
-             "cadence_import"
+             "scheduler_handoff"
            ]
 
     assert get_in(contact_schema, ["properties", "id", "pattern"]) ==
@@ -150,13 +150,13 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContractsTest do
 
     assert get_in(contact_schema, [
              "properties",
-             "cadence_import",
+             "scheduler_handoff",
              "required"
            ]) == ["external_id", "activity_type"]
 
     assert get_in(contact_schema, [
              "properties",
-             "cadence_import",
+             "scheduler_handoff",
              "properties",
              "schema_contract",
              "const"

@@ -43,26 +43,29 @@ defmodule OrbitalDynamics.OperatorReview.RepairReview do
         "replacement_activity_context" => replacement_activity_context,
         "source_timeline_identity" => plan_delta_source_timeline_identity(delta),
         "replacement_timeline_identity" => plan_delta_replacement_timeline_identity(delta),
-        "source_cadence_import_status" => source_import_context["cadence_import_status"],
-        "source_cadence_import_type" => source_import_context["cadence_import_type"],
-        "source_cadence_import_id" => source_import_context["cadence_import_id"],
-        "source_cadence_import_contract" => source_import_context["cadence_import_contract"],
-        "source_has_cadence_import" => source_import_context["has_cadence_import"],
-        "replacement_cadence_import_status" =>
-          replacement_import_context["cadence_import_status"],
-        "replacement_cadence_import_type" => replacement_import_context["cadence_import_type"],
-        "replacement_cadence_import_id" => replacement_import_context["cadence_import_id"],
-        "replacement_cadence_import_contract" =>
-          replacement_import_context["cadence_import_contract"],
-        "replacement_has_cadence_import" => replacement_import_context["has_cadence_import"],
-        "invalid_cadence_import" =>
-          source_import_context["invalid_cadence_import"] ||
-            replacement_import_context["invalid_cadence_import"],
-        "invalid_cadence_import_reason" =>
-          source_import_context["invalid_cadence_import_reason"] ||
-            replacement_import_context["invalid_cadence_import_reason"],
-        "source_cadence_import" =>
-          plan_delta_invalid_cadence_import_evidence(
+        "source_scheduler_handoff_status" => source_import_context["scheduler_handoff_status"],
+        "source_scheduler_handoff_type" => source_import_context["scheduler_handoff_type"],
+        "source_scheduler_handoff_id" => source_import_context["scheduler_handoff_id"],
+        "source_scheduler_handoff_contract" =>
+          source_import_context["scheduler_handoff_contract"],
+        "source_has_scheduler_handoff" => source_import_context["has_scheduler_handoff"],
+        "replacement_scheduler_handoff_status" =>
+          replacement_import_context["scheduler_handoff_status"],
+        "replacement_scheduler_handoff_type" =>
+          replacement_import_context["scheduler_handoff_type"],
+        "replacement_scheduler_handoff_id" => replacement_import_context["scheduler_handoff_id"],
+        "replacement_scheduler_handoff_contract" =>
+          replacement_import_context["scheduler_handoff_contract"],
+        "replacement_has_scheduler_handoff" =>
+          replacement_import_context["has_scheduler_handoff"],
+        "invalid_scheduler_handoff" =>
+          source_import_context["invalid_scheduler_handoff"] ||
+            replacement_import_context["invalid_scheduler_handoff"],
+        "invalid_scheduler_handoff_reason" =>
+          source_import_context["invalid_scheduler_handoff_reason"] ||
+            replacement_import_context["invalid_scheduler_handoff_reason"],
+        "source_scheduler_handoff" =>
+          plan_delta_invalid_scheduler_handoff_evidence(
             source_import_context,
             replacement_import_context
           ),
@@ -139,49 +142,53 @@ defmodule OrbitalDynamics.OperatorReview.RepairReview do
   defp plan_delta_import_context(delta, side) do
     context = Map.get(delta, "#{side}_activity_context", %{}) || %{}
     context = if is_map(context), do: context, else: %{}
-    raw_cadence_import = Map.get(context, "cadence_import")
-    cadence_import = if is_map(raw_cadence_import), do: raw_cadence_import, else: %{}
+    raw_scheduler_handoff = Map.get(context, "scheduler_handoff")
+    scheduler_handoff = if is_map(raw_scheduler_handoff), do: raw_scheduler_handoff, else: %{}
     activity_type = plan_delta_context_activity_type(delta, side, context)
-    has_import? = is_map(raw_cadence_import)
-    invalid_import? = Map.has_key?(context, "cadence_import") and not has_import?
+    has_import? = is_map(raw_scheduler_handoff)
+    invalid_import? = Map.has_key?(context, "scheduler_handoff") and not has_import?
 
     %{
-      "cadence_import_status" =>
+      "scheduler_handoff_status" =>
         if(invalid_import?,
           do: "invalid",
-          else: plan_delta_cadence_import_status(has_import?, activity_type, context)
+          else: plan_delta_scheduler_handoff_status(has_import?, activity_type, context)
         ),
-      "cadence_import_type" => get_in(cadence_import, ["activity_type"]),
-      "cadence_import_id" => get_in(cadence_import, ["external_id"]),
-      "cadence_import_contract" => get_in(cadence_import, ["schema_contract"]),
-      "has_cadence_import" => has_import?,
-      "invalid_cadence_import" => if(invalid_import?, do: true),
-      "invalid_cadence_import_reason" => if(invalid_import?, do: "cadence_import_must_be_object"),
-      "source_cadence_import" =>
+      "scheduler_handoff_type" => get_in(scheduler_handoff, ["activity_type"]),
+      "scheduler_handoff_id" => get_in(scheduler_handoff, ["external_id"]),
+      "scheduler_handoff_contract" => get_in(scheduler_handoff, ["schema_contract"]),
+      "has_scheduler_handoff" => has_import?,
+      "invalid_scheduler_handoff" => if(invalid_import?, do: true),
+      "invalid_scheduler_handoff_reason" =>
+        if(invalid_import?, do: "scheduler_handoff_must_be_object"),
+      "source_scheduler_handoff" =>
         if(invalid_import?,
-          do: %{"invalid_import_shape" => stringify_keys(raw_cadence_import)}
+          do: %{"invalid_import_shape" => stringify_keys(raw_scheduler_handoff)}
         )
     }
   end
 
   defp plan_delta_activity_context(
          %{} = context,
-         %{"invalid_cadence_import" => true} = import_context
+         %{"invalid_scheduler_handoff" => true} = import_context
        ) do
     context
-    |> Map.delete("cadence_import")
-    |> Map.put("invalid_cadence_import", true)
-    |> Map.put("invalid_cadence_import_reason", import_context["invalid_cadence_import_reason"])
-    |> Map.put("source_cadence_import", import_context["source_cadence_import"])
+    |> Map.delete("scheduler_handoff")
+    |> Map.put("invalid_scheduler_handoff", true)
+    |> Map.put(
+      "invalid_scheduler_handoff_reason",
+      import_context["invalid_scheduler_handoff_reason"]
+    )
+    |> Map.put("source_scheduler_handoff", import_context["source_scheduler_handoff"])
   end
 
   defp plan_delta_activity_context(%{} = context, _import_context), do: context
   defp plan_delta_activity_context(_context, _import_context), do: nil
 
-  defp plan_delta_invalid_cadence_import_evidence(source_context, replacement_context) do
+  defp plan_delta_invalid_scheduler_handoff_evidence(source_context, replacement_context) do
     %{
-      "source" => source_context["source_cadence_import"],
-      "replacement" => replacement_context["source_cadence_import"]
+      "source" => source_context["source_scheduler_handoff"],
+      "replacement" => replacement_context["source_scheduler_handoff"]
     }
     |> compact_map()
     |> empty_to_nil()
@@ -195,9 +202,9 @@ defmodule OrbitalDynamics.OperatorReview.RepairReview do
     get_in(context, ["timeline_identity", "activity_type"])
   end
 
-  defp plan_delta_cadence_import_status(true, _activity_type, _context), do: "present"
+  defp plan_delta_scheduler_handoff_status(true, _activity_type, _context), do: "present"
 
-  defp plan_delta_cadence_import_status(false, activity_type, context) do
+  defp plan_delta_scheduler_handoff_status(false, activity_type, context) do
     cond do
       activity_type in ["downlink", "planned_contact", "tracking", "command", "health_check"] ->
         "missing"

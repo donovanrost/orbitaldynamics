@@ -63,7 +63,7 @@ Suggested readiness levels:
 Current implementation:
 
 - `operational_readiness_report.v1` summarizes existing operator-review and
-  Cadence-import evidence into importable, review-only, analysis-only, or blocked
+  scheduler-handoff evidence into importable, review-only, analysis-only, or blocked
   classifications.
 - The operational-mode gate preserves structured analysis-mode evidence for
   `analysis_only`, `simulation`, `rehearsal`, `trade_study`, `training`, and
@@ -117,7 +117,7 @@ Current implementation:
   maps, gate ID maps grouped by status and classification, executable
   row-derived checks for stale count and ID routing maps, source readiness
   report identity, and explicit handoff-only execution-boundary booleans that
-  deny command execution, Cadence writes, and operator authority, plus a
+  deny command execution, scheduler writes, and operator authority, plus a
   row-derived `execution_boundary` value for adapter handoff, review-required,
   analysis-only, or blocked routing. Analysis-only quality-gate handoff rows
   stay `not_required` and `not_applicable` so simulation, rehearsal,
@@ -135,7 +135,7 @@ Current implementation:
   standalone quality-gate artifact, preserving status/classification counts,
   status-grouped and classification-grouped gate IDs and quality-gate row IDs,
   non-passed gate IDs, non-passed quality-gate row IDs, and non-passed rows
-  without Cadence writes, command execution, or operator authority. Runtime
+  without scheduler writes, command execution, or operator authority. Runtime
   validation and JSON Schema export pin the summary's artifact-only model-limit
   list so handoff queues cannot accept stale quality-gate triage declarations.
   The generic summary and every specialized quality-gate summary also derive
@@ -162,7 +162,7 @@ Current implementation:
   `OrbitalDynamics.operational_quality_gate_schema_validation_summary/2`
   publish the validated
   `operational_quality_gate_schema_validation_summary.v1` routing shape for
-  `cadence_import` quality-gate rows carrying schema-validation evidence,
+  `scheduler_handoff` quality-gate rows carrying schema-validation evidence,
   including pass/fail and issue counts, blocked row IDs, failed
   schema-validation row IDs, status-grouped gate IDs, and no-authority
   assumptions. Runtime validation and JSON Schema export pin the summary's
@@ -172,10 +172,10 @@ Current implementation:
   `OrbitalDynamics.operational_quality_gate_import_readiness_summary/2` publish
   the validated
   `operational_quality_gate_import_readiness_summary.v1` freshness/import-status
-  half of the same `cadence_import` quality-gate row context, including
+  half of the same `scheduler_handoff` quality-gate row context, including
   stale/unknown freshness routing, freshness status IDs, import status IDs,
   import-preparation row IDs, blocked import row IDs, analysis-only row IDs,
-  Cadence-import status IDs, and no-authority assumptions. Runtime validation
+  scheduler-handoff status IDs, and no-authority assumptions. Runtime validation
   and JSON Schema export pin the summary's artifact-only model-limit list so
   adapter queues cannot accept stale import-readiness trust-boundary
   declarations.
@@ -202,7 +202,7 @@ Current implementation:
   gate with row-derived reason counts before import eligibility is reported.
   Standalone quality-gate rows carry those reason IDs and counts directly for
   adapter routing.
-- Readiness reports can flow into operator-review packages and Cadence import
+- Readiness reports can flow into operator-review packages and scheduler handoff
   manifests while preserving the classification, status, gate counts, and
   evidence used for the decision. `resource_availability` gate rows also lift
   resource pressure counts, reason counts, reason IDs, and unavailable-resource
@@ -223,15 +223,15 @@ Current implementation:
 - Ready import evidence fails closed when source freshness is stale/unknown or
   source schema-validation evidence fails: stale/unknown freshness requires
   review, and failed schema validation blocks import eligibility. The
-  `cadence_import` readiness gate now carries the flattened import-status,
+  `scheduler_handoff` readiness gate now carries the flattened import-status,
   freshness, and schema-validation count maps directly, and those fields flow
-  into quality-gate rows, operator-review rows, and Cadence-import rows for gate
+  into quality-gate rows, operator-review rows, and scheduler-handoff rows for gate
   routing without reopening the full readiness evidence object.
 - The adapter-boundary gate keeps adapter-shaped import rows review-only when
   they declare provider/adapter context without a trust boundary, blocks rows
   that explicitly declare unknown or untrusted trust-boundary evidence, and
   carries the adapter-boundary status counts into quality-gate, operator-review,
-  and Cadence-import handoff rows.
+  and scheduler-handoff handoff rows.
 - Readiness evidence preserves source model, model-limit, mission-policy
   classification, review-type, import-action, source-review-type, and
   adapter-boundary status count maps from direct input artifacts and derived
@@ -243,8 +243,8 @@ Current implementation:
   certification, and qualification requirements from source artifacts and
   handoff rows. Those requirements add an explicit `operator_training` gate,
   keep the artifact review-only until a role-qualified human review happens,
-  and flow through quality-gate, operator-review, and Cadence-import rows.
-- The report is artifact-only: it does not approve actions, write to Cadence,
+  and flow through quality-gate, operator-review, and scheduler-handoff rows.
+- The report is artifact-only: it does not approve actions, write to the scheduler,
   reserve provider resources, or execute commands.
 
 Readiness should depend on schema validity, input freshness, model compatibility,
@@ -333,7 +333,7 @@ Explanation artifacts should include:
 - import readiness status
 
 The same underlying explanation data should support CLI reports, JSON artifacts,
-and Cadence UI import.
+and the scheduler UI import.
 
 ## Knowledge Capture
 

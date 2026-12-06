@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePreservation.Provena
         "timeline_preservation_application" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_timeline_preservation_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }

@@ -9,8 +9,8 @@
       "count": ["$.","approval_rule_matches"]
     },
     "approval_status": "approval_status",
-    "cadence_import_activity_type": "cadence_import.activity_type",
-    "cadence_import_external_id": "cadence_import.external_id",
+    "scheduler_handoff_activity_type": "scheduler_handoff.activity_type",
+    "scheduler_handoff_external_id": "scheduler_handoff.external_id",
     "direction": "direction",
     "duration_s": {
       "numeric_delta": ["$.ends_at_s","$.starts_at_s"]

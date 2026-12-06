@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
             "activity_precondition_evaluation" => "not_performed_by_strategy_branch",
             "timeline_mutation" => "not_performed_by_strategy_branch",
             "operator_authority" => "not_granted_by_strategy_branch",
-            "cadence_import" => "not_performed_by_strategy_branch"
+            "scheduler_handoff" => "not_performed_by_strategy_branch"
           }
         ],
         "timeline_dependency_impact_activity_ids" => ["cmd_dependency_review"],
@@ -523,10 +523,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         ],
         "contact_intent_pressure_approval_statuses" => ["blocked_by_policy"],
         "contact_intent_pressure_required_operator_actions" => ["review_contact_intent"],
-        "contact_intent_pressure_cadence_import_statuses" => ["missing"],
-        "contact_intent_pressure_invalid_cadence_import_values" => [true],
-        "contact_intent_pressure_invalid_cadence_import_reasons" => [
-          "missing_cadence_import_row"
+        "contact_intent_pressure_scheduler_handoff_statuses" => ["missing"],
+        "contact_intent_pressure_invalid_scheduler_handoff_values" => [true],
+        "contact_intent_pressure_invalid_scheduler_handoff_reasons" => [
+          "missing_scheduler_handoff_row"
         ],
         "contact_intent_pressure_invalid_activity_input_values" => [false],
         "contact_intent_pressure_gate_statuses" => ["blocked_by_policy"],
@@ -1214,10 +1214,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         "timeline_publication_supersedes_artifact_ids" => ["timeline:selected_plan:v1"],
         "timeline_publication_downstream_product_ids" => [
           "operator_review:selected:v1",
-          "cadence_import:selected:v1"
+          "scheduler_handoff:selected:v1"
         ],
         "timeline_publication_invalidated_downstream_product_ids" => [
-          "cadence_import:selected:v1",
+          "scheduler_handoff:selected:v1",
           "operator_review:selected:v1"
         ],
         "timeline_publication_downstream_invalidation_reason_count_maps" => [
@@ -1229,7 +1229,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         "timeline_publication_invalidated_downstream_product_ids_by_reason" => [
           %{
             "dependency_impact_review_required" => [
-              "cadence_import:selected:v1",
+              "scheduler_handoff:selected:v1",
               "operator_review:selected:v1"
             ]
           }
@@ -1381,7 +1381,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
             "timeline_lifecycle_application" => "not_performed_by_strategy_branch",
             "timeline_mutation" => "not_performed_by_strategy_branch",
             "operator_authority" => "not_granted_by_strategy_branch",
-            "cadence_import" => "not_performed_by_strategy_branch",
+            "scheduler_handoff" => "not_performed_by_strategy_branch",
             "command_execution" => "not_performed_by_strategy_branch"
           }
         ],
@@ -1477,7 +1477,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
             "timeline_lifecycle_application" => "not_performed_by_strategy_branch",
             "timeline_mutation" => "not_performed_by_strategy_branch",
             "operator_authority" => "not_granted_by_strategy_branch",
-            "cadence_import" => "not_performed_by_strategy_branch",
+            "scheduler_handoff" => "not_performed_by_strategy_branch",
             "command_execution" => "not_performed_by_strategy_branch"
           }
         ],
@@ -1528,7 +1528,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
             "timeline_preservation_application" => "not_performed_by_strategy_branch",
             "timeline_mutation" => "not_performed_by_strategy_branch",
             "operator_authority" => "not_granted_by_strategy_branch",
-            "cadence_import" => "not_performed_by_strategy_branch"
+            "scheduler_handoff" => "not_performed_by_strategy_branch"
           }
         ],
         "provider_reservation_request_contact_ids" => ["dl_provider_review"],
@@ -1963,10 +1963,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
           }
         ],
         "station_reservation_hold_import_execution_boundaries" => [
-          "artifact_only_no_provider_or_cadence_writes"
+          "artifact_only_no_provider_or_scheduler_writes"
         ],
         "station_reservation_hold_provider_write_values" => ["not_performed_by_summary"],
-        "station_reservation_hold_cadence_write_values" => ["not_performed_by_summary"],
+        "station_reservation_hold_scheduler_write_values" => ["not_performed_by_summary"],
         "station_reservation_hold_reservation_acceptance_values" => [
           "not_performed_by_summary"
         ],

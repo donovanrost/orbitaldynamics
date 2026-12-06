@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
 
     import_row =
       Enum.find(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["source_review_type"] == "constraint_review")
       )
 
@@ -79,8 +79,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignLocalConstraintsTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(artifact["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(artifact["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
   end
 
   test "campaign local constraints include resource projection margin thresholds" do

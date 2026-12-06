@@ -348,8 +348,8 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
 
   defp operational_readiness_report_fixture do
     OperationalReadiness.report(%{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "model" => "cadence_import_manifest_fixture",
+      "schema_contract" => "scheduler_handoff_manifest.v1",
+      "model" => "scheduler_handoff_manifest_fixture",
       "manifest_id" => "manifest_1",
       "source_artifact_type" => "planned_activity.v1",
       "source_artifact_id" => "activity_1",
@@ -360,7 +360,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
           "rank" => 1,
           "import_action" => "import_replacement_activity",
           "import_status" => "ready_for_import",
-          "cadence_import_status" => "present"
+          "scheduler_handoff_status" => "present"
         }
       ]
     })

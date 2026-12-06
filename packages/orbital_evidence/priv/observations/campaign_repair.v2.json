@@ -7,9 +7,9 @@
     "approval_requirement_count": {
       "count": ["$.","approval_requirements"]
     },
-    "cadence_import_candidate_rejection_row_count": {
+    "scheduler_handoff_candidate_rejection_row_count": {
       "pred_count": [
-        "$cadence_import_rows",
+        "$scheduler_handoff_rows",
         {
           "lit": {
             "eq": ["source_review_type","candidate_rejection_review"]
@@ -71,15 +71,15 @@
     },
     {
       "expr": {
-        "map_field": ["$.","cadence_import_manifest"]
+        "map_field": ["$.","scheduler_handoff_manifest"]
       },
-      "name": "cadence_import_manifest"
+      "name": "scheduler_handoff_manifest"
     },
     {
       "expr": {
-        "list_values": ["$cadence_import_manifest","rows"]
+        "list_values": ["$scheduler_handoff_manifest","rows"]
       },
-      "name": "cadence_import_rows"
+      "name": "scheduler_handoff_rows"
     }
   ]
 }

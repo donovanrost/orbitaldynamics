@@ -4,11 +4,11 @@ defmodule OrbitalDynamics.TimelineFeedbackReport do
 
   `OrbitalDynamics.TimelineFeedback.reconciliation/3` matches planned and
   realized activities. The report hands its rows on to operator review and
-  Cadence import, so it also carries the operator review package built from it
-  and the Cadence import manifest built from that package.
+  scheduler handoff, so it also carries the operator review package built from it
+  and the scheduler handoff manifest built from that package.
   """
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, TimelineFeedback}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, TimelineFeedback}
 
   @doc "Reconciles planned with realized activities and adds the review and import handoffs."
   def reconcile(planned_activities, realized_activities, opts \\ []) do
@@ -18,8 +18,8 @@ defmodule OrbitalDynamics.TimelineFeedbackReport do
     report
     |> Map.put("operator_review_package", operator_review_package)
     |> Map.put(
-      "cadence_import_manifest",
-      CadenceImport.from_operator_review_package(operator_review_package)
+      "scheduler_handoff_manifest",
+      HandoffManifest.from_operator_review_package(operator_review_package)
     )
   end
 end

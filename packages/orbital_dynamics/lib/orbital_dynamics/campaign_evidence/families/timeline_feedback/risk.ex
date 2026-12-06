@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Risk do
     activity_id_counts assumptions branch_local_activity_routing_pressure
     branch_local_feedback_input_pressure branch_local_import_review_pressure
     branch_local_match_review_pressure branch_local_station_reservation_pressure
-    cadence_import_status_counts contract feedback_kind_counts input_keys
+    scheduler_handoff_status_counts contract feedback_kind_counts input_keys
     match_strategy_counts source_report_count source_report_paths
     source_report_row_count station_reservation_evidence_row_count
     station_reservation_expiration_evidence_row_count status_counts trust_boundaries

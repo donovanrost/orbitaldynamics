@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "candidate refresh source contact intents become operator review rows" do
     source_intent = %{
@@ -147,10 +147,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
       "schema_contract" => "candidate_refresh.v1",
       "refresh_id" => "candidate_refresh:contact_intent_container_review:001",
       "source_operator_review_package" => OperatorReview.from_contact_intent(reviewed_intent),
-      "source_cadence_import_manifest" =>
+      "source_scheduler_handoff_manifest" =>
         imported_intent
         |> OperatorReview.from_contact_intent()
-        |> CadenceImport.from_operator_review_package(),
+        |> HandoffManifest.from_operator_review_package(),
       "source_result_artifact" => %{
         "schema_contract" => "result_artifact.v1",
         "contact_intents" => [wrapper_intent]
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
              %{
                "review_type" => "contact_intent_review",
                "source" =>
-                 "candidate_refresh.source_cadence_import_manifest.rows.source_contact_intent[0]",
+                 "candidate_refresh.source_scheduler_handoff_manifest.rows.source_contact_intent[0]",
                "activity_id" => "imported_source_command",
                "required_operator_action" => "review_contact_intent",
                "source_contact_intent" => %{"activity_id" => "imported_source_command"}
@@ -389,7 +389,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
              }
            } = Enum.find(package["rows"], &(&1["direction"] == "downlink"))
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_artifact_type" => "candidate_refresh.v1",
@@ -416,7 +416,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -493,7 +493,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
              }
            ] = package["rows"]
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_artifact_type" => "candidate_refresh.v1",
@@ -522,7 +522,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -600,7 +600,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
         )
 
       package = OperatorReview.from_candidate_refresh_artifact(artifact)
-      manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+      manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
       assert %{
                "review_count" => 2,
@@ -726,7 +726,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactIntentTest do
       assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
                Schema.validate_artifact(package)
 
-      assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+      assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
                Schema.validate_artifact(manifest)
     end)
   end

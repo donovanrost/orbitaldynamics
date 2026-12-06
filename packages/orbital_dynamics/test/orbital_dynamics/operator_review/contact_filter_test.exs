@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "builds review package from standalone contact filter report suppressions" do
     report = %{
@@ -110,9 +110,9 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    manifest = CadenceImport.from_operator_review_package(package)
+    manifest = HandoffManifest.from_operator_review_package(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert %{
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterTest do
     assert Enum.any?(
              source_review_report["errors"],
              &(&1["path"] == "$.rows[0].source_review_row.station_reservation_id" and
-                 &1["message"] == "must match station_reservation_id on Cadence import row")
+                 &1["message"] == "must match station_reservation_id on scheduler handoff row")
            )
 
     invalid_package =

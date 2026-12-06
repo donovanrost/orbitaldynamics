@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceReportTest
              "assumptions" => %{
                "maneuver_execution" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.maneuver_review_replay_summary(candidate_source)
 

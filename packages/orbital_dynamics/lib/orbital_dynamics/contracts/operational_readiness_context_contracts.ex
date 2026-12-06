@@ -20,12 +20,12 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessContextContracts do
     "required_qualification_ids"
   ]
 
-  @cadence_import_scalar_fields [
+  @scheduler_handoff_scalar_fields [
     "ready_for_import_count",
     "manifest_review_required_count",
     "blocked_import_count",
     "missing_import_count",
-    "invalid_cadence_import_count",
+    "invalid_scheduler_handoff_count",
     "current_freshness_count",
     "stale_freshness_count",
     "unknown_freshness_count",
@@ -36,11 +36,11 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessContextContracts do
     "schema_validation_remediation_count"
   ]
 
-  @cadence_import_count_map_fields [
+  @scheduler_handoff_count_map_fields [
     "freshness_status_counts",
     "schema_validation_status_counts",
     "import_status_counts",
-    "cadence_import_status_counts"
+    "scheduler_handoff_status_counts"
   ]
 
   def validate_operator_training_context(issues, path, row) do
@@ -175,10 +175,10 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessContextContracts do
     )
   end
 
-  def validate_cadence_import_context(issues, path, row) do
+  def validate_scheduler_handoff_context(issues, path, row) do
     issues
-    |> validate_cadence_import_scalar_fields(path, row)
-    |> validate_cadence_import_count_map_fields(path, row)
+    |> validate_scheduler_handoff_scalar_fields(path, row)
+    |> validate_scheduler_handoff_count_map_fields(path, row)
   end
 
   def resource_availability_reason_ids(counts) when is_map(counts) do
@@ -240,14 +240,14 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessContextContracts do
     end)
   end
 
-  defp validate_cadence_import_scalar_fields(issues, path, row) do
-    Enum.reduce(@cadence_import_scalar_fields, issues, fn field, acc ->
+  defp validate_scheduler_handoff_scalar_fields(issues, path, row) do
+    Enum.reduce(@scheduler_handoff_scalar_fields, issues, fn field, acc ->
       expect_optional_non_negative_integer(acc, path, row, field)
     end)
   end
 
-  defp validate_cadence_import_count_map_fields(issues, path, row) do
-    Enum.reduce(@cadence_import_count_map_fields, issues, fn field, acc ->
+  defp validate_scheduler_handoff_count_map_fields(issues, path, row) do
+    Enum.reduce(@scheduler_handoff_count_map_fields, issues, fn field, acc ->
       acc
       |> expect_optional_type(path, row, field, :map)
       |> validate_non_negative_integer_count_map(

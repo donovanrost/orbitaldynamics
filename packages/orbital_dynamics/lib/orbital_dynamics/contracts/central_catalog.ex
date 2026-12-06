@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Contracts.CentralCatalog do
     OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec,
     OrbitalDynamics.CandidateRefresh.FreshnessReportSpec,
     OrbitalDynamics.CandidateRefresh.InvalidatedCandidateSpec,
-    OrbitalDynamics.CadenceImport.ManifestSpec,
+    OrbitalDynamics.HandoffManifest.ManifestSpec,
     OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec,
     OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec,
     OrbitalDynamics.OperationalReadiness.GateSummarySpec,

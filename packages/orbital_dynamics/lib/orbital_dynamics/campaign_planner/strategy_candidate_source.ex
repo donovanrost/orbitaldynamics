@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateSource do
       {"source_contact_contention_resolution_report", "contact_contention_resolution_report"},
       {"source_contact_contention_resolution_summary", "contact_contention_resolution_summary"},
       {"source_operator_review_package", "operator_review_package"},
-      {"source_cadence_import_manifest", "cadence_import_manifest"},
+      {"source_scheduler_handoff_manifest", "scheduler_handoff_manifest"},
       {"source_link_capacity_report", "link_capacity_report"},
       {"source_link_capacity_summary", "link_capacity_summary"},
       {"source_resource_projection_report", "resource_projection_report"},

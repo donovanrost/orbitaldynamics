@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
   alias OrbitalDynamics.Activity
 
   test "strategy derives timeline diff refresh from nested station and target objects" do
@@ -690,7 +690,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
              Schema.validate_artifact(artifact)
   end
 
-  test "strategy replays typed provider data-volume timeline diffs from Cadence import review rows" do
+  test "strategy replays typed provider data-volume timeline diffs from scheduler handoff review rows" do
     source_activity =
       Activity.from_map!(%{
         "id" => "dl_import_provider",
@@ -727,7 +727,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
 
     timeline_diff_report = Timeline.diff_report([source_activity], [replacement_activity])
     review_package = OperatorReview.from_timeline_diff_report(timeline_diff_report)
-    import_manifest = CadenceImport.from_operator_review_package(review_package)
+    import_manifest = HandoffManifest.from_operator_review_package(review_package)
 
     assert %{
              "review_type" => "timeline_diff_review",
@@ -759,7 +759,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
           refreshed_downlink("dl_import_provider_recovery", 700.0, 760.0)
           |> Map.put("estimated_throughput_mb", 90.0)
         ],
-        "cadence_import_manifest" => import_manifest
+        "scheduler_handoff_manifest" => import_manifest
       })
 
     artifact =
@@ -781,7 +781,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
              "replacement_activity_id" => "dl_import_provider_replacement",
              "timeline_id" => "timeline:dl_import_provider",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_review_row.source_timeline_diff",
+               "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_timeline_diff",
              "feedback_scope" => "timeline_diff"
            } = List.first(branch["events"])
 
@@ -797,7 +797,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
                  "required_downlink_mb" => 160.0,
                  "planned_downlink_mb" => 70.0,
                  "feedback_source" =>
-                   "prior_plan.cadence_import_manifest.rows.source_review_row.source_timeline_diff",
+                   "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_timeline_diff",
                  "feedback_scope" => "timeline_diff"
                }
              }
@@ -810,7 +810,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffDownlinkPressureTe
     assert {:ok, %{"schema_contract" => "operator_review_package.v1", "status" => "pass"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1", "status" => "pass"}} =
              Schema.validate_artifact(import_manifest)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =

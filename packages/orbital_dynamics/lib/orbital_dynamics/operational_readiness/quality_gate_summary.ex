@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSummary do
       "status" => report_status(import_classification),
       "handoff_only" => true,
       "execution_allowed" => false,
-      "cadence_write_allowed" => false,
+      "scheduler_write_allowed" => false,
       "operator_authority_granted" => false,
       "execution_boundary" => ExecutionBoundarySummary.boundary(import_classification),
       "gate_count" => length(rows),
@@ -55,9 +55,9 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSummary do
       "rows" => rows,
       "assumptions" => %{
         "source" => "quality_gate_report.v1",
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "operator_authority" => "not_granted_by_quality_gate_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [

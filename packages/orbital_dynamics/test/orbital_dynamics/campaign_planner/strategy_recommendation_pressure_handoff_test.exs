@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       ],
       "branch_timeline_publication_downstream_invalidation_statuses" => ["invalidated"],
       "branch_timeline_publication_invalidated_downstream_product_ids" => [
-        "cadence_import:selected:v1",
+        "scheduler_handoff:selected:v1",
         "operator_review:selected:v1"
       ],
       "branch_timeline_publication_downstream_invalidation_reasons" => [
@@ -864,7 +864,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
            ]
 
     selected_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["import_action"] == "import_strategy_recommendation" and &1["selected"] == true)
       )
@@ -916,7 +916,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     assert selected_import_row["branch_station_reservation_expiration_statuses"] == ["active"]
 
     review_import =
-      OrbitalDynamics.cadence_import_manifest(artifact["operator_review_package"])
+      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     review_import_row =
       review_import["rows"]
@@ -1376,7 +1376,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
                    "must match the enclosing branch feedback_adjustments.image_quality_score_source")
            )
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1", "status" => "pass"}} =
              Schema.validate_artifact(review_import)
 
     recommendation_review_index =
@@ -1424,13 +1424,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
 
     selected_import_index =
       Enum.find_index(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["id"] == selected_import_row["id"])
       )
 
     stale_selected_expiration =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(selected_import_index)],
         &Map.put(&1, "branch_station_reservation_expiration_statuses", ["expired"])
       )
@@ -3128,12 +3128,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     {"superseded artifact identities", "timeline_publication_supersedes_artifact_ids",
      ["supersedes_artifact_ids"], ["timeline:selected_plan:v1"], ["timeline:stale_plan"]},
     {"downstream product identities", "timeline_publication_downstream_product_ids",
-     ["downstream_product_ids"], ["operator_review:selected:v1", "cadence_import:selected:v1"],
+     ["downstream_product_ids"], ["operator_review:selected:v1", "scheduler_handoff:selected:v1"],
      ["stale_downstream_product"]},
     {"invalidated downstream product identities",
      "timeline_publication_invalidated_downstream_product_ids",
      ["invalidated_downstream_product_ids"],
-     ["cadence_import:selected:v1", "operator_review:selected:v1"],
+     ["scheduler_handoff:selected:v1", "operator_review:selected:v1"],
      ["stale_invalidated_product"]},
     {"downstream invalidation reason counts",
      "timeline_publication_downstream_invalidation_reason_count_maps",
@@ -3148,7 +3148,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
      [
        %{
          "dependency_impact_review_required" => [
-           "cadence_import:selected:v1",
+           "scheduler_handoff:selected:v1",
            "operator_review:selected:v1"
          ]
        }
@@ -3373,7 +3373,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
     {"safety assumptions", "timeline_lifecycle_state_assumption_maps", "assumptions",
      [
        %{
-         "cadence_import" => "not_performed_by_strategy_branch",
+         "scheduler_handoff" => "not_performed_by_strategy_branch",
          "command_execution" => "not_performed_by_strategy_branch",
          "operator_authority" => "not_granted_by_strategy_branch",
          "timeline_lifecycle_application" => "not_performed_by_strategy_branch",
@@ -3382,7 +3382,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
      ],
      [
        %{
-         "cadence_import" => "not_performed_by_strategy_branch",
+         "scheduler_handoff" => "not_performed_by_strategy_branch",
          "command_execution" => "not_performed_by_strategy_branch",
          "operator_authority" => "not_granted_by_strategy_branch",
          "timeline_lifecycle_application" => "stale_lifecycle_application",
@@ -5525,8 +5525,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
       "station_reservation_hold_import_execution_boundaries",
       {"contact_id", "dl_hold_import_review"},
       "station_reservation_hold_import_execution_boundary",
-      ["artifact_only_no_provider_or_cadence_writes"],
-      ["provider_and_cadence_writes_allowed"]
+      ["artifact_only_no_provider_or_scheduler_writes"],
+      ["provider_and_scheduler_writes_allowed"]
     )
   end
 
@@ -5544,9 +5544,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
   test "station hold Cadence-write boundary remains source exact across handoffs" do
     assert_risk_context_contract(
       artifact(),
-      "station_reservation_hold_cadence_write_values",
+      "station_reservation_hold_scheduler_write_values",
       {"contact_id", "dl_hold_import_review"},
-      "station_reservation_hold_cadence_write",
+      "station_reservation_hold_scheduler_write",
       ["not_performed_by_summary"],
       ["performed_by_summary"]
     )
@@ -6759,9 +6759,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
   test "contact intent import status remains source exact across handoffs" do
     assert_risk_context_contract(
       artifact(),
-      "contact_intent_pressure_cadence_import_statuses",
+      "contact_intent_pressure_scheduler_handoff_statuses",
       {"contact_id", "contact_intent:selected_blocked"},
-      "cadence_import_status",
+      "scheduler_handoff_status",
       ["missing"],
       ["ready"]
     )
@@ -6803,9 +6803,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
   test "contact intent invalid import flag remains source exact across handoffs" do
     assert_risk_context_contract(
       artifact(),
-      "contact_intent_pressure_invalid_cadence_import_values",
+      "contact_intent_pressure_invalid_scheduler_handoff_values",
       {"contact_id", "contact_intent:selected_blocked"},
-      "invalid_cadence_import",
+      "invalid_scheduler_handoff",
       [true],
       [false]
     )
@@ -6814,11 +6814,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
   test "contact intent invalid import reason remains source exact across handoffs" do
     assert_risk_context_contract(
       artifact(),
-      "contact_intent_pressure_invalid_cadence_import_reasons",
+      "contact_intent_pressure_invalid_scheduler_handoff_reasons",
       {"contact_id", "contact_intent:selected_blocked"},
-      "invalid_cadence_import_reason",
-      ["missing_cadence_import_row"],
-      ["stale_cadence_import_reason"]
+      "invalid_scheduler_handoff_reason",
+      ["missing_scheduler_handoff_row"],
+      ["stale_scheduler_handoff_reason"]
     )
   end
 
@@ -7481,11 +7481,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
 
     selected_import_row =
       Enum.find(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["import_action"] == "import_strategy_recommendation" and &1["selected"] == true)
       )
 
-    review_import = OrbitalDynamics.cadence_import_manifest(artifact["operator_review_package"])
+    review_import =
+      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     review_import_row =
       Enum.find(
@@ -7537,13 +7538,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureHandoffT
 
     selected_import_index =
       Enum.find_index(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["id"] == selected_import_row["id"])
       )
 
     stale_selected_context =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(selected_import_index)],
         &Map.put(&1, field, stale_value)
       )

@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOrchestration do
     StrategyReport
   }
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
 
   @schema_version 3
 
@@ -123,8 +123,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOrchestration do
     |> then(fn artifact ->
       Map.put(
         artifact,
-        "cadence_import_manifest",
-        CadenceImport.from_strategy_artifact(artifact)
+        "scheduler_handoff_manifest",
+        HandoffManifest.from_strategy_artifact(artifact)
       )
     end)
   end

@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.SelectedActivities 
 
   field :locked, :boolean, required: true
   field :has_source_window, :boolean, required: true
-  field :has_cadence_import, :boolean, required: true
+  field :has_scheduler_handoff, :boolean, required: true
 
   field :timeline_identity, :object, required: true do
     field :activity_id, :stable_id
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.SelectedActivities 
   field :activity_context, nested(OrbitalDynamics.CampaignPlanner.SpecFragments.ActivityContext)
   field :allow_overlap, :boolean
   field :approved, :boolean
-  field :cadence_import_status, enum(["invalid", "missing", "not_applicable", "present"])
+  field :scheduler_handoff_status, enum(["invalid", "missing", "not_applicable", "present"])
   field :command_window_id, :string
   field :command_window_type, :string
   field :dependency_cycle_activity_ids, list_of(:stable_id)
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.SelectedActivities 
           "monitor_activity",
           "none_locked_activity",
           "none_terminal_activity",
-          "prepare_cadence_import",
+          "prepare_scheduler_handoff",
           "resolve_blocked_activity",
           "resolve_contact_conflict",
           "resolve_rejected_activity",
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.SelectedActivities 
           "review_command_contact",
           "review_duplicate_timeline_identity",
           "review_invalid_activity_input",
-          "review_invalid_cadence_import",
+          "review_invalid_scheduler_handoff",
           "review_terminal_activity_exception",
           "review_timeline_integrity"
         ])

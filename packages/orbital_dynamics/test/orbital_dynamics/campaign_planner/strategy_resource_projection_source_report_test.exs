@@ -221,7 +221,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionSourceReport
              "assumptions" => %{
                "resource_projection" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.resource_projection_replay_summary(candidate_source)
 

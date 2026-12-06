@@ -10,7 +10,7 @@ The first concrete slice should be V1 for a small LEO constellation:
 5. Score and rank simple candidate timelines.
 6. Emit a plan artifact with contacts, activities, warnings, assumptions, and
    provenance.
-7. Make the artifact shape easy for Cadence to import as proposed scheduled
+7. Make the artifact shape easy for the scheduler to import as proposed scheduled
    contacts and planned activities.
 
 That slice is feature-complete when it can produce a plan that an operator would

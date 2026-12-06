@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
   } do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_recommendation_copy/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if report_row?(row) do
             row
@@ -103,17 +103,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source",
        put_in(
          repair,
-         ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+         ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -148,11 +148,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
          ],
          "dl_2"
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_recommendation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_recommendation",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_recommendation",
@@ -160,11 +160,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
          ],
          "dl_2"
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_recommendation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_recommendation",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
         &put_winner(&1, false)
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         &put_winner(&1, true)
       )
 
@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -213,14 +213,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_recommendation",
        coordinated_winner_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_recommendation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_recommendation",
        coordinated_winner_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_recommendation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_recommendation",
        coordinated_winner_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -267,7 +267,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
 
   defp source_import_rows(repair) do
     Enum.filter(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &report_row?/1
     )
   end
@@ -281,7 +281,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionResolution
 
   defp source_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &report_row?/1
     )
   end

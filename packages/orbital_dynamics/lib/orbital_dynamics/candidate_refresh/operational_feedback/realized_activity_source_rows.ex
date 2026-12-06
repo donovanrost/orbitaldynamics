@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
       )
     )
     |> Kernel.++(
-      cadence_import_rows(
+      scheduler_handoff_rows(
         refresh,
         inherit_result_artifact_trust_boundary_fun,
         result_artifact_trust_boundary_fun
@@ -208,26 +208,27 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
   defp operator_review_entries(_path, _package, _artifact, _result_artifact_trust_boundary_fun),
     do: []
 
-  defp cadence_import_rows(
+  defp scheduler_handoff_rows(
          refresh,
          inherit_result_artifact_trust_boundary_fun,
          result_artifact_trust_boundary_fun
        ) do
     direct =
       [
-        {"accepted_planning_state.source_cadence_import_manifest",
-         get_in(refresh, ["accepted_planning_state", "source_cadence_import_manifest"])},
-        {"accepted_planning_state.cadence_import_manifest",
-         get_in(refresh, ["accepted_planning_state", "cadence_import_manifest"])},
-        {"mission_state.source_cadence_import_manifest",
-         get_in(refresh, ["mission_state", "source_cadence_import_manifest"])},
-        {"mission_state.cadence_import_manifest",
-         get_in(refresh, ["mission_state", "cadence_import_manifest"])},
-        {"source_cadence_import_manifest", Map.get(refresh, "source_cadence_import_manifest")},
-        {"cadence_import_manifest", Map.get(refresh, "cadence_import_manifest")}
+        {"accepted_planning_state.source_scheduler_handoff_manifest",
+         get_in(refresh, ["accepted_planning_state", "source_scheduler_handoff_manifest"])},
+        {"accepted_planning_state.scheduler_handoff_manifest",
+         get_in(refresh, ["accepted_planning_state", "scheduler_handoff_manifest"])},
+        {"mission_state.source_scheduler_handoff_manifest",
+         get_in(refresh, ["mission_state", "source_scheduler_handoff_manifest"])},
+        {"mission_state.scheduler_handoff_manifest",
+         get_in(refresh, ["mission_state", "scheduler_handoff_manifest"])},
+        {"source_scheduler_handoff_manifest",
+         Map.get(refresh, "source_scheduler_handoff_manifest")},
+        {"scheduler_handoff_manifest", Map.get(refresh, "scheduler_handoff_manifest")}
       ]
       |> Enum.flat_map(fn {path, manifest_or_manifests} ->
-        cadence_import_entries(
+        scheduler_handoff_entries(
           path,
           manifest_or_manifests,
           nil,
@@ -243,10 +244,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
 
         [
           {"#{path}", artifact},
-          {"#{path}.cadence_import_manifest", Map.get(artifact, "cadence_import_manifest")}
+          {"#{path}.scheduler_handoff_manifest", Map.get(artifact, "scheduler_handoff_manifest")}
         ]
         |> Enum.flat_map(fn {entry_path, manifest} ->
-          cadence_import_entries(
+          scheduler_handoff_entries(
             entry_path,
             inherit_result_artifact_trust_boundary_fun.(manifest, artifact),
             artifact,
@@ -258,12 +259,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
     direct ++ embedded
   end
 
-  defp cadence_import_entries(path, manifests, artifact, result_artifact_trust_boundary_fun)
+  defp scheduler_handoff_entries(path, manifests, artifact, result_artifact_trust_boundary_fun)
        when is_list(manifests) do
     manifests
     |> Enum.with_index()
     |> Enum.flat_map(fn {manifest, index} ->
-      cadence_import_entries(
+      scheduler_handoff_entries(
         "#{path}[#{index}]",
         manifest,
         artifact,
@@ -272,7 +273,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
     end)
   end
 
-  defp cadence_import_entries(path, %{} = manifest, artifact, result_artifact_trust_boundary_fun) do
+  defp scheduler_handoff_entries(
+         path,
+         %{} = manifest,
+         artifact,
+         result_artifact_trust_boundary_fun
+       ) do
     manifest = RowValues.stringify_keys_with_keyword_maps(manifest)
 
     manifest
@@ -305,8 +311,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.RealizedActivityS
     end)
   end
 
-  defp cadence_import_entries(_path, _manifest, _artifact, _result_artifact_trust_boundary_fun),
-    do: []
+  defp scheduler_handoff_entries(
+         _path,
+         _manifest,
+         _artifact,
+         _result_artifact_trust_boundary_fun
+       ),
+       do: []
 
   defp row_from_review_or_import_row(
          %{} = row,

@@ -22,15 +22,15 @@ timeline identity, required operator action, source path, and review/import
 trust boundary while leaving preserved timeline items as review-only evidence.
 Execution-report failure rows normalize into `execution_review` rows that
 preserve the failed scenario ID, zero-based source `scenario_index`,
-non-resumable/manual-rerun status, and retry recommendation. Cadence import
+non-resumable/manual-rerun status, and retry recommendation. scheduler handoff
 manifests carry those same fields on `review_execution` gates so operators can
 route a failed long-running run back to the exact source scenario without
 inferring order from a separate manifest.
 Operator-review packages also include
 row-derived `review_type_counts`, `review_queue_counts`,
 `approval_status_counts`, `required_operator_action_counts`, and
-`cadence_import_status_counts`, `source_cadence_import_status_counts`, and
-`replacement_cadence_import_status_counts` maps. Each row also carries a
+`scheduler_handoff_status_counts`, `source_scheduler_handoff_status_counts`, and
+`replacement_scheduler_handoff_status_counts` maps. Each row also carries a
 deterministic `review_queue` and `review_queue_key` derived from review type,
 required action, and approval status, with executable validation checking both
 those maps and scalar review totals against the package rows when present.
@@ -38,9 +38,9 @@ Executable validation also treats operator-review row ranks and count evidence
 fields as integers, including resource, contact, objective, repair, refresh, and
 schema-validation counts, while score, timing, volume, margin, fraction, and
 delta fields remain numeric.
-Generic and plan-delta Cadence import review rows preserve row-level `target_id`
+Generic and plan-delta scheduler handoff review rows preserve row-level `target_id`
 alongside station, spacecraft, branch, scenario, and source-window identifiers
-when the source review row carries it. Cadence import manifests preserve those
+when the source review row carries it. scheduler handoff manifests preserve those
 policy rows as typed `review_policy_escalation` gates with queue, role,
 required-authority, SLA, source-escalation, and source-decision fields for
 downstream routing, plus the same flattened policy-bundle provenance source,
@@ -50,7 +50,7 @@ directly, including activity context, rule IDs, policy bundle IDs,
 classification, required authority, approval-rule matches, and embedded
 policy-decision evidence. They can also be normalized into single-row approval
 review packages and typed
-`review_approval_requirement` Cadence import gates that preserve
+`review_approval_requirement` scheduler handoff gates that preserve
 `source_requirement`, durable activity context, and lifted routing fields such
 as `required_authority`, `policy_bundle_id`, `rule_id`, and matched
 policy-escalation level, queue, role, authority, and SLA metadata for downstream
@@ -72,11 +72,11 @@ count, selection reason, direction evidence, and source recommendation. When con
 artifacts were built with an approval policy, those rows preserve approval
 requirements, rule matches, the source `policy_decision.v1`, and matched
 policy-escalation authority, rule, queue, role, level, and SLA metadata so
-Cadence import gates can route contention reviews without unpacking nested
+scheduler handoff gates can route contention reviews without unpacking nested
 policy decisions.
 Command-window reports can be normalized into `command_window_review` rows for
 command, tracking, health, or uplink windows that require operator review/import
-action, carrying timing, direction, cadence import status, timeline identity,
+action, carrying timing, direction, scheduler handoff status, timeline identity,
 dependency/exclusivity stable-ID arrays, source activity context, invalid-input
 evidence when present, and the source command window row.
 Maneuver review reports can be normalized into
@@ -92,7 +92,7 @@ authority metadata. V1 campaign artifacts lift embedded
 `station_calendar_report.affected_contacts` through the same review/import
 surface with campaign-source provenance. V2 repair artifacts lift embedded
 `source_station_calendar_report.affected_contacts` through the same
-`station_calendar_review` and Cadence `review_station_calendar` surfaces, using
+`station_calendar_review` and the scheduler `review_station_calendar` surfaces, using
 repair-source provenance while preserving reservation metadata. Timeline diff
 reports can be normalized into
 `timeline_diff_review` rows for added, removed, or changed timeline identities
@@ -112,7 +112,7 @@ approval-policy evidence (`approval_requirements`, `approval_rule_matches`, and
 `source_policy_decision`) when the source report classified unavailable,
 reserved, or zero-capacity station suppressions, and retain contact/command
 success flags, feedback confidence factors, and source labels on the suppressed
-row, approval context, operator review row, and Cadence import row. Native
+row, approval context, operator review row, and scheduler handoff row. Native
 `downlink` rows and
 direction-`downlink` `planned_contact` rows normalize to
 `review_suppressed_contact` actions for both contact- and resource-suppression
@@ -120,7 +120,7 @@ review rows, keeping planned downlink handoffs on the contact schedule review
 path. Standalone
 `contact_filter_report.v1` and
 `resource_filter_report.v1` artifacts can be normalized into the same review
-row types without requiring a campaign wrapper. Cadence import manifests now
+row types without requiring a campaign wrapper. scheduler handoff manifests now
 preserve those rows as typed `review_contact_suppression` and
 `review_resource_suppression` adapter gates with the source suppression row,
 policy requirement routing fields, matched policy-escalation level, queue, role,
@@ -132,7 +132,7 @@ availability fields on the import row.
 Strategy review packages also expose
 `strategy_tradeoff` rows with dimension, baseline, recommended, and delta
 values copied from the nested recommendation tradeoffs or standalone branch
-comparison reports. Cadence import manifests preserve those tradeoff rows as
+comparison reports. scheduler handoff manifests preserve those tradeoff rows as
 typed `review_strategy_tradeoff` gates with reason/source context, branch
 comparison source rows, repair score terms, and repaired link-capacity
 throughput evidence; branch objective-satisfaction fields, feedback

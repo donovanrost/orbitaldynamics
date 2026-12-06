@@ -103,7 +103,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperationalTimelineTest do
              "approval_status",
              "locked",
              "has_source_window",
-             "has_cadence_import",
+             "has_scheduler_handoff",
              "timeline_identity"
            ]
 

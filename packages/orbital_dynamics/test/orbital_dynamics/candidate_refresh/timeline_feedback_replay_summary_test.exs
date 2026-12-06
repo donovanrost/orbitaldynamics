@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
             "planned_estimated_throughput_mb" => 50.0,
             "station_reservation_id" => "reservation_feedback",
             "station_reservation_expires_at_s" => 240.0,
-            "cadence_import_status" => "review_required",
+            "scheduler_handoff_status" => "review_required",
             "trust_boundary" => "ops_timeline_feedback_rows"
           }
         ],
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
         "feedback_kind_counts" => %{"stale_kind" => 99},
         "match_strategy_counts" => %{"stale_strategy" => 99},
         "activity_id_counts" => %{"stale_activity" => 99},
-        "cadence_import_status_counts" => %{"stale_import_status" => 99},
+        "scheduler_handoff_status_counts" => %{"stale_import_status" => 99},
         "trust_boundary" => "ops_timeline_feedback_report"
       }
     }
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
              "source_report_timeline_feedback_count" => 1,
              "source_report_timeline_feedback_row_count" => 1,
              "source_report_timeline_feedback_paths" => ["source_timeline_feedback_report"],
-             "source_report_timeline_feedback_cadence_import_status_counts" => %{
+             "source_report_timeline_feedback_scheduler_handoff_status_counts" => %{
                "review_required" => 1
              },
              "source_report_timeline_feedback_activity_id_counts" => %{
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
                  "feedback_kind_counts" => %{"contact" => 1},
                  "match_strategy_counts" => %{"activity_id" => 1},
                  "activity_id_counts" => %{"dl_feedback_activity" => 1},
-                 "cadence_import_status_counts" => %{"review_required" => 1},
+                 "scheduler_handoff_status_counts" => %{"review_required" => 1},
                  "station_reservation_evidence_row_count" => 1,
                  "station_reservation_expiration_evidence_row_count" => 1
                }
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
       "feedback_kind_counts" => %{"contact" => 1},
       "match_strategy_counts" => %{"activity_id" => 1},
       "activity_id_counts" => %{"dl_feedback_activity" => 1},
-      "cadence_import_status_counts" => %{"review_required" => 1},
+      "scheduler_handoff_status_counts" => %{"review_required" => 1},
       "station_reservation_evidence_row_count" => 1,
       "station_reservation_expiration_evidence_row_count" => 1,
       "trust_boundary_status" => "declared",
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
         "timeline_mutation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_timeline_feedback_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
     }
 
     assert %{
-             "source_report_timeline_feedback_cadence_import_status_counts" => %{
+             "source_report_timeline_feedback_scheduler_handoff_status_counts" => %{
                "review_required" => 1
              },
              "source_report_timeline_feedback_activity_id_counts" => %{
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
           "feedback_kind" => "contact",
           "status" => "matched",
           "match_strategy" => "activity_id",
-          "cadence_import_status" => "review_required",
+          "scheduler_handoff_status" => "review_required",
           "trust_boundary" => "exact_source_feedback_row"
         }
       ],
@@ -165,7 +165,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
           "feedback_kind" => "maneuver",
           "status" => "partial",
           "match_strategy" => "timeline_id",
-          "cadence_import_status" => "ready",
+          "scheduler_handoff_status" => "ready",
           "station_reservation_id" => "exact_feedback_reservation",
           "station_reservation_expires_at_s" => 300.0,
           "trust_boundary" => "exact_result_feedback_row"
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
                    "exact_feedback_result_activity" => 1,
                    "exact_feedback_source_activity" => 1
                  },
-                 "cadence_import_status_counts" => %{"ready" => 1, "review_required" => 1},
+                 "scheduler_handoff_status_counts" => %{"ready" => 1, "review_required" => 1},
                  "station_reservation_evidence_row_count" => 1,
                  "station_reservation_expiration_evidence_row_count" => 1,
                  "trust_boundary_status" => "declared",
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
                "exact_feedback_result_activity" => 1,
                "exact_feedback_source_activity" => 1
              },
-             "cadence_import_status_counts" => %{"ready" => 1, "review_required" => 1},
+             "scheduler_handoff_status_counts" => %{"ready" => 1, "review_required" => 1},
              "station_reservation_evidence_row_count" => 1,
              "station_reservation_expiration_evidence_row_count" => 1,
              "trust_boundaries" => [
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
     assert summary["status_counts"] == %{}
     assert summary["feedback_kind_counts"] == %{}
     assert summary["activity_id_counts"] == %{}
-    assert summary["cadence_import_status_counts"] == %{}
+    assert summary["scheduler_handoff_status_counts"] == %{}
     assert summary["station_reservation_evidence_row_count"] == 1
     assert summary["station_reservation_expiration_evidence_row_count"] == 1
     assert summary["branch_local_timeline_feedback_pressure"]
@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
             "feedback_kind_counts" => %{},
             "match_strategy_counts" => %{"activity_id" => 1},
             "activity_id_counts" => %{},
-            "cadence_import_status_counts" => %{},
+            "scheduler_handoff_status_counts" => %{},
             "station_reservation_evidence_row_count" => 0,
             "station_reservation_expiration_evidence_row_count" => 0,
             "trust_boundary_status" => "declared",
@@ -488,7 +488,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
               "feedback_kind_counts" => %{"command" => 1, "contact" => 2},
               "match_strategy_counts" => %{"activity_id" => 3},
               "activity_id_counts" => %{"branch_feedback_activity" => 3},
-              "cadence_import_status_counts" => %{"present" => 2, "review_required" => 1},
+              "scheduler_handoff_status_counts" => %{"present" => 2, "review_required" => 1},
               "station_reservation_evidence_row_count" => 1,
               "station_reservation_expiration_evidence_row_count" => 1,
               "trust_boundary_status" => "declared",
@@ -518,7 +518,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineFeedbackReplaySummaryTest do
     assert summary["feedback_kind_counts"] == %{"command" => 1, "contact" => 2}
     assert summary["match_strategy_counts"] == %{"activity_id" => 3}
     assert summary["activity_id_counts"] == %{"branch_feedback_activity" => 3}
-    assert summary["cadence_import_status_counts"] == %{"present" => 2, "review_required" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"present" => 2, "review_required" => 1}
     assert summary["station_reservation_evidence_row_count"] == 1
     assert summary["station_reservation_expiration_evidence_row_count"] == 1
     assert summary["trust_boundary_status"] == "declared"

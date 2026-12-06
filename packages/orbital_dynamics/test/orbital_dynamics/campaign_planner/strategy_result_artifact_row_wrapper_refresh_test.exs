@@ -63,12 +63,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
           }
         ]
       },
-      "source_cadence_import_manifest" => %{
-        "schema_contract" => "cadence_import_manifest.v1",
+      "source_scheduler_handoff_manifest" => %{
+        "schema_contract" => "scheduler_handoff_manifest.v1",
         "source_artifact_type" => "operator_review_package.v1",
         "rows" => [
           %{
-            "id" => "cadence_import:command_window:cmd_result_import_manifest",
+            "id" => "scheduler_handoff:command_window:cmd_result_import_manifest",
             "import_action" => "review_command_window",
             "source_review_type" => "command_window_review",
             "source_review_row" => %{
@@ -215,19 +215,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResultArtifactRowWrapperRefres
              "activity_id" => "cmd_result_import_manifest",
              "command_success_factor" => 0.66,
              "feedback_source" =>
-               "mission_state.source_result_artifact.source_cadence_import_manifest.rows.source_review_row.source_command_window",
+               "mission_state.source_result_artifact.source_scheduler_handoff_manifest.rows.source_review_row.source_command_window",
              "feedback_scope" => "command_window",
              "trust_boundary" => "live_row_result_review"
            } = List.first(import_branch["events"])
 
     assert_candidate_source_report_path(
       import_branch,
-      "mission_state.source_result_artifact.source_cadence_import_manifest"
+      "mission_state.source_result_artifact.source_scheduler_handoff_manifest"
     )
 
     assert_candidate_refresh_request_report_path(
       import_branch,
-      "mission_state.source_result_artifact.source_cadence_import_manifest"
+      "mission_state.source_result_artifact.source_scheduler_handoff_manifest"
     )
 
     contact_branch = branch(artifact, "derived_operational_timeline_feedback_dl_result_proposed")

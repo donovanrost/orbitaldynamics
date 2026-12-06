@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  candidates, select candidates, or write to Cadence.
+  candidates, select candidates, or write to the scheduler.
   """
   def candidate_diff_replay_summary(refresh_or_artifact) do
     Provenance.replay(:candidate_diff, refresh_or_artifact)
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
 
   The summary is derived from candidate-refresh source-report provenance. It
   does not replay refresh generation, accept counteroffers, mutate schedules,
-  approve imports, or write to Cadence.
+  approve imports, or write to the scheduler.
   """
   def provider_counteroffer_replay_summary(refresh_or_artifact) do
     Provenance.replay(:provider_counteroffer, refresh_or_artifact)
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  contact allocation, select candidates, approve imports, or write to Cadence.
+  contact allocation, select candidates, approve imports, or write to the scheduler.
   """
   def contact_contention_replay_summary(refresh_or_artifact) do
     Provenance.replay(:contact_contention, refresh_or_artifact)
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  contact allocation, select candidates, approve imports, or write to Cadence.
+  contact allocation, select candidates, approve imports, or write to the scheduler.
   """
   def contact_contention_resolution_replay_summary(refresh_or_artifact) do
     Provenance.replay(:contact_contention_resolution, refresh_or_artifact)
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  contact allocation, select candidates, approve imports, or write to Cadence.
+  contact allocation, select candidates, approve imports, or write to the scheduler.
   """
   def contact_allocation_replay_summary(refresh_or_artifact) do
     Provenance.replay(:contact_allocation, refresh_or_artifact)
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  contact allocation, select candidates, approve imports, or write to Cadence.
+  contact allocation, select candidates, approve imports, or write to the scheduler.
   """
   def link_capacity_replay_summary(refresh_or_artifact) do
     Provenance.replay(:link_capacity, refresh_or_artifact)
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  contact allocation, select candidates, approve imports, or write to Cadence.
+  contact allocation, select candidates, approve imports, or write to the scheduler.
   """
   def contact_filter_replay_summary(refresh_or_artifact) do
     Provenance.replay(:contact_filter, refresh_or_artifact)
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  resource filtering, select candidates, approve imports, or write to Cadence.
+  resource filtering, select candidates, approve imports, or write to the scheduler.
   """
   def resource_filter_replay_summary(refresh_or_artifact) do
     Provenance.replay(:resource_filter, refresh_or_artifact)
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  resource projection, select candidates, approve imports, or write to Cadence.
+  resource projection, select candidates, approve imports, or write to the scheduler.
   """
   def resource_projection_replay_summary(refresh_or_artifact) do
     Provenance.replay(:resource_projection, refresh_or_artifact)
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary composes contact-allocation, link-capacity, and
   resource-projection source-report provenance. It does not replay refresh
   generation, mutate projections or allocations, select candidates, approve
-  imports, or write to Cadence.
+  imports, or write to the scheduler.
   """
   def storage_downlink_pressure_replay_summary(refresh_or_artifact) do
     Provenance.replay(:storage_downlink_pressure, refresh_or_artifact)
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
   station calendars or schedules, select candidates, approve imports, or write
-  to Cadence.
+  to the scheduler.
   """
   def station_calendar_replay_summary(refresh_or_artifact) do
     Provenance.replay(:station_calendar, refresh_or_artifact)
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not reserve provider time, mutate station
-  calendars or schedules, select candidates, approve imports, write to Cadence,
+  calendars or schedules, select candidates, approve imports, write to the scheduler,
   or regenerate candidates.
   """
   def station_reservation_replay_summary(refresh_or_artifact) do
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, execute
-  commands, select candidates, approve imports, or write to Cadence.
+  commands, select candidates, approve imports, or write to the scheduler.
   """
   def command_window_replay_summary(refresh_or_artifact) do
     Provenance.replay(:command_window, refresh_or_artifact)
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, execute
-  maneuvers, select candidates, approve imports, or write to Cadence.
+  maneuvers, select candidates, approve imports, or write to the scheduler.
   """
   def maneuver_review_replay_summary(refresh_or_artifact) do
     Provenance.replay(:maneuver_review, refresh_or_artifact)
@@ -240,7 +240,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, generate
-  contacts, select candidates, approve imports, or write to Cadence.
+  contacts, select candidates, approve imports, or write to the scheduler.
   """
   def contact_intent_replay_summary(refresh_or_artifact) do
     Provenance.replay(:contact_intent, refresh_or_artifact)
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not evaluate preconditions, mutate
   timelines, select candidates, approve imports, execute commands, reserve
-  resources, or write to Cadence.
+  resources, or write to the scheduler.
   """
   def timeline_activity_precondition_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_activity_precondition, refresh_or_artifact)
@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   It prefers branch-local candidate-source preservation rows when present and
   falls back to candidate-refresh preservation review provenance. It does not
   apply preservation decisions, mutate timelines, select candidates, approve
-  imports, execute commands, or write to Cadence.
+  imports, execute commands, or write to the scheduler.
   """
   def timeline_preservation_replay_summary(refresh_or_artifact) do
     TimelinePreservationInput.replay(refresh_or_artifact)
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  timelines, select candidates, approve imports, or write to Cadence.
+  timelines, select candidates, approve imports, or write to the scheduler.
   """
   def timeline_diff_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_diff, refresh_or_artifact)
@@ -342,7 +342,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  timelines, select candidates, approve imports, or write to Cadence.
+  timelines, select candidates, approve imports, or write to the scheduler.
   """
   def timeline_integrity_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_integrity, refresh_or_artifact)
@@ -354,7 +354,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not apply lifecycle transitions, mutate
-  timelines, select candidates, approve imports, write to Cadence, or regenerate
+  timelines, select candidates, approve imports, write to the scheduler, or regenerate
   candidates.
   """
   def timeline_lifecycle_state_replay_summary(refresh_or_artifact) do
@@ -367,7 +367,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  timelines, select candidates, approve imports, or write to Cadence.
+  timelines, select candidates, approve imports, or write to the scheduler.
   """
   def timeline_dependency_impact_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_dependency_impact, refresh_or_artifact)
@@ -379,7 +379,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not publish, notify, mutate timelines,
-  select candidates, approve imports, or write to Cadence.
+  select candidates, approve imports, or write to the scheduler.
   """
   def timeline_publication_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_publication, refresh_or_artifact)
@@ -391,7 +391,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, apply
-  timeline transitions, select candidates, approve imports, or write to Cadence.
+  timeline transitions, select candidates, approve imports, or write to the scheduler.
   """
   def timeline_transition_application_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_transition_application, refresh_or_artifact)
@@ -402,7 +402,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
 
   The summary is derived from candidate-refresh source-report provenance. It
   does not replay refresh generation, create objectives, score candidates,
-  select candidates, approve imports, or write to Cadence.
+  select candidates, approve imports, or write to the scheduler.
   """
   def objective_gap_replay_summary(refresh_or_artifact) do
     Provenance.replay(:objective_gap, refresh_or_artifact)
@@ -413,7 +413,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
 
   The summary is derived from candidate-refresh source-report provenance. It
   does not replay refresh generation, create objectives, mutate resource state,
-  select candidates, approve imports, or write to Cadence.
+  select candidates, approve imports, or write to the scheduler.
   """
   def constraint_replay_summary(refresh_or_artifact) do
     Provenance.replay(:constraint, refresh_or_artifact)
@@ -426,7 +426,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, apply
   operational feedback, mutate timelines, select candidates, approve imports,
-  or write to Cadence.
+  or write to the scheduler.
   """
   def timeline_feedback_replay_summary(refresh_or_artifact) do
     Provenance.replay(:timeline_feedback, refresh_or_artifact)
@@ -439,7 +439,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, apply
   operational feedback, mutate timelines, select candidates, approve imports,
-  or write to Cadence.
+  or write to the scheduler.
   """
   def operational_timeline_replay_summary(refresh_or_artifact) do
     Provenance.replay(:operational_timeline, refresh_or_artifact)
@@ -451,7 +451,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  candidates, approve operator actions, or write to Cadence.
+  candidates, approve operator actions, or write to the scheduler.
   """
   def operational_readiness_replay_summary(refresh_or_artifact) do
     Provenance.replay(:operational_readiness, refresh_or_artifact)
@@ -463,7 +463,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  candidates, approve operator actions, or write to Cadence.
+  candidates, approve operator actions, or write to the scheduler.
   """
   def quality_gate_replay_summary(refresh_or_artifact) do
     Provenance.replay(:quality_gate, refresh_or_artifact)
@@ -475,7 +475,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  candidates, certify models, approve imports, or write to Cadence.
+  candidates, certify models, approve imports, or write to the scheduler.
   """
   def model_acceptance_replay_summary(refresh_or_artifact) do
     Provenance.replay(:model_acceptance, refresh_or_artifact)
@@ -487,7 +487,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  candidates, certify safety cases, approve imports, or write to Cadence.
+  candidates, certify safety cases, approve imports, or write to the scheduler.
   """
   def validation_safety_case_replay_summary(refresh_or_artifact) do
     Provenance.replay(:validation_safety_case, refresh_or_artifact)
@@ -499,7 +499,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  candidates, approve imports, or write to Cadence.
+  candidates, approve imports, or write to the scheduler.
   """
   def freshness_replay_summary(refresh_or_artifact) do
     Provenance.replay(:freshness, refresh_or_artifact)
@@ -511,7 +511,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  candidates, approve imports, or write to Cadence.
+  candidates, approve imports, or write to the scheduler.
   """
   def refresh_budget_replay_summary(refresh_or_artifact) do
     Provenance.replay(:refresh_budget, refresh_or_artifact)
@@ -523,7 +523,7 @@ defmodule OrbitalDynamics.CandidateRefresh do
   The summary is derived from candidate-refresh source-report summaries,
   preferring branch-local candidate-source summary metadata when present and
   falling back to provenance. It does not replay refresh generation, mutate
-  candidates, approve imports, or write to Cadence.
+  candidates, approve imports, or write to the scheduler.
   """
   def schema_validation_replay_summary(refresh_or_artifact) do
     Provenance.replay(:schema_validation, refresh_or_artifact)

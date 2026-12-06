@@ -423,7 +423,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
         }
       ],
       "maneuver_execution_deltas" => [],
-      "source" => %{"system" => "cadence_snapshot", "source_id" => snapshot_id},
+      "source" => %{"system" => "scheduler_handoff_snapshot", "source_id" => snapshot_id},
       "quality" => %{"level" => "planning_accepted"},
       "provenance" => %{
         "created_by" => "repair_shifted_access_test",
@@ -450,7 +450,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
       "score" => 10.0,
       "source_window_id" => "window:#{id}",
       "source_window" => %{"id" => "window:#{id}", "type" => "ground_station_access"},
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
         "schema_contract" => "proposed_contact.v1"

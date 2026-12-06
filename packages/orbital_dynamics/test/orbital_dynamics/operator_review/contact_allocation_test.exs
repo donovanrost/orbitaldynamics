@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "candidate refresh source contact allocation reports become operator review rows" do
     artifact = %{
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
              }
            } = List.first(package["rows"])
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_artifact_type" => "candidate_refresh.v1",
@@ -229,7 +229,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -653,7 +653,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     provider_rows =
       Enum.filter(
@@ -718,7 +718,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 

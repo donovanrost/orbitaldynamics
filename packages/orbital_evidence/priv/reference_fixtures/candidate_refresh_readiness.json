@@ -64,7 +64,7 @@
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
-      "proves exact planned-activity readiness identity without granting execution, operator authority, import approval, or Cadence writes"
+      "proves exact planned-activity readiness identity without granting execution, operator authority, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "schema-valid blocked readiness rejects only its exact planned-activity candidate",
@@ -155,7 +155,7 @@
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
-      "proves exact planned-activity quality-gate identity without granting execution, operator authority, import approval, or Cadence writes"
+      "proves exact planned-activity quality-gate identity without granting execution, operator authority, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "schema-valid blocked quality gate rejects only its exact planned-activity candidate",
@@ -232,7 +232,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not external operations validation",
-      "checks candidate-refresh replay of operational-readiness provenance without granting execution, operator authority, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of operational-readiness provenance without granting execution, operator authority, candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of operational-readiness resource pressure evidence",
@@ -299,7 +299,7 @@
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
-      "proves exact candidate and spacecraft scope without granting execution, operator authority, import approval, or Cadence writes"
+      "proves exact candidate and spacecraft scope without granting execution, operator authority, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "canonical readiness rejects an exact contact without cross-spacecraft leakage",
@@ -382,7 +382,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not external readiness validation",
-      "checks candidate-refresh replay of quality-gate resource-pressure provenance without granting operator authority, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of quality-gate resource-pressure provenance without granting operator authority, candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of quality-gate resource pressure evidence",
@@ -474,7 +474,7 @@
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
-      "proves exact quality-gate candidate and spacecraft scope without granting execution, operator authority, import approval, or Cadence writes"
+      "proves exact quality-gate candidate and spacecraft scope without granting execution, operator authority, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "unavailable-resource quality gate rejects an exact contact without cross-spacecraft leakage",
@@ -557,7 +557,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not resource execution validation",
-      "checks candidate-refresh replay of resource-projection pressure provenance without resource mutation, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of resource-projection pressure provenance without resource mutation, candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of resource-projection pressure evidence",

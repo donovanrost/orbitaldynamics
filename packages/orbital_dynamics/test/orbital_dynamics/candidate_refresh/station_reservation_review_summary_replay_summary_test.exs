@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationReviewSummaryReplay
              "branch_local_reservation_expiration_pressure" => true,
              "assumptions" => %{
                "provider_reservation" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.station_reservation_replay_summary(refresh)
 

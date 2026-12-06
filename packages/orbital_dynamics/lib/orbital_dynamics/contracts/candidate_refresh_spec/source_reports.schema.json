@@ -95,7 +95,7 @@
     "minimum": 0,
     "type": "integer"
    },
-   "cadence_import_status_counts": {
+   "scheduler_handoff_status_counts": {
     "additionalProperties": {
      "minimum": 0,
      "type": "integer"
@@ -490,7 +490,7 @@
     },
     "type": "array"
    },
-   "invalid_cadence_import_count": {
+   "invalid_scheduler_handoff_count": {
     "minimum": 0,
     "type": "integer"
    },
@@ -1499,7 +1499,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -1922,7 +1922,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -2956,7 +2956,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -3351,7 +3351,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -4395,7 +4395,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -4756,7 +4756,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -5781,7 +5781,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -6187,7 +6187,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -7206,7 +7206,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -7593,7 +7593,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -8640,7 +8640,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -8988,7 +8988,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -10038,7 +10038,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -10427,7 +10427,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -11569,7 +11569,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -11929,7 +11929,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -13072,7 +13072,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -13585,7 +13585,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -14628,7 +14628,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -15023,7 +15023,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -16067,7 +16067,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -16503,7 +16503,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -17690,7 +17690,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -18099,7 +18099,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -19133,7 +19133,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -19535,7 +19535,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -20566,7 +20566,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -20973,7 +20973,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -21999,7 +21999,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -22402,7 +22402,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -23429,7 +23429,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -23835,7 +23835,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -24901,7 +24901,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -25318,7 +25318,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -26363,7 +26363,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -26795,7 +26795,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -27863,14 +27863,14 @@
      },
      "type": "array"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
      },
      "type": "object"
     },
-    "cadence_import_status_ids": {
+    "scheduler_handoff_status_ids": {
      "items": {
       "type": "string"
      },
@@ -28308,7 +28308,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -29434,7 +29434,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -29829,7 +29829,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -30837,7 +30837,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -31237,7 +31237,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -32256,7 +32256,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -32651,7 +32651,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -33659,7 +33659,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -34054,7 +34054,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -35062,7 +35062,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -35465,7 +35465,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -36491,7 +36491,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -36886,7 +36886,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -37894,7 +37894,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -38252,7 +38252,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -39326,7 +39326,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -39728,7 +39728,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -40874,7 +40874,7 @@
      },
      "type": "object"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -41325,7 +41325,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -42417,7 +42417,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -42819,7 +42819,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -43901,7 +43901,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -44371,7 +44371,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -45402,7 +45402,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -45847,7 +45847,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -46891,7 +46891,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -47299,7 +47299,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -48314,7 +48314,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -48766,7 +48766,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -49859,7 +49859,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -50265,7 +50265,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -51463,7 +51463,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -51858,7 +51858,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -52877,7 +52877,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -53291,7 +53291,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },
@@ -54370,7 +54370,7 @@
      "minimum": 0,
      "type": "integer"
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
      "additionalProperties": {
       "minimum": 0,
       "type": "integer"
@@ -54805,7 +54805,7 @@
      },
      "type": "array"
     },
-    "invalid_cadence_import_count": {
+    "invalid_scheduler_handoff_count": {
      "minimum": 0,
      "type": "integer"
     },

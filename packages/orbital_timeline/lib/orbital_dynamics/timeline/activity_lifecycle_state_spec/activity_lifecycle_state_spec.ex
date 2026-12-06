@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Timeline.ActivityLifecycleStateSpec do
     field(:artifact_only, :boolean, required: true, const: true)
     field(:no_schedule_mutation, :boolean, required: true, const: true)
     field(:no_operator_authority_grant, :boolean, required: true, const: true)
-    field(:no_cadence_import, :boolean, required: true, const: true)
+    field(:no_scheduler_handoff, :boolean, required: true, const: true)
     field(:no_command_execution, :boolean, required: true, const: true)
   end
 

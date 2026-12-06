@@ -46,7 +46,7 @@ Embedded contact-allocation reports are likewise optional direct nested
 contracts and run the full standalone allocation validator over their rows,
 typed counters/maps, nested reports, capacity-pack evidence, and model limits.
 V1 context pins `campaign_plan.candidate_activities` as the allocation source.
-The emitted `cadence_import_manifest.v1` is also an optional direct nested
+The emitted `scheduler_handoff_manifest.v1` is also an optional direct nested
 contract. Embedded manifests run the standalone required-field, row, derived
 count/map, model-limit, and artifact-only boundary checks, while V1 requires
 their source type and source ID to identify the containing campaign plan.
@@ -61,7 +61,7 @@ evidence.
 
 V1 plan identity is executable: `generated_at` must be an ISO 8601 date-time,
 and `plan_id` must equal `campaign_plan:<study_id>:<generated_at>`. This keeps
-the source identity consumed by optimizer, review, and Cadence handoffs tied to
+the source identity consumed by optimizer, review, and the scheduler handoffs tied to
 the producer's deterministic study/time inputs.
 
 V1 planning assumptions require the producer's candidate-builder, timeline-
@@ -146,7 +146,7 @@ current producers emit observation and contact-family tokens, while future
 activity kinds remain compatible without allowing malformed dispatch values.
 
 The artifact-only Cadence boundary begins on each activity row: selected,
-candidate, and ranked activities require a `cadence_import` envelope with stable
+candidate, and ranked activities require a `scheduler_handoff` envelope with stable
 `external_id`, nonblank `activity_type`, and external identity equal to the
 activity ID. These fields support deterministic review/import mapping but do not
 grant schedule mutation or command authority.
@@ -252,7 +252,7 @@ ranking and retain a null rank, so a higher raw timeline score cannot outrank a
 feasible alternative. The selected alternative is bound back to the exact V1
 plan built for its effective policy. If every alternative is infeasible, the
 API returns `{:no_selected_plan, trace}` and does not construct a campaign,
-operator-review, Cadence-import, readiness, or repair artifact.
+operator-review, scheduler-handoff, readiness, or repair artifact.
 
 Successful plans may contain `optimizer_search_trace` under the standalone
 `campaign_plan_search_trace.v1` contract. Its
@@ -264,7 +264,7 @@ selected activity IDs/count, and the untouched local-search result including
 neighborhood bounds and budget, rejections, feasibility evaluations, counts,
 ordering, selection, improvement, and outcome.
 
-After the trace is attached, review, Cadence import, and readiness are rebuilt
+After the trace is attached, review, scheduler handoff, and readiness are rebuilt
 deterministically. Exactly one `local_search_review` row retains the entire
 trace, and exactly one Cadence `review_local_search` action retains the entire
 review row. Executable validation rejects stale or cross-plan copies and also
@@ -314,7 +314,7 @@ Approval-policy action rules can match:
 
 **Mission-ops escalation bundle** — applies the same high-overlap priority routing alongside generic contact-execution coordination, and blocks duplicate contact identity contention until manual resolution.
 
-**Invalid / reduced-capacity rows** — invalid contact-contention input rows now receive row-level approval-policy evidence that flows through operator-review and Cadence-import handoffs, plus reduced-capacity allocation rows whose declared `required_capacity_fraction` exceeds available station capacity.
+**Invalid / reduced-capacity rows** — invalid contact-contention input rows now receive row-level approval-policy evidence that flows through operator-review and scheduler-handoff handoffs, plus reduced-capacity allocation rows whose declared `required_capacity_fraction` exceeds available station capacity.
 
 ### Priority-aware resolution
 
@@ -345,7 +345,7 @@ Contention resolution parses numeric-string score, priority, and top-level or me
 ### Schema and report exposure
 
 - Exported JSON Schema now describes and constrains the nested contention-resolution policy metadata (`selection_rule`, `priority_fields`, `tie_breakers`, `requested_selection_rule`, `ignored_tie_breakers`, `ignored_policy_input`, `policy_warnings`, and `action`) instead of treating it as an opaque object.
-- Each resolution recommendation now carries the effective selection rule, priority fields, tie breakers, unsupported requested rule, ignored tie breakers/input, and policy warnings through operator-review and Cadence-import rows.
+- Each resolution recommendation now carries the effective selection rule, priority fields, tie breakers, unsupported requested rule, ignored tie breakers/input, and policy warnings through operator-review and scheduler-handoff rows.
 - Resource and link-capacity constraints now expose explicit planning-grade warning/fail rows for operator review.
 
 ## Later

@@ -19,9 +19,9 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.ApprovalRuleMatches do
   field :application_statuses, list_of(:string)
   field :approval_status, :string
   field :approval_statuses, list_of(:string)
-  field :cadence_import_status, enum(["invalid", "missing", "not_applicable", "present"])
+  field :scheduler_handoff_status, enum(["invalid", "missing", "not_applicable", "present"])
 
-  field :cadence_import_statuses,
+  field :scheduler_handoff_statuses,
         list_of(enum(["invalid", "missing", "not_applicable", "present"]))
 
   field :capacity_fraction, :number

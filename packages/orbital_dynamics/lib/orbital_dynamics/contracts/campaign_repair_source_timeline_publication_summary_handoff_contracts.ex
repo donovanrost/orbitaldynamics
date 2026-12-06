@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelinePublicationSumma
 
     issues
     |> validate_operator_review_handoff(artifact, summaries, expected_sources)
-    |> validate_cadence_handoff(artifact, summaries, expected_sources)
+    |> validate_scheduler_handoff_fields(artifact, summaries, expected_sources)
   end
 
   def validate(issues, _artifact), do: issues
@@ -67,34 +67,34 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelinePublicationSumma
 
   defp validate_operator_review_handoff(issues, _artifact, _summaries, _sources), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          summaries,
          expected_sources
        ) do
     import_rows =
       indexed_rows(
         Map.get(manifest, "rows"),
-        &cadence_publication_row?/1
+        &scheduler_handoff_publication_row?/1
       )
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(summaries),
       "must contain one Repair source timeline publication import row per enclosing summary"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the corresponding enclosing Repair source timeline publication-summary index"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       summaries,
       [
@@ -105,14 +105,14 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelinePublicationSumma
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _summaries, _sources), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _summaries, _sources), do: issues
 
   defp operator_publication_row?(row) do
     Map.get(row, "review_type") == "timeline_publication_review" and
       repair_publication_source?(row_source(row))
   end
 
-  defp cadence_publication_row?(row) do
+  defp scheduler_handoff_publication_row?(row) do
     (Map.get(row, "source_review_type") == "timeline_publication_review" or
        Map.get(row, "import_action") == "review_timeline_publication") and
       repair_publication_source?(row_source(row))

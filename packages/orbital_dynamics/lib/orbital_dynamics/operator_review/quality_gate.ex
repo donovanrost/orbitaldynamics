@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
         "action" => action,
         "required_operator_action" => action,
         "approval_status" => quality_gate_approval_status(classification),
-        "cadence_import_status" => quality_gate_cadence_import_status(classification),
+        "scheduler_handoff_status" => quality_gate_scheduler_handoff_status(classification),
         "reason" => row["reason"] || "quality gate #{gate_id} requires review",
         "source_artifact_type" => report["source_artifact_type"],
         "source_artifact_id" => report["source_artifact_id"],
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
         gate_id =
           Enum.at(gate_ids, index) ||
             List.first(summary["schema_validation_gate_ids"] || []) ||
-            "cadence_import"
+            "scheduler_handoff"
 
         %{
           "id" => row_id,
@@ -658,7 +658,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
         gate_id =
           Enum.at(gate_ids, index) || List.first(summary["import_readiness_gate_ids"] || [])
 
-        gate_id = gate_id || "cadence_import"
+        gate_id = gate_id || "scheduler_handoff"
 
         %{
           "id" => row_id,
@@ -675,13 +675,13 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     end)
   end
 
-  defp quality_gate_import_readiness_row_context(summary, "cadence_import") do
+  defp quality_gate_import_readiness_row_context(summary, "scheduler_handoff") do
     Map.take(summary, [
       "ready_for_import_count",
       "manifest_review_required_count",
       "blocked_import_count",
       "missing_import_count",
-      "invalid_cadence_import_count",
+      "invalid_scheduler_handoff_count",
       "current_freshness_count",
       "stale_freshness_count",
       "unknown_freshness_count",
@@ -693,7 +693,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
       "schema_validation_remediation_count",
       "schema_validation_status_counts",
       "import_status_counts",
-      "cadence_import_status_counts"
+      "scheduler_handoff_status_counts"
     ])
   end
 
@@ -712,7 +712,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
     cond do
       quality_gate_import_readiness_values(summary["blocked_quality_gate_row_ids"]) != [] or
         positive_report_count?(summary, "blocked_import_count") or
-          positive_report_count?(summary, "invalid_cadence_import_count") ->
+          positive_report_count?(summary, "invalid_scheduler_handoff_count") ->
         "blocked"
 
       quality_gate_import_readiness_values(summary["analysis_only_quality_gate_row_ids"]) != [] ->
@@ -870,16 +870,16 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
   defp quality_gate_approval_status("blocked"), do: "blocked_by_policy"
   defp quality_gate_approval_status(_classification), do: "operator_review_required"
 
-  defp quality_gate_cadence_import_status("analysis_only"), do: "not_applicable"
-  defp quality_gate_cadence_import_status(_classification), do: "present"
+  defp quality_gate_scheduler_handoff_status("analysis_only"), do: "not_applicable"
+  defp quality_gate_scheduler_handoff_status(_classification), do: "present"
 
-  defp quality_gate_row_import_readiness_context(%{"gate_id" => "cadence_import"} = row) do
+  defp quality_gate_row_import_readiness_context(%{"gate_id" => "scheduler_handoff"} = row) do
     Map.take(row, [
       "ready_for_import_count",
       "manifest_review_required_count",
       "blocked_import_count",
       "missing_import_count",
-      "invalid_cadence_import_count",
+      "invalid_scheduler_handoff_count",
       "current_freshness_count",
       "stale_freshness_count",
       "unknown_freshness_count",
@@ -891,7 +891,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGate do
       "schema_validation_remediation_count",
       "schema_validation_status_counts",
       "import_status_counts",
-      "cadence_import_status_counts"
+      "scheduler_handoff_status_counts"
     ])
   end
 

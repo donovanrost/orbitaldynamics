@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalReadinessTes
              "source" => "candidate_refresh.source_operational_import_eligibility_summary",
              "subject_id" => "activity_1",
              "required_operator_action" => "record_operational_readiness_importable",
-             "cadence_import_status" => "present",
+             "scheduler_handoff_status" => "present",
              "source_operational_readiness_report" => %{
                "schema_contract" => "operational_import_eligibility_summary.v1",
                "source_summary_schema_contract" => "operational_import_eligibility_summary.v1",

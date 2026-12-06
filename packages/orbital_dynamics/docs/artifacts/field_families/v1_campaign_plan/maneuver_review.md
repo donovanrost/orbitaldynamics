@@ -35,7 +35,7 @@ Supplying an
 requirements, approval-rule matches, and embedded `policy_decision.v1` evidence;
 `maneuver_authority_v1` is the built-in artifact-only bundle for maneuver timing
 and impulsive-burn authority review.
-Cadence import manifests preserve maneuver rows as typed `review_maneuver`
+scheduler handoff manifests preserve maneuver rows as typed `review_maneuver`
 adapter gates with delta-v vector/magnitude, timing, frame, maneuver-success
 confidence, source recommendation, source maneuver-review row, policy evidence,
 and matched policy-escalation level, queue, role, authority, and SLA metadata
@@ -43,7 +43,7 @@ for downstream review tooling. Study result artifacts with maneuver recommendati
 the same report for downstream review tooling.
 Standalone `maneuver_recommendation.v1` rows can also be normalized directly
 through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/2`, producing the same
+`OrbitalDynamics.scheduler_handoff_manifest/2`, producing the same
 `maneuver_review` / `review_maneuver` handoff rows without requiring a wrapper
 `maneuver_review_report.v1`. When a result artifact carries both
 `maneuver_recommendations` and an embedded `maneuver_review_report.v1`,

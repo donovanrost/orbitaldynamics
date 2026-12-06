@@ -145,14 +145,14 @@ defmodule OrbitalDynamics.OperatorReview.PackageSpec do
   field :approval_status_counts, map_of(integer(min: 0))
   field :required_operator_action_counts, map_of(integer(min: 0))
 
-  field :cadence_import_status_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.OperatorReview, :capabilities, [], :cadence_import_statuses}
+  field :scheduler_handoff_status_counts, map_of(integer(min: 0)),
+    keys: {OrbitalDynamics.OperatorReview, :capabilities, [], :scheduler_handoff_statuses}
 
-  field :source_cadence_import_status_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.OperatorReview, :capabilities, [], :cadence_import_statuses}
+  field :source_scheduler_handoff_status_counts, map_of(integer(min: 0)),
+    keys: {OrbitalDynamics.OperatorReview, :capabilities, [], :scheduler_handoff_statuses}
 
-  field :replacement_cadence_import_status_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.OperatorReview, :capabilities, [], :cadence_import_statuses}
+  field :replacement_scheduler_handoff_status_counts, map_of(integer(min: 0)),
+    keys: {OrbitalDynamics.OperatorReview, :capabilities, [], :scheduler_handoff_statuses}
 
   field :source_readiness_report_id, :stable_id
 

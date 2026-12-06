@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
 
   test "operator review and import lift timeline preservation artifacts from candidate refresh artifacts" do
     preservation_report = fn source ->
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
     source_summary = CandidateRefresh.source_report_summary(artifact)
     replay_summary = CandidateRefresh.timeline_preservation_replay_summary(artifact)
 
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 

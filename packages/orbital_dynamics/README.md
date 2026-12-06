@@ -80,7 +80,7 @@ scenario =
 Mission plans can describe both dynamics and operations activities before
 compiling to the scenario layer. Operational activities carry typed status,
 approval, lock, dependency, provenance, and source-window metadata for later
-planner and Cadence-import artifacts:
+planner and scheduler-handoff artifacts:
 
 ```elixir
 alias Orbital.Studies.MissionPlan
@@ -145,13 +145,13 @@ activities in a review-required row instead of overwriting them.
 `command_windows` is a narrower `command_window_report.v1` artifact for
 command, tracking, health-check, and uplink contact windows. It carries stable
 window IDs, timing, direction, approval status, required operator action,
-Cadence import status, source-window lineage, station-calendar provider and
+scheduler handoff status, source-window lineage, station-calendar provider and
 reservation evidence, optional approval-policy classification evidence for
 review rows, timeline identity, and reusable activity context without
 scheduling or executing commands.
 `feedback` is a `timeline_feedback_report.v1` artifact for planned-versus-realized
 activity reconciliation. Contact and command rows carry direction, ground
-station, source-window lineage, Cadence import status and adapter identity,
+station, source-window lineage, scheduler handoff status and adapter identity,
 typed planned-to-realized status transitions, command success/result, contact
 success, throughput deltas, source/realized activity-context maps, and planned
 timeline protection decisions for operator review without mutating the
@@ -228,7 +228,7 @@ Project docs live under [`docs/`](docs/README.md) as a navigable document base.
 - Toolkit thesis, capability levels, backend evaluation plan, and the first
   useful mission-planning slice live in
   [`docs/mission_planning/toolkit_spec.md`](../orbital_core/docs/mission_planning/toolkit_spec.md).
-- The product arc for turning this toolkit into a Cadence-facing LEO
+- The product arc for turning this toolkit into a scheduler-facing LEO
   constellation campaign planner lives in
   [`docs/mission_planning/leo_campaign_planner/`](../orbital_core/docs/mission_planning/leo_campaign_planner/README.md).
 - The broader feature-completeness map and phased maturity definition live in
@@ -536,7 +536,7 @@ Run a LEO constellation campaign plan. The manifest expands multiple spacecraft
 into scenarios, generates ground-station access, eclipse, and target-visibility
 windows, builds candidate observation/contact activities, ranks candidate
 timelines, and writes a reproducible `campaign_plan` artifact shaped for later
-Cadence import, including `contact_intent.v1` rows for proposed downlinks and
+scheduler handoff, including `contact_intent.v1` rows for proposed downlinks and
 an `operator_review_package.v1` for station-contention recommendations and
 campaign warnings. `TimelineFeedback` can also reconcile planned activity rows
 against `realized_activity.v1` feedback and embed realized completion,
@@ -625,7 +625,7 @@ When a V2 repair artifact is used as the V3 source plan, the strategy planner
 also consumes the repair artifact's
 `source_timeline_feedback_report.operational_feedback` maps before applying any
 explicit request-level feedback overrides. V3 also accepts a mission-state
-`timeline_feedback_report` or `source_timeline_feedback_report`, so Cadence can
+`timeline_feedback_report` or `source_timeline_feedback_report`, so the scheduler can
 hand the strategy planner a realized-feedback artifact directly without first
 wrapping it in a repair artifact. The resulting strategy artifact
 includes `operational_feedback_provenance` so import/review tooling can inspect
@@ -633,7 +633,7 @@ the merge order, source input keys, source counts, and trust-boundary status
 behind the feedback maps. Timeline-feedback report sources keep their nested
 feedback provenance, so declared provider trust boundaries survive the V3
 handoff. The strategy recommendation review row and selected
-Cadence import row carry the same feedback provenance context for adapter
+scheduler handoff row carry the same feedback provenance context for adapter
 routing, including downlink-demand feedback derived from realized observation
 data volume. When branch derivation is enabled, that source-derived downlink
 demand can create a branch-local candidate refresh with required-downlink
@@ -726,7 +726,7 @@ Candidate refresh V1 starts from either an `accepted_planning_state.v1` snapshot
 or a `candidate_refresh.orbit_data` simple Cartesian state-estimate batch,
 propagates the accepted spacecraft states across the remaining horizon, rebuilds
 access, target-visibility, and eclipse windows, emits refreshed candidate
-activities, emits Cadence-facing `contact_intent.v1` rows and
+activities, emits scheduler-facing `contact_intent.v1` rows and
 `resource_summary.v1` rows when supplied, filters candidates with unavailable
 payload, antenna, ground-network resources, or configured fuel/power/storage/
 downlink margin thresholds, and records both stale prior candidates and a
@@ -750,7 +750,7 @@ candidate match; ambiguous prior or replacement matches are flagged with
 candidate IDs/counts instead of selecting an arbitrary row.
 Repair and strategy handoff preserve those candidate-diff ambiguity markers
 instead of collapsing duplicate invalidated or replacement rows by ID, and lift
-the key ambiguity fields onto operator-review and Cadence import rows.
+the key ambiguity fields onto operator-review and scheduler handoff rows.
 Refresh filtering reuses the standalone contact/resource filter modules, so an
 `approval_policy` on the refresh request carries the same row-level policy
 evidence into embedded `contact_filter_report.v1` and
@@ -778,7 +778,7 @@ identity collisions. The report also exposes row-derived
 matches and overlaps without scanning every suppressed row. Supplying an
 `approval_policy` classifies suppressed contact rows with
 `approval_requirements`, `approval_rule_matches`, and `policy_decision.v1`
-evidence so Cadence-facing review/import artifacts can distinguish blocked
+evidence so scheduler-facing review/import artifacts can distinguish blocked
 station outages from operator-review station reservations or severe capacity
 reductions. Contact allocation also accepts direction-only command/tracking
 station rows and blocks any contact direction when declared station availability
@@ -817,7 +817,7 @@ evaluation also promotes projected storage overflow and downlink shortfall into
 branch-level risks so approval policy can block or route resource-pressure
 futures before recommendation selection. Strategy operator-review packages lift
 branch-local resource projection reports into `resource_projection_review` rows
-so the same pressure evidence reaches Cadence-facing review/import queues.
+so the same pressure evidence reaches scheduler-facing review/import queues.
 It also emits `freshness_report.v1` so downstream repair can see
 accepted-snapshot age, remaining-horizon alignment, and accepted-state quality
 policy status. Candidate-refresh artifacts now include a nested
@@ -962,9 +962,9 @@ Multi-objective alternatives can also be summarized with
 objective vectors. It records frontier/dominated IDs and objective directions
 without performing local search or invoking an external solver. V3 strategy
 artifacts embed the same report over branch comparison objectives and normalize
-the rows into operator-review/Cadence-import handoff records.
+the rows into operator-review/scheduler-handoff handoff records.
 Strategy branch score terms are also normalized into `score_term_report.v1`
-rows keyed by branch ID, so operator-review and Cadence-import handoff can
+rows keyed by branch ID, so operator-review and scheduler-handoff handoff can
 inspect expected score, mission value, resource, feedback, risk, approval-load,
 and schedule-stability terms through the same report shape used by V1/V2.
 Branch score deltas from the recommended branch are also emitted as
@@ -974,7 +974,7 @@ preferred contact using deterministic score, priority, and tie-breaker policy
 while leaving the candidate set unchanged for operator review. Each
 recommendation carries the effective selection rule, priority fields, tie
 breakers, and any unsupported requested policy evidence through operator-review
-and Cadence-import rows, so review queues can explain the recommendation without
+and scheduler-handoff rows, so review queues can explain the recommendation without
 reopening the report-level policy object. Supplying an `approval_policy`
 classifies both contention groups and resolution recommendations with
 `policy_decision.v1` evidence. `OrbitalDynamics.organization_policy_bundle/3`
@@ -1035,7 +1035,7 @@ filtering suppresses them from the usable candidate set. V1 campaign plans embed
 artifacts emit it over repaired contact activities so repaired-plan allocation
 rows remain separate from source refresh allocation rows. Allocation reports
 normalize into `operator_review_package.v1`
-`contact_allocation_review` rows and `cadence_import_manifest.v1`
+`contact_allocation_review` rows and `scheduler_handoff_manifest.v1`
 `review_contact_allocation` rows for review-gated Cadence adapter handoff.
 When a campaign includes `ground_network` availability or capacity intervals,
 V1 artifacts also emit `station_calendar_report.v1` and annotate affected
@@ -1076,7 +1076,7 @@ mix orbital_dynamics.schema.lint --all --input-dir study_results
 
 `approval_requirement.v1` rows include a machine-readable `requirement_type`
 such as `contact_schedule_change`, `maneuver_timing_change`, or
-`strategic_addition` so Cadence-facing review queues do not have to infer the
+`strategic_addition` so scheduler-facing review queues do not have to infer the
 operator boundary from free-text reasons:
 
 ```bash

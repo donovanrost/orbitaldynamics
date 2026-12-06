@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionReviewImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -11,11 +11,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionRevi
   test "replays station calendar provider contention groups from review and import rows" do
     report = station_calendar_provider_contention_report()
     package = OperatorReview.from_station_calendar_report(report)
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     for source <- [
           %{"source_operator_review_package" => package},
-          %{"source_cadence_import_manifest" => manifest}
+          %{"source_scheduler_handoff_manifest" => manifest}
         ] do
       artifact =
         result_set()

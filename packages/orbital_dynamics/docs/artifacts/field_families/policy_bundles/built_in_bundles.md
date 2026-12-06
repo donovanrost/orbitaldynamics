@@ -62,7 +62,7 @@ schedules.
 The checked-in `policy_bundle_resource_projection_authority_v1.json` fixture
 covers the resource-projection authority bundle. It matches resource pressure
 status/types, source quality, trust-boundary status, and first pressure kind
-from `resource_projection_report.v1` approval context so Cadence import gates
+from `resource_projection_report.v1` approval context so scheduler handoff gates
 can route resource pressure review without reopening raw resource rows. It also
 routes invalid resource-projection activity and resource-summary inputs through
 resource-model authority review with explicit rule-match evidence. It
@@ -98,7 +98,7 @@ aliases such as `rejected` or `timed-out` to the same authority, routes failed
 contact evidence or low `contact_success_factor` confidence to ground-network
 review, routes normalized scalar, list-valued, or map-valued raw `contact_result` failure aliases such as
 `dropped` or `no-contact` to the same ground-network queue, and routes
-missing or invalid `cadence_import_status` handoff context to mission-planning
+missing or invalid `scheduler_handoff_status` handoff context to mission-planning
 adapter review. It also matches `review_command_window_station_calendar`
 requirements emitted from direct command-window station-calendar overlays:
 unavailable or maintenance station time is blocked by policy, while reserved or
@@ -106,12 +106,12 @@ reduced-capacity station time is routed to ground-network review with
 `contact_schedule_authority` escalation metadata. It also routes invalid
 command-window activity inputs to mission-planning review with
 `invalid_command_window_input_review` evidence. Policy action rules can match
-`cadence_import_status`/`cadence_import_statuses`, and `policy_decision.v1`
+`scheduler_handoff_status`/`scheduler_handoff_statuses`, and `policy_decision.v1`
 rule matches preserve the matched status for import gates and operator-review
 handoffs. Runtime policy normalization, executable artifact validation, and the
 exported JSON Schemas all constrain those selector values to the same
 `invalid` / `missing` / `not_applicable` / `present` vocabulary used by
-Cadence import rows, with the schema/validation vocabulary derived from
+scheduler handoff rows, with the schema/validation vocabulary derived from
 `Policy.capabilities/0` for adapter preflight checks. Direction
 selectors are applied consistently to approval requirements, risk indicators,
 branch events, and validated strategic-addition feasibility evidence, so a
@@ -125,7 +125,7 @@ the lighter review-gate bundle for contact schedules, command/health-review
 boundaries, and invalid contact-intent activity inputs. Malformed contact-intent
 rows remain review/import artifacts, and when this bundle is supplied they now
 carry `invalid_contact_intent_input_review` rule evidence through the same
-operator-review and Cadence-import handoff fields as valid contact intents.
+operator-review and scheduler-handoff handoff fields as valid contact intents.
 Station-calendar, contact-filter, resource-filter, contact-contention,
 link-capacity, contact-allocation, contact-intent, and command-window
 validation now keep those contact/command confidence factors in the same unit

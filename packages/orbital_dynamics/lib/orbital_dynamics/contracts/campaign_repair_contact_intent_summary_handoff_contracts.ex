@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactIntentSummaryHandoffCon
       source_intents,
       summary_contexts
     )
-    |> validate_cadence_handoff(
+    |> validate_scheduler_handoff_fields(
       artifact,
       expected_sources,
       source_intents,
@@ -86,38 +86,38 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactIntentSummaryHandoffCon
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_intents,
          summary_contexts
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_summary_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_summary_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain one source contact-intent-summary import row per producer row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing source contact-intent-summary identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_intents,
       [["source_contact_intent"], ["source_review_row", "source_contact_intent"]],
       "must match the corresponding source contact-intent-summary producer row"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       summary_contexts,
       [
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactIntentSummaryHandoffCon
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _expected_sources,
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactIntentSummaryHandoffCon
       summary_source?(row_source(row))
   end
 
-  defp cadence_summary_row?(row) do
+  defp scheduler_handoff_summary_row?(row) do
     (Map.get(row, "source_review_type") == "contact_intent_review" or
        Map.get(row, "import_action") == "review_contact_intent") and
       summary_source?(row_source(row))

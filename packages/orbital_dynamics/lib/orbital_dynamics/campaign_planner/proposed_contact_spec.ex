@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ProposedContactSpec do
   @moduledoc false
 
   # `proposed_contact.v1`: a downlink contact candidate produced by
-  # `OrbitalDynamics.CampaignPlanner.ActivityCandidate` and imported by the cadence importer.
+  # `OrbitalDynamics.CampaignPlanner.ActivityCandidate` and imported by the scheduler handoffer.
 
   use Orbital.Artifact.Spec,
     contract: "proposed_contact.v1",
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ProposedContactSpec do
     field :type, :string
   end
 
-  field :cadence_import, :object, required: true do
+  field :scheduler_handoff, :object, required: true do
     field :external_id, :stable_id, required: true
     field :activity_type, :string, required: true
     field :schema_contract, :string, const: "proposed_contact.v1"

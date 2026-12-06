@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
               ],
               "station_feedback_count" => 1,
               "station_calendar_status_counts" => %{"reserved" => 1},
-              "cadence_import_status_counts" => %{"ready_for_import" => 1},
+              "scheduler_handoff_status_counts" => %{"ready_for_import" => 1},
               "policy_classification_counts" => %{"review_only" => 1},
               "capacity_pack_required_contact_count" => 1,
               "capacity_pack_required_capacity_fraction" => 0.35,
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
 
     assert summary["station_feedback_count"] == 1
     assert summary["station_calendar_status_counts"] == %{"reserved" => 1}
-    assert summary["cadence_import_status_counts"] == %{"ready_for_import" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"ready_for_import" => 1}
     assert summary["policy_classification_counts"] == %{"review_only" => 1}
     assert summary["capacity_pack_required_contact_count"] == 1
     assert summary["capacity_pack_required_capacity_fraction"] == 0.35
@@ -170,7 +170,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
             "starts_at_s" => 10.0,
             "ends_at_s" => 70.0,
             "station_calendar_status" => "reserved",
-            "cadence_import_status" => "ready_for_import",
+            "scheduler_handoff_status" => "ready_for_import",
             "policy_classification" => "review_only",
             "required_capacity_fraction" => 0.35,
             "direction_counts" => %{"stale_direction" => 99},
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
 
     assert summary["station_feedback_count"] == 1
     assert summary["station_calendar_status_counts"] == %{"reserved" => 1}
-    assert summary["cadence_import_status_counts"] == %{"ready_for_import" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"ready_for_import" => 1}
     assert summary["policy_classification_counts"] == %{"review_only" => 1}
     assert summary["capacity_pack_required_contact_count"] == 1
     assert summary["capacity_pack_required_capacity_fraction"] == 0.35

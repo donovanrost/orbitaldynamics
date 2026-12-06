@@ -26,16 +26,16 @@
         "|"
       ]
     },
-    "cadence_import_status_counts": "$cadence_import_status_counts",
-    "cadence_import_status_keys": {
+    "scheduler_handoff_status_counts": "$scheduler_handoff_status_counts",
+    "scheduler_handoff_status_keys": {
       "join": [
         {
-          "list_values": ["$.","cadence_import_status_ids"]
+          "list_values": ["$.","scheduler_handoff_status_ids"]
         },
         "|"
       ]
     },
-    "cadence_write": "assumptions.cadence_write",
+    "scheduler_write": "assumptions.scheduler_write",
     "command_execution": "assumptions.command_execution",
     "current_freshness_count": "current_freshness_count",
     "execution_boundary": "assumptions.execution_boundary",
@@ -77,7 +77,7 @@
         "|"
       ]
     },
-    "invalid_cadence_import_count": "invalid_cadence_import_count",
+    "invalid_scheduler_handoff_count": "invalid_scheduler_handoff_count",
     "manifest_review_required_count": "manifest_review_required_count",
     "missing_import_count": "missing_import_count",
     "model": "model",
@@ -118,8 +118,8 @@
         "|"
       ]
     },
-    "row_derived_cadence_import_present_count": {
-      "get_default": ["$cadence_import_status_counts","present",0]
+    "row_derived_scheduler_handoff_present_count": {
+      "get_default": ["$scheduler_handoff_status_counts","present",0]
     },
     "row_derived_ready_for_import_count": {
       "get_default": ["$import_status_counts","ready_for_import",0]
@@ -184,13 +184,13 @@
     {
       "expr": {
         "or": [
-          "$.cadence_import_status_counts",
+          "$.scheduler_handoff_status_counts",
           {
             "lit": {}
           }
         ]
       },
-      "name": "cadence_import_status_counts"
+      "name": "scheduler_handoff_status_counts"
     }
   ]
 }

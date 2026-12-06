@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
                 ]
               },
               "execution_boundary" => "planned_not_commanded",
-              "cadence_import_status" => "missing",
+              "scheduler_handoff_status" => "missing",
               "activity_context" => %{
                 "command_result" => ["accepted", "rejected"],
                 "command_success_factor" => 0.25
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCommandWindowTest do
                 ]
               },
               "execution_boundary" => "planned_not_commanded",
-              "cadence_import_status" => "missing",
+              "scheduler_handoff_status" => "missing",
               "activity_context" => %{
                 "command_result" => ["accepted", "rejected"],
                 "command_success_factor" => 0.25

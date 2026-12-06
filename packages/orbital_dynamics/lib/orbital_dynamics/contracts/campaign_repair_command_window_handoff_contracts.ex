@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCommandWindowHandoffContracts 
 
     issues
     |> validate_operator_review_handoff(artifact, source_rows, source, source_description)
-    |> validate_cadence_handoff(artifact, source_rows, source, source_description)
+    |> validate_scheduler_handoff_fields(artifact, source_rows, source, source_description)
   end
 
   defp validate_report_handoffs(
@@ -85,25 +85,25 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCommandWindowHandoffContracts 
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          command_window_rows,
          source,
          source_description
        ) do
     import_rows =
-      indexed_rows(Map.get(manifest, "rows"), &cadence_command_window_row?(&1, source))
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_command_window_row?(&1, source))
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(command_window_rows),
       "must contain one #{source_description} command-window import row per enclosing reviewable report row"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       command_window_rows,
       [
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCommandWindowHandoffContracts 
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _command_window_rows,
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairCommandWindowHandoffContracts 
       row_source(row) == source
   end
 
-  defp cadence_command_window_row?(row, source) do
+  defp scheduler_handoff_command_window_row?(row, source) do
     (Map.get(row, "source_review_type") == "command_window_review" or
        Map.get(row, "import_action") == "review_command_window") and
       row_source(row) == source

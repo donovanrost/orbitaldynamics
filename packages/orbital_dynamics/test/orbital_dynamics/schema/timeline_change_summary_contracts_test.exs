@@ -102,8 +102,8 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
         },
         publication_sequence: 2,
         publication_authority: :mission_operations,
-        downstream_product_ids: ["cadence_import:plan:v1"],
-        invalidated_downstream_product_ids: ["cadence_import:plan:v1"],
+        downstream_product_ids: ["scheduler_handoff:plan:v1"],
+        invalidated_downstream_product_ids: ["scheduler_handoff:plan:v1"],
         timeline_diff_summary: timeline_diff_summary
       )
 
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
         publication_sequence: 7,
         publication_authority: :mission_operations,
         supersedes_artifact_ids: ["timeline:published_plan:v1"],
-        downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+        downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
         dependency_impact_summary: dependency_impact,
         timeline_diff_summary: diff_summary
       )
@@ -271,9 +271,9 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "downstream_invalidation_status" => "invalidated",
              "publication_authority" => "mission_operations",
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
-             "downstream_product_ids" => ["cadence_import:plan:v1", "operator_review:plan:v1"],
+             "downstream_product_ids" => ["scheduler_handoff:plan:v1", "operator_review:plan:v1"],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:plan:v1",
+               "scheduler_handoff:plan:v1",
                "operator_review:plan:v1"
              ],
              "dependency_impact_status" => "review_required",
@@ -647,7 +647,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "approval_status",
              "locked",
              "has_source_window",
-             "has_cadence_import",
+             "has_scheduler_handoff",
              "timeline_identity"
            ]
 

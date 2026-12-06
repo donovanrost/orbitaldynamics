@@ -7,7 +7,7 @@
     "expected": {
       "activity_count": 0,
       "approval_requirement_count": 1,
-      "cadence_import_candidate_rejection_row_count": 1,
+      "scheduler_handoff_candidate_rejection_row_count": 1,
       "delta_count": 1,
       "operator_review_candidate_rejection_review_count": 1,
       "planner": "campaign_planner.v2",
@@ -37,7 +37,7 @@
     "tolerances": {
       "activity_count": 0,
       "approval_requirement_count": 0,
-      "cadence_import_candidate_rejection_row_count": 0,
+      "scheduler_handoff_candidate_rejection_row_count": 0,
       "delta_count": 0,
       "operator_review_candidate_rejection_review_count": 0,
       "schema_version": 0,

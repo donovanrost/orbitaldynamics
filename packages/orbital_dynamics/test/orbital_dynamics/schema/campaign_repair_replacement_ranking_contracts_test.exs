@@ -445,7 +445,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
 
     context_drift =
       context.artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> put_in_path(replacement_context_path <> ".duration_s", 61.0)
 
     assert {:error, report} = Schema.validate_artifact(context_drift)
@@ -701,7 +701,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
        ])},
       {row_path <> ".contact_intent_pressure_statuses",
        put_in_path(context.artifact, row_path <> ".contact_intent_pressure_statuses", [
-         "cadence_import_missing",
+         "scheduler_handoff_missing",
          "blocked_by_policy"
        ])},
       {row_path <> ".contact_intent_pressure_statuses",
@@ -928,7 +928,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
       |> Map.put("ends_at_s", starts_at_s + source_candidate["duration_s"])
       |> Map.put("score", candidate_score)
       |> Map.put("score_terms", %{"contact_value" => candidate_score})
-      |> put_in(["cadence_import", "external_id"], candidate_id)
+      |> put_in(["scheduler_handoff", "external_id"], candidate_id)
 
     context.artifact
     |> Map.put("source_candidate_activities", [source_candidate, candidate])
@@ -957,12 +957,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairReplacementRankingContractsTest d
     |> put_in(["repair_metadata", "repair_id"], repair_id)
     |> put_in(["operator_review_package", "provenance", "candidate_source"], candidate_source)
     |> put_in(["operator_review_package", "source_artifact_id"], repair_id)
-    |> put_in(["cadence_import_manifest", "source_artifact_id"], repair_id)
+    |> put_in(["scheduler_handoff_manifest", "source_artifact_id"], repair_id)
     |> put_in(
-      ["cadence_import_manifest", "provenance", "source_artifact_id"],
+      ["scheduler_handoff_manifest", "provenance", "source_artifact_id"],
       repair_id
     )
-    |> put_in(["cadence_import_manifest", "provenance", "source_repair_id"], repair_id)
+    |> put_in(["scheduler_handoff_manifest", "provenance", "source_repair_id"], repair_id)
   end
 
   defp ranking_score(selected_row, candidate_score, move_penalty) do

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperationalReadiness
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
         "schema_validation_error_count" => 1,
         "schema_validation_status_counts" => %{"fail" => 1},
         "import_status_counts" => %{"review_required_before_import" => 1},
-        "cadence_import_status_counts" => %{"missing" => 1},
+        "scheduler_handoff_status_counts" => %{"missing" => 1},
         "review_type_counts" => %{"contact_allocation_review" => 1},
         "import_action_counts" => %{"review_contact_allocation" => 1},
         "source_review_type_counts" => %{"contact_allocation_review" => 1}
@@ -53,15 +53,15 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     }
 
     package = OperatorReview.from_operational_readiness_report(readiness_report)
-    manifest = CadenceImport.from_operational_readiness_report(readiness_report)
+    manifest = HandoffManifest.from_operational_readiness_report(readiness_report)
 
     for {source, expected_path, expected_trust_boundary_status, expected_trust_boundaries} <- [
           {%{"source_operator_review_package" => package},
            "source_operator_review_package.rows.source_operational_readiness_report", "declared",
            ["readiness_report"]},
-          {%{"source_cadence_import_manifest" => manifest},
-           "source_cadence_import_manifest.rows.source_operational_readiness_report", "missing",
-           []}
+          {%{"source_scheduler_handoff_manifest" => manifest},
+           "source_scheduler_handoff_manifest.rows.source_operational_readiness_report",
+           "missing", []}
         ] do
       artifact =
         result_set()
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
                "schema_validation_error_count" => 1,
                "schema_validation_status_counts" => %{"fail" => 1},
                "import_status_counts" => %{"review_required_before_import" => 1},
-               "cadence_import_status_counts" => %{"missing" => 1},
+               "scheduler_handoff_status_counts" => %{"missing" => 1},
                "review_type_counts" => %{"contact_allocation_review" => 1},
                "import_action_counts" => %{"review_contact_allocation" => 1},
                "source_review_type_counts" => %{"contact_allocation_review" => 1},
@@ -360,7 +360,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
            ]
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "review_type" => "candidate_rejection_review",
@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -654,14 +654,14 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
          status,
          source_artifact_type \\ "planned_activity.v1"
        ) do
-    {import_status, cadence_import_status} =
+    {import_status, scheduler_handoff_status} =
       case status do
-        :blocked -> {"blocked_missing_cadence_import", "invalid"}
+        :blocked -> {"blocked_missing_scheduler_handoff", "invalid"}
         :review_required -> {"review_required_before_import", "present"}
       end
 
     %{
-      "schema_contract" => "cadence_import_manifest.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v1",
       "model" => "candidate_readiness_manifest_fixture",
       "manifest_id" => "manifest:#{candidate_id}",
       "source_artifact_type" => source_artifact_type,
@@ -673,7 +673,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessReplaySummaryTest
           "rank" => 1,
           "import_action" => "review_candidate_activity",
           "import_status" => import_status,
-          "cadence_import_status" => cadence_import_status
+          "scheduler_handoff_status" => scheduler_handoff_status
         }
       ]
     }

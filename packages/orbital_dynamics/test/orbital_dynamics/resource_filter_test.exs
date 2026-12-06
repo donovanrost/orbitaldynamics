@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, ResourceFilter, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, ResourceFilter, Schema}
 
   test "declares resource filter capabilities" do
     assert %{
@@ -287,9 +287,9 @@ defmodule OrbitalDynamics.ResourceFilterTest do
                  get_in(&1, ["source_resource_summary", "power_margin"]) == 1.2)
            )
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(
@@ -480,9 +480,9 @@ defmodule OrbitalDynamics.ResourceFilterTest do
                get_in(row, ["source_resource_summary", "battery_state_of_charge"]) == 0.7
            end)
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(manifest["rows"], fn row ->
@@ -568,7 +568,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
                  &1["incompatible_activity_types"] == ["command", "health_check"])
            )
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -582,7 +582,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1053,7 +1053,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              }
            } = review_row
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     manifest_row =
       Enum.find(manifest["rows"], &(&1["import_action"] == "review_resource_suppression"))
@@ -1071,7 +1071,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1157,9 +1157,9 @@ defmodule OrbitalDynamics.ResourceFilterTest do
                  &1["resource_blocking_dimension"] == "thermal")
            )
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(
@@ -1279,7 +1279,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
     import_rows = Map.new(manifest["rows"], &{&1["activity_id"], &1})
 
     assert %{
@@ -1289,7 +1289,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              "suppressed_reason" => "spacecraft_unavailable"
            } = import_rows["dl_sat_down"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1450,7 +1450,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              }
            } = review_rows["cmd_upload"]
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
     import_rows = Map.new(manifest["rows"], &{&1["activity_id"], &1})
 
     assert %{
@@ -1474,7 +1474,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1574,7 +1574,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              "source_resource_suppression" => %{"invalid_candidate_input" => true}
            } = List.first(review["rows"])
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert %{
              "import_action" => "review_resource_suppression",
@@ -1647,7 +1647,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
            } = Enum.find(suppressed, &(&1["id"] == "missing_type"))
 
     review = OperatorReview.from_resource_filter_report(report)
-    import = CadenceImport.from_resource_filter_report(report)
+    import = HandoffManifest.from_resource_filter_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -1676,7 +1676,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1760,7 +1760,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
                  get_in(&1, ["source_candidate", "source_window_id"]) == "bad source window")
            )
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -2138,7 +2138,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              "source_resource_suppression" => %{"ground_station_id" => "equator_prime"}
            } = review_rows["provider_command"]
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     import_rows = Map.new(manifest["rows"], &{&1["activity_id"], &1})
 
@@ -2475,7 +2475,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
 
     assert Map.take(review_row, Map.keys(reservation_context)) == reservation_context
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
     [import_row] = manifest["rows"]
 
     assert Map.take(import_row, Map.keys(reservation_context)) == reservation_context
@@ -2486,7 +2486,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2541,7 +2541,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              "source_station_calendar_entry" => %{"id" => "provider_entry_only"}
            } = review_row
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
     [import_row] = manifest["rows"]
 
     assert %{
@@ -2555,7 +2555,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2867,7 +2867,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
                  &1["duplicate_suppressed_candidate_id_collision"])
            ) == 2
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert Enum.count(
              manifest["rows"],
@@ -2974,7 +2974,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     import_row =
       Enum.find(manifest["rows"], &(&1["import_action"] == "review_resource_suppression"))
@@ -2994,7 +2994,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3111,7 +3111,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     import_row =
       Enum.find(manifest["rows"], &(&1["import_action"] == "review_resource_suppression"))
@@ -3132,7 +3132,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              }
            } = import_row
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3186,7 +3186,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert report["invalid_candidate_input_ids"] == ["dl_invalid_resource_feedback"]
 
     review = OperatorReview.from_resource_filter_report(report)
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -3206,7 +3206,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3434,7 +3434,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_resource_filter_report(report)
+    manifest = HandoffManifest.from_resource_filter_report(report)
     import_rows = Map.new(manifest["rows"], &{&1["activity_id"], &1})
 
     assert %{
@@ -3446,7 +3446,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              "direction" => "downlink"
            } = import_rows["dl_sat_a"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 

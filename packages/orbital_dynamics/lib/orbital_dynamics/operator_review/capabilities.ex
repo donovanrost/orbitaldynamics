@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.OperatorReview.Capabilities do
   @moduledoc false
 
   @schema_contract "operator_review_package.v1"
-  @cadence_import_statuses ~w(invalid missing not_applicable present)
+  @scheduler_handoff_statuses ~w(invalid missing not_applicable present)
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   @source_artifact_types ~w(
     campaign_plan.v1
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.OperatorReview.Capabilities do
         :operational_readiness_resource_summary_context,
         :operational_readiness_resource_gate_context,
         :operational_readiness_adapter_boundary_context,
-        :operational_readiness_cadence_import_gate_context,
+        :operational_readiness_handoff_gate_context,
         :quality_gate_review_rows,
         :quality_gate_resource_row_context,
         :campaign_plan_local_search_trace_consistency,
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.OperatorReview.Capabilities do
         :no_provider_reservation
       ],
       source_artifact_types: @source_artifact_types,
-      cadence_import_statuses: @cadence_import_statuses
+      scheduler_handoff_statuses: @scheduler_handoff_statuses
     }
   end
 

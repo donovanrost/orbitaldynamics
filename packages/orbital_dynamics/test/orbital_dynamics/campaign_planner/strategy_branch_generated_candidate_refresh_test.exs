@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchGeneratedCandidateRefres
              "import_status" => "review_required_before_import"
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_refresh_budget" and &1["branch_id"] == "urgent")
              )
 
@@ -787,11 +787,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchGeneratedCandidateRefres
             "manifest_review_required_count" => 1,
             "blocked_import_count" => 1,
             "missing_import_count" => 1,
-            "invalid_cadence_import_count" => 1,
+            "invalid_scheduler_handoff_count" => 1,
             "freshness_status_counts" => %{"stale" => 1},
             "schema_validation_status_counts" => %{"fail" => 1},
             "import_status_counts" => %{"review_required_before_import" => 1},
-            "cadence_import_status_counts" => %{"missing" => 1},
+            "scheduler_handoff_status_counts" => %{"missing" => 1},
             "resource_availability_pressure_count" => 2,
             "resource_availability_reason_counts" => %{
               "ground_station_reserved" => 1,
@@ -1449,11 +1449,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchGeneratedCandidateRefres
              "manifest_review_required_count" => 1,
              "blocked_import_count" => 1,
              "missing_import_count" => 1,
-             "invalid_cadence_import_count" => 1,
+             "invalid_scheduler_handoff_count" => 1,
              "freshness_status_counts" => %{"stale" => 1},
              "schema_validation_status_counts" => %{"fail" => 1},
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "resource_availability_pressure_count" => 2,
              "resource_availability_reason_counts" => %{
                "ground_station_reserved" => 1,
@@ -2069,9 +2069,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchGeneratedCandidateRefres
           }
         ],
         "assumptions" => %{
-          "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+          "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
           "provider_write" => "not_performed_by_summary",
-          "cadence_write" => "not_performed_by_summary",
+          "scheduler_write" => "not_performed_by_summary",
           "reservation_acceptance" => "not_performed_by_summary"
         }
       },

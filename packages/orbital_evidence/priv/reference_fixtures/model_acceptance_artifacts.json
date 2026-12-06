@@ -102,7 +102,7 @@
         "blocked": 2,
         "review_required": 1
       },
-      "execution_boundary": "artifact_only_no_cadence_write",
+      "execution_boundary": "artifact_only_no_scheduler_write",
       "fixture_failed_count": 0,
       "fixture_passed_count": 0,
       "input_contract_count": 2,
@@ -153,7 +153,7 @@
     "known_limits": [
       "internal artifact regression, not external safety-case certification",
       "checks evidence counts, routing maps, and authority boundaries only",
-      "does not approve imports, certify models, or write to Cadence"
+      "does not approve imports, certify models, or write to the scheduler"
     ],
     "model_id": "artifact.validation_safety_case_summary.v1",
     "reference_case": "curated validation safety-case summary for artifact-only handoff boundaries",

@@ -18,8 +18,8 @@
     "ambiguous_timeline_feedback_count": "ambiguous_timeline_feedback_count",
     "ambiguous_timeline_match_count": "ambiguous_timeline_match_count",
     "boundary": "assumptions.boundary",
-    "cadence_import_manifest_row_count": "cadence_import_manifest.row_count",
-    "cadence_import_status_counts": "cadence_import_status_counts",
+    "scheduler_handoff_manifest_row_count": "scheduler_handoff_manifest.row_count",
+    "scheduler_handoff_status_counts": "scheduler_handoff_status_counts",
     "duplicate_realized_feedback_count": "duplicate_realized_feedback_count",
     "duplicate_realized_match_count": "duplicate_realized_match_count",
     "execution_uncertainty_declared_count": "execution_uncertainty_declared_count",
@@ -58,8 +58,8 @@
         }
       ]
     },
-    "row_derived_cadence_import_status_counts": {
-      "count_rows_by_value": ["$rows","cadence_import_status"]
+    "row_derived_scheduler_handoff_status_counts": {
+      "count_rows_by_value": ["$rows","scheduler_handoff_status"]
     },
     "row_derived_feedback_kind_counts": {
       "count_rows_by_value": ["$rows","feedback_kind"]

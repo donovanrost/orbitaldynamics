@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   `flow_report/3` roll-forward model. It normalizes the
   summary through `resource_summary.v1`, then returns compact
   storage/downlink/battery flow evidence without mutating schedules,
-  reconciling realized state, or claiming Cadence import authority.
+  reconciling realized state, or claiming scheduler handoff authority.
   """
   def roll_forward(summary, selected_activities, opts \\ [])
 

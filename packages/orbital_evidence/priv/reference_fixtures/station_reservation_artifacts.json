@@ -6,7 +6,7 @@
     ],
     "expected": {
       "assumption_source": "provider_counteroffer_report.v1",
-      "cadence_write": "not_performed_by_summary",
+      "scheduler_write": "not_performed_by_summary",
       "counteroffer_count": 1,
       "counteroffer_ids_by_import_status": {
         "review_required_before_import": ["provider_offer_1"]
@@ -27,7 +27,7 @@
         "proposed": 1
       },
       "deadline_evaluation": "relative_to_now_s",
-      "execution_boundary": "artifact_only_no_provider_or_cadence_writes",
+      "execution_boundary": "artifact_only_no_provider_or_scheduler_writes",
       "import_classification": "review_only",
       "import_readiness_row_count": 1,
       "import_readiness_status": "review_required",
@@ -610,8 +610,8 @@
       "schema-linted by station_reservation_hold_import_readiness_summary.v1 validation tests"
     ],
     "expected": {
-      "cadence_write": "not_performed_by_summary",
-      "execution_boundary": "artifact_only_no_provider_or_cadence_writes",
+      "scheduler_write": "not_performed_by_summary",
+      "execution_boundary": "artifact_only_no_provider_or_scheduler_writes",
       "import_classification": "review_only",
       "import_readiness_status": "review_required",
       "model": "artifact_only_station_reservation_hold_import_readiness_summary",
@@ -671,7 +671,7 @@
     "known_limits": [
       "internal checked-in artifact regression, not external provider validation",
       "checks hold import-readiness routing and no-provider/no-Cadence-write boundary only",
-      "does not call provider APIs, accept reservations, or write Cadence imports"
+      "does not call provider APIs, accept reservations, or write scheduler handoffs"
     ],
     "model_id": "artifact.station_reservation_hold_import_readiness_summary.v1",
     "reference_case": "checked-in station reservation hold import-readiness summary",

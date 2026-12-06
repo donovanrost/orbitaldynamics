@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "schema validation rejects stale duplicate suppression handoff rows" do
     report = %{
@@ -41,12 +41,12 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
              Schema.validate_artifact(report)
 
     package = OperatorReview.from_contact_filter_report(report)
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     invalid_package_count =
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactFilterHandoffTest do
              &(&1["path"] ==
                  "$.rows[0].source_review_row.duplicate_suppressed_candidate_count" and
                  &1["message"] ==
-                   "must match duplicate_suppressed_candidate_count on Cadence import row")
+                   "must match duplicate_suppressed_candidate_count on scheduler handoff row")
            )
   end
 end

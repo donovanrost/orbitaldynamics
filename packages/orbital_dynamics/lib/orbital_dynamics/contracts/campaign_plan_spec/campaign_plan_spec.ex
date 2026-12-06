@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
       "objective_tradeoff_report.v1",
       "constraint_report.v1",
       "contact_allocation_report.v1",
-      "cadence_import_manifest.v1",
+      "scheduler_handoff_manifest.v1",
       "command_window_report.v1",
       "link_capacity_report.v1",
       "contact_filter_report.v1",
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
     field :source_window, nested(OrbitalDynamics.Contracts.CampaignPlanSpec.SourceWindow2),
       required: true
 
-    field :cadence_import, :object, required: true do
+    field :scheduler_handoff, :object, required: true do
       field :external_id, :stable_id, required: true
       field :activity_type, :string, required: true
       field :schema_contract, :string, const: "proposed_contact.v1"
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
       required: true,
       const: "ground_network_availability_filter_before_ranking"
 
-    field :cadence_integration, :string,
+    field :scheduler_handoff_integration, :string,
       required: true,
       const: "artifact_only_no_api_or_database_writes"
 
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec do
   field :objective_tradeoff_report, :map
   field :constraint_report, :map
   field :contact_allocation_report, :map
-  field :cadence_import_manifest, :map
+  field :scheduler_handoff_manifest, :map
   field :command_window_report, :map
   field :link_capacity_report, :map
   field :contact_filter_report, :map

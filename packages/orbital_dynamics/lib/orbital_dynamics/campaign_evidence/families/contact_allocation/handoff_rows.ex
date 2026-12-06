@@ -1,19 +1,20 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.HandoffRows do
   @moduledoc """
-  The Cadence import manifest row of a contact allocation review row.
+  The scheduler handoff manifest row of a contact allocation review row.
   """
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do
     %{
       computed: [
-        {"id", {:text, ["cadence_import:contact_allocation:", {:first, ["id", {:env, :rank}]}]}},
+        {"id",
+         {:text, ["scheduler_handoff:contact_allocation:", {:first, ["id", {:env, :rank}]}]}},
         {"rank", {:env, :rank}},
         {"import_action", {:fun, &__MODULE__.import_action/1}},
         {"import_status",
          {:call, :adapter_import_status,
           [
-            {:default, "cadence_import_status", "present"},
+            {:default, "scheduler_handoff_status", "present"},
             {:default, "approval_status", "operator_review_required"}
           ]}},
         {"import_side", {:const, "source"}},
@@ -21,8 +22,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.HandoffRow
         {"approval_status", {:default, "approval_status", "operator_review_required"}},
         {"contact_result", {:call, :provider_result_artifact_value, ["contact_result"]}},
         {"command_result", {:call, :provider_result_artifact_value, ["command_result"]}},
-        {"cadence_import_status", {:default, "cadence_import_status", "present"}},
-        {"has_cadence_import", {:const, false}},
+        {"scheduler_handoff_status", {:default, "scheduler_handoff_status", "present"}},
+        {"has_scheduler_handoff", {:const, false}},
         {"source_review_row", :row},
         {"source_review_row_id", "id"},
         {"source_review_type", "review_type"}

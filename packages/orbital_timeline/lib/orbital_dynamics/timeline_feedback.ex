@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
       report_statuses: @report_statuses,
       feedback_kinds: Timeline.capabilities().operational_kinds,
       match_strategies: @match_strategies,
-      cadence_import_statuses: Timeline.capabilities().cadence_import_statuses,
+      scheduler_handoff_statuses: Timeline.capabilities().scheduler_handoff_statuses,
       planned_protection_decisions: @planned_protection_decisions,
       supported_realized_statuses: @realized_terminal_statuses,
       realized_completion_statuses: @realized_completion_statuses,
@@ -173,9 +173,9 @@ defmodule OrbitalDynamics.TimelineFeedback do
         :normalized_provider_feedback_scalars,
         :provider_result_map_value_keys,
         :actual_data_rate_throughput_derivation,
-        :cadence_import_identity,
-        :cadence_import_status,
-        :cadence_import_status_counts,
+        :scheduler_handoff_identity,
+        :scheduler_handoff_status,
+        :scheduler_handoff_status_counts,
         :realized_provider_provenance,
         :realized_source_quality,
         :activity_state_realized_provider_counts,
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
   @doc """
   Builds a deterministic feedback reconciliation report: planned and realized
   rows matched, with their summaries, without the operator review package and
-  Cadence import manifest that `OrbitalDynamics.TimelineFeedbackReport.reconcile/3`
+  scheduler handoff manifest that `OrbitalDynamics.TimelineFeedbackReport.reconcile/3`
   adds to make a complete `timeline_feedback_report.v1`.
   """
   def reconciliation(planned_activities, realized_activities, opts \\ [])
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
     status_counts = status_counts(rows)
     feedback_kind_counts = count_by(rows, "feedback_kind")
     match_strategy_counts = count_by(rows, "match_strategy")
-    cadence_import_status_counts = count_by(rows, "cadence_import_status")
+    scheduler_handoff_status_counts = count_by(rows, "scheduler_handoff_status")
     planned_protection_decision_counts = count_by(rows, "planned_protection_decision")
     execution_uncertainty_declared_count = execution_uncertainty_status_count(rows, "declared")
     execution_uncertainty_missing_count = execution_uncertainty_status_count(rows, "missing")
@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
         "source_report_status_counts" => status_counts,
         "source_feedback_kind_counts" => feedback_kind_counts,
         "source_match_strategy_counts" => match_strategy_counts,
-        "source_cadence_import_status_counts" => cadence_import_status_counts,
+        "source_scheduler_handoff_status_counts" => scheduler_handoff_status_counts,
         "source_planned_protection_decision_counts" => planned_protection_decision_counts,
         "source_execution_uncertainty_declared_count" => execution_uncertainty_declared_count,
         "source_execution_uncertainty_missing_count" => execution_uncertainty_missing_count,
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.TimelineFeedback do
       "status_counts" => status_counts,
       "feedback_kind_counts" => feedback_kind_counts,
       "match_strategy_counts" => match_strategy_counts,
-      "cadence_import_status_counts" => cadence_import_status_counts,
+      "scheduler_handoff_status_counts" => scheduler_handoff_status_counts,
       "planned_protection_decision_counts" => planned_protection_decision_counts,
       "execution_uncertainty_declared_count" => execution_uncertainty_declared_count,
       "execution_uncertainty_missing_count" => execution_uncertainty_missing_count,
@@ -563,11 +563,11 @@ defmodule OrbitalDynamics.TimelineFeedback do
       "dependency_timeline_ids" => Map.get(timeline_row, "dependency_timeline_ids"),
       "exclusive_with_activity_ids" => Map.get(timeline_row, "exclusive_with_activity_ids"),
       "exclusive_with_timeline_ids" => Map.get(timeline_row, "exclusive_with_timeline_ids"),
-      "cadence_import_status" => Map.get(timeline_row, "cadence_import_status"),
-      "cadence_import_type" => Map.get(timeline_row, "cadence_import_type"),
-      "cadence_import_id" => Map.get(timeline_row, "cadence_import_id"),
-      "cadence_import_contract" => Map.get(timeline_row, "cadence_import_contract"),
-      "has_cadence_import" => Map.get(timeline_row, "has_cadence_import"),
+      "scheduler_handoff_status" => Map.get(timeline_row, "scheduler_handoff_status"),
+      "scheduler_handoff_type" => Map.get(timeline_row, "scheduler_handoff_type"),
+      "scheduler_handoff_id" => Map.get(timeline_row, "scheduler_handoff_id"),
+      "scheduler_handoff_contract" => Map.get(timeline_row, "scheduler_handoff_contract"),
+      "has_scheduler_handoff" => Map.get(timeline_row, "has_scheduler_handoff"),
       "required_operator_action" => Map.get(timeline_row, "required_operator_action"),
       "operator_action_reason" => Map.get(timeline_row, "operator_action_reason"),
       "timeline_integrity_status" => Map.get(timeline_row, "timeline_integrity_status"),
@@ -661,11 +661,11 @@ defmodule OrbitalDynamics.TimelineFeedback do
       "dependency_timeline_ids" => Map.get(timeline_row, "dependency_timeline_ids"),
       "exclusive_with_activity_ids" => Map.get(timeline_row, "exclusive_with_activity_ids"),
       "exclusive_with_timeline_ids" => Map.get(timeline_row, "exclusive_with_timeline_ids"),
-      "cadence_import_status" => Map.get(timeline_row, "cadence_import_status"),
-      "cadence_import_type" => Map.get(timeline_row, "cadence_import_type"),
-      "cadence_import_id" => Map.get(timeline_row, "cadence_import_id"),
-      "cadence_import_contract" => Map.get(timeline_row, "cadence_import_contract"),
-      "has_cadence_import" => Map.get(timeline_row, "has_cadence_import"),
+      "scheduler_handoff_status" => Map.get(timeline_row, "scheduler_handoff_status"),
+      "scheduler_handoff_type" => Map.get(timeline_row, "scheduler_handoff_type"),
+      "scheduler_handoff_id" => Map.get(timeline_row, "scheduler_handoff_id"),
+      "scheduler_handoff_contract" => Map.get(timeline_row, "scheduler_handoff_contract"),
+      "has_scheduler_handoff" => Map.get(timeline_row, "has_scheduler_handoff"),
       "required_operator_action" => Map.get(timeline_row, "required_operator_action"),
       "operator_action_reason" => Map.get(timeline_row, "operator_action_reason"),
       "superseded_required_operator_action" =>
@@ -1052,8 +1052,8 @@ defmodule OrbitalDynamics.TimelineFeedback do
   end
 
   defp realized_provider_context(activity) do
-    raw_cadence_import = Map.get(activity, "cadence_import")
-    cadence_import = if is_map(raw_cadence_import), do: raw_cadence_import, else: %{}
+    raw_scheduler_handoff = Map.get(activity, "scheduler_handoff")
+    scheduler_handoff = if is_map(raw_scheduler_handoff), do: raw_scheduler_handoff, else: %{}
 
     %{
       "source" => Map.get(activity, "source"),
@@ -1072,28 +1072,28 @@ defmodule OrbitalDynamics.TimelineFeedback do
       "external_id" =>
         identifier(activity, "external_id") || identifier(activity, "provider_activity_id"),
       "schema_contract" =>
-        Map.get(activity, "schema_contract") || Map.get(cadence_import, "schema_contract"),
+        Map.get(activity, "schema_contract") || Map.get(scheduler_handoff, "schema_contract"),
       "trust_boundary" =>
         Map.get(activity, "trust_boundary") || get_in(activity, ["provenance", "trust_boundary"]),
       "received_at" => Map.get(activity, "received_at"),
       "ingested_at" => Map.get(activity, "ingested_at"),
       "provenance" => Map.get(activity, "provenance"),
       "metadata" => Map.get(activity, "metadata"),
-      "cadence_import" => if(is_map(raw_cadence_import), do: raw_cadence_import),
-      "invalid_cadence_import" => if(invalid_cadence_import?(activity), do: true),
-      "invalid_cadence_import_reason" =>
-        if(invalid_cadence_import?(activity), do: "cadence_import_must_be_object"),
-      "source_cadence_import" =>
-        if(invalid_cadence_import?(activity),
-          do: %{"invalid_import_shape" => stringify_keys(raw_cadence_import)}
+      "scheduler_handoff" => if(is_map(raw_scheduler_handoff), do: raw_scheduler_handoff),
+      "invalid_scheduler_handoff" => if(invalid_scheduler_handoff?(activity), do: true),
+      "invalid_scheduler_handoff_reason" =>
+        if(invalid_scheduler_handoff?(activity), do: "scheduler_handoff_must_be_object"),
+      "source_scheduler_handoff" =>
+        if(invalid_scheduler_handoff?(activity),
+          do: %{"invalid_import_shape" => stringify_keys(raw_scheduler_handoff)}
         )
     }
   end
 
-  defp invalid_cadence_import?(%{"cadence_import" => cadence_import}),
-    do: not is_map(cadence_import)
+  defp invalid_scheduler_handoff?(%{"scheduler_handoff" => scheduler_handoff}),
+    do: not is_map(scheduler_handoff)
 
-  defp invalid_cadence_import?(_activity), do: false
+  defp invalid_scheduler_handoff?(_activity), do: false
 
   defp realized_timeline_identity(_id, _planned_activity_id, nil, _activity), do: nil
 

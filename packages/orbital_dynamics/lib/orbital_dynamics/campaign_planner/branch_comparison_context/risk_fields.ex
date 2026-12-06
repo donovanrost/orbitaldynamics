@@ -253,7 +253,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.RiskFields do
       "branch_timeline_feedback_activity_ids" =>
         branch_event_map_keys(timeline_feedback_risks, "activity_id_counts"),
       "branch_timeline_feedback_import_statuses" =>
-        branch_event_map_keys(timeline_feedback_risks, "cadence_import_status_counts"),
+        branch_event_map_keys(timeline_feedback_risks, "scheduler_handoff_status_counts"),
       "branch_timeline_feedback_trust_boundaries" =>
         branch_event_unique_values(timeline_feedback_risks, "trust_boundaries"),
       "branch_operational_timeline_source_report_paths" =>
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonContext.RiskFields do
       "branch_operational_timeline_required_operator_actions" =>
         branch_event_map_keys(operational_timeline_risks, "required_operator_action_counts"),
       "branch_operational_timeline_import_statuses" =>
-        branch_event_map_keys(operational_timeline_risks, "cadence_import_status_counts"),
+        branch_event_map_keys(operational_timeline_risks, "scheduler_handoff_status_counts"),
       "branch_operational_timeline_integrity_issue_types" =>
         branch_event_map_keys(operational_timeline_risks, "timeline_integrity_issue_type_counts"),
       "branch_operational_timeline_trust_boundaries" =>

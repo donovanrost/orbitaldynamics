@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRejectionFilterTest do
              "source_review_row" => %{"candidate_id" => "dl_rejected"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "candidate_rejection_review")
              )
 

@@ -48,7 +48,7 @@ The V3 artifact includes:
   carry repaired link-capacity requirement evidence, including required downlink
   volume, selected downlink shortfall, realized completion ratio, and
   requirement status, plus repaired constraint counts/statuses, through
-  operator-review and Cadence import rows.
+  operator-review and scheduler handoff rows.
 - Branch `risk_indicators` promote projected storage overflow and downlink
   shortfall from the nested resource projection report into branch-level
   `storage_overflow` and `downlink_shortfall` risks, so default V3 approval
@@ -89,7 +89,7 @@ The V3 artifact includes:
   station/spacecraft/target IDs carried by risk-driver rows. Command-feedback
   risks therefore preserve the command activity and scenario that produced the
   low-success evidence. The strategy-recommendation operator-review row and
-  selected Cadence import gate also flatten risk type plus activity, scenario,
+  selected scheduler handoff gate also flatten risk type plus activity, scenario,
   station, spacecraft, and target ID arrays for queue routing. Strategic-addition
   rows carry the same repair reason used by approval requirements.
 - `strategy_policy`, `approval_policy`, `operational_feedback`, assumptions,

@@ -139,7 +139,7 @@ Likely code/tests:
 ### 3. Quality Gates, Readiness, And Import Eligibility
 
 Why this is third:
-Cadence-facing artifacts need a concise machine-readable way to say whether a
+scheduler-facing artifacts need a concise machine-readable way to say whether a
 plan is importable, review-only, analysis-only, or blocked.
 
 Good slices:

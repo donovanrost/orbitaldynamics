@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert observations["row_derived_ready_for_import_count"] == 1
     assert observations["row_derived_import_status_counts"] == %{"ready_for_import" => 1}
-    assert observations["row_derived_cadence_import_status_counts"] == %{"present" => 1}
+    assert observations["row_derived_scheduler_handoff_status_counts"] == %{"present" => 1}
 
     stale_row_derived_observations =
       operational_readiness_report_fixture_observations()
@@ -338,15 +338,15 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["import_eligible"] == true
     assert observations["handoff_only"] == true
     assert observations["execution_allowed"] == false
-    assert observations["cadence_write_allowed"] == false
+    assert observations["scheduler_write_allowed"] == false
     assert observations["operator_authority_granted"] == false
     assert observations["execution_boundary"] == "adapter_handoff_only"
 
     assert observations["assumption_execution_boundary"] ==
-             "artifact_only_no_cadence_write_no_command_execution"
+             "artifact_only_no_scheduler_write_no_command_execution"
 
     assert observations["operator_authority"] == "not_granted_by_execution_boundary_summary"
-    assert observations["cadence_write"] == "not_performed_by_summary"
+    assert observations["scheduler_write"] == "not_performed_by_summary"
     assert observations["command_execution"] == "not_performed_by_summary"
     assert observations["operational_mode_gate_id"] == "operational_mode"
     assert observations["operational_mode_gate_status"] == "passed"
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["gate_count"] == 5
     assert observations["passed_gate_count"] == 5
     assert observations["row_derived_non_passed_gate_count"] == 0
-    assert observations["execution_boundary"] == "artifact_only_no_cadence_write"
+    assert observations["execution_boundary"] == "artifact_only_no_scheduler_write"
     assert observations["operator_authority"] == "not_granted_by_summary"
 
     stale_eligible_observations = Map.put(observations, "import_eligible", false)
@@ -448,7 +448,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
            )
 
     stale_boundary_observations =
-      Map.put(observations, "execution_boundary", "cadence_write_ready")
+      Map.put(observations, "execution_boundary", "scheduler_write_ready")
 
     assert {:ok, stale_boundary_verification} =
              Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
@@ -492,7 +492,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["row_derived_gate_ids_by_status"] == %{
              "passed" => [
                "adapter_boundary",
-               "cadence_import",
+               "scheduler_handoff",
                "operational_mode",
                "operator_review",
                "source_contract"
@@ -500,10 +500,10 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
            }
 
     assert observations["passed_gate_keys"] ==
-             "source_contract|operational_mode|adapter_boundary|operator_review|cadence_import"
+             "source_contract|operational_mode|adapter_boundary|operator_review|scheduler_handoff"
 
     assert observations["non_passed_gate_keys"] == ""
-    assert observations["execution_boundary"] == "artifact_only_no_cadence_write"
+    assert observations["execution_boundary"] == "artifact_only_no_scheduler_write"
     assert observations["operator_authority"] == "not_granted_by_summary"
 
     stale_status_observations =

@@ -9,8 +9,8 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
       resource_projection_battery_handoff_fixture: 0,
       operator_review_resource_projection_battery_handoff_fixture_observations: 0,
       operator_review_resource_projection_battery_handoff_fixture: 0,
-      cadence_import_resource_projection_battery_handoff_fixture_observations: 0,
-      cadence_import_resource_projection_battery_handoff_fixture: 0,
+      scheduler_handoff_resource_projection_battery_handoff_fixture_observations: 0,
+      scheduler_handoff_resource_projection_battery_handoff_fixture: 0,
       resource_projection_stale_margin_fixture_observations: 0,
       resource_projection_stale_margin_fixture: 0,
       resource_filter_stale_margin_fixture_observations: 0,
@@ -34,10 +34,10 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtureTest do
         operator_review_resource_projection_battery_handoff_fixture_observations()
       },
       {
-        "fixture.artifact.cadence_import_manifest.resource_projection_battery_handoff_v1",
-        "cadence_import_manifest.v1",
-        cadence_import_resource_projection_battery_handoff_fixture(),
-        cadence_import_resource_projection_battery_handoff_fixture_observations()
+        "fixture.artifact.scheduler_handoff_manifest.resource_projection_battery_handoff_v1",
+        "scheduler_handoff_manifest.v1",
+        scheduler_handoff_resource_projection_battery_handoff_fixture(),
+        scheduler_handoff_resource_projection_battery_handoff_fixture_observations()
       }
     ]
 

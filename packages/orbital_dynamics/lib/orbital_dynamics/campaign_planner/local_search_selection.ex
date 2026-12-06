@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSelection do
   @default_id_prefix "campaign_v1"
   @identity_algorithm "erlang_term_to_binary_deterministic_sha256.v1"
   @derived_plan_fields ~w(
-    optimizer_search_trace operator_review_package cadence_import_manifest
+    optimizer_search_trace operator_review_package scheduler_handoff_manifest
     operational_readiness_report quality_gate_report
   )
   @search_fields ~w(steps bounds id_prefix max_alternatives hard_feasibility)

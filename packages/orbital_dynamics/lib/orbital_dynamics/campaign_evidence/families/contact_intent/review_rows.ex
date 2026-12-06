@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.ReviewRows do
   @moduledoc """
   The operator review row of the contact intent family (see `Orbital.Lineage.Rows`). The caller binds the
-  values its preamble computed: requirement, rule_match, policy_decision, policy_escalation, cadence_import, action, subject_id.
+  values its preamble computed: requirement, rule_match, policy_decision, policy_escalation, scheduler_handoff, action, subject_id.
   """
 
   import OrbitalDynamics.OperatorReview.RowSupport, only: [non_empty_map: 1, review_id: 1]
@@ -33,16 +33,21 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.ReviewRows do
               row["command_result"]
             )
           end}},
-        {"cadence_import_status",
-         {:first, [{:from, :cadence_import, "status"}, {:const, "present"}]}},
-        {"cadence_import_type",
-         {:first, [{:from, :cadence_import, "type"}, {:from, :cadence_import, "activity_type"}]}},
-        {"cadence_import_id",
-         {:first, [{:from, :cadence_import, "id"}, {:from, :cadence_import, "external_id"}]}},
-        {"cadence_import_contract",
+        {"scheduler_handoff_status",
+         {:first, [{:from, :scheduler_handoff, "status"}, {:const, "present"}]}},
+        {"scheduler_handoff_type",
          {:first,
-          [{:from, :cadence_import, "contract"}, {:from, :cadence_import, "schema_contract"}]}},
-        {"has_cadence_import", {:env_fun, fn row, _env -> row["cadence_import"] != nil end}},
+          [{:from, :scheduler_handoff, "type"}, {:from, :scheduler_handoff, "activity_type"}]}},
+        {"scheduler_handoff_id",
+         {:first, [{:from, :scheduler_handoff, "id"}, {:from, :scheduler_handoff, "external_id"}]}},
+        {"scheduler_handoff_contract",
+         {:first,
+          [
+            {:from, :scheduler_handoff, "contract"},
+            {:from, :scheduler_handoff, "schema_contract"}
+          ]}},
+        {"has_scheduler_handoff",
+         {:env_fun, fn row, _env -> row["scheduler_handoff"] != nil end}},
         {"action", {:bound, :action}},
         {"required_operator_action", {:bound, :action}},
         {"approval_status", {:first, ["approval_status", {:const, "operator_review_required"}]}},

@@ -10,7 +10,7 @@
         "not_required": 1,
         "operator_review_required": 2
       },
-      "cadence_import_status_counts": {
+      "scheduler_handoff_status_counts": {
         "missing": 2,
         "not_applicable": 1,
         "present": 1
@@ -23,7 +23,7 @@
       "model_limit_count": 4,
       "required_operator_action_counts": {
         "monitor_activity": 2,
-        "prepare_cadence_import": 1,
+        "prepare_scheduler_handoff": 1,
         "review_command_contact": 1
       },
       "review_required_count": 2,
@@ -33,19 +33,19 @@
         "not_required": 1,
         "operator_review_required": 2
       },
-      "row_derived_cadence_import_status_counts": {
+      "row_derived_scheduler_handoff_status_counts": {
         "missing": 2,
         "not_applicable": 1,
         "present": 1
       },
       "row_derived_required_operator_action_counts": {
         "monitor_activity": 2,
-        "prepare_cadence_import": 1,
+        "prepare_scheduler_handoff": 1,
         "review_command_contact": 1
       },
       "row_derived_window_ids_by_required_operator_action": {
         "monitor_activity": ["command_window:health_poll","command_window:tracking_pass"],
-        "prepare_cadence_import": ["command_window:uplink_contact"],
+        "prepare_scheduler_handoff": ["command_window:uplink_contact"],
         "review_command_contact": ["command_window:cmd_window"]
       },
       "row_derived_window_type_counts": {
@@ -62,7 +62,7 @@
       "window_count": 4,
       "window_ids_by_required_operator_action": {
         "monitor_activity": ["command_window:health_poll","command_window:tracking_pass"],
-        "prepare_cadence_import": ["command_window:uplink_contact"],
+        "prepare_scheduler_handoff": ["command_window:uplink_contact"],
         "review_command_contact": ["command_window:cmd_window"]
       },
       "window_type_counts": {
@@ -182,7 +182,7 @@
         "pending": 1
       },
       "approved_count": 2,
-      "cadence_import_status_counts": {
+      "scheduler_handoff_status_counts": {
         "missing": 1,
         "not_applicable": 1,
         "present": 1
@@ -218,7 +218,7 @@
         "approved": 2,
         "pending": 1
       },
-      "row_derived_cadence_import_status_counts": {
+      "row_derived_scheduler_handoff_status_counts": {
         "missing": 1,
         "not_applicable": 1,
         "present": 1

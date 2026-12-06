@@ -215,7 +215,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              Schema.validate_artifact(artifact["operator_review_package"])
 
     assert %{
-             "schema_contract" => "cadence_import_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v1",
              "source_artifact_type" => "campaign_plan.v1",
              "source_artifact_id" => plan_id,
              "row_count" => 36,
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "blocked_count" => 0,
              "missing_import_count" => 0,
              "rows" => import_rows
-           } = artifact["cadence_import_manifest"]
+           } = artifact["scheduler_handoff_manifest"]
 
     assert plan_id == artifact["plan_id"]
 
@@ -233,8 +233,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "import_status" => "ready_for_import",
              "import_side" => "source",
              "source_review_type" => "proposed_contact",
-             "cadence_import_status" => "present",
-             "cadence_import_contract" => "proposed_contact.v1"
+             "scheduler_handoff_status" => "present",
+             "scheduler_handoff_contract" => "proposed_contact.v1"
            } = hd(import_rows)
 
     import_starts = Enum.map(import_rows, & &1["starts_at_s"])
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "source_review_type" => "contact_contention_recommendation",
              "selected_contact_id" => "leo_1_downlink_equator_prime_1",
              "deferred_contact_ids" => ["leo_2_downlink_equator_prime_1"],
-             "cadence_import_status" => "not_applicable"
+             "scheduler_handoff_status" => "not_applicable"
            } =
              Enum.find(
                import_rows,
@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "import_status" => "review_required_before_import",
              "source_review_type" => "operational_timeline_review",
              "activity_id" => "leo_1_downlink_equator_prime_1",
-             "cadence_import_status" => "present"
+             "scheduler_handoff_status" => "present"
            } =
              Enum.find(import_rows, &(&1["source_review_type"] == "operational_timeline_review"))
 
@@ -310,7 +310,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "source_review_type" => "contact_allocation_review",
              "contact_id" => "leo_2_downlink_equator_prime_1",
              "allocation_status" => "deferred",
-             "cadence_import_status" => "present"
+             "scheduler_handoff_status" => "present"
            } = Enum.find(import_rows, &(&1["contact_id"] == "leo_2_downlink_equator_prime_1"))
 
     assert %{
@@ -357,8 +357,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
 
     assert contention_import_score_delta == 0.0
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(artifact["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
 
     assert %{
              "schema_contract" => "operational_readiness_report.v1",
@@ -387,14 +387,14 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactContentionTest do
              "status" => "review_required",
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "review_required_gate_ids" => review_required_gate_ids
            } = artifact["quality_gate_report"]
 
     assert source_readiness_report_id == artifact["operational_readiness_report"]["report_id"]
     assert "operator_review" in review_required_gate_ids
-    assert "cadence_import" in review_required_gate_ids
+    assert "scheduler_handoff" in review_required_gate_ids
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v1"}} =
              Schema.validate_artifact(artifact["quality_gate_report"])

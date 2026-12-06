@@ -8,7 +8,7 @@
     "artifact_only": "assumptions.artifact_only",
     "import_action": "import_action",
     "model": "model",
-    "no_cadence_import": "assumptions.no_cadence_import",
+    "no_scheduler_handoff": "assumptions.no_scheduler_handoff",
     "no_command_execution": "assumptions.no_command_execution",
     "no_operator_authority_grant": "assumptions.no_operator_authority_grant",
     "no_schedule_mutation": "assumptions.no_schedule_mutation",

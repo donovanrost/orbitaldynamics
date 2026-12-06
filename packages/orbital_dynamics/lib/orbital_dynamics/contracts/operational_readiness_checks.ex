@@ -275,8 +275,8 @@ defmodule OrbitalDynamics.OperationalReadiness.Checks do
     )
   end
 
-  def validate_operational_readiness_cadence_import_context(issues, path, row) do
-    OrbitalDynamics.Contracts.OperationalReadinessContextContracts.validate_cadence_import_context(
+  def validate_operational_readiness_scheduler_handoff_context(issues, path, row) do
+    OrbitalDynamics.Contracts.OperationalReadinessContextContracts.validate_scheduler_handoff_context(
       issues,
       path,
       row

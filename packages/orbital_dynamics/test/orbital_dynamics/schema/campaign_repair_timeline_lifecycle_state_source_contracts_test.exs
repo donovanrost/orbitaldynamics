@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineLifecycleStateSourceContr
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put(@source_field, source_summary)
 
     %{artifact: artifact}

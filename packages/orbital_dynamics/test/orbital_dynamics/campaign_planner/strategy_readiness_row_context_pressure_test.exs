@@ -28,9 +28,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
       "gate_classification_counts" => %{"review_only" => 1},
       "rows" => [
         %{
-          "id" => "quality_gate:stale:cadence_import:review",
+          "id" => "quality_gate:stale:scheduler_handoff:review",
           "rank" => 1,
-          "gate_id" => "cadence_import",
+          "gate_id" => "scheduler_handoff",
           "status" => "review_required",
           "classification" => "review_only",
           "reason" => "stale import readiness requires review",
@@ -38,13 +38,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
           "manifest_review_required_count" => 1,
           "blocked_import_count" => 0,
           "missing_import_count" => 0,
-          "invalid_cadence_import_count" => 0,
+          "invalid_scheduler_handoff_count" => 0,
           "current_freshness_count" => 0,
           "stale_freshness_count" => 0,
           "unknown_freshness_count" => 1,
           "freshness_status_counts" => %{"unknown" => 1},
           "import_status_counts" => %{"review_required_before_import" => 1},
-          "cadence_import_status_counts" => %{"present" => 1}
+          "scheduler_handoff_status_counts" => %{"present" => 1}
         }
       ],
       "assumptions" => %{"source" => "test.quality_gate_report"},
@@ -56,15 +56,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
       |> OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary()
       |> Map.merge(%{
         "review_required_quality_gate_row_ids" => [],
-        "blocked_quality_gate_row_ids" => ["quality_gate:stale:cadence_import:blocked"],
+        "blocked_quality_gate_row_ids" => ["quality_gate:stale:scheduler_handoff:blocked"],
         "blocked_import_quality_gate_row_ids" => [
-          "quality_gate:stale:cadence_import:blocked"
+          "quality_gate:stale:scheduler_handoff:blocked"
         ],
         "stale_or_unknown_freshness_quality_gate_row_ids" => [
-          "quality_gate:stale:cadence_import:review"
+          "quality_gate:stale:scheduler_handoff:review"
         ],
         "import_preparation_quality_gate_row_ids" => [
-          "quality_gate:stale:cadence_import:review"
+          "quality_gate:stale:scheduler_handoff:review"
         ],
         "import_blocked" => true,
         "freshness_review_required" => true,
@@ -113,10 +113,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
              "import_preparation_required" => true,
              "import_blocked" => false,
              "stale_or_unknown_freshness_quality_gate_row_ids" => [
-               "quality_gate:stale:cadence_import:review"
+               "quality_gate:stale:scheduler_handoff:review"
              ],
              "import_preparation_quality_gate_row_ids" => [
-               "quality_gate:stale:cadence_import:review"
+               "quality_gate:stale:scheduler_handoff:review"
              ],
              "blocked_import_quality_gate_row_ids" => [],
              "feedback_source" =>
@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
              "trust_boundary" => "stale_import_summary_boundary",
              "source_quality_gate_row" => %{
                "review_required_quality_gate_row_ids" => [
-                 "quality_gate:stale:cadence_import:review"
+                 "quality_gate:stale:scheduler_handoff:review"
                ],
                "blocked_quality_gate_row_ids" => [],
                "blocked_import_quality_gate_row_ids" => []
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
           }
         ],
         "evidence" => %{},
-        "assumptions" => %{"execution_boundary" => "artifact_only_no_cadence_write"},
+        "assumptions" => %{"execution_boundary" => "artifact_only_no_scheduler_write"},
         "model_limits" => ["artifact_only"],
         "provenance" => %{"trust_boundary" => trust_boundary}
       }
@@ -457,7 +457,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
             },
             "required_operator_roles" => ["contact_operator", "mission_director"],
             "required_training_ids" => ["contact_replan_drill"],
-            "required_certification_ids" => ["cadence_import_cert"],
+            "required_certification_ids" => ["scheduler_handoff_cert"],
             "required_qualification_ids" => ["sat_ops_current"]
           }
         ],
@@ -494,7 +494,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
              },
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"],
              "feedback_source" => "mission_state.source_operational_readiness_report.gates",
              "source_operational_readiness_gate" => %{
@@ -528,16 +528,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
       "blocked_gate_count" => 0,
       "gates" => [
         %{
-          "id" => "cadence_import",
+          "id" => "scheduler_handoff",
           "status" => "review_required",
           "classification" => "review_only",
-          "reason" => "Cadence import manifest requires review before execution",
+          "reason" => "scheduler handoff manifest requires review before execution",
           "import_readiness_row_count" => 1,
           "ready_for_import_count" => 0,
           "manifest_review_required_count" => 1,
           "blocked_import_count" => 0,
           "missing_import_count" => 0,
-          "invalid_cadence_import_count" => 1,
+          "invalid_scheduler_handoff_count" => 1,
           "current_freshness_count" => 0,
           "stale_freshness_count" => 1,
           "unknown_freshness_count" => 0,
@@ -545,22 +545,22 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
           "freshness_status_ids" => ["stale"],
           "import_status_counts" => %{"review_required_before_import" => 1},
           "import_status_ids" => ["review_required_before_import"],
-          "cadence_import_status_counts" => %{"invalid" => 1},
-          "cadence_import_status_ids" => ["invalid"],
+          "scheduler_handoff_status_counts" => %{"invalid" => 1},
+          "scheduler_handoff_status_ids" => ["invalid"],
           "freshness_review_required" => true,
           "import_preparation_required" => true,
           "import_blocked" => false,
           "stale_or_unknown_freshness_quality_gate_row_ids" => [
-            "quality_gate:import_payload:cadence_import:1"
+            "quality_gate:import_payload:scheduler_handoff:1"
           ],
           "import_preparation_quality_gate_row_ids" => [
-            "quality_gate:import_payload:cadence_import:1"
+            "quality_gate:import_payload:scheduler_handoff:1"
           ],
           "blocked_import_quality_gate_row_ids" => []
         }
       ],
       "evidence" => %{},
-      "assumptions" => %{"execution_boundary" => "artifact_only_no_cadence_write"},
+      "assumptions" => %{"execution_boundary" => "artifact_only_no_scheduler_write"},
       "model_limits" => ["artifact_only"],
       "provenance" => %{"trust_boundary" => "mission_state_operational_readiness_report"}
     }
@@ -577,23 +577,24 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
         current_epoch_s: 0.0
       )
 
-    readiness_branch = branch(artifact, "derived_operational_readiness_pressure_cadence_import")
+    readiness_branch =
+      branch(artifact, "derived_operational_readiness_pressure_scheduler_handoff")
 
     event = List.first(readiness_branch["events"])
 
     assert event["type"] == "operational_readiness_pressure"
-    assert event["readiness_gate_id"] == "cadence_import"
+    assert event["readiness_gate_id"] == "scheduler_handoff"
     assert event["import_readiness_row_count"] == 1
     assert event["manifest_review_required_count"] == 1
-    assert event["invalid_cadence_import_count"] == 1
+    assert event["invalid_scheduler_handoff_count"] == 1
     assert event["freshness_status_counts"] == %{"stale" => 1}
     assert event["import_status_counts"] == %{"review_required_before_import" => 1}
-    assert event["cadence_import_status_counts"] == %{"invalid" => 1}
+    assert event["scheduler_handoff_status_counts"] == %{"invalid" => 1}
     assert event["freshness_review_required"] == true
     assert event["import_preparation_required"] == true
     assert event["import_blocked"] == false
     assert event["feedback_source"] == "mission_state.source_operational_readiness_report.gates"
-    assert get_in(event, ["source_operational_readiness_gate", "id"]) == "cadence_import"
+    assert get_in(event, ["source_operational_readiness_gate", "id"]) == "scheduler_handoff"
     assert get_in(event, ["source_operational_readiness_gate", "import_readiness_row_count"]) == 1
 
     assert_import_readiness_pressure_score_terms(readiness_branch, artifact)
@@ -640,7 +641,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
         }
       ],
       "evidence" => %{},
-      "assumptions" => %{"execution_boundary" => "artifact_only_no_cadence_write"},
+      "assumptions" => %{"execution_boundary" => "artifact_only_no_scheduler_write"},
       "model_limits" => ["artifact_only"],
       "provenance" => %{"trust_boundary" => "mission_state_operational_readiness_report"}
     }
@@ -725,7 +726,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
         }
       ],
       "evidence" => %{},
-      "assumptions" => %{"execution_boundary" => "artifact_only_no_cadence_write"},
+      "assumptions" => %{"execution_boundary" => "artifact_only_no_scheduler_write"},
       "model_limits" => ["artifact_only"],
       "provenance" => %{"trust_boundary" => "stale_readiness_report_boundary"}
     }
@@ -1122,7 +1123,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
             },
             "required_operator_roles" => ["contact_operator", "mission_director"],
             "required_training_ids" => ["contact_replan_drill"],
-            "required_certification_ids" => ["cadence_import_cert"],
+            "required_certification_ids" => ["scheduler_handoff_cert"],
             "required_qualification_ids" => ["sat_ops_current"]
           }
         ]
@@ -1154,7 +1155,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
              },
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"],
              "feedback_source" => "mission_state.source_quality_gate_report.rows",
              "source_quality_gate_row" => %{
@@ -1532,13 +1533,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
       risk["freshness_review_required"] == true or
       risk["import_preparation_required"] == true or
       is_map(risk["import_status_counts"]) or
-      is_map(risk["cadence_import_status_counts"])
+      is_map(risk["scheduler_handoff_status_counts"])
   end
 
   defp import_readiness_source_report_pressure?(
          %{"type" => "operational_readiness_pressure"} = risk
        ) do
-    risk["readiness_gate_id"] in ["cadence_import", "import_readiness"] or
+    risk["readiness_gate_id"] in ["scheduler_handoff", "import_readiness"] or
       risk["import_blocked"] == true or
       risk["freshness_review_required"] == true or
       risk["import_preparation_required"] == true or
@@ -1546,10 +1547,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRowContextPressureTes
       risk["manifest_review_required_count"] not in [nil, 0] or
       risk["blocked_import_count"] not in [nil, 0] or
       risk["missing_import_count"] not in [nil, 0] or
-      risk["invalid_cadence_import_count"] not in [nil, 0] or
+      risk["invalid_scheduler_handoff_count"] not in [nil, 0] or
       is_map(risk["freshness_status_counts"]) or
       is_map(risk["import_status_counts"]) or
-      is_map(risk["cadence_import_status_counts"])
+      is_map(risk["scheduler_handoff_status_counts"])
   end
 
   defp import_readiness_source_report_pressure?(_risk), do: false

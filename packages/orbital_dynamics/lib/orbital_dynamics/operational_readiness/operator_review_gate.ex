@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.OperationalReadiness.OperatorReviewGate do
         gate(
           "passed",
           "importable",
-          "Cadence import rows carry source review handoff evidence"
+          "scheduler handoff rows carry source review handoff evidence"
         )
 
       true ->

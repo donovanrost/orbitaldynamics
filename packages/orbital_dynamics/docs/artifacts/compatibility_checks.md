@@ -49,7 +49,7 @@ Orbital.Studies.Runner.validate_run_inputs/2`.
 
 `campaign_strategy.v3` declares its complete produced top-level surface.
 Source-repair identity, score-term, objective-tradeoff, Pareto-frontier,
-operational-feedback provenance, and Cadence-import fields remain optional for
+operational-feedback provenance, and scheduler-handoff fields remain optional for
 older artifacts; the four report fields embed their direct V1 contracts.
 Executable validation applies those nested contracts at their strategy paths
 and rejects stale feedback-provenance source counts, undeclared source
@@ -114,7 +114,7 @@ and the artifact-only no-schedule-mutation boundary.
 Campaign-repair V2 preserves that incoming report at the distinct
 `source_timeline_preservation_report` path. Full executable validation rejects
 stale row-derived preserve/review counts, protection routing, stable identity,
-or non-object values. Existing operator-review and Cadence adapters retain
+or non-object values. Existing operator-review and the scheduler adapters retain
 exact pre-repair decisions and source summary context for review; the path
 performs no repair scoring, candidate selection, timeline mutation, Cadence
 write, or grant of operator authority.
@@ -122,9 +122,9 @@ Campaign-repair V2 separately preserves an incoming aggregate timeline-diff
 summary at `source_timeline_diff_summary`. Full executable validation pins
 source/replacement and diff counts, changed fields, stable timeline identity,
 status and approval transitions, protection decisions, duplicate/invalid input
-evidence, and complete review rows. Existing review and Cadence adapters route
+evidence, and complete review rows. Existing review and the scheduler adapters route
 those exact summary rows without applying a source transition, mutating or
-publishing the repaired timeline, writing to Cadence, commanding, or granting
+publishing the repaired timeline, writing to the scheduler, commanding, or granting
 operator authority.
 Campaign-repair V2 preserves CandidateRefresh's complete raw opportunity set at
 `source_refreshed_windows`: access windows, target-visibility windows, and
@@ -193,56 +193,56 @@ Campaign-repair V2 preserves CandidateRefresh's ordered top-level
 Executable validation pins every embedded lineage row at its exact array index
 and rejects any explicitly declared contract drift while retaining legacy
 CandidateRefresh rows without a contract tag. The existing candidate-diff
-review and Cadence adapters use the collection only to attach exact
+review and the scheduler adapters use the collection only to attach exact
 invalidated/replacement candidate lineage and source-window payloads; it cannot
 change candidate matching, repair scoring or selection, mutate a schedule,
-write to Cadence, command activity, or grant operator authority.
+write to the scheduler, command activity, or grant operator authority.
 Campaign-repair V2 also preserves incoming dependency-impact evidence at
 `source_timeline_dependency_impact_summary`. Full executable validation pins
 changed source and dependent activity/timeline counts, stable identity lists,
 source/replacement scope, dependency and exclusivity edges, status, and
-operator-action routing. Existing review and Cadence adapters retain exact
+operator-action routing. Existing review and the scheduler adapters retain exact
 actionable impact rows without applying a transition, mutating or publishing
-the repaired timeline, writing to Cadence, or granting operator authority.
+the repaired timeline, writing to the scheduler, or granting operator authority.
 CandidateRefresh realized-state evidence is separately retained at
 `source_realized_state_snapshot`, distinct from the repair request's operative
 `realized_state_snapshot`. Full executable validation pins realized activities,
 spacecraft states, provider/trust-boundary metadata, row-derived counts, and
-model limits. Existing review and Cadence adapters retain exact snapshot
+model limits. Existing review and the scheduler adapters retain exact snapshot
 context on realized-feedback rows without replacing current repair state,
-changing repair decisions, mutating a schedule, writing to Cadence, or granting
+changing repair decisions, mutating a schedule, writing to the scheduler, or granting
 operator authority.
 Incoming lifecycle-state evidence is retained separately at
 `source_timeline_lifecycle_state_summary`. Full executable validation pins
 planned/realized and review counts, identity collections, transition and action
 maps, complete rows, review rows, duplicate timeline identity, protection
-context, and approval changes. Existing review and Cadence adapters preserve
+context, and approval changes. Existing review and the scheduler adapters preserve
 exact actionable rows without applying lifecycle or approval transitions,
-mutating or publishing the repaired timeline, writing to Cadence, commanding,
+mutating or publishing the repaired timeline, writing to the scheduler, commanding,
 or granting approval/operator authority.
 CandidateRefresh activity-precondition evidence is retained as the ordered,
 plural `source_timeline_activity_precondition_summaries` collection. Direct
 source summaries precede canonical summaries, and every map is retained without
 deduplication or first-map selection. Full executable validation reports drift
-at each exact array index; existing review and Cadence adapters preserve that
+at each exact array index; existing review and the scheduler adapters preserve that
 indexed provenance and complete source context without changing repair scores,
-mutating a schedule, writing to Cadence, commanding activity, or granting
+mutating a schedule, writing to the scheduler, commanding activity, or granting
 operator authority.
 CandidateRefresh per-activity lifecycle evidence is likewise retained as the
 ordered, plural `source_timeline_activity_lifecycle_states` collection. Direct
 source states precede canonical states, and every map is retained without
 deduplication or first-map selection. Full executable validation pins each
-state at its exact array index; existing review and Cadence adapters preserve
+state at its exact array index; existing review and the scheduler adapters preserve
 the complete planned/realized status, approval, protection, transition, and
 operator-action context without applying a transition, changing repair
-decisions, mutating a schedule, writing to Cadence, commanding activity, or
+decisions, mutating a schedule, writing to the scheduler, commanding activity, or
 granting authority.
 CandidateRefresh's heterogeneous activity-state family is retained separately
 at `source_timeline_activity_states`. The collection preserves activity
 feedback, status-transition, and approval-transition contracts in stable family
 order, with source before canonical maps for each family and no deduplication or
 first-map selection. Full executable validation dispatches each array index to
-its declared contract; existing review and Cadence adapters retain exact state
+its declared contract; existing review and the scheduler adapters retain exact state
 and indexed provenance without affecting current-state derivation, changing
 repair decisions, applying a transition, mutating a schedule, writing to
 Cadence, commanding activity, or granting authority.
@@ -252,8 +252,8 @@ from `source_timeline_preservation_report`. Direct source statuses precede
 canonical statuses, and every map is retained without deduplication or first-map
 selection. Full executable validation pins lifecycle, lock, approval,
 protection, identity, and review fields at each exact array index; existing
-review and Cadence adapters preserve the exact source status without changing
-derived preservation decisions, mutating a schedule, writing to Cadence,
+review and the scheduler adapters preserve the exact source status without changing
+derived preservation decisions, mutating a schedule, writing to the scheduler,
 commanding activity, or granting authority.
 CandidateRefresh publication evidence is retained as the ordered, plural
 `source_timeline_publication_summaries` collection. Direct source summaries
@@ -261,30 +261,30 @@ precede canonical summaries, and every map is retained without deduplication or
 first-map selection. Full executable validation pins publication sequence and
 lineage, source and superseded artifacts, downstream invalidations, dependency
 and diff context, and the declared publication-authority claim at each exact
-array index. Existing review and Cadence adapters always require operator review
+array index. Existing review and the scheduler adapters always require operator review
 and do not publish, republish, execute invalidations, accept source authority,
-mutate a schedule, write to Cadence, command activity, or grant authority.
+mutate a schedule, write to the scheduler, command activity, or grant authority.
 CandidateRefresh transition-application evidence is likewise retained at
 `source_timeline_transition_application_report`, distinct from V2's repair-time
 `timeline_transition_application_report`. Full executable validation pins
 application counts, selected source, transition decisions, protected-change
 withholding, integrity evidence, and operator-action routing. Existing review
-and Cadence adapters preserve those exact source decisions without applying the
-source timeline, mutating the repair result, writing to Cadence, or granting
+and the scheduler adapters preserve those exact source decisions without applying the
+source timeline, mutating the repair result, writing to the scheduler, or granting
 operator authority.
 The aggregate transition evidence is separately retained at
 `source_timeline_transition_application_summary`. Full executable validation
 pins exact application, selection, review, transition, integrity, and
-operator-action counts and identity collections. Existing review and Cadence
+operator-action counts and identity collections. Existing review and the scheduler
 adapters preserve the summary's complete review applications and aggregate
 source context without applying a transition, mutating the repair result,
-writing to Cadence, or granting operator authority.
+writing to the scheduler, or granting operator authority.
 Incoming operational-timeline evidence is retained separately at
 `source_operational_timeline_report` rather than being overwritten by V2's
 repair-time `operational_timeline_report`. Full executable validation pins row
 counts, stable timeline identity, activity context, integrity/precondition
 evidence, provider results, Cadence readiness, and operator actions. Existing
-review and Cadence adapters preserve actionable rows under the
+review and the scheduler adapters preserve actionable rows under the
 `planned_not_commanded` boundary without applying the source schedule or
 performing a Cadence write.
 Incoming command-window evidence is retained at
@@ -292,17 +292,17 @@ Incoming command-window evidence is retained at
 `command_window_report`. Full executable validation pins window and
 review-required counts, stable timeline identity, command/contact direction,
 station and timing context, policy/integrity evidence, provider results, and
-Cadence readiness. Existing review and Cadence adapters preserve exact
+Cadence readiness. Existing review and the scheduler adapters preserve exact
 actionable source rows without mutating the schedule, executing a command,
-writing to Cadence, or granting command authority.
+writing to the scheduler, or granting command authority.
 Incoming maneuver-review evidence is retained at
 `source_maneuver_review_report`. Full executable validation pins maneuver and
 review-required counts, stable scenario/maneuver identity, timing, frame,
 delta-v, model and execution-uncertainty context, and any approval/escalation
-evidence. Existing review and Cadence adapters preserve exact actionable rows
+evidence. Existing review and the scheduler adapters preserve exact actionable rows
 under the report's `review_only_no_command_execution` boundary without
 changing repair scoring or selection, approving a maneuver, commanding,
-executing, or writing to Cadence.
+executing, or writing to the scheduler.
 `study_results/timeline_preservation_status_v1.json` now feeds a curated
 `timeline_preservation_status.v1` validation-reference fixture. The observations
 check locked/protected activity preservation status, timeline identity,
@@ -340,18 +340,18 @@ contracts. The report is artifact-only: it does not rewrite artifacts, grant
 migration authority, or certify backward compatibility. Validation-reference
 fixtures now cover both deprecated-contract and future-contract hints, so stale row-derived
 status/action rollups fail before migration guidance is trusted.
-Operator-review and Cadence-import handoff contracts executable-validate lifted
+Operator-review and scheduler-handoff handoff contracts executable-validate lifted
 station-calendar trust-boundary and reservation-match count maps as
 non-negative integer maps, matching the exported JSON Schema shape.
-Operational-readiness, quality-gate, operator-review, and Cadence-import
+Operational-readiness, quality-gate, operator-review, and scheduler-handoff
 handoff schemas also expose operator-training requirement counts, requirement
 count maps, and required operator role/training/certification/qualification
 arrays with the same shapes executable validation accepts.
-Operator-review and Cadence-import handoff schemas expose nested source
+Operator-review and scheduler-handoff handoff schemas expose nested source
 operational-readiness/quality-gate report identity, readiness/status, gate
 count, and quality-gate count-map shapes, matching the copied source-report
 drift checks used by executable validation.
-Operator-review and Cadence-import artifacts built from `quality_gate_report.v1`
+Operator-review and scheduler-handoff artifacts built from `quality_gate_report.v1`
 also expose top-level quality-gate gate counts, status/classification count
 maps, gate-ID routing maps, quality-gate row-ID routing maps, and gate ID sets
 so import-readiness queues can route gate summaries without reopening rows.
@@ -362,7 +362,7 @@ and reservation-ID summaries against their emitted rows.
 Resource-projection battery aggregate handoff fields
 (`total_battery_energy_consumed_wh`, `total_battery_energy_generated_wh`,
 `net_battery_energy_delta_wh`, and `peak_battery_overuse_wh`) are explicitly
-schema-exported and executable-validated on operator-review rows, Cadence import
+schema-exported and executable-validated on operator-review rows, scheduler handoff
 rows, nested source review rows, and source resource-projection evidence so
 adapter consumers can type-check the compact battery roll-forward evidence.
 Model-acceptance reports also expose optional deterministic model-ID routing
@@ -385,14 +385,14 @@ to duplicated top-level scalar counters.
 
 Validation reference fixture reports now include an
 `operational_readiness_report.v1` artifact-contract fixture generated from a
-ready Cadence import manifest. The fixture checks readiness classification,
+ready scheduler handoff manifest. The fixture checks readiness classification,
 gate counts, import-evidence counts, and model-limit evidence without treating
 the report as external operations validation.
 Executable validation rejects stale readiness classification/status, gate
 counts, gate-declared import/resource evidence counts and maps, model-limit
 drift, and missing artifact-only assumptions.
-The underlying `cadence_import_manifest.v1` fixture also checks reported and
-row-derived import status, Cadence import status, import action/side,
+The underlying `scheduler_handoff_manifest.v1` fixture also checks reported and
+row-derived import status, scheduler handoff status, import action/side,
 source-review queue/type, and manifest row-ID routing maps so stale manifest
 summaries fail before readiness classification consumes them.
 Executable validation rejects stale manifest row/readiness counts, import
@@ -427,7 +427,7 @@ grants. Use `OrbitalDynamics.validation_safety_case_summary/2` when a handoff
 needs one compact view of model-acceptance, operational-readiness,
 quality-gate, schema-validation, schema-validation batch, and fixture evidence.
 A blocked or review-required summary means the evidence bundle needs review or
-remediation; it does not certify models, write to Cadence, or approve import.
+remediation; it does not certify models, write to the scheduler, or approve import.
 The summary emits `validation_safety_case_summary.v1`, and executable
 validation checks row-derived evidence counts, status counts, and routing maps
 against the evidence rows. Its exported schema pins the artifact-only model
@@ -466,7 +466,7 @@ artifact-contract case. Its observations verify stable evidence counts, status
 counts, evidence-reference routing maps, model-limit count, and the
 no-certification/no-operator-authority boundary. The checked-in safety-case
 example now includes blocked schema-validation evidence preserved through both
-operator-review and Cadence-import containers, and
+operator-review and scheduler-handoff containers, and
 `study_results/validation_reference_fixtures.json` verifies those blocked
 handoff evidence counts and duplicate schema-validation evidence references.
 Focused schema-reference coverage also regenerates the checked-in fixture
@@ -479,7 +479,7 @@ Batch schema-validation evidence contributes aggregate schema issue counts and
 nested report pass/fail counts without rerunning lint.
 Wrapper artifacts may provide `schema_validation_batch_report` or
 `source_schema_validation_batch_report`; safety-case summaries discover both.
-Operator-review packages and Cadence-import manifests may also preserve
+Operator-review packages and scheduler-handoff manifests may also preserve
 `source_schema_validation_report` rows; safety-case summaries lift those rows
 as schema-validation evidence without treating the review/import container as a
 certification authority.
@@ -549,7 +549,7 @@ validation-reference coverage exact-compares the public facade output before
 schema validation and observes source identity, readiness/import/status
 classification, row-derived gate counts, gate status/classification routing
 maps, non-passed gates, model limits, and no-Cadence-write/no-approval/no-import
-assumptions without writing Cadence, importing activities, executing commands,
+assumptions without writing the scheduler, importing activities, executing commands,
 granting operator authority, or mutating schedules.
 The compact import-eligibility summary schema export pins the
 artifact-only import-eligibility model and `model_limits` used by generated
@@ -563,12 +563,12 @@ classification, import eligibility, gate counts, non-passed gates, model
 limits, and no-Cadence-write/no-approval/no-import assumptions without writing
 Cadence, importing activities, executing commands, granting operator authority,
 or mutating schedules.
-Operator-review packages and Cadence-import manifests derived directly from the
+Operator-review packages and scheduler-handoff manifests derived directly from the
 readiness report now also expose the compact readiness report ID,
 readiness/import/status classification, and gate counts at top level for
 adapter routing.
 The public execution-boundary summary reuses that readiness evidence to keep
-import eligibility separate from command execution, Cadence writes, and
+import eligibility separate from command execution, scheduler writes, and
 operator authority; analysis-only markers such as simulation, trade study, and
 not-for-execution remain handoff evidence only. Its schema export pins the
 artifact-only execution-boundary summary model and `model_limits` used by
@@ -580,7 +580,7 @@ schema validation and observes source identity, readiness/import/status
 classification, import eligibility, handoff-only and execution/Cadence/operator
 authority flags, execution boundary, operational-mode gate context, gate counts,
 non-passed gates, model limits, and no-Cadence-write/no-command-execution/
-no-import assumptions without writing Cadence, importing activities, executing
+no-import assumptions without writing the scheduler, importing activities, executing
 commands, granting operator authority, or mutating schedules.
 
 The validation-reference fixture set also includes a curated
@@ -617,14 +617,14 @@ Resource-pressure examples are checked in alongside the ready-import fixture:
 `study_results/operational_readiness_resource_pressure_v1.json`,
 `study_results/quality_gate_resource_pressure_v1.json`,
 `study_results/operator_review_resource_pressure_v1.json`, and
-`study_results/cadence_import_resource_pressure_v1.json`. They exercise the
+`study_results/scheduler_handoff_resource_pressure_v1.json`. They exercise the
 review-only resource-availability path and show the lifted pressure count,
 reason count map, sorted reason IDs, unavailable-resource reason IDs, and
 blocking-dimension count map on readiness, quality-gate, operator-review, and
-Cadence-import handoff rows.
+scheduler-handoff handoff rows.
 The public quality-gate unavailable-resource summary derives review/import
 routing directly from those quality-gate rows, grouping blocked contact IDs by
-blocking dimension, spacecraft, and gate status while keeping Cadence writes,
+blocking dimension, spacecraft, and gate status while keeping scheduler writes,
 operator approval, and command execution out of scope.
 Its exported schema pins the artifact-only model
 `artifact_only_quality_gate_unavailable_resource_summary` and the summary's
@@ -663,7 +663,7 @@ resource pressure counts and reason maps in branch risk indicators, and V3
 strategy scoring routes them into `resource_availability_pressure_penalty`
 instead of the broader `operational_readiness_pressure_penalty`.
 The public quality-gate schema-validation summary publishes
-`operational_quality_gate_schema_validation_summary.v1` for Cadence-import
+`operational_quality_gate_schema_validation_summary.v1` for scheduler-handoff
 quality-gate rows carrying schema-validation evidence, preserving pass/fail and
 issue counts plus blocked and failed quality-gate row IDs without granting
 import authority. Its schema export pins the artifact-only quality-gate
@@ -721,7 +721,7 @@ role/training/certification/qualification requirements, instead of folding that
 pressure into the broader `operational_readiness_pressure_penalty`.
 The public quality-gate import-readiness summary publishes
 `operational_quality_gate_import_readiness_summary.v1`, preserving freshness,
-import-status, and Cadence-import status routing from those same rows, including
+import-status, and scheduler-handoff status routing from those same rows, including
 stale/unknown freshness row IDs, import-preparation row IDs, and blocked import
 row IDs. Its schema export pins the artifact-only quality-gate
 import-readiness summary model and `model_limits` used by generated summaries.
@@ -744,7 +744,7 @@ pressure. V3 strategy scoring now emits a dedicated
 `import_readiness_pressure_penalty` for branch-local import-readiness
 quality-gate risks instead of folding freshness, import-preparation, and
 blocked-import evidence into the broader `quality_gate_pressure_penalty`.
-Operational-readiness import gates now preserve freshness/import/Cadence status
+Operational-readiness import gates now preserve freshness/import/scheduler status
 evidence in branch risk indicators and use the same dedicated
 `import_readiness_pressure_penalty` instead of folding that pressure into the
 broader `operational_readiness_pressure_penalty`.
@@ -756,7 +756,7 @@ Adapter-boundary evidence now distinguishes declared, missing, and untrusted
 trust-boundary statuses. Missing trust-boundary evidence keeps adapter-shaped
 rows review-only, while explicitly unknown or untrusted trust-boundary evidence
 blocks import eligibility and is exported on readiness, quality-gate,
-operator-review, and Cadence-import handoff rows.
+operator-review, and scheduler-handoff handoff rows.
 
 `study_results/candidate_refresh_resource_provenance_v1.json` is the
 corresponding `candidate_refresh.v1` fixture for branch-local provenance. Its
@@ -803,9 +803,9 @@ V2 repair artifacts separately preserve an accepted CandidateRefresh summary at
 `source_contact_intent_summary`. Full nested validation pins exact aggregate
 counts, contact identities, direction/station and capacity-pack routing,
 required capacity fractions, provenance, and boundary assumptions before
-existing operator-review and Cadence adapters derive direction-scoped review
+existing operator-review and the scheduler adapters derive direction-scoped review
 rows. This handoff does not allocate or reserve provider capacity, mutate a
-schedule, write to Cadence, or grant operator authority.
+schedule, write to the scheduler, or grant operator authority.
 
 `study_results/candidate_refresh_v1.json` now feeds a curated
 `candidate_refresh.v1` validation-reference fixture. The observations check the
@@ -816,23 +816,23 @@ The validation-reference registry also includes a generated CandidateRefresh
 contact-intent direction replay fixture. It checks row-derived contact-intent
 direction counts, contact IDs by direction, capacity-pack fraction/contact
 routing maps, and trust-boundary status without contact generation, contact
-allocation, candidate selection, import approval, or Cadence writes.
+allocation, candidate selection, import approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh contact-filter replay
 fixture. It checks contact-filter source-report provenance counts, row-derived
 candidate suppression, invalid contact-input evidence, direction and
 station-suppression routing maps, branch-local contact-filter pressure
 booleans, and trust-boundary status without contact allocation, candidate
-selection, import approval, or Cadence writes.
+selection, import approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh candidate-rejection
 replay fixture. It checks candidate-rejection source-report provenance counts,
 row-derived rejection reasons, required operator actions, candidate/station
 routing maps, branch-local rejection pressure booleans, and trust-boundary
-status without candidate selection, import approval, or Cadence writes.
+status without candidate selection, import approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh freshness replay
 fixture. It checks freshness source-report provenance counts, source paths,
 stale/unknown status maps, reason lists/count maps, branch-local freshness
 pressure booleans, and trust-boundary status without refresh mutation, import
-approval, or Cadence writes.
+approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh refresh-budget replay
 fixture. It checks refresh-budget source-report provenance counts, path keys,
 input/kept/dropped candidate counts, kept/dropped candidate ID keys,
@@ -844,14 +844,14 @@ fixture. It checks station-calendar source-report provenance counts,
 affected-contact status, direction, and ground-station maps, provider-contention
 group/source/provider-entry routing, trust-boundary status, and branch-local
 station/provider pressure booleans without schedule mutation, candidate
-selection, import approval, or Cadence writes.
+selection, import approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh objective-gap replay
 fixture. It checks objective-satisfaction, objective-tradeoff, and score-term
 source-report provenance counts, row-derived gap/status/term maps, source
 activity routing, aggregate objective-gap branch-local pressure booleans,
 score-term branch-local pressure booleans, and trust-boundary status without
 objective generation, score recalculation, candidate selection, import
-approval, or Cadence writes.
+approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh constraint replay
 fixture. It checks constraint source-report provenance counts, row-derived
 downlink/resource-margin/status/metric/resource/spacecraft maps, branch-local
@@ -863,29 +863,29 @@ fixture. It checks link-capacity source-report provenance counts, row-derived
 throughput totals, station/spacecraft/direction/contact routing maps,
 downlink-requirement shortfall routing, branch-local link-capacity pressure
 booleans, and trust-boundary status without contact allocation, candidate
-selection, import approval, or Cadence writes.
+selection, import approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh resource-filter replay
 fixture. It checks resource-filter source-report provenance counts, row-derived
 candidate suppression, invalid resource-summary input evidence,
 resource/blocking-dimension/direction routing maps, branch-local
 resource-filter pressure booleans, and trust-boundary status without resource
-filtering, candidate selection, import approval, or Cadence writes.
+filtering, candidate selection, import approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh resource-projection
 replay fixture. It checks projected-resource and invalid-input counts, resource
 pressure status/type/direction maps, activity routing, and trust-boundary
 status without resource mutation, candidate selection, import approval, or
-Cadence writes.
+scheduler writes.
 The registry also includes a generated CandidateRefresh quality-gate replay
 fixture. It checks gate counts, readiness/import/status/classification maps,
 trust-boundary status, branch-local review/import/resource pressure booleans,
 and resource-availability count/reason evidence from quality-gate resource
 pressure without granting operator authority, candidate selection, import
-approval, or Cadence writes.
+approval, or scheduler writes.
 The registry also includes a generated CandidateRefresh operational-readiness
 replay fixture. It checks readiness/import/status maps, gate counts, and
 trust-boundary status from imported operational-readiness evidence without
 granting execution authority, operator authority, candidate selection, import
-approval, or Cadence writes.
+approval, or scheduler writes.
 That fixture now uses the resource-pressure readiness source and pins
 branch-local review, import, and resource pressure booleans plus resource
 availability count/reason evidence, so stale replay-pressure routing fails
@@ -902,18 +902,18 @@ state replay fixture. It checks planned/realized lifecycle counts,
 record/preserve/review routing, duplicate timeline-identity review evidence,
 operator-action maps, and trust-boundary status without mutating schedules,
 granting operator authority, selecting candidates, approving imports, or
-writing to Cadence.
+writing to the scheduler.
 The registry also includes a generated CandidateRefresh timeline-activity
 lifecycle replay fixture. It checks single-activity lifecycle transition
 decisions, status/approval/protection category maps, required operator-action
 maps, import-action maps, action routing, and trust-boundary status without
 mutating schedules, granting operator authority, selecting candidates,
-approving imports, or writing to Cadence.
+approving imports, or writing to the scheduler.
 The registry also includes a generated CandidateRefresh timeline-transition
 application replay fixture. It checks selected-integrity review and issue
 counts, missing-dependency issue-type routing, application status maps,
 operator-action maps, and trust-boundary status without schedule mutation,
-candidate selection, import approval, or Cadence writes.
+candidate selection, import approval, or scheduler writes.
 `study_results/branch_comparison_report_v1.json` and
 `study_results/candidate_diff_report_v1.json` now feed curated
 validation-reference fixtures. The observations check branch ranking and
@@ -1029,7 +1029,7 @@ escalation-queue counts, queue-authority rule IDs, and the no-command,
 no-schedule-mutation, no-workflow-execution limits.
 `study_results/policy_bundle_command_contact_authority_v1.json` is observed as
 a command/contact authority fixture. It checks command, contact-schedule,
-tracking, mission-planning, and Cadence-import boundary authority routing,
+tracking, mission-planning, and scheduler-handoff boundary authority routing,
 escalation queue counts, station-calendar command-window rules, operator-action
 rule coverage, and artifact-only execution limits.
 `study_results/policy_bundle_maneuver_authority_v1.json`,
@@ -1282,7 +1282,7 @@ issue-type maps before integrity summaries can steer review/import routing.
 Campaign-repair V2 preserves the incoming report at the distinct
 `source_timeline_integrity_report` path. Full executable validation rejects
 stale row-derived issue counts, dependency/exclusivity identity routing, or
-non-object values. Existing operator-review and Cadence adapters retain exact
+non-object values. Existing operator-review and the scheduler adapters retain exact
 pre-repair rows and source summary context for review; the path performs no
 repair scoring, candidate selection, timeline mutation, Cadence write, or
 grant of operator authority.
@@ -1325,7 +1325,7 @@ the no-notification/no-schedule-mutation/no-authority boundary to the public
 facade output.
 `study_results/operational_timeline_report_v1.json` is also observed with
 row-derived operational-kind, activity-status, approval-status,
-Cadence-import-status, required-action, timeline-integrity issue, and row-ID
+scheduler-handoff-status, required-action, timeline-integrity issue, and row-ID
 routing maps so stale timeline handoff summaries fail compatibility checks.
 Focused schema-reference coverage refreshes and exact-regenerates that checked-in
 fixture through `OrbitalDynamics.operational_timeline_report/2` from
@@ -1347,7 +1347,7 @@ exact-regenerates it through `OrbitalDynamics.reconcile_timeline_feedback/3`
 from deterministic planned/realized activity inputs before schema validation. The
 observations check planned/realized reconciliation counts, feedback kind and
 match strategy maps, execution-uncertainty counts, nested operator-review and
-Cadence import handoff counts, operational-feedback key counts and provenance,
+scheduler handoff handoff counts, operational-feedback key counts and provenance,
 row-derived status, kind, match, import, transition, and activity-routing maps,
 and no-schedule-mutation boundaries. Executable validation rejects stale row
 counts, row-derived maps, execution-uncertainty counts, and timeline-feedback
@@ -1355,7 +1355,7 @@ model-limit drift. The candidate-refresh timeline-feedback source summary also
 derives replay status, feedback-kind, and match-strategy maps from rows so stale
 top-level aggregate maps cannot steer branch-local replay pressure.
 Operational-feedback provenance for source timeline-feedback reports also
-derives status, feedback-kind, match-strategy, and Cadence-import status maps
+derives status, feedback-kind, match-strategy, and scheduler-handoff status maps
 from rows when rows are present, preventing stale top-level aggregates from
 steering branch-local feedback pressure.
 `study_results/station_calendar_provider_v1.json` now feeds a curated
@@ -1372,14 +1372,14 @@ curated provider-counteroffer summary fixtures. The observations check
 review/import/impact counts, deadline-status routing, required-action maps,
 timing/cost impact IDs, affected station/provider entry IDs, and
 no-provider-write, no-Cadence-write, and no-offer-acceptance assumptions.
-`study_results/cadence_import_manifest_v1.json` now feeds a curated
-`cadence_import_manifest.v1` validation-reference fixture. The observations
-check import readiness/blocking counts, Cadence import status maps, source
+`study_results/scheduler_handoff_manifest_v1.json` now feeds a curated
+`scheduler_handoff_manifest.v1` validation-reference fixture. The observations
+check import readiness/blocking counts, scheduler handoff status maps, source
 review queue maps, import-status row routing, no-Cadence-write boundaries,
 authorization boundaries, and model-limit evidence.
-Executable validation rejects stale Cadence-import row counts, readiness counts,
+Executable validation rejects stale scheduler-handoff row counts, readiness counts,
 import action/status maps, no-write/no-authorization-boundary drift, and
-model-limit drift. It also rejects stale Cadence-import manifest model strings,
+model-limit drift. It also rejects stale scheduler-handoff manifest model strings,
 and schema export pins the artifact-only manifest model and `model_limits` used
 by generated handoffs.
 `study_results/command_window_report_v1.json` and
@@ -1419,9 +1419,9 @@ checked-in artifact so new public fixtures cannot leave the batch rollup stale.
 V2 repair artifacts separately preserve an accepted CandidateRefresh batch at
 `source_schema_validation_batch_report`. Full nested validation pins every
 artifact path/report, status, issue/remediation aggregate, skipped input, model
-limit, and validation mode before existing operator-review and Cadence adapters
+limit, and validation mode before existing operator-review and the scheduler adapters
 route warning/error rows. This review-only handoff does not change repair
-validity or import eligibility, write to Cadence, grant import authority, or
+validity or import eligibility, write to the scheduler, grant import authority, or
 execute work.
 `study_results/resource_projection_report_v1.json` is observed for selected
 activity/resource summary counts, flow-row counts, pressure-row counts,
@@ -1448,24 +1448,24 @@ Campaign-repair V2 preserves that incoming aggregate separately at
 `source_resource_projection_flow_summary`. Full executable validation pins its
 spacecraft projections, activity resource flow, row-derived pressure and
 latency routing, storage/downlink/battery totals, invalid inputs, source
-quality, trust boundaries, and model limits. Existing review and Cadence
+quality, trust boundaries, and model limits. Existing review and the scheduler
 adapters route exact spacecraft and activity-flow evidence without changing
 repair scoring, recomputing resource state, mutating the schedule, writing to
 Cadence, commanding, or granting operator authority.
 `study_results/resource_projection_battery_handoff_v1.json`,
 `study_results/operator_review_resource_projection_battery_handoff_v1.json`,
-and `study_results/cadence_import_resource_projection_battery_handoff_v1.json`
+and `study_results/scheduler_handoff_resource_projection_battery_handoff_v1.json`
 are observed as an end-to-end battery handoff challenge path. The fixture checks
 flow-derived consumed/generated/net battery energy and peak overuse values on
 the source resource projection, the operator-review handoff row, the Cadence
 import handoff row, and the nested source-review evidence.
 The general `operator_review_package.v1` fixture also checks row-derived review
 counts, review-type maps, required-operator-action maps, queue maps, and review
-row IDs by type so stale package summaries fail before Cadence import handoff
+row IDs by type so stale package summaries fail before scheduler handoff handoff
 generation consumes them. Runtime validation and schema export pin its
 artifact-only model `artifact_only_operator_review_package` and package-level
 `model_limits`, so stale operator-review package model identifiers or
-capability-limit lists fail before review rows are trusted as Cadence-facing
+capability-limit lists fail before review rows are trusted as scheduler-facing
 handoff evidence.
 Executable validation rejects stale operator-review package review counts,
 row-derived review-type, queue, and required-action maps, model-limit drift, and
@@ -1519,9 +1519,9 @@ artifact-only no-resource-propagation/no-schedule-mutation assumptions.
 V2 repair artifacts separately preserve an accepted CandidateRefresh summary at
 `source_resource_filter_summary`. Full nested validation pins its exact counts,
 ID and routing maps, review rows, invalid-summary inputs, source quality, trust
-status, and model limits before existing operator-review and Cadence adapters
+status, and model limits before existing operator-review and the scheduler adapters
 route its suppression evidence. This review-only handoff does not filter,
-score, or select candidates, mutate a schedule, write to Cadence, or grant
+score, or select candidates, mutate a schedule, write to the scheduler, or grant
 operator authority.
 `study_results/objective_satisfaction_report_v1.json` and
 `study_results/objective_tradeoff_report_v1.json` are observed for objective
@@ -1664,7 +1664,7 @@ direction-and-station conflict maps, row subsets, model limits, and
 no-provider-reservation/no-schedule-mutation assumptions.
 Standalone `contact_allocation_capacity_pack_summary.v1` and
 `contact_allocation_reservation_conflict_summary.v1` artifacts now also publish
-direct operator-review packages and Cadence import manifests, preserving the
+direct operator-review packages and scheduler handoff manifests, preserving the
 compact summary context in source review rows instead of requiring the full
 allocation report or a candidate-refresh wrapper.
 Campaign-repair V2 preserves every CandidateRefresh
@@ -1713,7 +1713,7 @@ deduplication or first-map selection. The existing singular
 `source_contact_allocation_capacity_pack_summary` remains an exact element-zero
 compatibility mirror, and executable validation rejects mirror drift, indexed
 row-derived capacity drift, and non-list or non-object collection shapes.
-Operator-review and Cadence adapters prefer the plural collection, retain exact
+Operator-review and the scheduler adapters prefer the plural collection, retain exact
 indexed contact rows and reduced-capacity pack groups with selected/deferred
 identity, required-capacity provenance, status, direction, and station
 evidence, and do not count the compatibility mirror twice. Legacy singular-only
@@ -1727,7 +1727,7 @@ deduplication or first-map selection. The existing singular
 `source_contact_allocation_provider_reservation_request_summary` remains an
 exact element-zero compatibility mirror, and executable validation rejects
 mirror drift, indexed row-derived provider-request drift, and non-list or
-non-object collection shapes. Operator-review and Cadence adapters prefer the
+non-object collection shapes. Operator-review and the scheduler adapters prefer the
 plural collection, retain exact indexed request-ready/review-required rows plus
 match-status, station, direction, reservation-ID, and contact-ID routing, and
 do not count the compatibility mirror twice. Legacy singular-only artifacts
@@ -1746,7 +1746,7 @@ direction maps from the checked-in summary. Schema export pins the
 artifact-only model constant, string source boundary, and exact `model_limits`,
 so provider-reservation handoff summaries are not treated as provider-write,
 schedule-mutation, or operator-authority artifacts.
-Operator-review and Cadence-import adapters additionally canonicalize embedded
+Operator-review and scheduler-handoff adapters additionally canonicalize embedded
 request/review reservation IDs into sorted unique arrays per match-status route,
 preserve keyed empty routes, and publish `uniqueItems` for those route arrays.
 Executable validation rejects noncanonical supplied routes while keeping them
@@ -1779,7 +1779,7 @@ V1 campaign planning now applies that same contact-filter suppression before
 contact contention, allocation, link-capacity accounting, ranking, contact
 intents, and selected activities are derived, while station-calendar and
 contact-suppression handoff rows preserve the suppressed contact evidence for
-operator review and Cadence import queues. The full report fixture remains an
+operator review and scheduler handoff queues. The full report fixture remains an
 artifact-only no-provider-reservation/no-schedule-mutation/no-Cadence-write
 handoff.
 `study_results/contact_contention_report_v1.json` and
@@ -1815,14 +1815,14 @@ suppression.
 Campaign-repair V2 preserves that compact artifact at the distinct
 `source_contact_contention_resolution_summary` path. Executable validation
 rejects stale row-derived counts, identity routes, capacity provenance, or
-non-object values. Existing operator-review and Cadence adapters synthesize one
+non-object values. Existing operator-review and the scheduler adapters synthesize one
 review-gated recommendation per group while preserving compact summary context;
 the path performs no candidate selection, provider reservation, schedule
 mutation, Cadence write, or grant of operator authority.
 Candidate-refresh validation fixtures replay that same generated contention
 challenge through source-report provenance, pinning branch-local resource-scope,
 direction, contact-ID, and operator-action summaries without performing contact
-allocation, candidate selection, import approval, or Cadence writes.
+allocation, candidate selection, import approval, or scheduler writes.
 `study_results/link_capacity_report_v1.json` is observed for fixed-rate contact
 and selected-contact counts, row-derived scalar contact/selected/evidence
 counters, throughput totals, station-selection routing maps, and model-limit
@@ -1848,7 +1848,7 @@ assumptions.
 Campaign-repair V2 preserves that compact artifact at the distinct
 `source_link_capacity_summary` path. Executable validation rejects stale
 row-derived counts, throughput/shortfall totals, station/contact routing, or
-non-object values. Existing operator-review and Cadence adapters synthesize a
+non-object values. Existing operator-review and the scheduler adapters synthesize a
 review-gated row per station while retaining compact source context; the path
 performs no scoring, candidate selection, provider reservation, schedule
 mutation, Cadence write, or grant of operator authority.
@@ -1869,7 +1869,7 @@ hide stale route evidence behind top-level summaries.
 Campaign-repair V2 preserves that summary at the distinct
 `source_relay_data_path_summary` path. Full executable validation rejects stale
 row-derived route, status, identity, and latency aggregates or non-object
-values. Existing operator-review and Cadence adapters route each exact data
+values. Existing operator-review and the scheduler adapters route each exact data
 path for review while preserving compact source context; the path performs no
 repair scoring, candidate selection, relay scheduling, custody delivery,
 provider reservation, schedule mutation, Cadence write, or grant of operator
@@ -1932,7 +1932,7 @@ examples is caught as fixture drift.
 The V2 repair fixture also carries a preserved
 `source_candidate_rejection_report` from mission-state evidence. Its golden and
 validation-reference checks pin the source report counts plus the derived
-operator-review and Cadence-import candidate-rejection rows, so source-report
+operator-review and scheduler-handoff candidate-rejection rows, so source-report
 handoff drift is visible in the public fixture surface.
 Executable `campaign_repair.v2` validation also derives
 `repair_metadata.timeline_protection` counts and activity IDs from repair
@@ -1948,7 +1948,7 @@ When metadata candidate-source evidence is present, validation reproduces
 `repair_id` from the preserved source plan, realized-state identity, current
 epoch, and exact candidate-source map. Present assumptions/provenance
 candidate-source copies, provenance source plan, operator-review source artifact
-ID, and Cadence provenance repair IDs must match that same identity chain;
+ID, and the scheduler provenance repair IDs must match that same identity chain;
 older repairs may omit the optional copies.
 For CandidateRefresh-backed repairs, present source reports also reconcile the
 metadata candidate count and invalidation count with the candidate-diff report,
@@ -1957,7 +1957,7 @@ and the generation time with freshness. Older repairs may omit those additive
 source reports or the accepted-state maneuver count.
 Present Repair provenance handoffs also remain joined end to end: source study
 identity matches the enclosing artifact, present operator-review source
-provenance copies match Repair provenance, and Cadence provenance identifies the
+provenance copies match Repair provenance, and the scheduler provenance identifies the
 Repair contract and source plan. Older artifacts may omit additive copies.
 Repair approval validation also binds `approval_status` to the policy-decision
 classification and the present additive `approval_rule_matches` copy to the
@@ -1976,7 +1976,7 @@ When both rule surfaces are present, each Repair decision match ID must resolve
 to the unique enclosing approval action rule, and present match classification
 and reason copies must equal that source rule. Older action-rule or match-field
 omissions remain valid; selectors are not replayed.
-Present Repair operator-review and Cadence packages also carry exactly one
+Present Repair operator-review and the scheduler packages also carry exactly one
 approval row per enclosing requirement. Present `source_requirement` copies in
 either handoff equal the corresponding Repair requirement in source order;
 older package or copy omissions remain valid.

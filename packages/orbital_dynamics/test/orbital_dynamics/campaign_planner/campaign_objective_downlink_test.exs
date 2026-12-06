@@ -645,7 +645,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignObjectiveDownlinkTest do
              "source_objective_satisfaction" => %{"objective" => "downlink_completion"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "objective_satisfaction_review")
              )
 

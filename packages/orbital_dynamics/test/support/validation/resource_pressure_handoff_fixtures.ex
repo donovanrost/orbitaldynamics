@@ -7,13 +7,13 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtures do
       quality_gate_resource_pressure_fixture: 0
     ]
 
-  def cadence_import_resource_pressure_fixture_observations do
-    "cadence_import_manifest.v1"
-    |> Evidence.artifact_observations(cadence_import_resource_pressure_fixture())
+  def scheduler_handoff_resource_pressure_fixture_observations do
+    "scheduler_handoff_manifest.v1"
+    |> Evidence.artifact_observations(scheduler_handoff_resource_pressure_fixture())
   end
 
-  def cadence_import_resource_pressure_fixture do
-    read_json!("study_results/cadence_import_resource_pressure_v1.json")
+  def scheduler_handoff_resource_pressure_fixture do
+    read_json!("study_results/scheduler_handoff_resource_pressure_v1.json")
   end
 
   def operator_review_resource_pressure_fixture_observations do

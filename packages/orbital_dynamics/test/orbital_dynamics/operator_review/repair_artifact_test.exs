@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "builds repair review package from approval requirements and warnings" do
     artifact = %{
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
             "replacement_timeline_id" => "timeline:dl_2"
           },
           "source_activity_context" => %{
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "dl_1",
               "schema_contract" => "proposed_contact.v1"
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
             }
           },
           "replacement_activity_context" => %{
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "dl_2",
               "schema_contract" => "proposed_contact.v1"
@@ -113,8 +113,8 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
             "required_operator_action" => "review_command_contact",
             "operator_action_reason" => "command_boundary_requires_review",
             "execution_boundary" => "planned_not_commanded",
-            "cadence_import_status" => "present",
-            "has_cadence_import" => true,
+            "scheduler_handoff_status" => "present",
+            "has_scheduler_handoff" => true,
             "has_source_window" => false,
             "timeline_identity" => %{
               "timeline_id" => "timeline:cmd_repair",
@@ -236,16 +236,16 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
              },
              "source_timeline_identity" => %{"timeline_id" => "timeline:dl_1"},
              "replacement_timeline_identity" => %{"timeline_id" => "timeline:dl_2"},
-             "source_cadence_import_status" => "present",
-             "source_cadence_import_type" => "contact",
-             "source_cadence_import_id" => "dl_1",
-             "source_cadence_import_contract" => "proposed_contact.v1",
-             "source_has_cadence_import" => true,
-             "replacement_cadence_import_status" => "present",
-             "replacement_cadence_import_type" => "contact",
-             "replacement_cadence_import_id" => "dl_2",
-             "replacement_cadence_import_contract" => "proposed_contact.v1",
-             "replacement_has_cadence_import" => true,
+             "source_scheduler_handoff_status" => "present",
+             "source_scheduler_handoff_type" => "contact",
+             "source_scheduler_handoff_id" => "dl_1",
+             "source_scheduler_handoff_contract" => "proposed_contact.v1",
+             "source_has_scheduler_handoff" => true,
+             "replacement_scheduler_handoff_status" => "present",
+             "replacement_scheduler_handoff_type" => "contact",
+             "replacement_scheduler_handoff_id" => "dl_2",
+             "replacement_scheduler_handoff_contract" => "proposed_contact.v1",
+             "replacement_has_scheduler_handoff" => true,
              "source_delta" => %{"schema_contract" => "plan_delta.v1"}
            } = Enum.find(package["rows"], &(&1["review_type"] == "plan_delta_review"))
 
@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
            )
   end
 
-  test "preserves malformed plan-delta cadence import contexts for review" do
+  test "preserves malformed plan-delta scheduler handoff contexts for review" do
     artifact = %{
       "schema_contract" => "campaign_repair.v2",
       "repair_metadata" => %{"repair_id" => "repair_bad_delta_import"},
@@ -338,14 +338,14 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
           "repair_action" => "moved",
           "replacement_activity_id" => "dl_2",
           "source_activity_context" => %{
-            "cadence_import" => :bad_source_import,
+            "scheduler_handoff" => :bad_source_import,
             "timeline_identity" => %{
               "timeline_id" => "timeline:dl_1",
               "activity_type" => "downlink"
             }
           },
           "replacement_activity_context" => %{
-            "cadence_import" => :bad_replacement_import,
+            "scheduler_handoff" => :bad_replacement_import,
             "timeline_identity" => %{
               "timeline_id" => "timeline:dl_2",
               "activity_type" => "downlink"
@@ -361,44 +361,44 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
     assert %{
              "review_type" => "plan_delta_review",
              "activity_id" => "dl_1",
-             "source_cadence_import_status" => "invalid",
-             "replacement_cadence_import_status" => "invalid",
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-             "source_cadence_import" => %{
+             "source_scheduler_handoff_status" => "invalid",
+             "replacement_scheduler_handoff_status" => "invalid",
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+             "source_scheduler_handoff" => %{
                "source" => %{"invalid_import_shape" => "bad_source_import"},
                "replacement" => %{"invalid_import_shape" => "bad_replacement_import"}
              },
              "source_activity_context" => %{
-               "invalid_cadence_import" => true,
-               "source_cadence_import" => %{"invalid_import_shape" => "bad_source_import"}
+               "invalid_scheduler_handoff" => true,
+               "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_source_import"}
              },
              "replacement_activity_context" => %{
-               "invalid_cadence_import" => true,
-               "source_cadence_import" => %{
+               "invalid_scheduler_handoff" => true,
+               "source_scheduler_handoff" => %{
                  "invalid_import_shape" => "bad_replacement_import"
                }
              }
            } = row
 
-    refute Map.has_key?(row["source_activity_context"], "cadence_import")
-    refute Map.has_key?(row["replacement_activity_context"], "cadence_import")
+    refute Map.has_key?(row["source_activity_context"], "scheduler_handoff")
+    refute Map.has_key?(row["replacement_activity_context"], "scheduler_handoff")
 
-    manifest = CadenceImport.from_operator_review_package(package)
+    manifest = HandoffManifest.from_operator_review_package(package)
     import_row = List.first(manifest["rows"])
 
     assert %{
              "import_status" => "review_required_before_import",
-             "cadence_import_status" => "invalid",
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-             "source_cadence_import" => %{
+             "scheduler_handoff_status" => "invalid",
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+             "source_scheduler_handoff" => %{
                "source" => %{"invalid_import_shape" => "bad_source_import"},
                "replacement" => %{"invalid_import_shape" => "bad_replacement_import"}
              },
              "import_activity_context" => %{
-               "invalid_cadence_import" => true,
-               "source_cadence_import" => %{
+               "invalid_scheduler_handoff" => true,
+               "source_scheduler_handoff" => %{
                  "invalid_import_shape" => "bad_replacement_import"
                }
              }
@@ -407,7 +407,7 @@ defmodule OrbitalDynamics.OperatorReview.RepairArtifactTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 end

@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.SourceCandidateActi
 
   field :activity_context, nested(OrbitalDynamics.CampaignPlanner.SpecFragments.ActivityContext)
   field :blur_score, :number, min: 0.0, max: 1.0
-  field :cadence_import, :map, schema: %{"additionalProperties" => true}
+  field :scheduler_handoff, :map, schema: %{"additionalProperties" => true}
   field :cloud_cover_fraction, :number, min: 0.0, max: 1.0
   field :collection_id, :stable_id
   field :collection_latency_objective_count, :integer, min: 0

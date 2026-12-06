@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
             "invalidated"
           ],
           "branch_timeline_publication_invalidated_downstream_product_ids" => [
-            "cadence_import:review:v1",
+            "scheduler_handoff:review:v1",
             "operator_review:review:v1"
           ],
           "branch_timeline_publication_changed_fields" => ["timeline_presence"],
@@ -190,11 +190,11 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
           "branch_operational_readiness_source_report_paths" => [
             "mission_state.operational_readiness_report"
           ],
-          "branch_operational_readiness_gate_ids" => ["readiness:cadence_import"],
+          "branch_operational_readiness_gate_ids" => ["readiness:scheduler_handoff"],
           "branch_operational_readiness_gate_statuses" => ["review_required"],
           "branch_operational_readiness_gate_classifications" => ["review_only"],
           "branch_operational_readiness_review_required_gate_ids" => [
-            "readiness:cadence_import"
+            "readiness:scheduler_handoff"
           ],
           "branch_quality_gate_readiness_levels" => ["blocked"],
           "branch_quality_gate_import_classifications" => ["blocked"],
@@ -361,7 +361,7 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
                "invalidated"
              ],
              "branch_timeline_publication_invalidated_downstream_product_ids" => [
-               "cadence_import:review:v1",
+               "scheduler_handoff:review:v1",
                "operator_review:review:v1"
              ],
              "branch_timeline_publication_changed_fields" => ["timeline_presence"],
@@ -393,7 +393,7 @@ defmodule OrbitalDynamics.OperatorReview.BranchComparisonTest do
                "mission_state.operational_readiness_report"
              ],
              "branch_operational_readiness_review_required_gate_ids" => [
-               "readiness:cadence_import"
+               "readiness:scheduler_handoff"
              ],
              "branch_quality_gate_readiness_levels" => ["blocked"],
              "branch_quality_gate_blocked_gate_ids" => ["schema_validation"],

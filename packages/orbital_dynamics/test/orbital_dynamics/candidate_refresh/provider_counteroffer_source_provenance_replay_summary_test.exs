@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
     }
 
     package = OperatorReview.from_provider_counteroffer_report(report)
-    manifest = CadenceImport.from_provider_counteroffer_report(report)
+    manifest = HandoffManifest.from_provider_counteroffer_report(report)
 
     for {source, expected_path, expected_trust_boundaries} <- [
           {
@@ -42,8 +42,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferSourceProvenanceR
             ["counterparty_provider", "operator_review_queue"]
           },
           {
-            %{"source_cadence_import_manifest" => manifest},
-            "source_cadence_import_manifest.rows.source_provider_counteroffer",
+            %{"source_scheduler_handoff_manifest" => manifest},
+            "source_scheduler_handoff_manifest.rows.source_provider_counteroffer",
             ["counterparty_provider"]
           }
         ] do

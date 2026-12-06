@@ -7,8 +7,8 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
 
   import OrbitalDynamics.Validation.ResourcePressureHandoffFixtures,
     only: [
-      cadence_import_resource_pressure_fixture: 0,
-      cadence_import_resource_pressure_fixture_observations: 0,
+      scheduler_handoff_resource_pressure_fixture: 0,
+      scheduler_handoff_resource_pressure_fixture_observations: 0,
       operational_readiness_resource_pressure_fixture_observations: 0,
       operator_review_resource_pressure_fixture: 0,
       operator_review_resource_pressure_fixture_observations: 0,
@@ -42,10 +42,10 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
         operator_review_resource_pressure_fixture_observations()
       },
       {
-        "fixture.artifact.cadence_import_manifest.resource_pressure_v1",
-        "cadence_import_manifest.v1",
-        cadence_import_resource_pressure_fixture(),
-        cadence_import_resource_pressure_fixture_observations()
+        "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1",
+        "scheduler_handoff_manifest.v1",
+        scheduler_handoff_resource_pressure_fixture(),
+        scheduler_handoff_resource_pressure_fixture_observations()
       }
     ]
 
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
     assert review_observations["resource_availability_review_row_count"] == 2
     assert review_observations["row_derived_resource_availability_pressure_count"] == 4
 
-    import_observations = cadence_import_resource_pressure_fixture_observations()
+    import_observations = scheduler_handoff_resource_pressure_fixture_observations()
 
     assert import_observations["resource_availability_import_row_count"] == 2
     assert import_observations["row_derived_resource_availability_pressure_count"] == 4
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtureTest do
 
     assert {:ok, stale_import_verification} =
              Evidence.verify_reference_fixture(
-               "fixture.artifact.cadence_import_manifest.resource_pressure_v1",
+               "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1",
                stale_import_observations
              )
 

@@ -98,7 +98,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
       "feedback_model" => "deterministic_success_rate_and_throughput_adjustment",
       "mission_state_assumptions" => Map.get(request.mission_state, "assumptions", %{}),
       "approval_boundary" => "recommendations_only_no_command_execution",
-      "cadence_integration" => "future_source_of_realized_operations_no_api_or_database_writes"
+      "scheduler_handoff_integration" =>
+        "future_source_of_realized_operations_no_api_or_database_writes"
     }
   end
 
@@ -116,7 +117,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
       "strategy_id" => strategy_id(request, branch_maps, source_plan_id),
       "branch_count" => length(branch_maps),
       "baseline_branch_id" => baseline_branch_id(branch_maps),
-      "cadence_integration" => "artifact_only_no_api_or_database_writes"
+      "scheduler_handoff_integration" => "artifact_only_no_api_or_database_writes"
     }
   end
 

@@ -89,7 +89,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not external timeline validation",
-      "checks candidate-refresh replay of timeline activity lifecycle provenance without mutating schedules, granting operator authority, selecting candidates, approving imports, or writing to Cadence"
+      "checks candidate-refresh replay of timeline activity lifecycle provenance without mutating schedules, granting operator authority, selecting candidates, approving imports, or writing to the scheduler"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of timeline activity lifecycle evidence",
@@ -182,7 +182,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not external timeline validation",
-      "checks candidate-refresh replay of timeline-activity precondition provenance without mutating schedules, granting operator authority, selecting candidates, approving imports, or writing to Cadence"
+      "checks candidate-refresh replay of timeline-activity precondition provenance without mutating schedules, granting operator authority, selecting candidates, approving imports, or writing to the scheduler"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of timeline-activity precondition evidence",
@@ -261,7 +261,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not external timeline validation",
-      "checks candidate-refresh replay of timeline lifecycle-state provenance without mutating schedules, granting operator authority, selecting candidates, approving imports, or writing to Cadence"
+      "checks candidate-refresh replay of timeline lifecycle-state provenance without mutating schedules, granting operator authority, selecting candidates, approving imports, or writing to the scheduler"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of timeline lifecycle state evidence",
@@ -328,7 +328,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not transition execution validation",
-      "checks candidate-refresh replay of timeline-transition selected-integrity provenance without schedule mutation, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of timeline-transition selected-integrity provenance without schedule mutation, candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of timeline-transition selected-integrity evidence",

@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
   } do
     assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = transition_review_index(repair)
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
         &Map.delete(&1, "source_timeline_application")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.delete("source_timeline_application")
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> update_in(["source_timeline_application"], &Map.put(&1, "rank", 99))
@@ -128,12 +128,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source_timeline_application",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_timeline_application",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_timeline_application",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source_timeline_application",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source_timeline_application",
        cadence_copy_drift}
     ]
 
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContract
 
   defp transition_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "timeline_diff_review" and
           get_in(&1, ["source_review_row", "source"]) == @repair_transition_source)
     )

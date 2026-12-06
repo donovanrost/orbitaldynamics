@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchOrchestration do
 
   alias OrbitalDynamics.CampaignPlanner.{
     BranchCollection,
-    CadenceImportPressureBranches,
+    SchedulerHandoffPressureBranches,
     CollectionLatencyBranches,
     DerivedActivityPressureBranches,
     DerivedBranchCollection,
@@ -69,8 +69,8 @@ defmodule OrbitalDynamics.CampaignPlanner.DerivedBranchOrchestration do
       |> Kernel.++(
         DerivedOperationalReviewPressureBranches.build(prior_plan, mission_state, policy)
       )
-      |> Kernel.++(CadenceImportPressureBranches.from_prior_plan(prior_plan, policy))
-      |> Kernel.++(CadenceImportPressureBranches.from_mission_state(mission_state, policy))
+      |> Kernel.++(SchedulerHandoffPressureBranches.from_prior_plan(prior_plan, policy))
+      |> Kernel.++(SchedulerHandoffPressureBranches.from_mission_state(mission_state, policy))
       |> Kernel.++(FuelPreservationBranches.build(mission_state, policy))
       |> Kernel.++(TargetObjectiveBranches.build(mission_state, prior_plan, policy))
       |> Kernel.++(CollectionLatencyBranches.build(mission_state, prior_plan))

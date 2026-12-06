@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&schema_validation_source?/1)
              |> Enum.map(&row_evidence/1)
   end
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
   test "keeps additive source schema-validation-batch handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_optional_evidence/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if schema_validation_source?(row) do
             row
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
     cadence_source_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> Map.put("source", wrong_source)
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
     cadence_issue_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_validation_issue", "message"], "modified but valid")
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
     cadence_remediation_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_validation_remediation", "action"], "Modified but valid")
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
     cadence_report_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(
@@ -267,33 +267,33 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
 
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source", review_source_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source", cadence_source_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source", cadence_source_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        cadence_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_validation_issue",
        review_issue_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_validation_issue",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_validation_issue",
        cadence_issue_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_validation_issue",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_validation_issue",
        cadence_issue_drift},
       {"$.operator_review_package.rows[#{review_index}].source_validation_remediation",
        review_remediation_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_validation_remediation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_validation_remediation",
        cadence_remediation_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_validation_remediation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_validation_remediation",
        cadence_remediation_drift},
       {"$.operator_review_package.rows[#{review_index}].source_schema_validation_report",
        review_report_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_schema_validation_report",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_schema_validation_report",
        cadence_report_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_schema_validation_report",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_schema_validation_report",
        cadence_report_drift},
       {"$.operator_review_package.rows[#{review_index}].source_schema_validation_report",
        review_batch_path_drift},
       {"$.operator_review_package.rows", eligibility_drift},
-      {"$.cadence_import_manifest.rows", eligibility_drift},
+      {"$.scheduler_handoff_manifest.rows", eligibility_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -382,7 +382,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceSchemaValidationBatchHandof
 
   defp schema_validation_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &schema_validation_source?/1
     )
   end

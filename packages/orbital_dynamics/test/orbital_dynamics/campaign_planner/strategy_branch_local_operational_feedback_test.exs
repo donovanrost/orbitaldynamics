@@ -735,7 +735,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
       |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(recommendation_review, [
@@ -921,15 +921,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "row_count" => 4,
           "review_required_count" => 4,
           "provenance" => %{"trust_boundary" => "cadence_review_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:command_window:cmd_import",
+              "id" => "scheduler_handoff:command_window:cmd_import",
               "import_action" => "review_command_window",
               "source_review_type" => "command_window_review",
               "approval_status" => "operator_review_required",
@@ -960,7 +960,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
               }
             },
             %{
-              "id" => "cadence_import:command_window:cmd_flat_import",
+              "id" => "scheduler_handoff:command_window:cmd_flat_import",
               "import_action" => "review_command_window",
               "source_review_type" => "command_window_review",
               "activity_id" => "cmd_flat_import",
@@ -978,7 +978,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
               }
             },
             %{
-              "id" => "cadence_import:maneuver:trim_import",
+              "id" => "scheduler_handoff:maneuver:trim_import",
               "import_action" => "review_maneuver",
               "source_review_type" => "maneuver_review",
               "approval_status" => "operator_review_required",
@@ -997,7 +997,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
               }
             },
             %{
-              "id" => "cadence_import:realized_feedback:obs_import_feedback",
+              "id" => "scheduler_handoff:realized_feedback:obs_import_feedback",
               "import_action" => "review_realized_feedback",
               "source_review_type" => "realized_feedback",
               "activity_id" => "obs_import_feedback",
@@ -1115,7 +1115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "derived_command_window_feedback_cmd_review")
              )
@@ -1212,7 +1212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              "station_calendar_provider_entry_id" => "partner_cmd_entry_2",
              "station_reservation_id" => "reservation_cmd_import_partner",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_review_row.source_command_window",
+               "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_command_window",
              "trust_boundary" => "cadence_review_queue"
            } = List.first(cadence_command_branch["events"])
 
@@ -1224,7 +1224,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              "activity_id" => "cmd_flat_import",
              "command_success_factor" => 0.35,
              "command_result" => "accepted,rejected",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_command_window",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.source_command_window",
              "trust_boundary" => "cadence_review_queue"
            } = List.first(flat_cadence_command_branch["events"])
 
@@ -1236,7 +1237,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              "maneuver_success_factor" => 0.2,
              "maneuver_result" => "accepted,missed",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_maneuver_review",
+               "prior_plan.scheduler_handoff_manifest.rows.source_maneuver_review",
              "trust_boundary" => "cadence_review_queue"
            } =
              Enum.find(
@@ -1251,7 +1252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
                  &1["timing_3sigma_s"] == 88.0 and
                  &1["execution_uncertainty_source"] == "cadence_maneuver_review_covariance" and
                  &1["feedback_source"] ==
-                   "prior_plan.cadence_import_manifest.rows.source_maneuver_review" and
+                   "prior_plan.scheduler_handoff_manifest.rows.source_maneuver_review" and
                  &1["derivation_reasons"] == ["maneuver_review_uncertainty"])
            )
 
@@ -1263,7 +1264,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchLocalOperationalFeedback
              "target_id" => "target_a",
              "observation_success_factor" => cadence_observation_success_factor,
              "observation_result" => "accepted,failed",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_feedback",
+             "feedback_source" => "prior_plan.scheduler_handoff_manifest.rows.source_feedback",
              "trust_boundary" => "cadence_review_queue"
            } = List.first(cadence_realized_branch["events"])
 

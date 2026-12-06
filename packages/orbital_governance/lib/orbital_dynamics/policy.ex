@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Policy do
   Shared policy classification for planning artifacts.
 
   The module returns artifact rows only. It does not approve, schedule, or
-  execute operational work; it classifies planner recommendations so Cadence and
+  execute operational work; it classifies planner recommendations so the scheduler and
   operators can see which rule or fallback boundary was applied.
   """
 
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Policy do
       model: :artifact_only_approval_policy_classification,
       validation_level: :artifact_contract,
       classifications: @classifications,
-      cadence_import_statuses: cadence_import_statuses(),
+      scheduler_handoff_statuses: scheduler_handoff_statuses(),
       direction_aliases: RequirementContext.direction_aliases(),
       match_dimensions: [
         :action,
@@ -175,8 +175,8 @@ defmodule OrbitalDynamics.Policy do
         :review_queues,
         :review_queue_key,
         :review_queue_keys,
-        :cadence_import_status,
-        :cadence_import_statuses,
+        :scheduler_handoff_status,
+        :scheduler_handoff_statuses,
         :capacity_fraction_min,
         :capacity_fraction_max,
         :actual_completion_fraction_min,
@@ -380,9 +380,9 @@ defmodule OrbitalDynamics.Policy do
   end
 
   @doc """
-  Cadence import status vocabulary shared by policy rule matches and the timeline.
+  scheduler handoff status vocabulary shared by policy rule matches and the timeline.
   """
-  def cadence_import_statuses, do: OrbitalDynamics.Timeline.CadenceImportPolicy.statuses()
+  def scheduler_handoff_statuses, do: OrbitalDynamics.Timeline.SchedulerHandoffPolicy.statuses()
 
   @doc "Known model limits as strings."
   def model_limits do

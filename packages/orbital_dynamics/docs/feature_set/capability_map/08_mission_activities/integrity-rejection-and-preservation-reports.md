@@ -18,7 +18,7 @@
 
 Executable validation checks these against rows, and `Timeline.capabilities/0` advertises them for catalog consumers — without selecting candidates or mutating schedules.
 
-Reviewable rejected rows flow through `candidate_rejection_review` and `review_candidate_rejection` Cadence-import handoff rows.
+Reviewable rejected rows flow through `candidate_rejection_review` and `review_candidate_rejection` scheduler-handoff handoff rows.
 
 ## Timeline integrity report
 
@@ -55,9 +55,9 @@ timeline-integrity replay summary preserves row-derived issue/review counts,
 issue-type and required-action maps, review activity/timeline routing,
 dependency/exclusivity evidence IDs, source paths, and trust-boundary evidence
 without mutating timelines, selecting candidates, approving imports, or writing
-to Cadence.
+to the scheduler.
 
-Operational timeline validation fixtures now also check row-derived operational-kind, status, approval, Cadence-import, required-action, integrity-issue, and row-ID routing maps.
+Operational timeline validation fixtures now also check row-derived operational-kind, status, approval, scheduler-handoff, required-action, integrity-issue, and row-ID routing maps.
 
 An executable registry-derived coverage guard additionally requires every
 current `timeline_*` contract and the explicit activity, approval,
@@ -100,7 +100,7 @@ Integrity counts, issue-type summaries, and flattened evidence ID lists are cros
 - Protection decision.
 - Match strategy.
 - Review flags.
-- Row-derived status, feedback-kind, match-strategy, Cadence-import-status, and
+- Row-derived status, feedback-kind, match-strategy, scheduler-handoff-status, and
   protection-decision count maps.
 - Model limits.
 - Row-level evidence.
@@ -119,7 +119,7 @@ idempotent inputs by the preservation-report facade when downstream queues
 already hold the standalone preservation artifact.
 Existing `timeline_preservation_status.v1` artifacts are accepted the same way
 by the single-activity preservation-status facade.
-Operator-review packages and Cadence-import manifests flatten the
+Operator-review packages and scheduler-handoff manifests flatten the
 summary-derived protection-category counts and category-keyed activity/timeline
 ID maps into preservation handoff rows, while retaining the row-local
 protection decision, category, and reason evidence.
@@ -136,7 +136,7 @@ This lets quality gates and import adapters route transition work without walkin
 
 The single-activity transition-decision helper applies the same selected timeline-integrity dependency gate as transition application, so unchanged rows with missing dependencies are reviewable before downstream import selection.
 
-Operator-review packages and Cadence-import manifests preserve source/replacement and selected self-dependency evidence from diff and transition-application rows, instead of flattening it into missing-dependency fields.
+Operator-review packages and scheduler-handoff manifests preserve source/replacement and selected self-dependency evidence from diff and transition-application rows, instead of flattening it into missing-dependency fields.
 
 ## Dependency impact summary
 
@@ -148,7 +148,7 @@ Operator-review packages and Cadence-import manifests preserve source/replacemen
 
 This is done without mutating schedules or approving work.
 
-Operator-review packages and Cadence-import manifests flatten the
+Operator-review packages and scheduler-handoff manifests flatten the
 summary-derived impacted dependency and exclusivity ID sets into
 dependency-impact review rows, while retaining row-local dependency/exclusivity
 evidence. Adapter queues can route compact handoffs by aggregate dependency
@@ -162,12 +162,12 @@ Operational timeline and realized-activity contracts now type planned fixed-rate
 
 - **Lifecycle and approval statuses** — Operational timeline lifecycle statuses and approval statuses are now schema-visible from the same capability surface, so unsupported provider lifecycle or approval states are preserved as review-gated invalid activity rows instead of entering persisted rows as arbitrary strings.
 - **Required operator actions** — Also schema-visible from `Timeline.capabilities/0`, keeping monitor, prepare-import, review, resolve, and duplicate/integrity routing vocabulary aligned with executable validation.
-- **Cadence import status routing** — Likewise schema-visible, so present/invalid/missing/not-applicable import boundaries cannot drift into arbitrary operational timeline row values.
+- **scheduler handoff status routing** — Likewise schema-visible, so present/invalid/missing/not-applicable import boundaries cannot drift into arbitrary operational timeline row values.
 - **Execution boundary** — The artifact-only `execution_boundary` is constrained to `planned_not_commanded` in exported schema and executable validation.
 
 ## V2 plan-delta and repair metadata
 
-- V2 plan-delta rows now expose explicit source/replacement activity-context maps and timeline links, and V2 plan-delta operator-review rows lift those timeline identities for Cadence-facing import/review products.
+- V2 plan-delta rows now expose explicit source/replacement activity-context maps and timeline links, and V2 plan-delta operator-review rows lift those timeline identities for scheduler-facing import/review products.
 - Reusable activity context now flattens station-calendar entry and provider-calendar provider/entry identity from nested provider source evidence, while preserving the full source entry and overlap audit trail.
 - V2 repair metadata summarizes preserved and changed locked, approved, and
   executed timeline items under `timeline_protection`. Executable

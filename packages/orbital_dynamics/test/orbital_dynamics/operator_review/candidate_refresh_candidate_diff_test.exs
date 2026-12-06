@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "candidate refresh source candidate diff reports become operator review rows" do
     artifact = %{
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
              "source_candidate_diff" => %{"id" => "old_refresh_observe"}
            } = List.first(package["rows"])
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_artifact_type" => "candidate_refresh.v1",
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateDiffTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 

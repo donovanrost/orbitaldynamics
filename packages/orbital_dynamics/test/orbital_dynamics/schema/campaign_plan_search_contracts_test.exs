@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
     )
   end
 
-  test "requires exact review and Cadence copies and rejects stale handoffs without a trace" do
+  test "requires exact review and the scheduler copies and rejects stale handoffs without a trace" do
     plan = valid_plan()
 
     stale_review =
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
     assert_invalid(stale_review, "operator_review_package.rows")
 
     stale_cadence =
-      update_in(plan, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(plan, ["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn
           %{"import_action" => "review_local_search"} = row ->
             put_in(row, ["source_review_row", "selected_timeline_score"], -1.0)
@@ -141,11 +141,11 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
         end)
       end)
 
-    assert_invalid(stale_cadence, "cadence_import_manifest.rows")
+    assert_invalid(stale_cadence, "scheduler_handoff_manifest.rows")
 
     stale_without_trace = Map.delete(plan, "optimizer_search_trace")
     assert_invalid(stale_without_trace, "operator_review_package.rows")
-    assert_invalid(stale_without_trace, "cadence_import_manifest.rows")
+    assert_invalid(stale_without_trace, "scheduler_handoff_manifest.rows")
   end
 
   test "public trace and enclosing plan validation return path errors for malformed recursive terms" do
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
   test "trace authority rejects coherently rebased approved and ready handoff summaries" do
     plan = valid_plan()
     package = plan["operator_review_package"]
-    manifest = plan["cadence_import_manifest"]
+    manifest = plan["scheduler_handoff_manifest"]
 
     {forged_review_rows, forged_review_row} =
       replace_row(package["rows"], "review_type", "local_search_review", fn row ->
@@ -361,7 +361,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
         |> Map.put("local_search_review|review_local_search|approved", 1)
       end)
 
-    {forged_cadence_rows, _forged_cadence_row} =
+    {forged_scheduler_handoff_rows, _forged_scheduler_handoff_row} =
       replace_row(manifest["rows"], "import_action", "review_local_search", fn row ->
         row
         |> Map.put("approval_status", "approved")
@@ -371,7 +371,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
 
     forged_manifest =
       manifest
-      |> Map.put("rows", forged_cadence_rows)
+      |> Map.put("rows", forged_scheduler_handoff_rows)
       |> Map.update!("ready_count", &(&1 + 1))
       |> Map.update!("review_required_count", &(&1 - 1))
       |> Map.update!("import_status_counts", fn counts ->
@@ -383,10 +383,10 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
     forged_plan =
       plan
       |> Map.put("operator_review_package", forged_package)
-      |> Map.put("cadence_import_manifest", forged_manifest)
+      |> Map.put("scheduler_handoff_manifest", forged_manifest)
 
     assert_invalid(forged_plan, "operator_review_package")
-    assert_invalid(forged_plan, "cadence_import_manifest")
+    assert_invalid(forged_plan, "scheduler_handoff_manifest")
   end
 
   test "deletion, duplication, and reordering of local-search handoffs fail closed" do
@@ -415,30 +415,36 @@ defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
       "operator_review_package"
     )
 
-    cadence_rows = plan["cadence_import_manifest"]["rows"]
-    local_import = Enum.find(cadence_rows, &(&1["import_action"] == "review_local_search"))
+    scheduler_handoff_rows = plan["scheduler_handoff_manifest"]["rows"]
+
+    local_import =
+      Enum.find(scheduler_handoff_rows, &(&1["import_action"] == "review_local_search"))
 
     without_local_import =
-      Enum.reject(cadence_rows, &(&1["import_action"] == "review_local_search"))
+      Enum.reject(scheduler_handoff_rows, &(&1["import_action"] == "review_local_search"))
 
     assert_invalid(
-      put_in(plan, ["cadence_import_manifest", "rows"], without_local_import),
-      "cadence_import_manifest"
+      put_in(plan, ["scheduler_handoff_manifest", "rows"], without_local_import),
+      "scheduler_handoff_manifest"
     )
 
     assert_invalid(
-      put_in(plan, ["cadence_import_manifest", "rows"], cadence_rows ++ [local_import]),
-      "cadence_import_manifest"
+      put_in(
+        plan,
+        ["scheduler_handoff_manifest", "rows"],
+        scheduler_handoff_rows ++ [local_import]
+      ),
+      "scheduler_handoff_manifest"
     )
 
     reordered_import =
-      cadence_rows
+      scheduler_handoff_rows
       |> List.delete(local_import)
       |> List.insert_at(0, local_import)
 
     assert_invalid(
-      put_in(plan, ["cadence_import_manifest", "rows"], reordered_import),
-      "cadence_import_manifest"
+      put_in(plan, ["scheduler_handoff_manifest", "rows"], reordered_import),
+      "scheduler_handoff_manifest"
     )
   end
 

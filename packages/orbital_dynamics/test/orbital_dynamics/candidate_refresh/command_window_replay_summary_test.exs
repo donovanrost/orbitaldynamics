@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowReplaySummaryTest do
         "command_execution" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_command_window_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }

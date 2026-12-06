@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
              },
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"],
              "review_only_quality_gate_row_ids" => [
                "quality_gate:activity_1:operator_training"
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
              "source_report_quality_gate_failed_schema_validation_quality_gate_row_ids" => [
                "quality_gate:activity_1:schema_validation"
              ],
-             "source_report_quality_gate_schema_validation_gate_ids" => ["cadence_import"],
+             "source_report_quality_gate_schema_validation_gate_ids" => ["scheduler_handoff"],
              "source_reports" => %{
                "quality_gate_report" => %{
                  "paths" => [
@@ -300,7 +300,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
              "failed_schema_validation_quality_gate_row_ids" => [
                "quality_gate:activity_1:schema_validation"
              ],
-             "schema_validation_gate_ids" => ["cadence_import"],
+             "schema_validation_gate_ids" => ["scheduler_handoff"],
              "blocked_quality_gate_row_ids" => ["quality_gate:activity_1:schema_validation"],
              "branch_local_review_pressure" => true,
              "branch_local_import_pressure" => false,
@@ -625,7 +625,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
       ],
       "required_operator_roles" => ["contact_operator", "mission_director"],
       "required_training_ids" => ["contact_replan_drill"],
-      "required_certification_ids" => ["cadence_import_cert"],
+      "required_certification_ids" => ["scheduler_handoff_cert"],
       "required_qualification_ids" => ["sat_ops_current"],
       "quality_gate_row_ids_by_status" => %{
         "review_required" => ["quality_gate:activity_1:operator_training"]
@@ -645,10 +645,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
       "operator_training_gate_ids" => ["operator_training"],
       "operator_training_review_required" => true,
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "source" => "quality_gate_report.v1",
         "operator_authority" => "not_granted_by_operator_training_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "provenance" => %{"trust_boundary" => "operator_training_summary_fixture"}
@@ -676,18 +676,18 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateReplaySummaryTest do
       "quality_gate_row_ids_by_status" => %{
         "blocked" => ["quality_gate:activity_1:schema_validation"]
       },
-      "quality_gate_ids_by_status" => %{"blocked" => ["cadence_import"]},
+      "quality_gate_ids_by_status" => %{"blocked" => ["scheduler_handoff"]},
       "blocked_quality_gate_row_ids" => ["quality_gate:activity_1:schema_validation"],
       "review_required_quality_gate_row_ids" => [],
       "failed_schema_validation_quality_gate_row_ids" => [
         "quality_gate:activity_1:schema_validation"
       ],
-      "schema_validation_gate_ids" => ["cadence_import"],
+      "schema_validation_gate_ids" => ["scheduler_handoff"],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "source" => "quality_gate_report.v1",
         "operator_authority" => "not_granted_by_schema_validation_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "provenance" => %{"trust_boundary" => "schema_validation_summary_fixture"}

@@ -103,12 +103,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "campaign_strategy.v3",
           "rows" => [
             %{
-              "id" => "cadence_import:strategy_branch:malformed_feedback",
+              "id" => "scheduler_handoff:strategy_branch:malformed_feedback",
               "import_action" => "import_strategy_recommendation",
               "source_review_type" => "strategy_branch_comparison",
               "source_operational_feedback" => :bad_feedback
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
       Enum.find(
         artifact["operational_feedback_provenance"]["sources"],
         &(&1["source"] ==
-            "prior_plan.cadence_import_manifest.rows.source_operational_feedback")
+            "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback")
       )
 
     assert %{
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
            ] = operator_source["invalid_operational_feedback_sections"]
 
     assert %{
-             "source_report_contract" => "cadence_import_manifest.v1",
+             "source_report_contract" => "scheduler_handoff_manifest.v1",
              "source_report_row_count" => 1,
              "input_keys" => ["invalid_operational_feedback_input"],
              "invalid_operational_feedback_input" => true,
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
                "field" => "source_operational_feedback",
                "reason" => "strategy_operational_feedback_must_be_object",
                "invalid_feedback_shape" => "bad_feedback",
-               "row_id" => "cadence_import:strategy_branch:malformed_feedback",
+               "row_id" => "scheduler_handoff:strategy_branch:malformed_feedback",
                "source_review_type" => "strategy_branch_comparison"
              }
            ] = cadence_source["invalid_operational_feedback_sections"]
@@ -224,12 +224,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "rows" => [
             %{
-              "id" => "cadence_import:warning:candidate_refresh_feedback",
+              "id" => "scheduler_handoff:warning:candidate_refresh_feedback",
               "import_action" => "review_warning",
               "source_review_type" => "warning",
               "source_operational_feedback" => %{
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
       Enum.find(
         artifact["operational_feedback_provenance"]["sources"],
         &(&1["source"] ==
-            "prior_plan.cadence_import_manifest.rows.source_operational_feedback")
+            "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback")
       )
 
     assert %{
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
            ] = operator_source["invalid_operational_feedback_sections"]
 
     assert %{
-             "source_report_contract" => "cadence_import_manifest.v1",
+             "source_report_contract" => "scheduler_handoff_manifest.v1",
              "source_report_row_count" => 1,
              "input_keys" => ["invalid_operational_feedback_input"],
              "invalid_operational_feedback_input" => true,
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
                "field" => "source_operational_feedback",
                "reason" => "strategy_operational_feedback_must_be_object",
                "invalid_feedback_shape" => "feedback_snapshot",
-               "row_id" => "cadence_import:warning:candidate_refresh_feedback",
+               "row_id" => "scheduler_handoff:warning:candidate_refresh_feedback",
                "source_review_type" => "warning",
                "import_action" => "review_warning"
              }

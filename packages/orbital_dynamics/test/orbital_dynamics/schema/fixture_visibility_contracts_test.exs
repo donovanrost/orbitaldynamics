@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.FixtureVisibilityContractsTest do
 
   alias OrbitalDynamics.Schema
 
-  test "checked-in branch comparison and Cadence import row fields are schema-visible" do
+  test "checked-in branch comparison and scheduler handoff row fields are schema-visible" do
     assert_fixture_row_fields_are_schema_visible(
       "branch_comparison_report.v1",
       "study_results/branch_comparison_report_v1.json",
@@ -343,20 +343,20 @@ defmodule OrbitalDynamics.Schema.FixtureVisibilityContractsTest do
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "cadence_import_manifest.v1",
-      "study_results/cadence_import_manifest_v1.json",
+      "scheduler_handoff_manifest.v1",
+      "study_results/scheduler_handoff_manifest_v1.json",
       ["properties", "rows", "items", "properties"]
     )
 
     assert_fixture_fields_are_schema_visible(
-      "cadence_import_manifest.v1",
-      "study_results/cadence_import_manifest_v1.json",
+      "scheduler_handoff_manifest.v1",
+      "study_results/scheduler_handoff_manifest_v1.json",
       ["properties"]
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "cadence_import_manifest.v1",
-      "study_results/cadence_import_manifest_v1.json",
+      "scheduler_handoff_manifest.v1",
+      "study_results/scheduler_handoff_manifest_v1.json",
       ["properties", "rows", "items", "properties", "source_review_row", "properties"],
       fn artifact ->
         artifact
@@ -366,14 +366,14 @@ defmodule OrbitalDynamics.Schema.FixtureVisibilityContractsTest do
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "cadence_import_manifest.v1",
-      "study_results/cadence_import_resource_projection_battery_handoff_v1.json",
+      "scheduler_handoff_manifest.v1",
+      "study_results/scheduler_handoff_resource_projection_battery_handoff_v1.json",
       ["properties", "rows", "items", "properties"]
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "cadence_import_manifest.v1",
-      "study_results/cadence_import_resource_projection_battery_handoff_v1.json",
+      "scheduler_handoff_manifest.v1",
+      "study_results/scheduler_handoff_resource_projection_battery_handoff_v1.json",
       ["properties", "rows", "items", "properties", "source_review_row", "properties"],
       fn artifact ->
         artifact
@@ -383,14 +383,14 @@ defmodule OrbitalDynamics.Schema.FixtureVisibilityContractsTest do
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "cadence_import_manifest.v1",
-      "study_results/cadence_import_resource_pressure_v1.json",
+      "scheduler_handoff_manifest.v1",
+      "study_results/scheduler_handoff_resource_pressure_v1.json",
       ["properties", "rows", "items", "properties"]
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "cadence_import_manifest.v1",
-      "study_results/cadence_import_resource_pressure_v1.json",
+      "scheduler_handoff_manifest.v1",
+      "study_results/scheduler_handoff_resource_pressure_v1.json",
       ["properties", "rows", "items", "properties", "source_review_row", "properties"],
       fn artifact ->
         artifact

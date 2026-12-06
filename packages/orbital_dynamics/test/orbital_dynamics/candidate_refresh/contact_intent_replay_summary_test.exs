@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema}
   alias OrbitalDynamics.Communications.ContactIntent
 
   test "source report summary replays compact contact intent summaries" do
@@ -447,7 +447,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     intent_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "contact_intent_review"))
@@ -537,7 +537,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -575,7 +575,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
               }
             },
             "station_calendar_status_counts" => %{},
-            "cadence_import_status_counts" => %{},
+            "scheduler_handoff_status_counts" => %{},
             "policy_classification_counts" => %{},
             "direction_counts" => %{},
             "contact_ids_by_direction" => %{},
@@ -619,7 +619,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
            }
 
     assert summary["station_calendar_status_counts"] == %{}
-    assert summary["cadence_import_status_counts"] == %{}
+    assert summary["scheduler_handoff_status_counts"] == %{}
     assert summary["policy_classification_counts"] == %{}
     assert summary["direction_counts"] == %{}
     assert summary["contact_ids_by_direction"] == %{}
@@ -651,7 +651,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
               "dss_43" => ["intent_station_only"]
             },
             "station_calendar_status_counts" => %{},
-            "cadence_import_status_counts" => %{},
+            "scheduler_handoff_status_counts" => %{},
             "policy_classification_counts" => %{},
             "direction_counts" => %{},
             "contact_ids_by_direction" => %{},
@@ -690,7 +690,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
           "starts_at_s" => 10.0,
           "ends_at_s" => 70.0,
           "station_calendar_status" => "reserved",
-          "cadence_import_status" => "ready_for_import",
+          "scheduler_handoff_status" => "ready_for_import",
           "policy_classification" => "review_only",
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         },
@@ -704,7 +704,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
           "starts_at_s" => 80.0,
           "ends_at_s" => 130.0,
           "station_availability" => "unavailable",
-          "cadence_import_status" => "blocked",
+          "scheduler_handoff_status" => "blocked",
           "policy_classification" => "blocked_by_policy",
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         },
@@ -718,7 +718,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
           "starts_at_s" => 140.0,
           "ends_at_s" => 190.0,
           "capacity_fraction" => 0.0,
-          "cadence_import_status" => "review_required",
+          "scheduler_handoff_status" => "review_required",
           "policy_classification" => "analysis_only",
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         }
@@ -732,7 +732,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
                "reserved" => 1,
                "unavailable" => 1
              },
-             "source_report_contact_intent_cadence_import_status_counts" => %{
+             "source_report_contact_intent_scheduler_handoff_status_counts" => %{
                "blocked" => 1,
                "ready_for_import" => 1,
                "review_required" => 1
@@ -749,7 +749,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
                    "reserved" => 1,
                    "unavailable" => 1
                  },
-                 "cadence_import_status_counts" => %{
+                 "scheduler_handoff_status_counts" => %{
                    "blocked" => 1,
                    "ready_for_import" => 1,
                    "review_required" => 1

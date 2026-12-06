@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.PackageBuilder do
 
   alias Orbital.Artifact.Encoding
 
-  @cadence_import_statuses ~w(invalid missing not_applicable present)
+  @scheduler_handoff_statuses ~w(invalid missing not_applicable present)
 
   # Counter field => review type of the rows it counts.
   @type_counts [
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.OperatorReview.PackageBuilder do
       ) do
     rows =
       rows
-      |> Enum.map(&normalize_cadence_import_statuses/1)
+      |> Enum.map(&normalize_scheduler_handoff_statuses/1)
       |> Enum.map(&put_review_queue/1)
       |> Enum.with_index(1)
       |> Enum.map(fn {row, index} -> Map.put(row, "rank", index) end)
@@ -83,10 +83,11 @@ defmodule OrbitalDynamics.OperatorReview.PackageBuilder do
       "review_queue_counts" => count_by(rows, "review_queue_key"),
       "approval_status_counts" => count_by(rows, "approval_status"),
       "required_operator_action_counts" => count_by(rows, "required_operator_action"),
-      "cadence_import_status_counts" => count_by(rows, "cadence_import_status"),
-      "source_cadence_import_status_counts" => count_by(rows, "source_cadence_import_status"),
-      "replacement_cadence_import_status_counts" =>
-        count_by(rows, "replacement_cadence_import_status"),
+      "scheduler_handoff_status_counts" => count_by(rows, "scheduler_handoff_status"),
+      "source_scheduler_handoff_status_counts" =>
+        count_by(rows, "source_scheduler_handoff_status"),
+      "replacement_scheduler_handoff_status_counts" =>
+        count_by(rows, "replacement_scheduler_handoff_status"),
       "rows" => rows,
       "provenance" => provenance,
       "model_limits" => model_limits,
@@ -103,25 +104,25 @@ defmodule OrbitalDynamics.OperatorReview.PackageBuilder do
     Map.new(@type_counts, fn {field, type} -> {field, Map.get(frequencies, type, 0)} end)
   end
 
-  defp normalize_cadence_import_statuses(%{} = row) do
+  defp normalize_scheduler_handoff_statuses(%{} = row) do
     row
-    |> normalize_cadence_import_status_field("cadence_import_status")
-    |> normalize_cadence_import_status_field("source_cadence_import_status")
-    |> normalize_cadence_import_status_field("replacement_cadence_import_status")
+    |> normalize_scheduler_handoff_status_field("scheduler_handoff_status")
+    |> normalize_scheduler_handoff_status_field("source_scheduler_handoff_status")
+    |> normalize_scheduler_handoff_status_field("replacement_scheduler_handoff_status")
   end
 
-  defp normalize_cadence_import_status_field(row, field) do
+  defp normalize_scheduler_handoff_status_field(row, field) do
     case Map.fetch(row, field) do
       {:ok, status} ->
         normalized_status = Encoding.encode_scalar(status)
 
-        if normalized_status in @cadence_import_statuses do
+        if normalized_status in @scheduler_handoff_statuses do
           Map.put(row, field, normalized_status)
         else
           row
           |> Map.put(field, "invalid")
           |> Map.put("unsupported_#{field}", Encoding.encode_scalar(status))
-          |> maybe_mark_invalid_cadence_import(field)
+          |> maybe_mark_invalid_scheduler_handoff(field)
         end
 
       :error ->
@@ -129,22 +130,22 @@ defmodule OrbitalDynamics.OperatorReview.PackageBuilder do
     end
   end
 
-  defp maybe_mark_invalid_cadence_import(row, "cadence_import_status") do
+  defp maybe_mark_invalid_scheduler_handoff(row, "scheduler_handoff_status") do
     row
-    |> Map.put("invalid_cadence_import", true)
-    |> Map.put("has_cadence_import", false)
-    |> Map.put_new("invalid_cadence_import_reason", "unsupported_cadence_import_status")
+    |> Map.put("invalid_scheduler_handoff", true)
+    |> Map.put("has_scheduler_handoff", false)
+    |> Map.put_new("invalid_scheduler_handoff_reason", "unsupported_scheduler_handoff_status")
   end
 
-  defp maybe_mark_invalid_cadence_import(row, "source_cadence_import_status") do
-    Map.put(row, "source_has_cadence_import", false)
+  defp maybe_mark_invalid_scheduler_handoff(row, "source_scheduler_handoff_status") do
+    Map.put(row, "source_has_scheduler_handoff", false)
   end
 
-  defp maybe_mark_invalid_cadence_import(row, "replacement_cadence_import_status") do
-    Map.put(row, "replacement_has_cadence_import", false)
+  defp maybe_mark_invalid_scheduler_handoff(row, "replacement_scheduler_handoff_status") do
+    Map.put(row, "replacement_has_scheduler_handoff", false)
   end
 
-  defp maybe_mark_invalid_cadence_import(row, _field), do: row
+  defp maybe_mark_invalid_scheduler_handoff(row, _field), do: row
 
   defp put_review_queue(row) do
     review_type = review_queue_value(row["review_type"], "review")

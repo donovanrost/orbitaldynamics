@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert catalog.operations.contact_allocation ==
              Map.put(ContactAllocation.capabilities(), :handoff_artifacts, [
                "operator_review_package.v1",
-               "cadence_import_manifest.v1"
+               "scheduler_handoff_manifest.v1"
              ])
 
     assert :contact_intents_from_activities in catalog.operations.contact_intent.public_facades
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert :contact_intent_summary in catalog.operations.contact_intent.public_facades
     assert :resource_filter_policy in catalog.operations.resource_filter.public_facades
     assert catalog.operations.policy == OrbitalDynamics.Policy.capabilities()
-    assert catalog.operations.cadence_import == OrbitalDynamics.CadenceImport.capabilities()
+    assert catalog.operations.scheduler_handoff == OrbitalDynamics.HandoffManifest.capabilities()
 
     assert catalog.constraints.artifact_metric ==
              OrbitalDynamics.Constraints.ArtifactMetric.capabilities()
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
 
     assert "total_delta_v_km_s" in catalog.reporting.result_set.supported_objectives
     assert "campaign_plan.v1" in catalog.validation.schema.artifact_contracts
-    assert "cadence_import_manifest.v1" in catalog.validation.schema.artifact_contracts
+    assert "scheduler_handoff_manifest.v1" in catalog.validation.schema.artifact_contracts
     assert "operator_review_package.v1" in catalog.validation.schema.artifact_contracts
     assert "schema_validation_report.v1" in catalog.validation.schema.validation_report_contracts
     assert catalog.validation.schema.artifact_contract_count == map_size(Schema.contracts())

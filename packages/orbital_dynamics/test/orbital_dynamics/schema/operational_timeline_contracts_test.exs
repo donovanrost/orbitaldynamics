@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Schema.OperationalTimelineContractsTest do
           "ends_at_s" => 60.0,
           "ground_station_id" => "equator",
           "has_source_window" => true,
-          "has_cadence_import" => true,
+          "has_scheduler_handoff" => true,
           "timeline_identity" => %{
             "timeline_id" => "timeline:leo_1:downlink:equator:0.0",
             "activity_id" => "contact_1",

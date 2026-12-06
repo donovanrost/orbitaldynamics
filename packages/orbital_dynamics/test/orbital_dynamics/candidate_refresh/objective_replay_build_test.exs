@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              Schema.validate_artifact(artifact)
   end
 
-  test "replays score term collection latency gaps from Cadence import manifests" do
+  test "replays score term collection latency gaps from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "score_term_report.v1",
       "rows" => [
@@ -297,14 +297,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
       ]
     }
 
-    manifest = CadenceImport.from_score_term_report(report)
+    manifest = HandoffManifest.from_score_term_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -438,7 +438,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              Schema.validate_artifact(artifact)
   end
 
-  test "replays objective tradeoff collection latency gaps from Cadence import manifests" do
+  test "replays objective tradeoff collection latency gaps from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "objective_tradeoff_report.v1",
       "tradeoffs" => [
@@ -459,14 +459,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
       ]
     }
 
-    manifest = CadenceImport.from_objective_tradeoff_report(report)
+    manifest = HandoffManifest.from_objective_tradeoff_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 

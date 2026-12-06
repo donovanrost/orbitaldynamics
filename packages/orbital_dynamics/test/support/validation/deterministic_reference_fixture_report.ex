@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
 
   import OrbitalDynamics.Validation.TimelineHandoffFixtures,
     only: [
-      cadence_import_manifest_fixture_observations: 0,
+      scheduler_handoff_manifest_fixture_observations: 0,
       timeline_diff_report_fixture_observations: 0,
       timeline_feedback_report_fixture_observations: 0
     ]
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
 
   import OrbitalDynamics.Validation.ResourceSafetyFixtures,
     only: [
-      cadence_import_resource_projection_battery_handoff_fixture_observations: 0,
+      scheduler_handoff_resource_projection_battery_handoff_fixture_observations: 0,
       operator_review_resource_projection_battery_handoff_fixture_observations: 0,
       resource_filter_stale_margin_fixture_observations: 0,
       resource_projection_battery_handoff_fixture_observations: 0,
@@ -344,7 +344,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
 
   import OrbitalDynamics.Validation.ResourcePressureHandoffFixtures,
     only: [
-      cadence_import_resource_pressure_fixture_observations: 0,
+      scheduler_handoff_resource_pressure_fixture_observations: 0,
       operational_readiness_resource_pressure_fixture_observations: 0,
       operator_review_resource_pressure_fixture_observations: 0,
       quality_gate_resource_pressure_fixture_observations: 0
@@ -411,12 +411,12 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
         backend_acceptance_policy_fixture_observations(),
       "fixture.artifact.branch_comparison_report.v1" =>
         branch_comparison_report_fixture_observations(),
-      "fixture.artifact.cadence_import_manifest.v1" =>
-        cadence_import_manifest_fixture_observations(),
-      "fixture.artifact.cadence_import_manifest.resource_pressure_v1" =>
-        cadence_import_resource_pressure_fixture_observations(),
-      "fixture.artifact.cadence_import_manifest.resource_projection_battery_handoff_v1" =>
-        cadence_import_resource_projection_battery_handoff_fixture_observations(),
+      "fixture.artifact.scheduler_handoff_manifest.v1" =>
+        scheduler_handoff_manifest_fixture_observations(),
+      "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1" =>
+        scheduler_handoff_resource_pressure_fixture_observations(),
+      "fixture.artifact.scheduler_handoff_manifest.resource_projection_battery_handoff_v1" =>
+        scheduler_handoff_resource_projection_battery_handoff_fixture_observations(),
       "fixture.artifact.campaign_plan.leo_constellation_v1" =>
         campaign_plan_fixture_observations(),
       "fixture.artifact.campaign_repair.leo_constellation_v2" =>

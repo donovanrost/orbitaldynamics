@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReportSpec do
     contract: "operational_readiness_report.v1",
     family: "operational_readiness_report",
     version: 1,
-    nested_contracts: ["operator_review_package.v1", "cadence_import_manifest.v1"]
+    nested_contracts: ["operator_review_package.v1", "scheduler_handoff_manifest.v1"]
 
   schema_contract_field()
   schema_version_field()
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReportSpec do
 
     field :analysis_mode_source, :string
     field :blocked_import_count, :integer, min: 0
-    field :cadence_import_status_counts, map_of(integer(min: 0))
+    field :scheduler_handoff_status_counts, map_of(integer(min: 0))
     field :changed_field_counts, map_of(integer(min: 0))
     field :changed_timeline_ids, list_of(:stable_id)
     field :current_freshness_count, :integer, min: 0
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReportSpec do
     field :impacted_source_activity_ids, list_of(:stable_id)
     field :impacted_source_timeline_ids, list_of(:stable_id)
     field :import_status_counts, map_of(integer(min: 0))
-    field :invalid_cadence_import_count, :integer, min: 0
+    field :invalid_scheduler_handoff_count, :integer, min: 0
     field :invalidated_downstream_product_ids, list_of(:stable_id)
     field :invalidated_downstream_product_ids_by_reason, map_of(list_of(:stable_id))
     field :manifest_review_required_count, :integer, min: 0
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReportSpec do
     field :approval_status_counts, map_of(integer(min: 0))
     field :blocked_import_count, :integer, min: 0
     field :blocked_review_count, :integer, min: 0
-    field :cadence_import_status_counts, map_of(integer(min: 0))
+    field :scheduler_handoff_status_counts, map_of(integer(min: 0))
     field :changed_field_counts, map_of(integer(min: 0))
     field :changed_timeline_ids, list_of(:stable_id)
     field :current_freshness_count, :integer, min: 0
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReportSpec do
     field :import_action_counts, map_of(integer(min: 0))
     field :import_row_count, :integer, min: 0
     field :import_status_counts, map_of(integer(min: 0))
-    field :invalid_cadence_import_count, :integer, min: 0
+    field :invalid_scheduler_handoff_count, :integer, min: 0
     field :invalidated_downstream_product_ids, list_of(:stable_id)
     field :invalidated_downstream_product_ids_by_reason, map_of(list_of(:stable_id))
     field :manifest_review_required_count, :integer, min: 0

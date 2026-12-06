@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CampaignPlanner
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -313,7 +313,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "source_resource_projection" => %{"spacecraft_id" => "sunlit"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "resource_projection_review")
              )
 
@@ -329,7 +329,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(get_in(&1, ["source_review_row", "source"]) ==
                    "campaign_plan.resource_projection_flow_summary.projected_resources")
              )
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(get_in(&1, ["source_review_row", "source"]) ==
                    "campaign_plan.timeline_activity_precondition_summaries[0].summary")
              )
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
                &(&1["review_type"] == "timeline_integrity_review")
              )
 
-    integrity_issue_import = CadenceImport.from_campaign_artifact(integrity_issue_artifact)
+    integrity_issue_import = HandoffManifest.from_campaign_artifact(integrity_issue_artifact)
 
     assert %{
              "import_action" => "review_timeline_integrity",
@@ -452,7 +452,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              )
 
     blocked_precondition_import =
-      CadenceImport.from_campaign_artifact(blocked_precondition_artifact)
+      HandoffManifest.from_campaign_artifact(blocked_precondition_artifact)
 
     assert %{
              "import_action" => "review_timeline_precondition",
@@ -498,14 +498,14 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "status" => "review_required",
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "review_required_gate_ids" => review_required_gate_ids
            } = artifact["quality_gate_report"]
 
     assert source_readiness_report_id == artifact["operational_readiness_report"]["report_id"]
     assert "operator_review" in review_required_gate_ids
-    assert "cadence_import" in review_required_gate_ids
+    assert "scheduler_handoff" in review_required_gate_ids
 
     assert {:ok, %{"schema_contract" => "quality_gate_report.v1"}} =
              Schema.validate_artifact(artifact["quality_gate_report"])
@@ -530,7 +530,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
                  "locked" => false,
                  "target_id" => "target_a",
                  "has_source_window" => true,
-                 "has_cadence_import" => true,
+                 "has_scheduler_handoff" => true,
                  "timeline_identity" => %{
                    "activity_id" => ^selected_id,
                    "activity_type" => "observe",
@@ -681,7 +681,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "source_score_term" => %{"term_key" => "activity_score"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "score_term_review" and
                    &1["term_key"] == "activity_score")
              )
@@ -696,7 +696,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "source_objective_tradeoff" => %{"scenario_id" => "sunlit"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "objective_tradeoff_review")
              )
 

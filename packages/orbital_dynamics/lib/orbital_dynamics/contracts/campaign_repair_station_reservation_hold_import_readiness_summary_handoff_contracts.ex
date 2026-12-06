@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationReservationHoldImportRe
 
     issues
     |> validate_operator_handoff(artifact, expected_sources, source_reservations)
-    |> validate_cadence_handoff(artifact, expected_sources, source_reservations)
+    |> validate_scheduler_handoff_fields(artifact, expected_sources, source_reservations)
   end
 
   def validate(issues, _artifact), do: issues
@@ -65,30 +65,30 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationReservationHoldImportRe
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_reservations
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_summary_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_summary_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain the exact source station-reservation hold import-readiness import rows"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing source station-reservation hold import-readiness identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_reservations,
       [["source_station_reservation"], ["source_review_row", "source_station_reservation"]],
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationReservationHoldImportRe
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _expected_sources,
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationReservationHoldImportRe
       hold_import_readiness_source?(row_source(row))
   end
 
-  defp cadence_summary_row?(row) do
+  defp scheduler_handoff_summary_row?(row) do
     (Map.get(row, "source_review_type") == "station_reservation_review" or
        Map.get(row, "import_action") == "review_station_reservation") and
       hold_import_readiness_source?(row_source(row))

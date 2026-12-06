@@ -1,14 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
 
-  test "replays source contact intents from operator review packages and Cadence import manifests" do
+  test "replays source contact intents from operator review packages and scheduler handoff manifests" do
     intent = %{
       "schema_contract" => "contact_intent.v1",
       "id" => "prior_contact_intent_reserved",
@@ -28,11 +28,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
     }
 
     package = OperatorReview.from_contact_intent(intent)
-    manifest = CadenceImport.from_contact_intent(intent)
+    manifest = HandoffManifest.from_contact_intent(intent)
 
     for source <- [
           %{"source_operator_review_package" => package},
-          %{"source_cadence_import_manifest" => manifest}
+          %{"source_scheduler_handoff_manifest" => manifest}
         ] do
       artifact =
         result_set()
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
     }
 
     package = OperatorReview.from_contact_intent(intent)
-    manifest = CadenceImport.from_contact_intent(intent)
+    manifest = HandoffManifest.from_contact_intent(intent)
 
     for {source, expected_path} <- [
           {
@@ -101,11 +101,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
             %{
               "source_result_artifact" => %{
                 "schema_contract" => "result_artifact.v1",
-                "cadence_import_manifest" => manifest,
+                "scheduler_handoff_manifest" => manifest,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
             },
-            "source_result_artifact.cadence_import_manifest.rows.source_contact_intent[0]"
+            "source_result_artifact.scheduler_handoff_manifest.rows.source_contact_intent[0]"
           }
         ] do
       artifact =

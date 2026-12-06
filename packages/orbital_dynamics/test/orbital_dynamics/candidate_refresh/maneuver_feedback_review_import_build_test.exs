@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackReviewImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackReviewImportBuildTest
              Schema.validate_artifact(artifact)
   end
 
-  test "replays maneuver feedback rows from Cadence import manifests" do
+  test "replays maneuver feedback rows from scheduler handoff manifests" do
     report =
       maneuver_feedback_report(
         "burn_review_import",
@@ -43,14 +43,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackReviewImportBuildTest
         execution_uncertainty: nil
       )
 
-    manifest = CadenceImport.from_maneuver_review_report(report)
+    manifest = HandoffManifest.from_maneuver_review_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackReviewImportBuildTest
              "provenance",
              "operational_feedback",
              "source_maneuver_review_report_paths"
-           ]) == ["source_cadence_import_manifest.rows.source_maneuver_review"]
+           ]) == ["source_scheduler_handoff_manifest.rows.source_maneuver_review"]
 
     assert get_in(artifact, [
              "provenance",

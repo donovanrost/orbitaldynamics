@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalQualityGateImportReadi
     artifact =
       artifact
       |> Map.put("source_operational_quality_gate_import_readiness_summary", source_summary)
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     %{artifact: artifact}
   end

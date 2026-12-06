@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Communications.CommandWindow
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.Activity
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
@@ -221,7 +221,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
             ground_station_id: :dss_14,
             direction: :tracking,
             approval_status: :approved,
-            cadence_import: %{activity_type: :tracking, external_id: :track_1}
+            scheduler_handoff: %{activity_type: :tracking, external_id: :track_1}
           },
           Activity.planned_contact!(:uplink_1, 70.0, 80.0, :dss_14, :uplink,
             approval_status: :approved,
@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert report["review_required_count"] == 2
 
     assert report["review_activity_ids_by_required_operator_action"] == %{
-             "prepare_cadence_import" => ["uplink_1"],
+             "prepare_scheduler_handoff" => ["uplink_1"],
              "review_command_contact" => ["cmd_1"]
            }
 
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "exclusive_with_timeline_ids" => ["timeline:uplink_1"],
              "required_operator_action" => "review_command_contact",
              "operator_action_reason" => "command_boundary_requires_review",
-             "cadence_import_status" => "missing",
+             "scheduler_handoff_status" => "missing",
              "execution_boundary" => "planned_not_commanded",
              "activity_context" => %{
                "command_window_id" => "command_window:cmd_1",
@@ -304,14 +304,14 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "activity_id" => "track_1",
              "window_type" => "tracking_window",
              "required_operator_action" => "monitor_activity",
-             "cadence_import_status" => "present",
-             "cadence_import_type" => "tracking"
+             "scheduler_handoff_status" => "present",
+             "scheduler_handoff_type" => "tracking"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "track_1"))
 
     assert %{
              "activity_id" => "uplink_1",
              "window_type" => "uplink_window",
-             "required_operator_action" => "prepare_cadence_import",
+             "required_operator_action" => "prepare_scheduler_handoff",
              "activity_context" => %{
                "command_window_id" => "command_window:uplink_1",
                "command_window_type" => "uplink_window"
@@ -464,7 +464,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
            } = uplink_row
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
 
     review_rows = Map.new(review["rows"], &{&1["activity_id"], &1})
 
@@ -532,7 +532,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -615,7 +615,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
            ] = report["rows"]
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
 
     assert [
              %{
@@ -655,7 +655,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -721,7 +721,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
            ] = report["rows"]
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
 
     assert [
              %{
@@ -759,7 +759,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -909,7 +909,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_reservation_match_status" => "matched"
            } = review_row
 
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
     [import_row] = import["rows"]
 
     assert %{
@@ -925,7 +925,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -956,7 +956,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
             ground_station_id: :dss_14,
             direction: :tracking,
             approval_status: :approved,
-            cadence_import: %{
+            scheduler_handoff: %{
               activity_type: :tracking,
               external_id: :tracking_nested_reserved
             },
@@ -1035,7 +1035,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_reservation_match_status" => "overlap"
            } = review_row
 
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
     [import_row] = import["rows"]
 
     assert %{
@@ -1054,7 +1054,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1084,7 +1084,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
             ground_station_id: :dss_14,
             direction: :tracking,
             approval_status: :approved,
-            cadence_import: %{
+            scheduler_handoff: %{
               activity_type: :tracking,
               external_id: :tracking_multi_reserved
             },
@@ -1157,7 +1157,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_calendar_reservation_expires_at_s" => [420.0, 540.0]
            } = review_row
 
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
     [import_row] = import["rows"]
 
     assert %{
@@ -1174,7 +1174,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1248,7 +1248,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
 
     assert [
              %{
@@ -1287,7 +1287,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1322,7 +1322,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
             ground_station_id: :dss_14,
             direction: :tracking,
             approval_status: :approved,
-            cadence_import: %{activity_type: :tracking, external_id: :track_1}
+            scheduler_handoff: %{activity_type: :tracking, external_id: :track_1}
           }
         ],
         approval_policy: %{policy_bundle_id: "contact_command_review_v1"}
@@ -1440,7 +1440,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
            } = List.first(report["rows"])
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
 
     assert %{
              "review_type" => "command_window_review",
@@ -1463,7 +1463,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1520,7 +1520,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
            } = command
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -1540,7 +1540,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1593,7 +1593,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
            } = rows["cmd_status_blocked"]
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
     review_rows = Map.new(review["rows"], &{&1["activity_id"], &1})
     import_rows = Map.new(import["rows"], &{&1["activity_id"], &1})
 
@@ -1618,7 +1618,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "activity_id" => "cmd_blocked_executed",
              "approval_status" => "blocked_by_policy",
              "required_operator_action" => "resolve_blocked_activity",
-             "import_status" => "blocked_missing_cadence_import"
+             "import_status" => "blocked_missing_scheduler_handoff"
            } = import_rows["cmd_blocked_executed"]
 
     assert %{
@@ -1626,7 +1626,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "activity_id" => "cmd_status_blocked",
              "status" => "blocked_by_policy",
              "required_operator_action" => "resolve_blocked_activity",
-             "import_status" => "blocked_missing_cadence_import"
+             "import_status" => "blocked_missing_scheduler_handoff"
            } = import_rows["cmd_status_blocked"]
 
     assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
@@ -1635,7 +1635,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1821,7 +1821,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
             direction: :tracking,
             status: :planned,
             approval_status: :approved,
-            cadence_import: %{activity_type: :tracking, external_id: :tracking_direct_outage},
+            scheduler_handoff: %{activity_type: :tracking, external_id: :tracking_direct_outage},
             station_availability: :available,
             station_calendar_status: "Offline",
             station_calendar_entry_id: :direct_outage_1,
@@ -1893,7 +1893,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              }
            } = review_row
 
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
     [import_row] = import["rows"]
 
     assert %{
@@ -1913,7 +1913,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1930,7 +1930,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
             ground_station_id: :dss_14,
             direction: :tracking,
             approval_status: :approved,
-            cadence_import: %{activity_type: :tracking, external_id: :tracking_maintenance}
+            scheduler_handoff: %{activity_type: :tracking, external_id: :tracking_maintenance}
           }
         ],
         station_calendar: [
@@ -2008,7 +2008,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "station_calendar_entry_id" => "dss_14_maintenance"
            } = review_row
 
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
     import_row = hd(import["rows"])
 
     assert %{
@@ -2024,7 +2024,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -2041,7 +2041,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
             ground_station_id: :dss_14,
             direction: :uplink,
             approval_status: :approved,
-            cadence_import: %{activity_type: :command, external_id: :cmd_provider_list}
+            scheduler_handoff: %{activity_type: :command, external_id: :cmd_provider_list}
           }
         ],
         station_calendar: [
@@ -2117,7 +2117,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
            } = report
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
 
     assert %{
              "review_type" => "command_window_review",
@@ -2139,11 +2139,11 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
-  test "station-calendar review supersedes missing cadence import without dropping import context" do
+  test "station-calendar review supersedes missing scheduler handoff without dropping import context" do
     report =
       CommandWindow.report(
         [
@@ -2185,11 +2185,11 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
              "rows" => [
                %{
                  "activity_id" => "cmd_missing_import_reserved",
-                 "cadence_import_status" => "missing",
+                 "scheduler_handoff_status" => "missing",
                  "required_operator_action" => "review_command_window_station_calendar",
                  "operator_action_reason" => "station_calendar_reserved_command_window",
-                 "superseded_required_operator_action" => "prepare_cadence_import",
-                 "superseded_operator_action_reason" => "cadence_import_missing",
+                 "superseded_required_operator_action" => "prepare_scheduler_handoff",
+                 "superseded_operator_action_reason" => "scheduler_handoff_missing",
                  "station_calendar_provider_id" => "ops_calendar",
                  "station_calendar_provider_entry_id" => "dss_14_reserved",
                  "station_calendar_reservation_ids" => ["reservation_1"]
@@ -2198,20 +2198,20 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
            } = report
 
     review = OperatorReview.from_command_window_report(report)
-    import = CadenceImport.from_command_window_report(report)
+    import = HandoffManifest.from_command_window_report(report)
 
     assert %{
              "required_operator_action" => "review_command_window_station_calendar",
-             "cadence_import_status" => "missing",
-             "superseded_required_operator_action" => "prepare_cadence_import",
+             "scheduler_handoff_status" => "missing",
+             "superseded_required_operator_action" => "prepare_scheduler_handoff",
              "station_calendar_provider_id" => "ops_calendar"
            } = hd(review["rows"])
 
     assert %{
              "import_action" => "review_command_window",
              "required_operator_action" => "review_command_window_station_calendar",
-             "cadence_import_status" => "missing",
-             "superseded_required_operator_action" => "prepare_cadence_import",
+             "scheduler_handoff_status" => "missing",
+             "superseded_required_operator_action" => "prepare_scheduler_handoff",
              "station_calendar_provider_id" => "ops_calendar"
            } = hd(import["rows"])
 
@@ -2221,7 +2221,7 @@ defmodule OrbitalDynamics.Communications.CommandWindowTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 

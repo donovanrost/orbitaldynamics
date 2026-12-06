@@ -455,7 +455,7 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts d
 
     manifest_rows =
       artifact
-      |> Map.get("cadence_import_manifest")
+      |> Map.get("scheduler_handoff_manifest")
       |> map_or_empty()
       |> Map.get("rows")
       |> proper_map_list()
@@ -539,7 +539,7 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts d
     )
     |> ensure(
       selected_imports == [],
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must not emit a selected recommendation import without a recommendable branch"
     )
   end
@@ -580,7 +580,7 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts d
     |> validate_non_importable_rows(
       counterfactual_rows,
       "$.operator_review_package.rows",
-      cadence_status?: true,
+      scheduler_handoff_status?: true,
       import_status?: false
     )
   end
@@ -599,13 +599,13 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts d
     issues
     |> ensure(
       Enum.sort(source_types) == ["strategy_branch_comparison", "strategy_tradeoff"],
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must retain exactly the branch and strategy-tradeoff counterfactual rows"
     )
     |> validate_non_importable_rows(
       counterfactual_rows,
-      "$.cadence_import_manifest.rows",
-      cadence_status?: true,
+      "$.scheduler_handoff_manifest.rows",
+      scheduler_handoff_status?: true,
       import_status?: true
     )
   end
@@ -618,15 +618,15 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationEligibilityContracts d
       |> ensure(row["review_only"] == true, path, "counterfactual rows must be review-only")
       |> ensure(row["importable"] == false, path, "counterfactual rows must be non-importable")
       |> ensure(
-        not Keyword.get(opts, :cadence_status?) or
-          row["cadence_import_status"] == "not_applicable",
+        not Keyword.get(opts, :scheduler_handoff_status?) or
+          row["scheduler_handoff_status"] == "not_applicable",
         path,
-        "counterfactual rows must have non-importable Cadence status"
+        "counterfactual rows must have non-importable scheduler status"
       )
       |> ensure(
-        row["has_cadence_import"] == false,
+        row["has_scheduler_handoff"] == false,
         path,
-        "counterfactual rows must not claim a Cadence import"
+        "counterfactual rows must not claim a scheduler handoff"
       )
       |> ensure(
         not Keyword.get(opts, :import_status?) or row["import_status"] == "not_applicable",

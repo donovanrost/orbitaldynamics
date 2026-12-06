@@ -13,7 +13,7 @@ Duplicate valid resource summaries for the same spacecraft or wildcard scope no
 longer choose a hidden winner; matching candidates are review-gated with
 `ambiguous_resource_summary`, `resource_summary_count`, source-quality/trust
 status summaries, and the source summary rows preserved for operator-review and
-Cadence-import handoff.
+scheduler-handoff handoff.
 The filter remains a planning artifact only; it does not simulate subsystem
 state or mutate schedules. Its
 `resource_filter_report.v1` artifact emits a top-level `model_limits` array
@@ -33,7 +33,7 @@ activity kind are also review-gated with source candidate evidence instead of
 clamping malformed feedback confidence into suppression, review, or import
 rows. Schema-facing suppressed rows sanitize those identity fields and
 station-calendar ID lists instead of creating phantom links. Both forms flow through
-operator-review and Cadence-import handoff instead of crashing or being dropped
+operator-review and scheduler-handoff handoff instead of crashing or being dropped
 before resource checks. Downlink, tracking, command, uplink, and health-check
 contact candidates are suppressed when the externally supplied summary declares
 `antenna_available: false`, including direction-only command/uplink/health-check
@@ -52,7 +52,7 @@ resource suppressions with row-level
 evidence, including payload/degraded-resource blockers and margin-pressure risk
 classifications. Suppressed resource rows always carry a deterministic
 `resource_blocking_dimension` (`fuel`, `payload`, `spacecraft_health`, `power`,
-`storage`, `antenna`, `thermal`, or `downlink`) so review queues and Cadence import
+`storage`, `antenna`, `thermal`, or `downlink`) so review queues and scheduler handoff
 adapters can group suppressions without requiring an approval-policy run.
 Invalid resource-filter summary rows can carry the same
 `approval_requirements`, `approval_rule_matches`, and `policy_decision.v1`
@@ -61,7 +61,7 @@ Suppressed downlink/contact rows also preserve schema-safe provider result
 labels from scalar, list-valued, or map-valued provider payloads, source
 contact/command success flags, feedback confidence factors,
 command result, and source labels through the resource-filter row, approval-policy
-activity context, operator-review row, and Cadence import row. This remains
+activity context, operator-review row, and scheduler handoff row. This remains
 evidence on an already resource-suppressed row;
 feedback alone does not create a resource suppression or mutate schedules.
 Externally supplied resource battery capacity, energy-used, state-of-charge,
@@ -107,7 +107,7 @@ Those suppressions also emit resource risk indicators so policy decisions
 explain both the matched authority rule and the underlying resource availability
 condition while preserving suppressed-row spacecraft, scenario, station, target,
 and direction scope for approval-rule matching and downstream
-operator-review/Cadence-import handoff rows. Resource suppression approval
+operator-review/scheduler-handoff handoff rows. Resource suppression approval
 requirements retain station-calendar
 ambiguity and reservation context when the suppressed contact came from a
 station-calendar-annotated candidate. V1 campaign and candidate-refresh
@@ -215,7 +215,7 @@ Invalid external summaries remain outside `projected_resources` as
 `source_resource_summary` evidence. Duplicate valid summaries for the same
 spacecraft or wildcard scope follow that same invalid-summary review path before
 projection arithmetic, preserving each competing source summary for operator
-review and Cadence import rather than emitting competing projected resource rows
+review and scheduler handoff rather than emitting competing projected resource rows
 for the same scope. ID-less wildcard summaries mixed with scoped summaries are
 also review-gated before projection, so a fleet-default fallback cannot double-count
 activities or compete with spacecraft-specific state.

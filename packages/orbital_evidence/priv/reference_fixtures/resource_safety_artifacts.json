@@ -1,5 +1,5 @@
 {
-  "fixture.artifact.cadence_import_manifest.resource_projection_battery_handoff_v1": {
+  "fixture.artifact.scheduler_handoff_manifest.resource_projection_battery_handoff_v1": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -8,14 +8,14 @@
       "import_action_counts": {
         "review_resource_projection": 1
       },
-      "model": "artifact_only_cadence_import_manifest",
+      "model": "artifact_only_scheduler_handoff_manifest",
       "model_limit_count": 4,
       "net_resource_projection_battery_energy_delta_wh": 15.0,
       "peak_resource_projection_battery_overuse_wh": 4.0,
       "resource_projection_battery_handoff_count": 1,
       "review_required_count": 1,
       "row_count": 1,
-      "schema_contract": "cadence_import_manifest.v1",
+      "schema_contract": "scheduler_handoff_manifest.v1",
       "source_artifact_type": "resource_projection_report.v1",
       "source_review_battery_handoff_count": 1,
       "source_review_type_counts": {
@@ -25,18 +25,18 @@
       "total_resource_projection_battery_energy_generated_wh": 8.0
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.cadence_import_manifest.resource_projection_battery_handoff_v1",
+    "id": "fixture.artifact.scheduler_handoff_manifest.resource_projection_battery_handoff_v1",
     "inputs": {
-      "artifact_path": "study_results/cadence_import_resource_projection_battery_handoff_v1.json",
-      "contract": "cadence_import_manifest.v1",
+      "artifact_path": "study_results/scheduler_handoff_resource_projection_battery_handoff_v1.json",
+      "contract": "scheduler_handoff_manifest.v1",
       "source_contract": "resource_projection_report.v1"
     },
     "known_limits": [
-      "internal checked-in artifact regression, not external Cadence API validation",
+      "internal checked-in artifact regression, not external scheduler API validation",
       "checks resource-projection battery handoff routing and no-write boundary only"
     ],
-    "model_id": "artifact.cadence_import_manifest.v1",
-    "reference_case": "checked-in Cadence import resource-projection battery handoff artifact",
+    "model_id": "artifact.scheduler_handoff_manifest.v1",
+    "reference_case": "checked-in scheduler handoff resource-projection battery handoff artifact",
     "tolerances": {
       "model_limit_count": 0,
       "net_resource_projection_battery_energy_delta_wh": 0.0,

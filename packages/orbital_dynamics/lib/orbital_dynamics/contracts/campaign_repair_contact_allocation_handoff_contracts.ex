@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
           source,
           source_label
         )
-        |> validate_cadence_handoff(artifact, source_rows, source, source_label)
+        |> validate_scheduler_handoff_fields(artifact, source_rows, source, source_label)
 
       _report ->
         issues
@@ -178,32 +178,32 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          allocation_rows,
          source,
          source_label
        ) do
     import_rows =
-      indexed_rows(Map.get(manifest, "rows"), &cadence_allocation_row?(&1, source))
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_allocation_row?(&1, source))
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(allocation_rows),
       "must contain one #{source_label} contact-allocation import row per enclosing report row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       List.duplicate(source, length(allocation_rows)),
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing #{source_label} contact-allocation source"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       allocation_rows,
       [
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _allocation_rows,
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
       expected_sources,
       family
     )
-    |> validate_source_summary_cadence_handoff(
+    |> validate_source_summary_scheduler_handoff_handoff(
       artifact,
       source_rows,
       expected_sources,
@@ -292,32 +292,32 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
        ),
        do: issues
 
-  defp validate_source_summary_cadence_handoff(
+  defp validate_source_summary_scheduler_handoff_handoff(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          source_rows,
          expected_sources,
          family
        ) do
     import_rows =
-      indexed_rows(Map.get(manifest, "rows"), &cadence_summary_row?(&1, family))
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_summary_row?(&1, family))
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(source_rows),
       "must contain one Repair source #{family.label} import row per producer review row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source #{family.label} source"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_rows,
       [
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
     )
   end
 
-  defp validate_source_summary_cadence_handoff(
+  defp validate_source_summary_scheduler_handoff_handoff(
          issues,
          _artifact,
          _source_rows,
@@ -348,7 +348,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
         expected_sources,
         family
       )
-      |> validate_source_summary_capacity_pack_cadence_handoff(
+      |> validate_source_summary_capacity_pack_scheduler_handoff_handoff(
         artifact,
         source_rows,
         expected_sources,
@@ -401,32 +401,32 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
        ),
        do: issues
 
-  defp validate_source_summary_capacity_pack_cadence_handoff(
+  defp validate_source_summary_capacity_pack_scheduler_handoff_handoff(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          source_rows,
          expected_sources,
          family
        ) do
     import_rows =
-      indexed_rows(Map.get(manifest, "rows"), &cadence_capacity_pack_row?(&1, family))
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_capacity_pack_row?(&1, family))
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(source_rows),
       "must contain one Repair source #{family.label} group import row per reduced-capacity group"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source #{family.label} group source"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_rows,
       [
@@ -437,7 +437,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
     )
   end
 
-  defp validate_source_summary_capacity_pack_cadence_handoff(
+  defp validate_source_summary_capacity_pack_scheduler_handoff_handoff(
          issues,
          _artifact,
          _source_rows,
@@ -696,7 +696,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
       allocation_source?(row_source(row), source)
   end
 
-  defp cadence_allocation_row?(row, source) do
+  defp scheduler_handoff_allocation_row?(row, source) do
     (Map.get(row, "source_review_type") == "contact_allocation_review" or
        Map.get(row, "import_action") == "review_contact_allocation") and
       allocation_source?(row_source(row), source)
@@ -707,7 +707,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
       summary_source?(row_source(row), family)
   end
 
-  defp cadence_summary_row?(row, family) do
+  defp scheduler_handoff_summary_row?(row, family) do
     (Map.get(row, "source_review_type") == "contact_allocation_review" or
        Map.get(row, "import_action") == "review_contact_allocation") and
       summary_source?(row_source(row), family)
@@ -718,7 +718,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationHandoffContra
       summary_source?(row_source(row), family)
   end
 
-  defp cadence_capacity_pack_row?(row, family) do
+  defp scheduler_handoff_capacity_pack_row?(row, family) do
     (Map.get(row, "source_review_type") == "contact_allocation_capacity_pack_review" or
        Map.get(row, "import_action") == "review_contact_allocation_capacity_pack") and
       summary_source?(row_source(row), family)

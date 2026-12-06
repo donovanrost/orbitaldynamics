@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&(row_source(&1) == @repair_source_objective))
              |> Enum.map(&{&1["objective"], &1["objective_status"], &1["target_id"]})
   end
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
   test "keeps additive source objective-satisfaction handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if row_source(row) == @repair_source_objective do
             row
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
     cadence_count_drift =
       put_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
         "source_objective_satisfaction_report.rows"
       )
 
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_objective_satisfaction", "rank"], 99)
@@ -133,15 +133,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source_objective_satisfaction",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_objective_satisfaction",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_objective_satisfaction",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_objective_satisfaction",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_objective_satisfaction",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveSatisfactionHandoffContr
 
   defp objective_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "objective_satisfaction_review" and
           row_source(&1) == @repair_source_objective)
     )

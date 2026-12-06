@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateRow do
   alias OrbitalDynamics.CampaignEvidence.AvailabilityReasons
 
   alias OrbitalDynamics.OperationalReadiness.AdapterBoundaryGate
-  alias OrbitalDynamics.OperationalReadiness.CadenceImportGate
+  alias OrbitalDynamics.OperationalReadiness.HandoffGate
   alias OrbitalDynamics.OperationalReadiness.OperatorTrainingGate
   alias OrbitalDynamics.OperationalReadiness.ResourceAvailabilityEvidence
   alias OrbitalDynamics.CampaignEvidence.SourceIdentity
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateRow do
     }
   end
 
-  defp context(%{"id" => "cadence_import"} = gate), do: CadenceImportGate.context(gate)
+  defp context(%{"id" => "scheduler_handoff"} = gate), do: HandoffGate.context(gate)
 
   defp context(%{"id" => "adapter_boundary"} = gate), do: AdapterBoundaryGate.context(gate)
 

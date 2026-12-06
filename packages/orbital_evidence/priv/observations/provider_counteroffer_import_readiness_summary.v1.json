@@ -2,7 +2,7 @@
   "contract": "provider_counteroffer_import_readiness_summary.v1",
   "observations": {
     "assumption_source": "assumptions.source",
-    "cadence_write": "assumptions.cadence_write",
+    "scheduler_write": "assumptions.scheduler_write",
     "counteroffer_count": "counteroffer_count",
     "counteroffer_ids_by_import_status": "counteroffer_ids_by_import_status",
     "counteroffer_ids_by_lock_deadline_status": "counteroffer_ids_by_lock_deadline_status",

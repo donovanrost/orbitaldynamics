@@ -159,8 +159,8 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
               ]
             },
             "execution_boundary" => "planned_not_commanded",
-            "cadence_import_status" => "present",
-            "has_cadence_import" => true,
+            "scheduler_handoff_status" => "present",
+            "has_scheduler_handoff" => true,
             "has_source_window" => false,
             "timeline_identity" => %{
               "timeline_id" => "timeline:cmd_1",

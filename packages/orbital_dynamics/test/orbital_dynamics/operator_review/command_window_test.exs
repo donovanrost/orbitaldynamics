@@ -79,10 +79,10 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
             "risk_count" => 0
           },
           "execution_boundary" => "planned_not_commanded",
-          "cadence_import_status" => "missing",
+          "scheduler_handoff_status" => "missing",
           "source_window_id" => "cmd_window_1",
           "has_source_window" => true,
-          "has_cadence_import" => false,
+          "has_scheduler_handoff" => false,
           "timeline_identity" => %{
             "timeline_id" => "timeline:cmd_1",
             "activity_id" => "cmd_1"
@@ -116,9 +116,9 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
           "locked" => false,
           "required_operator_action" => "monitor_activity",
           "execution_boundary" => "planned_not_commanded",
-          "cadence_import_status" => "present",
+          "scheduler_handoff_status" => "present",
           "has_source_window" => false,
-          "has_cadence_import" => true,
+          "has_scheduler_handoff" => true,
           "timeline_identity" => %{"timeline_id" => "timeline:track_1"}
         }
       ],
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
              "window_type" => "command_window",
              "required_operator_action" => "review_command_contact",
              "reason" => "command_boundary_requires_review",
-             "cadence_import_status" => "missing",
+             "scheduler_handoff_status" => "missing",
              "command_success" => false,
              "contact_result" => "accepted,dropped",
              "command_result" => "accepted,rejected",

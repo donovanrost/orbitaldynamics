@@ -43,11 +43,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
             "manifest_review_required_count" => 1,
             "blocked_import_count" => if(gate_classification == "blocked", do: 1, else: 0),
             "missing_import_count" => 1,
-            "invalid_cadence_import_count" => 1,
+            "invalid_scheduler_handoff_count" => 1,
             "freshness_status_counts" => %{"stale" => 1},
             "schema_validation_status_counts" => %{"fail" => 1},
             "import_status_counts" => %{"review_required_before_import" => 1},
-            "cadence_import_status_counts" => %{"missing" => 1},
+            "scheduler_handoff_status_counts" => %{"missing" => 1},
             "resource_availability_pressure_count" => 2,
             "resource_availability_reason_counts" => %{
               "ground_station_reserved" => 1,
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
            ]
 
     quality_gate_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == "urgent")

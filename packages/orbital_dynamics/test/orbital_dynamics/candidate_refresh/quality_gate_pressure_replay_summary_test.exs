@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGatePressureReplaySummaryTest 
       "manifest_review_required_count" => 0,
       "missing_import_count" => 0,
       "blocked_import_count" => 0,
-      "invalid_cadence_import_count" => 0,
+      "invalid_scheduler_handoff_count" => 0,
       "resource_availability_pressure_count" => 0,
       "readiness_level_counts" => %{},
       "import_classification_counts" => %{},
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGatePressureReplaySummaryTest 
       "gate_status_counts" => %{},
       "gate_classification_counts" => %{},
       "import_status_counts" => %{},
-      "cadence_import_status_counts" => %{},
+      "scheduler_handoff_status_counts" => %{},
       "resource_availability_reason_counts" => %{},
       "resource_availability_reason_ids" => [],
       "station_availability_reason_ids" => [],
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGatePressureReplaySummaryTest 
        "branch_local_review_pressure"},
       {"import status", %{"import_status_counts" => %{"review_required_before_import" => 1}},
        "branch_local_import_pressure"},
-      {"cadence import status", %{"cadence_import_status_counts" => %{"missing" => 1}},
+      {"scheduler handoff status", %{"scheduler_handoff_status_counts" => %{"missing" => 1}},
        "branch_local_import_pressure"}
     ]
 
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGatePressureReplaySummaryTest 
       assert summary["manifest_review_required_count"] == 0, label
       assert summary["missing_import_count"] == 0, label
       assert summary["blocked_import_count"] == 0, label
-      assert summary["invalid_cadence_import_count"] == 0, label
+      assert summary["invalid_scheduler_handoff_count"] == 0, label
       refute summary["branch_local_resource_pressure"], label
       assert summary[expected_pressure], label
     end
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGatePressureReplaySummaryTest 
             "manifest_review_required_count" => 0,
             "missing_import_count" => 0,
             "blocked_import_count" => 0,
-            "invalid_cadence_import_count" => 0,
+            "invalid_scheduler_handoff_count" => 0,
             "resource_availability_pressure_count" => 0,
             "resource_availability_reason_counts" => %{"payload_unavailable" => 1},
             "resource_availability_reason_ids" => ["payload_unavailable"],

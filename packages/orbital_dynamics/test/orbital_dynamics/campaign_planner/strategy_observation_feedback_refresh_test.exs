@@ -62,15 +62,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
           }
         ]
       })
-      |> Map.put(:cadence_import_manifest, %{
-        "schema_contract" => "cadence_import_manifest.v1",
+      |> Map.put(:scheduler_handoff_manifest, %{
+        "schema_contract" => "scheduler_handoff_manifest.v1",
         "source_artifact_type" => "operator_review_package.v1",
         "row_count" => 1,
         "review_required_count" => 1,
         "provenance" => %{"trust_boundary" => "live_timeline_import_queue"},
         "rows" => [
           %{
-            "id" => "cadence_import:timeline_diff:dl_live_timeline",
+            "id" => "scheduler_handoff:timeline_diff:dl_live_timeline",
             "import_action" => "review_timeline_diff",
             "source_review_type" => "timeline_diff_review",
             "approval_status" => "operator_review_required",
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
     assert MapSet.new(Enum.map(timeline_branches, & &1["derived_source"])) ==
              MapSet.new([
                "mission_state.operator_review_package.rows.source_timeline_diff",
-               "mission_state.cadence_import_manifest.rows.source_review_row.source_timeline_diff"
+               "mission_state.scheduler_handoff_manifest.rows.source_review_row.source_timeline_diff"
              ])
 
     assert MapSet.new(
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["source_review_type"] == "strategy_tradeoff" and
                  &1["branch_id"] == "derived_station_throughput_feedback" and
                  &1["station_throughput_factor_activity_source"] ==
@@ -572,7 +572,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "branch_station_reservation_match_statuses" => ["unmatched_overlap"]
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "quality_feedback")
              )
@@ -597,7 +597,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                    &1["branch_id"] == "quality_feedback")
              )
 
-    review_import = OrbitalDynamics.cadence_import_manifest(artifact["operator_review_package"])
+    review_import =
+      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     assert %{
              "branch_event_count" => 1,

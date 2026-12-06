@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview}
 
   test "contact contention replay filters invalid contact IDs that do not match the count" do
     artifact = %{
@@ -512,17 +512,17 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     }
 
     review = OperatorReview.from_contact_contention_report(source_report)
-    manifest = CadenceImport.from_contact_contention_report(source_report)
+    manifest = HandoffManifest.from_contact_contention_report(source_report)
 
     refresh = %{
       "source_operator_review_package" => review,
-      "source_cadence_import_manifest" => manifest
+      "source_scheduler_handoff_manifest" => manifest
     }
 
     assert %{
              "paths" => [
                "source_operator_review_package.rows.source_contact_contention",
-               "source_cadence_import_manifest.rows.source_contact_contention"
+               "source_scheduler_handoff_manifest.rows.source_contact_contention"
              ],
              "contract" => "contact_contention_report.v1",
              "count" => 2,

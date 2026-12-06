@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary 
     {"activity_status_counts", "status"},
     {"approval_status_counts", "approval_status"},
     {"required_operator_action_counts", "required_operator_action"},
-    {"cadence_import_status_counts", "cadence_import_status"}
+    {"scheduler_handoff_status_counts", "scheduler_handoff_status"}
   ]
 
   @doc "The summary declaration."

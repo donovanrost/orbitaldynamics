@@ -15,13 +15,13 @@ The V3 concepts live with the planner:
   contact/resource suppressions, contact allocations, branch command-window
   reviews with station-calendar reservation evidence, and branch resource
   projections for downstream operator
-  review/import tooling without Cadence API writes. V2 plan-delta review rows
+  review/import tooling without scheduler API writes. V2 plan-delta review rows
   additionally flatten
-  source/replacement Cadence import status, type, external ID, contract, and
+  source/replacement scheduler handoff status, type, external ID, contract, and
   presence flags from activity context so an import queue can see whether a
   repaired replacement is already import-ready; the preserved `source_delta`
   evidence itself is exported as nested `plan_delta.v1` and validated on
-  operator-review rows, Cadence import rows, and preserved `source_review_row`
+  operator-review rows, scheduler handoff rows, and preserved `source_review_row`
   copies. Approval review/import rows apply the same pattern to preserved
   `source_requirement` evidence through nested `approval_requirement.v1`
   schema and executable validation, and preserved source policy decision or
@@ -33,10 +33,10 @@ The V3 concepts live with the planner:
   rather than required to be complete nested artifacts, while stable-ID-bearing
   fields such as source activity, timeline, station, maneuver, provider, and
   calendar identifiers plus timeline diff status remain schema-visible and
-  executable-validated. Cadence import rows and their embedded
+  executable-validated. scheduler handoff rows and their embedded
   `source_review_row` copies apply the same lightweight source-evidence checks
   before adapter handoff.
-- `CadenceImport` manifests: artifact-only import tables that turn V1 proposed
+- `HandoffManifest` manifests: artifact-only import tables that turn V1 proposed
   contacts plus embedded operational-timeline review gates, V2 plan-delta
   review rows, and V3 strategy branch recommendations plus strategy
   operator-review rows, timeline feedback, station-contention, command-window,
@@ -61,7 +61,7 @@ The V3 concepts live with the planner:
   `timeline_integrity_feedback` branch events, giving strategy comparison an
   explicit risk signal for broken prerequisites, cycles, ordering violations,
   and mutually exclusive schedule overlaps. Branch-comparison rows, strategy
-  operator-review rows, and Cadence strategy import rows flatten those affected
+  operator-review rows, and the scheduler strategy import rows flatten those affected
   activity/timeline IDs and exclusivity groups so adapters can route the issue
   without reopening raw branch events. Maneuver execution-uncertainty branches
   expose the same style of strategy handoff rollups for affected

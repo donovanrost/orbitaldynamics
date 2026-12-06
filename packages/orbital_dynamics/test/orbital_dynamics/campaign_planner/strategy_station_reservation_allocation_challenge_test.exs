@@ -189,9 +189,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
         }
       ],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+        "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
         "provider_write" => "not_performed_by_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "reservation_acceptance" => "not_performed_by_summary"
       },
       "provenance" => %{

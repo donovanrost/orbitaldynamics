@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Timeline.OperationalTimelineReportSpec.Checks do
     |> expect_optional_type(path, report, "activity_status_counts", :map)
     |> expect_optional_type(path, report, "approval_status_counts", :map)
     |> expect_optional_type(path, report, "required_operator_action_counts", :map)
-    |> expect_optional_type(path, report, "cadence_import_status_counts", :map)
+    |> expect_optional_type(path, report, "scheduler_handoff_status_counts", :map)
     |> expect_optional_type(path, report, "operational_kind_counts", :map)
     |> expect_optional_non_negative_integer(
       path,
@@ -174,9 +174,9 @@ defmodule OrbitalDynamics.Timeline.OperationalTimelineReportSpec.Checks do
     |> expect_field_equals(
       path,
       report,
-      "cadence_import_status_counts",
-      frequency_map(rows, "cadence_import_status"),
-      "must equal row-derived cadence_import_status_counts"
+      "scheduler_handoff_status_counts",
+      frequency_map(rows, "scheduler_handoff_status"),
+      "must equal row-derived scheduler_handoff_status_counts"
     )
     |> expect_field_equals(
       path,

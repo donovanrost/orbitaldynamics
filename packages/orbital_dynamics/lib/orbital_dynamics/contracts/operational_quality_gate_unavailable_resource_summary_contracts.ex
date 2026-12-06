@@ -136,9 +136,9 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateUnavailableResourceSum
       %{} = assumptions ->
         [
           {"source", "quality_gate_report.v1"},
-          {"execution_boundary", "artifact_only_no_cadence_write"},
+          {"execution_boundary", "artifact_only_no_scheduler_write"},
           {"operator_authority", "not_granted_by_unavailable_resource_summary"},
-          {"cadence_write", "not_performed_by_summary"},
+          {"scheduler_write", "not_performed_by_summary"},
           {"command_execution", "not_performed_by_summary"}
         ]
         |> Enum.reduce(issues, fn {field, expected}, acc ->

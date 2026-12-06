@@ -54,10 +54,10 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSchemaValidationSummar
         |> Enum.map(& &1["gate_id"])
         |> stable_sorted_ids(),
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "source" => "quality_gate_report.v1",
         "operator_authority" => "not_granted_by_schema_validation_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSchemaValidationSummar
 
   defp schema_validation_rows(rows) do
     Enum.filter(rows, fn row ->
-      row["gate_id"] == "cadence_import" and schema_validation_context?(row)
+      row["gate_id"] == "scheduler_handoff" and schema_validation_context?(row)
     end)
   end
 

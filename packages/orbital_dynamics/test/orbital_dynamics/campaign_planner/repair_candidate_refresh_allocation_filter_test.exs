@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
              )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_allocation" and
                  &1["source_review_type"] == "contact_allocation_review" and
                  &1["contact_id"] == "dl_deferred" and
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_allocation" and
                  &1["source_review_type"] == "contact_allocation_review" and
                  &1["contact_id"] == "dl_blocked" and
@@ -270,7 +270,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_allocation" and
                  &1["source_review_type"] == "contact_allocation_review" and
                  &1["contact_id"] == "dl_policy_blocked" and
@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_contention" and
                  &1["source_review_type"] == "contact_contention_review" and
                  &1["subject_id"] == "station:equator_prime:contention:1" and
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_contention_resolution" and
                  &1["source_review_type"] == "contact_contention_recommendation" and
                  &1["selected_contact_id"] == "dl_refreshed" and
@@ -301,7 +301,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
              "selected_contact_id" => "dl_1",
              "selected_contact_ids" => ["dl_1"],
              "deferred_contact_ids" => ["dl_2"],
-             "has_cadence_import" => false,
+             "has_scheduler_handoff" => false,
              "source_review_row" => %{
                "source" =>
                  "campaign_repair.source_contact_contention_resolution_summary.summary_recommendations",
@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(get_in(&1, ["source_review_row", "source"]) ==
                    "campaign_repair.source_contact_contention_resolution_summary.summary_recommendations" and
                    &1["subject_id"] == "station:equator_prime:contention:1")
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             pressured_artifact["cadence_import_manifest"]["rows"],
+             pressured_artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_allocation" and
                  &1["source_review_type"] == "contact_allocation_review" and
                  &1["contact_id"] == "dl_reduced" and

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   import OrbitalDynamics.Validation.QualityGateFixtures,
     only: [
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert observations["row_derived_ready_for_import_count"] == 1
     assert observations["row_derived_import_status_counts"] == %{"ready_for_import" => 1}
-    assert observations["row_derived_cadence_import_status_counts"] == %{"present" => 1}
+    assert observations["row_derived_scheduler_handoff_status_counts"] == %{"present" => 1}
 
     stale_row_derived_observations =
       quality_gate_report_fixture_observations()
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     stale_import_status_observations =
       observations
-      |> put_in(["row_derived_cadence_import_status_counts", "present"], 0)
+      |> put_in(["row_derived_scheduler_handoff_status_counts", "present"], 0)
 
     assert {:ok, stale_import_status_verification} =
              Evidence.verify_reference_fixture(fixture_id, stale_import_status_observations)
@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert Enum.any?(
              stale_import_status_verification["checks"],
-             &(&1["field"] == "row_derived_cadence_import_status_counts" and
+             &(&1["field"] == "row_derived_scheduler_handoff_status_counts" and
                  &1["status"] == "fail")
            )
 
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     stale_execution_boundary =
-      put_in(report, ["assumptions", "execution_boundary"], "cadence_write_ready")
+      put_in(report, ["assumptions", "execution_boundary"], "scheduler_write_ready")
 
     assert {:error, stale_execution_boundary_report} =
              Schema.validate_artifact(stale_execution_boundary,
@@ -180,10 +180,10 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     assert observations["non_passed_gate_count"] == 3
 
     assert observations["row_derived_non_passed_gate_keys"] ==
-             "cadence_import|operator_review|resource_availability"
+             "scheduler_handoff|operator_review|resource_availability"
 
     assert observations["row_derived_non_passed_quality_gate_row_keys"] ==
-             "quality_gate:resource_projection_report.v1:resource_summaries:cadence_import:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"
+             "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6|quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5|quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"
 
     stale_review_count_observations = Map.put(observations, "row_derived_review_gate_count", 0)
 
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     stale_non_passed_routing_observations =
-      Map.put(observations, "row_derived_non_passed_gate_keys", "cadence_import")
+      Map.put(observations, "row_derived_non_passed_gate_keys", "scheduler_handoff")
 
     assert {:ok, stale_non_passed_routing_verification} =
              Evidence.verify_reference_fixture(
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
       Map.put(
         observations,
         "row_derived_non_passed_quality_gate_row_keys",
-        "quality_gate:resource_projection_report.v1:resource_summaries:cadence_import:6"
+        "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6"
       )
 
     assert {:ok, stale_non_passed_row_routing_verification} =
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
     assert observations["row_derived_ready_for_import_count"] == 1
     assert observations["stale_freshness_count"] == 1
     assert observations["row_derived_stale_freshness_count"] == 1
-    assert observations["cadence_import_status_counts"] == %{"present" => 1}
+    assert observations["scheduler_handoff_status_counts"] == %{"present" => 1}
     assert observations["freshness_review_required"] == true
     assert observations["import_blocked"] == false
 
@@ -307,7 +307,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
            )
 
     stale_cadence_status_observations =
-      Map.put(observations, "row_derived_cadence_import_present_count", 0)
+      Map.put(observations, "row_derived_scheduler_handoff_present_count", 0)
 
     assert {:ok, stale_cadence_status_verification} =
              Evidence.verify_reference_fixture(fixture_id, stale_cadence_status_observations)
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert Enum.any?(
              stale_cadence_status_verification["checks"],
-             &(&1["field"] == "row_derived_cadence_import_present_count" and
+             &(&1["field"] == "row_derived_scheduler_handoff_present_count" and
                  &1["status"] == "fail")
            )
 
@@ -439,7 +439,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
              ]
            }
 
-    assert observations["execution_boundary"] == "artifact_only_no_cadence_write"
+    assert observations["execution_boundary"] == "artifact_only_no_scheduler_write"
     assert observations["operator_authority"] == "not_granted_by_unavailable_resource_summary"
 
     stale_pressure_observations =
@@ -491,7 +491,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     stale_boundary_observations =
       observations
-      |> Map.put("execution_boundary", "cadence_write_ready")
+      |> Map.put("execution_boundary", "scheduler_write_ready")
 
     assert {:ok, stale_boundary_verification} =
              Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
@@ -609,7 +609,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
     assert observations["required_operator_role_keys"] == "contact_operator|mission_director"
     assert observations["required_training_keys"] == "contact_replan_drill"
-    assert observations["required_certification_keys"] == "cadence_import_cert"
+    assert observations["required_certification_keys"] == "scheduler_handoff_cert"
     assert observations["required_qualification_keys"] == "sat_ops_current"
     assert observations["operator_training_review_required"] == true
     assert observations["row_derived_review_required_quality_gate_row_count"] == 1
@@ -694,21 +694,21 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtureTest do
 
   test "rejects stale copied readiness and quality source reports from challenge fixtures" do
     readiness_review = read_json!("study_results/operator_review_resource_pressure_v1.json")
-    readiness_import = read_json!("study_results/cadence_import_resource_pressure_v1.json")
+    readiness_import = read_json!("study_results/scheduler_handoff_resource_pressure_v1.json")
     quality_gate = read_json!("study_results/quality_gate_resource_pressure_v1.json")
     quality_review = OperatorReview.from_quality_gate_report(quality_gate)
-    quality_import = CadenceImport.from_quality_gate_report(quality_gate)
+    quality_import = HandoffManifest.from_quality_gate_report(quality_gate)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(readiness_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(readiness_import)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(quality_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(quality_import)
 
     stale_readiness_review =

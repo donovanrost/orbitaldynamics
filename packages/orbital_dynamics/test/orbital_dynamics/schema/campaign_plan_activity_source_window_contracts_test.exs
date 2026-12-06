@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
         fn activity ->
           activity
           |> Map.put("type", "future_activity")
-          |> put_in(["cadence_import", "activity_type"], "future_dispatch")
+          |> put_in(["scheduler_handoff", "activity_type"], "future_dispatch")
           |> update_in(["source_window"], &Map.delete(&1, "type"))
         end
       )
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
     activity
     |> Map.put("type", type)
     |> put_in(["source_window", "type"], source_window_type)
-    |> put_in(["cadence_import", "activity_type"], cadence_activity_type(type))
+    |> put_in(["scheduler_handoff", "activity_type"], handoff_activity_type(type))
     |> maybe_add_contact_fields(type)
   end
 
@@ -268,9 +268,9 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
     |> Map.put("direction", type)
   end
 
-  defp cadence_activity_type("observe"), do: "observation"
-  defp cadence_activity_type("command"), do: "command"
-  defp cadence_activity_type(_type), do: "contact"
+  defp handoff_activity_type("observe"), do: "observation"
+  defp handoff_activity_type("command"), do: "command"
+  defp handoff_activity_type(_type), do: "contact"
 
   defp wrong_source_window_type("target_visibility"), do: "ground_station_access"
   defp wrong_source_window_type("ground_station_access"), do: "target_visibility"

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "candidate refresh source schema validation reports become operator review rows" do
     source_schema_validation_report = %{
@@ -187,7 +187,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
              }
            } = List.last(package["rows"])
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_artifact_type" => "candidate_refresh.v1",
@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -228,8 +228,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
       "refresh_id" => "candidate_refresh:schema_validation_container_review:001",
       "source_operator_review_package" =>
         OperatorReview.from_schema_validation_report(operator_report),
-      "source_cadence_import_manifest" =>
-        CadenceImport.from_schema_validation_report(import_report),
+      "source_scheduler_handoff_manifest" =>
+        HandoffManifest.from_schema_validation_report(import_report),
       "source_result_artifact" => %{
         "schema_contract" => "result_artifact.v1",
         "schema_validation_report" => wrapped_report
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshSchemaValidationTest do
              %{
                "review_type" => "schema_validation_review",
                "source" =>
-                 "candidate_refresh.source_cadence_import_manifest.rows.source_schema_validation_report.errors",
+                 "candidate_refresh.source_scheduler_handoff_manifest.rows.source_schema_validation_report.errors",
                "validated_contract" => "candidate_refresh.v1",
                "artifact_path" => "study_results/bad_candidate_refresh.json",
                "issue_path" => "$.plan_id",

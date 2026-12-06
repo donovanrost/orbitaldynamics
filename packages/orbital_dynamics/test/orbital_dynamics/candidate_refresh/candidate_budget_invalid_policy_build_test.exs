@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
     assert "candidate refresh budget policy is invalid" in artifact["warnings"]
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "review_type" => "refresh_budget_review",
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
            } = artifact["refresh_budget_report"]
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "review_type" => "refresh_budget_review",
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetInvalidPolicyBuildTest
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.PolicyFields do
   (its preferred approval rule match), `:policy_decision` and `:policy_escalation`.
   """
 
-  alias OrbitalDynamics.CadenceImport.{ApprovalContextPolicy, JsonNormalization}
+  alias OrbitalDynamics.HandoffManifest.{ApprovalContextPolicy, JsonNormalization}
 
   @doc "Computed fields (`{target, expression}`) to add to a row spec."
   def computed do

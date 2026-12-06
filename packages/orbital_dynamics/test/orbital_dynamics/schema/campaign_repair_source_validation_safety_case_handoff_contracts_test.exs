@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
            )
 
     refute Enum.any?(
-             get_in(repair, ["cadence_import_manifest", "rows"]),
+             get_in(repair, ["scheduler_handoff_manifest", "rows"]),
              &(&1["source_review_type"] == "validation_safety_case_review")
            )
   end
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
   test "keeps additive source validation-safety-case handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =

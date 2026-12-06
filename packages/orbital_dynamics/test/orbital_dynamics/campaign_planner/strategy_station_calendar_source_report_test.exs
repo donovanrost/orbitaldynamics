@@ -201,7 +201,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
                "station_calendar_mutation" => "not_performed_by_summary",
                "schedule_mutation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.station_calendar_replay_summary(candidate_source)
 

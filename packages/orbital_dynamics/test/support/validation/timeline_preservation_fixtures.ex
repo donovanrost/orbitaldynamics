@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
       publication_sequence: 7,
       publication_authority: :mission_operations,
       supersedes_artifact_ids: ["timeline:published_plan:v1"],
-      downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+      downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
       dependency_impact_summary:
         OrbitalDynamics.timeline_dependency_impact_summary(source, replacement),
       timeline_diff_summary: OrbitalDynamics.timeline_diff_summary(source, replacement)

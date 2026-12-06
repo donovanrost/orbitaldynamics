@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "non_passed_gate_count" => 0,
              "non_passed_gates" => [],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_summary",
                "source" => "operational_readiness_report.v1"
              }
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "gate_ids_by_status" => %{
                "passed" => [
                  "adapter_boundary",
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
                  "source_contract"
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "gate_ids_by_classification" => %{
                "importable" => [
                  "adapter_boundary",
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
                  "source_contract"
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
                "operational_mode",
                "adapter_boundary",
                "operator_review",
-               "cadence_import"
+               "scheduler_handoff"
              ],
              "review_required_gate_ids" => [],
              "analysis_only_gate_ids" => [],
@@ -109,7 +109,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "non_passed_gate_ids" => [],
              "non_passed_gates" => [],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_summary",
                "source" => "operational_readiness_report.v1"
              }
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "operational_mode",
              "adapter_boundary",
              "operator_review",
-             "cadence_import"
+             "scheduler_handoff"
            ]
 
     assert summary["model_limits"] == [
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "import_eligible" => true,
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "execution_boundary" => "adapter_handoff_only",
              "gate_count" => 5,
@@ -176,9 +176,9 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
                "status" => "passed"
              },
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write_no_command_execution",
+               "execution_boundary" => "artifact_only_no_scheduler_write_no_command_execution",
                "operator_authority" => "not_granted_by_execution_boundary_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
                "source" => "operational_readiness_report.v1"
              }
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "status" => "review_required",
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "execution_boundary" => "operator_review_required_before_import",
              "gate_count" => 6,
@@ -236,37 +236,37 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "gate_ids_by_status" => %{
                "passed" => ["adapter_boundary", "operational_mode", "source_contract"],
                "review_required" => [
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operator_review",
                  "resource_availability"
                ]
              },
              "gate_ids_by_classification" => %{
                "importable" => ["adapter_boundary", "operational_mode", "source_contract"],
-               "review_only" => ["cadence_import", "operator_review", "resource_availability"]
+               "review_only" => ["scheduler_handoff", "operator_review", "resource_availability"]
              },
              "passed_gate_ids" => ["adapter_boundary", "operational_mode", "source_contract"],
              "review_required_gate_ids" => [
-               "cadence_import",
+               "scheduler_handoff",
                "operator_review",
                "resource_availability"
              ],
              "analysis_only_gate_ids" => [],
              "blocked_gate_ids" => [],
              "non_passed_gate_ids" => [
-               "cadence_import",
+               "scheduler_handoff",
                "operator_review",
                "resource_availability"
              ],
              "non_passed_quality_gate_row_ids" => [
-               "quality_gate:resource_projection_report.v1:resource_summaries:cadence_import:6",
+               "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6",
                "quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5",
                "quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"
              ],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_quality_gate_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
                "source" => "quality_gate_report.v1"
              }
@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "quality_gate:resource_projection_report.v1:resource_summaries:adapter_boundary:3",
              "quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4",
              "quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5",
-             "quality_gate:resource_projection_report.v1:resource_summaries:cadence_import:6"
+             "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6"
            ]
 
     assert summary["quality_gate_row_ids_by_status"] == %{
@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
                "quality_gate:resource_projection_report.v1:resource_summaries:source_contract:1"
              ],
              "review_required" => [
-               "quality_gate:resource_projection_report.v1:resource_summaries:cadence_import:6",
+               "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6",
                "quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5",
                "quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"
              ]
@@ -301,7 +301,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
                "quality_gate:resource_projection_report.v1:resource_summaries:source_contract:1"
              ],
              "review_only" => [
-               "quality_gate:resource_projection_report.v1:resource_summaries:cadence_import:6",
+               "quality_gate:resource_projection_report.v1:resource_summaries:scheduler_handoff:6",
                "quality_gate:resource_projection_report.v1:resource_summaries:operator_review:5",
                "quality_gate:resource_projection_report.v1:resource_summaries:resource_availability:4"
              ]
@@ -376,10 +376,10 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "blocked_quality_gate_row_ids" => [],
              "resource_availability_gate_ids" => ["resource_availability"],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "source" => "quality_gate_report.v1",
                "operator_authority" => "not_granted_by_unavailable_resource_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              }
            } = summary
@@ -398,8 +398,8 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
 
   test "validates checked-in operational quality gate operator training summary fixture" do
     source = %{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "model" => "cadence_import_manifest_fixture",
+      "schema_contract" => "scheduler_handoff_manifest.v1",
+      "model" => "scheduler_handoff_manifest_fixture",
       "manifest_id" => "manifest_1",
       "source_artifact_type" => "planned_activity.v1",
       "source_artifact_id" => "activity_1",
@@ -410,10 +410,10 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
           "rank" => 1,
           "import_action" => "import_replacement_activity",
           "import_status" => "ready_for_import",
-          "cadence_import_status" => "present",
+          "scheduler_handoff_status" => "present",
           "required_operator_roles" => ["mission_director", "contact_operator"],
           "required_training_ids" => ["contact_replan_drill"],
-          "required_certification_ids" => ["cadence_import_cert"],
+          "required_certification_ids" => ["scheduler_handoff_cert"],
           "required_qualification_ids" => ["sat_ops_current"]
         }
       ]
@@ -456,7 +456,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              ],
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"],
              "quality_gate_row_ids_by_status" => %{
                "review_required" => [
@@ -480,9 +480,9 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "operator_training_gate_ids" => ["operator_training"],
              "operator_training_review_required" => true,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_operator_training_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
                "source" => "quality_gate_report.v1"
              }
@@ -502,8 +502,8 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
 
   test "validates checked-in operational quality gate schema validation summary fixture" do
     source = %{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "model" => "cadence_import_manifest_fixture",
+      "schema_contract" => "scheduler_handoff_manifest.v1",
+      "model" => "scheduler_handoff_manifest_fixture",
       "manifest_id" => "manifest_1",
       "source_artifact_type" => "planned_activity.v1",
       "source_artifact_id" => "activity_1",
@@ -514,7 +514,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
           "rank" => 1,
           "import_action" => "import_replacement_activity",
           "import_status" => "ready_for_import",
-          "cadence_import_status" => "present",
+          "scheduler_handoff_status" => "present",
           "source_schema_validation_report" => %{
             "schema_contract" => "schema_validation_report.v1",
             "model" => "artifact_contract_validation",
@@ -578,21 +578,21 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "schema_validation_status_ids" => ["fail"],
              "schema_validation_import_blocked" => true,
              "quality_gate_row_ids_by_status" => %{
-               "blocked" => ["quality_gate:planned_activity.v1:activity_1:cadence_import:5"]
+               "blocked" => ["quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"]
              },
-             "quality_gate_ids_by_status" => %{"blocked" => ["cadence_import"]},
+             "quality_gate_ids_by_status" => %{"blocked" => ["scheduler_handoff"]},
              "blocked_quality_gate_row_ids" => [
-               "quality_gate:planned_activity.v1:activity_1:cadence_import:5"
+               "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"
              ],
              "review_required_quality_gate_row_ids" => [],
              "failed_schema_validation_quality_gate_row_ids" => [
-               "quality_gate:planned_activity.v1:activity_1:cadence_import:5"
+               "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"
              ],
-             "schema_validation_gate_ids" => ["cadence_import"],
+             "schema_validation_gate_ids" => ["scheduler_handoff"],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_schema_validation_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
                "source" => "quality_gate_report.v1"
              }
@@ -612,8 +612,8 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
 
   test "validates checked-in operational quality gate import readiness summary fixture" do
     source = %{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "model" => "cadence_import_manifest_fixture",
+      "schema_contract" => "scheduler_handoff_manifest.v1",
+      "model" => "scheduler_handoff_manifest_fixture",
       "manifest_id" => "manifest_1",
       "source_artifact_type" => "planned_activity.v1",
       "source_artifact_id" => "activity_1",
@@ -624,7 +624,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
           "rank" => 1,
           "import_action" => "import_replacement_activity",
           "import_status" => "ready_for_import",
-          "cadence_import_status" => "present",
+          "scheduler_handoff_status" => "present",
           "source_freshness_report" => %{
             "schema_contract" => "freshness_report.v1",
             "model" => "accepted_snapshot_horizon_and_quality_freshness",
@@ -670,7 +670,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "manifest_review_required_count" => 0,
              "blocked_import_count" => 0,
              "missing_import_count" => 0,
-             "invalid_cadence_import_count" => 0,
+             "invalid_scheduler_handoff_count" => 0,
              "current_freshness_count" => 0,
              "stale_freshness_count" => 1,
              "unknown_freshness_count" => 0,
@@ -678,33 +678,33 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
              "freshness_status_ids" => ["stale"],
              "import_status_counts" => %{"ready_for_import" => 1},
              "import_status_ids" => ["ready_for_import"],
-             "cadence_import_status_counts" => %{"present" => 1},
-             "cadence_import_status_ids" => ["present"],
+             "scheduler_handoff_status_counts" => %{"present" => 1},
+             "scheduler_handoff_status_ids" => ["present"],
              "freshness_review_required" => true,
              "import_preparation_required" => false,
              "import_blocked" => false,
              "quality_gate_row_ids_by_status" => %{
                "review_required" => [
-                 "quality_gate:planned_activity.v1:activity_1:cadence_import:5"
+                 "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"
                ]
              },
-             "quality_gate_ids_by_status" => %{"review_required" => ["cadence_import"]},
+             "quality_gate_ids_by_status" => %{"review_required" => ["scheduler_handoff"]},
              "review_required_quality_gate_row_ids" => [
-               "quality_gate:planned_activity.v1:activity_1:cadence_import:5"
+               "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"
              ],
              "blocked_quality_gate_row_ids" => [],
              "ready_quality_gate_row_ids" => [],
              "analysis_only_quality_gate_row_ids" => [],
              "stale_or_unknown_freshness_quality_gate_row_ids" => [
-               "quality_gate:planned_activity.v1:activity_1:cadence_import:5"
+               "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:5"
              ],
              "import_preparation_quality_gate_row_ids" => [],
              "blocked_import_quality_gate_row_ids" => [],
-             "import_readiness_gate_ids" => ["cadence_import"],
+             "import_readiness_gate_ids" => ["scheduler_handoff"],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_import_readiness_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
                "source" => "quality_gate_report.v1"
              }

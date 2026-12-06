@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContentionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Communications.ContactContention
@@ -333,7 +333,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "source_invalid_contact_input" => %{"contact_id" => "missing_station"}
            } = review_row
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
     import_row = Enum.find(manifest["rows"], &(&1["contact_id"] == "missing_station"))
 
     assert %{
@@ -450,7 +450,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  ]) == "bad source window")
            )
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -661,7 +661,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "overlap_contact_pair_count" => 1
            } = review_row
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
     [import_row] = manifest["rows"]
 
     assert %{
@@ -776,7 +776,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = review_row
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
     [import_row] = manifest["rows"]
 
     assert %{
@@ -819,7 +819,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = resolution_review_row
 
-    resolution_manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    resolution_manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
     [resolution_import_row] = resolution_manifest["rows"]
 
     assert %{
@@ -888,7 +888,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -995,7 +995,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              &(&1["rule_id"] == "unavailable_station_contact_block")
            )
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
     [import_row] = manifest["rows"]
 
     assert %{
@@ -1045,7 +1045,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "approval_status" => "blocked_by_policy"
            } = resolution_review_row
 
-    resolution_manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    resolution_manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
     [resolution_import_row] = resolution_manifest["rows"]
 
     assert %{
@@ -1115,7 +1115,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1265,7 +1265,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = invalid_review_row
 
-    import = CadenceImport.from_contact_contention_report(report)
+    import = HandoffManifest.from_contact_contention_report(report)
     invalid_import_row = Enum.find(import["rows"], &(&1["contact_id"] == "missing_contact_id:3"))
 
     assert %{
@@ -1316,7 +1316,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "source_recommendation" => %{"station_calendar_directions" => ["downlink"]}
            } = resolution_review_row
 
-    resolution_manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    resolution_manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
     [resolution_import_row] = resolution_manifest["rows"]
 
     assert %{
@@ -1340,7 +1340,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = review_row
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
 
     import_row =
       Enum.find(manifest["rows"], &(&1["source"] == "contact_contention_report.conflict_groups"))
@@ -1362,13 +1362,13 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(resolution_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(resolution_manifest)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1958,7 +1958,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            } = hd(review["rows"])
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert %{
              "import_action" => "review_contact_contention_resolution",
@@ -1982,7 +1982,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2123,7 +2123,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert [
              %{
@@ -2148,7 +2148,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2227,7 +2227,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert [
              %{
@@ -2257,7 +2257,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2357,7 +2357,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert [
              %{
@@ -2420,7 +2420,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2497,7 +2497,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
 
     assert review_deferred_priority == 0.0
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert [
              %{
@@ -2513,7 +2513,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2690,7 +2690,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert [
              %{
@@ -2728,7 +2728,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3051,7 +3051,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "contact_ids" => ["dl_equator", "dl_dsn"]
            } = review_row
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
     import_row = List.first(manifest["rows"])
 
     assert %{
@@ -3073,7 +3073,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3267,7 +3267,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert [
              %{
@@ -3540,7 +3540,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
            ] = resolution["recommendations"]
 
     review = OperatorReview.from_contact_contention_resolution_report(resolution)
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert Enum.any?(
              review["rows"],
@@ -3573,7 +3573,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3677,7 +3677,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
                  ]) == "command_review")
            )
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert Enum.any?(
              manifest["rows"],
@@ -3937,7 +3937,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "contact_ids" => ["provider_string_a", "provider_string_b"]
            } = review_row
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
     [import_row] = manifest["rows"]
 
     assert %{
@@ -4008,7 +4008,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              "operator_action_reason" => "same_station_overlapping_contact_windows"
            } = review_row
 
-    manifest = CadenceImport.from_contact_contention_report(report)
+    manifest = HandoffManifest.from_contact_contention_report(report)
     [import_row] = manifest["rows"]
 
     assert %{
@@ -4354,7 +4354,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(resolution)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(resolution)
 
     assert [
              %{
@@ -4375,7 +4375,7 @@ defmodule OrbitalDynamics.Communications.ContactContentionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 

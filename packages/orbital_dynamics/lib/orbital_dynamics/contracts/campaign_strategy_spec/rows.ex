@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
 
   field :import_status,
         enum([
-          "blocked_missing_cadence_import",
+          "blocked_missing_scheduler_handoff",
           "not_applicable",
           "ready_for_import",
           "review_required_before_import"
@@ -213,11 +213,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :branch_transition_types, list_of(:string)
   field :branch_untimed_source_window_count, :integer, min: 0
   field :branch_untimed_source_window_ids, list_of(:stable_id)
-  field :cadence_import_contract, :string
-  field :cadence_import_id, :stable_id
-  field :cadence_import_status, enum(["invalid", "missing", "not_applicable", "present"])
-  field :cadence_import_status_counts, map_of(integer(min: 0))
-  field :cadence_import_type, :string
+  field :scheduler_handoff_contract, :string
+  field :scheduler_handoff_id, :stable_id
+  field :scheduler_handoff_status, enum(["invalid", "missing", "not_applicable", "present"])
+  field :scheduler_handoff_status_counts, map_of(integer(min: 0))
+  field :scheduler_handoff_type, :string
   field :candidate_diff_changed_field_count, :integer, min: 0
   field :candidate_diff_changed_fields, list_of(:string)
   field :capacity_fraction, :number, min: 0.0, max: 1.0
@@ -400,7 +400,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :contact_filter_pressure_suppressed_reasons, list_of(:string)
   field :contact_filter_pressure_trust_boundaries, list_of(:string)
   field :contact_intent_pressure_approval_statuses, list_of(:string)
-  field :contact_intent_pressure_cadence_import_statuses, list_of(:string)
+  field :contact_intent_pressure_scheduler_handoff_statuses, list_of(:string)
   field :contact_intent_pressure_contact_ids, list_of(:stable_id)
   field :contact_intent_pressure_derivation_reasons, list_of(:string)
   field :contact_intent_pressure_end_values_s, list_of(:number)
@@ -410,8 +410,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :contact_intent_pressure_ground_station_ids, list_of(:stable_id)
   field :contact_intent_pressure_invalid_activity_input_reasons, list_of(:string)
   field :contact_intent_pressure_invalid_activity_input_values, list_of(:boolean)
-  field :contact_intent_pressure_invalid_cadence_import_reasons, list_of(:string)
-  field :contact_intent_pressure_invalid_cadence_import_values, list_of(:boolean)
+  field :contact_intent_pressure_invalid_scheduler_handoff_reasons, list_of(:string)
+  field :contact_intent_pressure_invalid_scheduler_handoff_values, list_of(:boolean)
   field :contact_intent_pressure_planned_contact_values, list_of(:number)
   field :contact_intent_pressure_planned_downlink_values_mb, list_of(:number)
   field :contact_intent_pressure_policy_bundle_ids, list_of(:stable_id)
@@ -505,7 +505,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :gate_count, :integer, min: 0
   field :gates, list_of(nested(OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Gates))
   field :ground_station_id, :stable_id
-  field :has_cadence_import, :boolean
+  field :has_scheduler_handoff, :boolean
   field :ignored_activity_count, :integer, min: 0
   field :ignored_activity_ids, list_of(:stable_id)
   field :image_quality_score, :number, min: 0.0, max: 1.0
@@ -530,7 +530,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :instrument_ids, list_of(:stable_id)
   field :invalid_activity_input, :boolean
   field :invalid_activity_input_reason, :string
-  field :invalid_cadence_import_count, :integer, min: 0
+  field :invalid_scheduler_handoff_count, :integer, min: 0
   field :invalidated_downstream_product_ids, list_of(:stable_id)
   field :latency_objective, :boolean
   field :lighting_condition, :string
@@ -851,7 +851,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
 
   field :replacement_activity_id, :stable_id
 
-  field :replacement_cadence_import_status,
+  field :replacement_scheduler_handoff_status,
         enum(["invalid", "missing", "not_applicable", "present"])
 
   field :replacement_candidate_id, :stable_id
@@ -1054,7 +1054,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
   field :source_branch_comparison,
         nested(OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceBranchComparison)
 
-  field :source_cadence_import_status, enum(["invalid", "missing", "not_applicable", "present"])
+  field :source_scheduler_handoff_status,
+        enum(["invalid", "missing", "not_applicable", "present"])
 
   field :source_candidate_rejection,
         nested(OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceCandidateRejection)
@@ -1399,7 +1400,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Rows do
       "anyOf" => [%{"type" => "number"}, %{"items" => %{"type" => "number"}, "type" => "array"}]
     }
 
-  field :station_reservation_hold_cadence_write_values, list_of(:string)
+  field :station_reservation_hold_scheduler_write_values, list_of(:string)
   field :station_reservation_hold_contact_ids, list_of(:stable_id)
   field :station_reservation_hold_contact_ids_by_direction, list_of(map_of(list_of(:stable_id)))
 

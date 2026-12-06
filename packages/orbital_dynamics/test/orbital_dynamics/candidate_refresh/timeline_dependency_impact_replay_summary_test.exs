@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
 
   test "source report summary replays timeline dependency impact summaries from direct review and import handoffs" do
     source = [
@@ -49,8 +49,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
       "source_timeline_dependency_impact_summary" => dependency_summary,
       "source_operator_review_package" =>
         OperatorReview.from_timeline_dependency_impact_summary(dependency_summary),
-      "source_cadence_import_manifest" =>
-        CadenceImport.from_timeline_dependency_impact_summary(dependency_summary)
+      "source_scheduler_handoff_manifest" =>
+        HandoffManifest.from_timeline_dependency_impact_summary(dependency_summary)
     }
 
     assert %{
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
              "source_report_timeline_dependency_impact_paths" => [
                "source_timeline_dependency_impact_summary",
                "source_operator_review_package.rows.source_timeline_dependency_impact",
-               "source_cadence_import_manifest.rows.source_review_row.source_timeline_dependency_impact"
+               "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_dependency_impact"
              ],
              "source_report_timeline_dependency_impact_source_activity_count" => 2,
              "source_report_timeline_dependency_impact_replacement_activity_count" => 2,
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
                  "paths" => [
                    "source_timeline_dependency_impact_summary",
                    "source_operator_review_package.rows.source_timeline_dependency_impact",
-                   "source_cadence_import_manifest.rows.source_review_row.source_timeline_dependency_impact"
+                   "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_dependency_impact"
                  ],
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ops_dependency_impact"]
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
              "source_report_paths" => [
                "source_timeline_dependency_impact_summary",
                "source_operator_review_package.rows.source_timeline_dependency_impact",
-               "source_cadence_import_manifest.rows.source_review_row.source_timeline_dependency_impact"
+               "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_dependency_impact"
              ],
              "changed_source_activity_count" => 1,
              "changed_source_timeline_count" => 1,
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
                "timeline_mutation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
                "import_approval" => "not_granted_by_timeline_dependency_impact_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary
@@ -519,7 +519,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     dependency_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "timeline_dependency_impact_review"))
@@ -575,7 +575,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 end

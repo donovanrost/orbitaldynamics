@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a command window review row."
+  @moduledoc "The scheduler handoff manifest row of a command window review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
@@ -11,8 +11,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.HandoffRows do
           [
             {"contact_result", {:call, :provider_result_artifact_value, ["contact_result"]}},
             {"command_result", {:call, :provider_result_artifact_value, ["command_result"]}},
-            {"cadence_import_type",
-             {:first, ["cadence_import_type", {:const, "command_window"}]}},
+            {"scheduler_handoff_type",
+             {:first, ["scheduler_handoff_type", {:const, "command_window"}]}},
             {"import_activity_context",
              {:call, :normalize_provider_result_artifact_fields,
               [{:first, ["source_activity_context", "activity_context"]}]}},
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.HandoffRows do
         approval_requirements approval_rule_matches source_policy_decision
         source_policy_escalation dependency_activity_ids dependency_timeline_ids
         exclusive_with_activity_ids exclusive_with_timeline_ids has_source_window
-        has_cadence_import source_window_id source_window_type timeline_identity
+        has_scheduler_handoff source_window_id source_window_type timeline_identity
         invalid_activity_input invalid_activity_input_reason source_activity
         source_command_window
       )

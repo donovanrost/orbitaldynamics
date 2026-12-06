@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "candidate refresh source model acceptance reports become operator review rows" do
     report =
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
              }
            } = List.first(package["rows"])
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert manifest["row_count"] == 0
     assert manifest["rows"] == []

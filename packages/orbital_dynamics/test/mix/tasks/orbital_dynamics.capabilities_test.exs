@@ -21,7 +21,7 @@ defmodule Mix.Tasks.OrbitalDynamics.CapabilitiesTest do
     assert output =~ "artifact contracts: #{catalog.validation.schema.artifact_contract_count}"
 
     assert output =~
-             "cadence import sources: #{length(catalog.operations.cadence_import.supported_sources)}"
+             "scheduler handoff sources: #{length(catalog.operations.scheduler_handoff.supported_sources)}"
 
     assert output =~
              "operator review types: #{length(catalog.operations.operator_review.review_types)}"
@@ -48,7 +48,7 @@ defmodule Mix.Tasks.OrbitalDynamics.CapabilitiesTest do
                }
              },
              "operations" => %{
-               "cadence_import" => %{"supported_sources" => supported_sources},
+               "scheduler_handoff" => %{"supported_sources" => supported_sources},
                "operator_review" => %{"review_types" => review_types},
                "policy" => %{"direction_aliases" => direction_aliases}
              },

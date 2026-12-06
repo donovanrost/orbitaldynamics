@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Validation}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Validation}
 
   test "summarizes validation safety-case evidence without granting authority" do
     model_acceptance_report =
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              "fixture_passed_count" => 1,
              "fixture_failed_count" => 1,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "certification_authority" => "not_granted_by_summary",
                "operator_authority" => "not_granted_by_summary"
              }
@@ -325,8 +325,8 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       ]
     }
 
-    cadence_handoff = %{
-      "schema_contract" => "cadence_import_manifest.v1",
+    scheduler_handoff_handoff = %{
+      "schema_contract" => "scheduler_handoff_manifest.v1",
       "rows" => [
         %{
           "row_type" => "validation_reference_fixture",
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              "status" => "blocked",
              "evidence_count" => 4,
              "input_contracts" => [
-               "cadence_import_manifest.v1",
+               "scheduler_handoff_manifest.v1",
                "operator_review_package.v1",
                "schema_validation_batch_report.v1",
                "validation_reference_fixture_report.v1"
@@ -357,7 +357,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              "fixture_passed_count" => 1,
              "fixture_failed_count" => 1,
              "evidence_refs_by_contract" => %{
-               "cadence_import_manifest.v1" => ["cadence_import_manifest.v1:3"],
+               "scheduler_handoff_manifest.v1" => ["scheduler_handoff_manifest.v1:3"],
                "operator_review_package.v1" => ["operator_review_package.v1:1"],
                "schema_validation_batch_report.v1" => [
                  "schema_validation_batch_report.v1:artifact_directory"
@@ -368,7 +368,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
              }
            } =
              handoff_summary =
-             Validation.safety_case_summary([operator_handoff, cadence_handoff],
+             Validation.safety_case_summary([operator_handoff, scheduler_handoff_handoff],
                case_id: "case:review-import-handoff"
              )
 
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       "evidence" => %{"ready_for_import_count" => 9},
       "gates" => [
         %{"id" => "operator_review", "status" => "review_required"},
-        %{"id" => "cadence_import", "status" => "blocked", "ready_for_import_count" => 1}
+        %{"id" => "scheduler_handoff", "status" => "blocked", "ready_for_import_count" => 1}
       ]
     }
 
@@ -622,7 +622,7 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
       "blocked_gate_count" => 0,
       "rows" => [
         %{"id" => "schema_validation", "status" => "review_required"},
-        %{"id" => "cadence_import", "status" => "blocked"}
+        %{"id" => "scheduler_handoff", "status" => "blocked"}
       ]
     }
 
@@ -910,8 +910,8 @@ defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
     wrapper = %{
       "source_operator_review_package" =>
         OperatorReview.from_schema_validation_report(schema_validation_report),
-      "source_cadence_import_manifest" =>
-        CadenceImport.from_schema_validation_report(schema_validation_report)
+      "source_scheduler_handoff_manifest" =>
+        HandoffManifest.from_schema_validation_report(schema_validation_report)
     }
 
     assert %{

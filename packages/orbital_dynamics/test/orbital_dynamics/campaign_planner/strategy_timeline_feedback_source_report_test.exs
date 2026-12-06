@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
             "status" => status,
             "feedback_kind" => feedback_kind,
             "match_strategy" => "activity_id",
-            "cadence_import_status" => "present"
+            "scheduler_handoff_status" => "present"
           }
         ],
         "provenance" => %{
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
             "status" => status,
             "approval_status" => "review_required",
             "required_operator_action" => "review_#{prefix}_timeline",
-            "cadence_import_status" => "review",
+            "scheduler_handoff_status" => "review",
             "command_success_factor" => if(operational_kind == "command", do: 0.4, else: nil),
             "contact_success_factor" => if(operational_kind == "contact", do: 0.6, else: nil),
             "actual_throughput_mb" => if(operational_kind == "contact", do: 30.0, else: nil),
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
                  },
                  "feedback_kind_counts" => %{"command" => 2, "contact" => 1},
                  "match_strategy_counts" => %{"activity_id" => 3},
-                 "cadence_import_status_counts" => %{"present" => 3}
+                 "scheduler_handoff_status_counts" => %{"present" => 3}
                },
                "operational_timeline_report" => %{
                  "count" => 3,
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
                    "planned" => 1
                  },
                  "approval_status_counts" => %{"review_required" => 3},
-                 "cadence_import_status_counts" => %{"review" => 3}
+                 "scheduler_handoff_status_counts" => %{"review" => 3}
                }
              }
            } = candidate_source["candidate_refresh_request_source_report_summary"]
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
              },
              "feedback_kind_counts" => %{"command" => 2, "contact" => 1},
              "match_strategy_counts" => %{"activity_id" => 3},
-             "cadence_import_status_counts" => %{"present" => 3},
+             "scheduler_handoff_status_counts" => %{"present" => 3},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => timeline_feedback_trust_boundaries,
              "branch_local_timeline_feedback_pressure" => true,
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
              "activity_id" => 3
            }
 
-    assert timeline_feedback_pressure_risk["cadence_import_status_counts"] == %{
+    assert timeline_feedback_pressure_risk["scheduler_handoff_status_counts"] == %{
              "present" => 3
            }
 
@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
                "planned" => 1
              },
              "approval_status_counts" => %{"review_required" => 3},
-             "cadence_import_status_counts" => %{"review" => 3},
+             "scheduler_handoff_status_counts" => %{"review" => 3},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => operational_timeline_trust_boundaries,
              "branch_local_operational_timeline_pressure" => true,
@@ -384,7 +384,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
              "review_wrapped_timeline" => 1
            }
 
-    assert operational_timeline_pressure_risk["cadence_import_status_counts"] == %{
+    assert operational_timeline_pressure_risk["scheduler_handoff_status_counts"] == %{
              "review" => 3
            }
 

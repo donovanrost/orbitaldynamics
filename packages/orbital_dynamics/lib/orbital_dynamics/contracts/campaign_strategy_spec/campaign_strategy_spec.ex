@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
       "approval_requirement.v1",
       "authority_context.v1",
       "operator_review_package.v1",
-      "cadence_import_manifest.v1"
+      "scheduler_handoff_manifest.v1"
     ]
 
   schema_version_field()
@@ -535,8 +535,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
     field :model_limits, list_of(:string), required: true
   end
 
-  field :cadence_import_manifest,
-        nested(OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.CadenceImportManifest)
+  field :scheduler_handoff_manifest,
+        nested(OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SchedulerHandoffManifest)
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
   # hand-written validator; primitive field checks are derived above and run first.

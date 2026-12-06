@@ -394,10 +394,10 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
                "review_provider_counteroffer" => ["provider_offer_1"]
              },
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+               "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
                "operator_authority" => "not_granted_by_import_readiness_summary",
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "offer_acceptance" => "not_performed_by_summary"
              }
            } = import_readiness_summary
@@ -514,9 +514,9 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
              "reservation_hold_contact_ids_by_direction" => %{},
              "reservation_hold_contact_ids_by_direction_and_ground_station_id" => %{},
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+               "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "reservation_acceptance" => "not_performed_by_summary",
                "operator_authority" => "not_granted_by_import_readiness_summary"
              }

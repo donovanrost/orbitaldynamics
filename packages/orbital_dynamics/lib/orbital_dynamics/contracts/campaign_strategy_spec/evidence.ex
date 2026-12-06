@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Evidence do
   field :approval_status_counts, map_of(integer(min: 0))
   field :blocked_import_count, :integer, min: 0
   field :blocked_review_count, :integer, min: 0
-  field :cadence_import_status_counts, map_of(integer(min: 0))
+  field :scheduler_handoff_status_counts, map_of(integer(min: 0))
   field :changed_field_counts, map_of(integer(min: 0))
   field :changed_timeline_ids, list_of(:stable_id)
   field :current_freshness_count, :integer, min: 0
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Evidence do
   field :import_action_counts, map_of(integer(min: 0))
   field :import_row_count, :integer, min: 0
   field :import_status_counts, map_of(integer(min: 0))
-  field :invalid_cadence_import_count, :integer, min: 0
+  field :invalid_scheduler_handoff_count, :integer, min: 0
   field :invalidated_downstream_product_ids, list_of(:stable_id)
   field :invalidated_downstream_product_ids_by_reason, map_of(list_of(:stable_id))
   field :manifest_review_required_count, :integer, min: 0

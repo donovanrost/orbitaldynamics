@@ -62,8 +62,8 @@
     "row_derived_blocked_import_count": {
       "sum_rows_numeric": ["$rows","blocked_import_count"]
     },
-    "row_derived_cadence_import_status_counts": {
-      "merge_row_count_maps": ["$rows","cadence_import_status_counts"]
+    "row_derived_scheduler_handoff_status_counts": {
+      "merge_row_count_maps": ["$rows","scheduler_handoff_status_counts"]
     },
     "row_derived_current_freshness_count": {
       "sum_rows_numeric": ["$rows","current_freshness_count"]
@@ -97,8 +97,8 @@
     "row_derived_import_status_counts": {
       "merge_row_count_maps": ["$rows","import_status_counts"]
     },
-    "row_derived_invalid_cadence_import_count": {
-      "sum_rows_numeric": ["$rows","invalid_cadence_import_count"]
+    "row_derived_invalid_scheduler_handoff_count": {
+      "sum_rows_numeric": ["$rows","invalid_scheduler_handoff_count"]
     },
     "row_derived_manifest_review_required_count": {
       "sum_rows_numeric": ["$rows","manifest_review_required_count"]

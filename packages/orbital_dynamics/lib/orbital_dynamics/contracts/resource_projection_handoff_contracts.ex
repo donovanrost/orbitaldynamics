@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts do
 
   def validate_battery_handoff_matches_own_flow(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_battery_handoff_matches(
+  def validate_scheduler_handoff_source_review_battery_handoff_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{field}",
-            "must match #{field} on Cadence import row"
+            "must match #{field} on scheduler handoff row"
           )
           | acc
         ]
@@ -233,9 +233,10 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts do
     end)
   end
 
-  def validate_cadence_source_review_battery_handoff_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_battery_handoff_matches(issues, _path, _row),
+    do: issues
 
-  def validate_cadence_source_review_count_handoff_matches(
+  def validate_scheduler_handoff_source_review_count_handoff_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -249,7 +250,7 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts do
           [
             error(
               "#{path}.source_review_row.#{field}",
-              "must match #{field} on Cadence import row"
+              "must match #{field} on scheduler handoff row"
             )
             | acc
           ]
@@ -262,9 +263,10 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_count_handoff_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_count_handoff_matches(issues, _path, _row),
+    do: issues
 
-  def validate_cadence_source_review_context_handoff_matches(
+  def validate_scheduler_handoff_source_review_context_handoff_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -278,7 +280,7 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts do
           [
             error(
               "#{path}.source_review_row.#{field}",
-              "must match #{field} on Cadence import row"
+              "must match #{field} on scheduler handoff row"
             )
             | acc
           ]
@@ -291,7 +293,8 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_context_handoff_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_context_handoff_matches(issues, _path, _row),
+    do: issues
 
   defp downlink_flow_row?(%{"activity_type" => "downlink"}), do: true
 

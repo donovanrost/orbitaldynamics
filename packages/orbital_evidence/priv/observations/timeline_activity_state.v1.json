@@ -18,7 +18,7 @@
       ]
     },
     "artifact_only": "assumptions.artifact_only",
-    "cadence_import_status_counts": "cadence_import_status_counts",
+    "scheduler_handoff_status_counts": "scheduler_handoff_status_counts",
     "feedback_kind": "feedback_kind",
     "feedback_kind_counts": "feedback_kind_counts",
     "match_strategy": "match_strategy",
@@ -59,8 +59,8 @@
         }
       ]
     },
-    "row_derived_cadence_import_status_counts": {
-      "count_rows_by_value": ["$rows","cadence_import_status"]
+    "row_derived_scheduler_handoff_status_counts": {
+      "count_rows_by_value": ["$rows","scheduler_handoff_status"]
     },
     "row_derived_feedback_kind_counts": {
       "count_rows_by_value": ["$rows","feedback_kind"]

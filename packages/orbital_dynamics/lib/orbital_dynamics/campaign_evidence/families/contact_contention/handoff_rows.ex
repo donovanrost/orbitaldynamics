@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a contact contention review row."
+  @moduledoc "The scheduler handoff manifest row of a contact contention review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
-  alias OrbitalDynamics.CadenceImport.StationCalendarContextFields
+  alias OrbitalDynamics.HandoffManifest.StationCalendarContextFields
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.HandoffRow
               [{:const, "present"}, {:default, "approval_status", "operator_review_required"}]}},
             {"contact_result", {:call, :provider_result_artifact_value, ["contact_result"]}},
             {"command_result", {:call, :provider_result_artifact_value, ["command_result"]}},
-            {"cadence_import_status", {:const, "not_applicable"}},
+            {"scheduler_handoff_status", {:const, "not_applicable"}},
             {"import_action", {:fun, &import_action/1}}
           ],
       passthrough: ~w(

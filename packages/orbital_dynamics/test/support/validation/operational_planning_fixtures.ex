@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtures do
         exclusive_with_activity_ids: [:dl_1],
         exclusivity_group: :station_dss_14_ops,
         approval_status: :pending,
-        cadence_import: %{activity_type: :command_window},
+        scheduler_handoff: %{activity_type: :command_window},
         direction: :command,
         source_window_id: :cmd_window_1
       },

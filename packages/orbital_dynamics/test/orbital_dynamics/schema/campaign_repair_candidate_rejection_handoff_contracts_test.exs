@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRejectionHandoffContract
   test "keeps additive candidate-rejection review handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = rejection_review_index(repair)
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRejectionHandoffContract
         &Map.delete(&1, "source_candidate_rejection")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.delete("source_candidate_rejection")
@@ -62,12 +62,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRejectionHandoffContract
     cadence_count_drift =
       repair
       |> put_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index), "source"],
         "campaign_repair.other_candidate_rejection_report.rows"
       )
       |> put_in(
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRejectionHandoffContract
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRejectionHandoffContract
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> drift_rejection_row()
@@ -119,17 +119,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRejectionHandoffContract
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source",
        cadence_nested_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_candidate_rejection",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_candidate_rejection",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_candidate_rejection",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source_candidate_rejection",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source_candidate_rejection",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRejectionHandoffContract
 
   defp rejection_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "candidate_rejection_review" and
           Map.get(&1, "source") == @repair_rejection_source)
     )

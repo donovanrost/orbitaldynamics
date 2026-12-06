@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "candidate refresh source validation safety-case summaries become operator review rows" do
     model_acceptance_report =
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshValidationSafetyCaseTes
              }
            } = List.first(package["rows"])
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert manifest["row_count"] == 0
     assert manifest["rows"] == []

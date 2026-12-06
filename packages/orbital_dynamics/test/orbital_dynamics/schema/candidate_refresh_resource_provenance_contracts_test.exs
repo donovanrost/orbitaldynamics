@@ -1597,7 +1597,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
           }
         },
         "station_calendar_status_counts" => %{"unavailable" => 1},
-        "cadence_import_status_counts" => %{"missing" => 1},
+        "scheduler_handoff_status_counts" => %{"missing" => 1},
         "policy_classification_counts" => %{"review_only" => 1}
       })
 
@@ -2437,11 +2437,11 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "manifest_review_required_count" => 1,
         "blocked_import_count" => 1,
         "missing_import_count" => 1,
-        "invalid_cadence_import_count" => 1,
+        "invalid_scheduler_handoff_count" => 1,
         "freshness_status_counts" => %{"stale" => 1},
         "schema_validation_status_counts" => %{"fail" => 1},
         "import_status_counts" => %{"review_required_before_import" => 1},
-        "cadence_import_status_counts" => %{"missing" => 1},
+        "scheduler_handoff_status_counts" => %{"missing" => 1},
         "resource_availability_pressure_count" => 2,
         "resource_availability_reason_counts" => %{
           "ground_station_reserved" => 1,
@@ -2807,7 +2807,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "activity_status_counts" => %{"planned" => 1},
         "approval_status_counts" => %{"not_evaluated" => 1},
         "required_operator_action_counts" => %{"review_activity_approval" => 1},
-        "cadence_import_status_counts" => %{"missing" => 1},
+        "scheduler_handoff_status_counts" => %{"missing" => 1},
         "timeline_integrity_issue_count" => 1,
         "dependency_integrity_issue_count" => 1,
         "exclusivity_integrity_issue_count" => 1,
@@ -2944,7 +2944,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "feedback_kind_counts" => %{"activity_feedback" => 1},
         "match_strategy_counts" => %{"activity_id" => 1},
         "activity_id_counts" => %{"act_downlink" => 1},
-        "cadence_import_status_counts" => %{"ready" => 1},
+        "scheduler_handoff_status_counts" => %{"ready" => 1},
         "station_reservation_evidence_row_count" => 1,
         "station_reservation_expiration_evidence_row_count" => 1
       })
@@ -4516,8 +4516,8 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
         "publication_ids" => ["timeline_publication:branch"],
         "source_artifact_ids" => ["timeline:branch_plan"],
         "supersedes_artifact_ids" => ["timeline:previous_plan"],
-        "downstream_product_ids" => ["cadence_import:branch_plan"],
-        "invalidated_downstream_product_ids" => ["cadence_import:branch_plan"],
+        "downstream_product_ids" => ["scheduler_handoff:branch_plan"],
+        "invalidated_downstream_product_ids" => ["scheduler_handoff:branch_plan"],
         "dependency_impact_row_count" => 1,
         "impacted_dependency_activity_ids" => ["branch_dependency"],
         "impacted_dependency_timeline_ids" => ["timeline:branch_dependency"],

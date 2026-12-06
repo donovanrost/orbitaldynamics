@@ -1,5 +1,5 @@
 {
-  "cadence_import": {
+  "scheduler_handoff": {
     "activity_type": "contact",
     "external_id": "leo_1_downlink_equator_prime_1",
     "schema_contract": "proposed_contact.v1"

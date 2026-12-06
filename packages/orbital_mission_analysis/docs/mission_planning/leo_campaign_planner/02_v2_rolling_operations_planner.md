@@ -171,15 +171,15 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   normalize command/contact review for command- and uplink-directed planned
   contacts, activity approval review, conflict resolution, and missing Cadence
   import preparation rows into
-  `operator_review_package.v1` and `cadence_import_manifest.v1` without
-  executing approvals or schedule writes. Cadence import rows preserve the
+  `operator_review_package.v1` and `scheduler_handoff_manifest.v1` without
+  executing approvals or schedule writes. scheduler handoff rows preserve the
   original timeline row as `source_operational_timeline` so adapters can read
   schedule, approval, dependency, exclusivity, and import-presence context
   without unpacking the generic source review row. Dependency-cycle integrity
   now runs over both activity-ID and timeline-ID dependency graphs, preserving
   `dependency_cycle_activity_ids` and `dependency_cycle_timeline_ids` on
   review/import rows so cyclic handoff payloads are review-gated without
-  mutating the plan or Cadence schedule. V1 campaign and V2 repair embedded
+  mutating the plan or scheduler schedule. V1 campaign and V2 repair embedded
   operator-review packages lift embedded operational-timeline rows that require
   operator action into the same review surface.
 - `source_candidate_activities` so later V3 strategy branches can reuse the
@@ -237,7 +237,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   sorted and deduplicated. Source order, duplicates, and an explicit empty list
   are retained; the field creates no review/import rows and grants no planning
   or execution authority.
-- `source_window_lineage` so candidate-diff review and Cadence rows can retain
+- `source_window_lineage` so candidate-diff review and the scheduler rows can retain
   exact invalidated/replacement candidate-to-window provenance. The preserved
   collection is validated and review-only; it does not influence repair
   matching, ranking, selection, or schedule state.
@@ -265,13 +265,13 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
 - `source_contact_intents`, `source_contact_intent_summary`,
   `source_realized_state_snapshot`, and `source_resource_summaries` when repair
   consumes a `candidate_refresh.v1`,
-  preserving Cadence-facing contact rows, exact aggregate direction/station
+  preserving scheduler-facing contact rows, exact aggregate direction/station
   capacity demand, and thin resource summaries alongside the refreshed
   candidate set. Repair-generated
   refreshes inherit the repair approval policy unless the nested refresh request
   declares its own policy, so contact-intent evidence remains tied to the repair
   authority bundle. Standalone `candidate_refresh.v1` artifacts can now be
-  converted directly into operator-review packages and Cadence import manifests
+  converted directly into operator-review packages and scheduler handoff manifests
   for refresh-time contact-intent, allocation, candidate-diff, suppression, and
   warning review; candidate-diff review/import rows preserve source-target
   metadata, target latitude/longitude/minimum-elevation fields, and
@@ -290,7 +290,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   and timing fields. Candidate-diff review/import rows also expose typed
   source and replacement source-window lineage handoffs, so exported row schemas
   and executable validation reject malformed nested source-window IDs and
-  candidate/window lineage mismatches before Cadence import. Candidate-diff
+  candidate/window lineage mismatches before scheduler handoff. Candidate-diff
   handoff rows and replayed branch events also
   carry `semantic_change_details` with prior/refreshed values, so operators can
   audit why a replacement is reviewable without reconstructing both candidate
@@ -485,12 +485,12 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   and resolution handoffs do not suppress candidates or alter schedules. Source
   schema-validation report and batch evidence are review-only and do not
   determine V2 repair validity or import eligibility. Source model-acceptance
-  evidence is also review-only, remains excluded from Cadence import, and
+  evidence is also review-only, remains excluded from scheduler handoff, and
   neither certifies a model nor changes planning. Source
   validation-safety-case evidence is likewise review-only and does not grant
   certification, import, or execution authority.
   Source operational import-eligibility summaries preserve the upstream
-  eligibility decision and gate counts as a no-write Cadence handoff; they do
+  eligibility decision and gate counts as a no-write the scheduler handoff; they do
   not approve or perform an import. Source operational-readiness gate summaries
   also preserve normalized gate routing and non-passed identities without
   recomputing readiness. Source operational execution-boundary summaries retain
@@ -570,14 +570,14 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   back into the allocation report as blocked review rows. V1 campaign plans now
   embed the same report over campaign contact candidates. Those reports can be normalized into
   `operator_review_package.v1` `contact_allocation_review` rows and
-  `cadence_import_manifest.v1` typed `review_contact_allocation` rows for
+  `scheduler_handoff_manifest.v1` typed `review_contact_allocation` rows for
   review-gated Cadence handoff, preserving `source_contact_allocation`,
   suppression, contention, and policy context.
 - Timeline-diff review rows normalize into typed `review_timeline_diff`
-  Cadence import rows with source/replacement timeline identities, transition
+  scheduler handoff rows with source/replacement timeline identities, transition
   fields, activity context, changed fields, and source diff context.
 - Timeline-protection review rows normalize into typed
-  `review_timeline_protection` Cadence import rows with protection category,
+  `review_timeline_protection` scheduler handoff rows with protection category,
   decision, and source protection summary context.
 - V1 `station_calendar_report.v1` on campaign plans when `ground_network`
   availability or capacity intervals affect generated contacts.
@@ -593,7 +593,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   the moved/replaced activity repair metadata. Duplicate invalidated or
   replacement candidate-diff rows are kept as explicit ambiguity metadata
   instead of being collapsed by source or replacement ID, and the key ambiguity
-  fields are lifted onto operator-review and Cadence import rows. Each selected
+  fields are lifted onto operator-review and scheduler handoff rows. Each selected
   replacement also carries `repair.replacement_ranking`: ordered compact rows
   for viable unique alternatives with semantic-diff priority, value, churn,
   schedule-move, station-calendar, projected link-capacity, and projected
@@ -688,7 +688,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   operator queues can distinguish contact schedule changes, observation
   reassignments, maneuver timing changes, downstream-window reviews, strategic
   additions, and cancellations without parsing free-text reasons.
-  Cadence import manifests preserve standalone and embedded requirements as
+  scheduler handoff manifests preserve standalone and embedded requirements as
   typed `review_approval_requirement` gates with the source requirement and
   activity context attached.
 - `approval_policy`, `approval_status`, `approval_rule_matches`, and
@@ -710,12 +710,12 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   arrays, while older repairs may omit those two additive counts. When metadata
   candidate-source evidence is present, validation reproduces `repair_id` from
   preserved identity inputs and reconciles present assumptions, provenance,
-  operator-review, and Cadence identity copies; older optional-copy omissions
+  operator-review, and the scheduler identity copies; older optional-copy omissions
   remain compatible. CandidateRefresh-backed metadata also reconciles candidate
   and invalidation counts, accepted snapshot identity, the present
   maneuver-delta count, and generation time with present source reports while
   retaining compatibility for additive omissions. Present source-study,
-  operator-review provenance, and Cadence source type/plan copies are likewise
+  operator-review provenance, and the scheduler source type/plan copies are likewise
   bound to the enclosing Repair provenance chain. Approval status and present
   top-level rule matches are also reconciled with the same policy-decision
   output; when no rules match, its fallback approval count binds to preserved
@@ -729,7 +729,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   decision match IDs also resolve to unique enclosing approval action rules, and
   present classification and reason copies bind to those rules without replaying
   selectors; older rule or match-field omissions remain valid. Present
-  operator-review and Cadence packages also carry one approval row per Repair
+  operator-review and the scheduler packages also carry one approval row per Repair
   requirement, with present `source_requirement` copies bound to the enclosing
   rows in source order. Present packages likewise carry one plan-delta row per
   Repair delta, with present `source_delta` copies bound to the enclosing deltas

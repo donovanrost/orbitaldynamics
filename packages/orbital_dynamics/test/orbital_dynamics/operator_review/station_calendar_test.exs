@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "builds review package from station calendar affected contacts" do
     report = %{
@@ -311,10 +311,10 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
              }
            } = Enum.at(package["rows"], 1)
 
-    manifest = CadenceImport.from_operator_review_package(package)
+    manifest = HandoffManifest.from_operator_review_package(package)
 
-    assert CadenceImport.from_station_reservation_report(report) == manifest
-    assert OrbitalDynamics.cadence_import_manifest(report) == manifest
+    assert HandoffManifest.from_station_reservation_report(report) == manifest
+    assert OrbitalDynamics.scheduler_handoff_manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "station_reservation_report.v1",
@@ -336,7 +336,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     invalid_source_evidence_package =
@@ -460,13 +460,13 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
     assert Enum.any?(
              report["errors"],
              &(&1["path"] == "$.rows[0].source_review_row.station_reservation_id" and
-                 &1["message"] == "must match station_reservation_id on Cadence import row")
+                 &1["message"] == "must match station_reservation_id on scheduler handoff row")
            )
 
     assert Enum.any?(
              report["errors"],
              &(&1["path"] == "$.rows[0].source_review_row.import_status" and
-                 &1["message"] == "must match import_status on Cadence import row")
+                 &1["message"] == "must match import_status on scheduler handoff row")
            )
 
     assert Enum.any?(
@@ -474,13 +474,13 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendarTest do
              &(&1["path"] ==
                  "$.rows[1].source_review_row.provider_calendar_contention_entry_count" and
                  &1["message"] ==
-                   "must match provider_calendar_contention_entry_count on Cadence import row")
+                   "must match provider_calendar_contention_entry_count on scheduler handoff row")
            )
 
     assert Enum.any?(
              report["errors"],
              &(&1["path"] == "$.rows[1].source_review_row.source_review_action" and
-                 &1["message"] == "must match source_review_action on Cadence import row")
+                 &1["message"] == "must match source_review_action on scheduler handoff row")
            )
   end
 

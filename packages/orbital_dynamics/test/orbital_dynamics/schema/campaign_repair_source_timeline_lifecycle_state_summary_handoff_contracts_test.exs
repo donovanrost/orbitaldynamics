@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&(row_source(&1) == @repair_source_summary))
              |> Enum.map(&{&1["timeline_id"], &1["required_operator_action"]})
   end
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
   } do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if row_source(row) == @repair_source_summary do
             row
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
     cadence_count_drift =
       put_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
         "source_timeline_lifecycle_state_summary.review_rows"
       )
 
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(import_index),
           "source_review_row",
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_timeline_lifecycle_state", "rank"], 99)
@@ -149,17 +149,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        cadence_nested_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_timeline_lifecycle_state",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_timeline_lifecycle_state",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_timeline_lifecycle_state",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_timeline_lifecycle_state",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_timeline_lifecycle_state",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineLifecycleStateSumma
 
   defp lifecycle_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "timeline_lifecycle_state_review" and
           row_source(&1) == @repair_source_summary)
     )

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ResourceProjectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, ResourceProjection, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, ResourceProjection, Schema}
 
   test "declares resource projection capabilities" do
     assert %{
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     refute Map.has_key?(ResourceProjection.capabilities(), :handoff_artifacts)
 
     assert OrbitalDynamics.capability_catalog().operations.resource_projection.handoff_artifacts ==
-             ["operator_review_package.v1", "cadence_import_manifest.v1"]
+             ["operator_review_package.v1", "scheduler_handoff_manifest.v1"]
 
     assert :resource_projection_report in public_facades
     assert :resource_projection_flow_report in public_facades
@@ -395,9 +395,9 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                get_in(row, ["source_resource_summary", "battery_energy_used_wh"]) == -10.0
            end)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(manifest["rows"], fn row ->
@@ -515,9 +515,9 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                get_in(row, ["source_resource_summary", "battery_state_of_charge"]) == 0.7
            end)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(manifest["rows"], fn row ->
@@ -643,7 +643,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  true
            end)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     duplicate_manifest_rows =
       Enum.filter(
@@ -667,7 +667,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -768,7 +768,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                    "mixed_wildcard_resource_summary_scope")
              )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -786,7 +786,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -918,7 +918,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"scenario_id" => "leo_1"}
            } = hd(review["rows"])
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert %{
              "import_action" => "review_resource_projection",
@@ -1028,7 +1028,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                    "negative_capacity_adjusted_throughput_mb")
            )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -1130,7 +1130,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  &1["invalid_activity_input_reason"] == "invalid_estimated_storage_mb")
            )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -1330,7 +1330,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  get_in(&1, ["source_activity", "source_window_id"]) == "bad source window")
            )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -1856,7 +1856,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "resource_pressure_types" => ["thermal_margin_below_limit"]
            } = hd(review["rows"])
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert %{
              "import_action" => "review_resource_projection",
@@ -2330,7 +2330,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -2453,7 +2453,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -2570,7 +2570,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -2588,7 +2588,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2673,7 +2673,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -2765,9 +2765,9 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                get_in(row, ["source_activity", "completed_fraction"]) == 1.4
            end)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(manifest["rows"], fn row ->
@@ -4297,7 +4297,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -4318,7 +4318,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4449,7 +4449,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -4943,7 +4943,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    import = CadenceImport.from_resource_projection_report(report)
+    import = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{

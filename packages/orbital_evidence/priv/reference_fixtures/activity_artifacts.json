@@ -190,7 +190,7 @@
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "cadence_import_external_id": "cadence_cmd_repoint",
+      "scheduler_handoff_external_id": "cadence_cmd_repoint",
       "command_success_factor": 0.92,
       "degraded": false,
       "delta_v_3sigma_component_count": 3,

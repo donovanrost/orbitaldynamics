@@ -46,7 +46,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not freshness policy validation",
-      "checks candidate-refresh replay of freshness provenance without refresh mutation, import approval, or Cadence writes"
+      "checks candidate-refresh replay of freshness provenance without refresh mutation, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of freshness source-report provenance",
@@ -108,7 +108,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not refresh-budget policy validation",
-      "checks candidate-refresh replay of refresh-budget provenance without refresh mutation, import approval, or Cadence writes"
+      "checks candidate-refresh replay of refresh-budget provenance without refresh mutation, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of refresh-budget source-report provenance",

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
 
   test "source report summary replays timeline lifecycle-state summaries" do
     planned = [
@@ -731,7 +731,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     lifecycle_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "timeline_lifecycle_state_review"))
@@ -791,7 +791,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 end

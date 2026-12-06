@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "builds review package from operator-relevant operational timeline rows" do
     report =
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
             "thermal_model" => "thermal_model:v1",
             "thermal_source" => "mission_plan",
             "thermal_confidence" => 0.8,
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "external_id" => "cadence_cmd_1",
               "activity_type" => "command_window",
               "schema_contract" => "command_window.v1"
@@ -165,7 +165,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
              "source_artifact_id" => "mission_plan.activities",
              "review_count" => 2,
              "operational_timeline_count" => 2,
-             "cadence_import_status_counts" => %{"missing" => 1, "present" => 1}
+             "scheduler_handoff_status_counts" => %{"missing" => 1, "present" => 1}
            } = package
 
     assert %{
@@ -178,10 +178,10 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
              "required_operator_action" => "review_command_contact",
              "approval_status" => "operator_review_required",
              "source_approval_status" => "pending",
-             "cadence_import_status" => "present",
-             "cadence_import_type" => "command_window",
-             "cadence_import_id" => "cadence_cmd_1",
-             "cadence_import_contract" => "command_window.v1",
+             "scheduler_handoff_status" => "present",
+             "scheduler_handoff_type" => "command_window",
+             "scheduler_handoff_id" => "cadence_cmd_1",
+             "scheduler_handoff_contract" => "command_window.v1",
              "contact_result" => "accepted,DROPPED",
              "command_result" => "accepted,rejected",
              "dependency_activity_ids" => ["health_1"],
@@ -287,8 +287,8 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
     assert %{
              "review_type" => "operational_timeline_review",
              "activity_id" => "dl_1",
-             "required_operator_action" => "prepare_cadence_import",
-             "cadence_import_status" => "missing"
+             "required_operator_action" => "prepare_scheduler_handoff",
+             "scheduler_handoff_status" => "missing"
            } = Enum.find(package["rows"], &(&1["activity_id"] == "dl_1"))
 
     refute Enum.any?(package["rows"], &(&1["activity_id"] == "obs_1"))
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
             "approval_status" => "pending",
             "direction" => "command",
             "ground_station_id" => "dss_14",
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "external_id" => "cadence_cmd_provider_map",
               "activity_type" => "command_window",
               "schema_contract" => "command_window.v1"
@@ -391,7 +391,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
              Schema.validate_artifact(package)
   end
 
-  test "preserves malformed operational activity-context cadence import for review" do
+  test "preserves malformed operational activity-context scheduler handoff for review" do
     report = %{
       "schema_contract" => "operational_timeline_report.v1",
       "source" => "bad_context",
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
           "operational_kind" => "command",
           "required_operator_action" => "review_command_contact",
           "operator_action_reason" => "command_boundary_requires_review",
-          "activity_context" => %{"cadence_import" => :bad_context}
+          "activity_context" => %{"scheduler_handoff" => :bad_context}
         }
       ]
     }
@@ -414,35 +414,35 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
     assert %{
              "review_type" => "operational_timeline_review",
              "activity_id" => "cmd_1",
-             "cadence_import_status" => "invalid",
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-             "source_cadence_import" => %{"invalid_import_shape" => "bad_context"},
+             "scheduler_handoff_status" => "invalid",
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+             "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_context"},
              "source_activity_context" => %{
-               "invalid_cadence_import" => true,
-               "source_cadence_import" => %{"invalid_import_shape" => "bad_context"}
+               "invalid_scheduler_handoff" => true,
+               "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_context"}
              }
            } = row
 
-    refute Map.has_key?(row["source_activity_context"], "cadence_import")
+    refute Map.has_key?(row["source_activity_context"], "scheduler_handoff")
 
-    manifest = CadenceImport.from_operator_review_package(package)
+    manifest = HandoffManifest.from_operator_review_package(package)
 
     assert %{
              "import_status" => "review_required_before_import",
-             "cadence_import_status" => "invalid",
-             "invalid_cadence_import" => true,
-             "source_cadence_import" => %{"invalid_import_shape" => "bad_context"}
+             "scheduler_handoff_status" => "invalid",
+             "invalid_scheduler_handoff" => true,
+             "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_context"}
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
-  test "normalizes unsupported operational cadence import statuses for review" do
+  test "normalizes unsupported operational scheduler handoff statuses for review" do
     report = %{
       "schema_contract" => "operational_timeline_report.v1",
       "source" => "custom_import_status",
@@ -454,12 +454,12 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
           "operational_kind" => "command",
           "required_operator_action" => "review_command_contact",
           "operator_action_reason" => "command_boundary_requires_review",
-          "cadence_import_status" => "provider_custom",
-          "has_cadence_import" => true,
-          "source_cadence_import_status" => "source_custom",
-          "source_has_cadence_import" => true,
-          "replacement_cadence_import_status" => "replacement_custom",
-          "replacement_has_cadence_import" => true
+          "scheduler_handoff_status" => "provider_custom",
+          "has_scheduler_handoff" => true,
+          "source_scheduler_handoff_status" => "source_custom",
+          "source_has_scheduler_handoff" => true,
+          "replacement_scheduler_handoff_status" => "replacement_custom",
+          "replacement_has_scheduler_handoff" => true
         }
       ]
     }
@@ -467,20 +467,20 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimelineTest do
     package = OperatorReview.from_operational_timeline_report(report)
     row = List.first(package["rows"])
 
-    assert row["cadence_import_status"] == "invalid"
-    assert row["source_cadence_import_status"] == "invalid"
-    assert row["replacement_cadence_import_status"] == "invalid"
-    assert row["unsupported_cadence_import_status"] == "provider_custom"
-    assert row["unsupported_source_cadence_import_status"] == "source_custom"
-    assert row["unsupported_replacement_cadence_import_status"] == "replacement_custom"
-    assert row["invalid_cadence_import"] == true
-    assert row["invalid_cadence_import_reason"] == "unsupported_cadence_import_status"
-    assert row["has_cadence_import"] == false
-    assert row["source_has_cadence_import"] == false
-    assert row["replacement_has_cadence_import"] == false
-    assert package["cadence_import_status_counts"] == %{"invalid" => 1}
-    assert package["source_cadence_import_status_counts"] == %{"invalid" => 1}
-    assert package["replacement_cadence_import_status_counts"] == %{"invalid" => 1}
+    assert row["scheduler_handoff_status"] == "invalid"
+    assert row["source_scheduler_handoff_status"] == "invalid"
+    assert row["replacement_scheduler_handoff_status"] == "invalid"
+    assert row["unsupported_scheduler_handoff_status"] == "provider_custom"
+    assert row["unsupported_source_scheduler_handoff_status"] == "source_custom"
+    assert row["unsupported_replacement_scheduler_handoff_status"] == "replacement_custom"
+    assert row["invalid_scheduler_handoff"] == true
+    assert row["invalid_scheduler_handoff_reason"] == "unsupported_scheduler_handoff_status"
+    assert row["has_scheduler_handoff"] == false
+    assert row["source_has_scheduler_handoff"] == false
+    assert row["replacement_has_scheduler_handoff"] == false
+    assert package["scheduler_handoff_status_counts"] == %{"invalid" => 1}
+    assert package["source_scheduler_handoff_status_counts"] == %{"invalid" => 1}
+    assert package["replacement_scheduler_handoff_status_counts"] == %{"invalid" => 1}
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)

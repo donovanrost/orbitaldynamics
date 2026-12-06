@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
            } = Enum.find(review_rows, &(&1["review_type"] == "contact_intent_review"))
 
     assert %{
-             "schema_contract" => "cadence_import_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v1",
              "import_action_counts" => %{
                "import_proposed_contact" => 1,
                "review_contact_intent" => 1,
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
                "review_contact_allocation" => 1
              },
              "rows" => import_rows
-           } = artifact["cadence_import_manifest"]
+           } = artifact["scheduler_handoff_manifest"]
 
     assert %{
              "import_action" => "review_contact_intent",
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest do
 
     assert %{
              "direction" => "command",
-             "cadence_import" => %{
+             "scheduler_handoff" => %{
                "activity_type" => "command",
                "external_id" => "leo_1_command_equator_prime_1"
              },

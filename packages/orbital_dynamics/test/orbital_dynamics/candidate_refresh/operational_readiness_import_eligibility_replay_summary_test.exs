@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessImportEligibility
                  "blocked_gate_count" => 4,
                  "non_passed_gate_count" => 12,
                  "non_passed_gate_ids" => [
-                   "cadence_import",
+                   "scheduler_handoff",
                    "operational_mode",
                    "operator_review"
                  ],
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessImportEligibility
     assert replay_summary["non_passed_gate_count"] == 12
 
     assert replay_summary["non_passed_gate_ids"] == [
-             "cadence_import",
+             "scheduler_handoff",
              "operational_mode",
              "operator_review"
            ]
@@ -199,10 +199,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessImportEligibility
       "non_passed_gates" => [
         %{"id" => "operational_mode"},
         %{"id" => "operator_review"},
-        %{"id" => "cadence_import"}
+        %{"id" => "scheduler_handoff"}
       ],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "source" => "operational_readiness_report.v1",
         "operator_authority" => "not_granted_by_summary"
       },

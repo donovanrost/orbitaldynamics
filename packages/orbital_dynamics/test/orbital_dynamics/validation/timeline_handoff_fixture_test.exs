@@ -9,8 +9,8 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
       timeline_diff_report_fixture: 0,
       timeline_feedback_report_fixture_observations: 0,
       timeline_feedback_report_fixture: 0,
-      cadence_import_manifest_fixture_observations: 0,
-      cadence_import_manifest_fixture: 0
+      scheduler_handoff_manifest_fixture_observations: 0,
+      scheduler_handoff_manifest_fixture: 0
     ]
 
   alias OrbitalDynamics.Schema
@@ -178,27 +178,27 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
            )
   end
 
-  test "verifies curated Cadence import manifest reference fixtures" do
-    fixture_id = "fixture.artifact.cadence_import_manifest.v1"
+  test "verifies curated scheduler handoff manifest reference fixtures" do
+    fixture_id = "fixture.artifact.scheduler_handoff_manifest.v1"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.cadence_import_manifest.v1"
+    assert fixture["model_id"] == "artifact.scheduler_handoff_manifest.v1"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
-    artifact = cadence_import_manifest_fixture()
+    artifact = scheduler_handoff_manifest_fixture()
 
     assert {:ok, verification} =
              Evidence.verify_reference_fixture(
                fixture_id,
-               cadence_import_manifest_fixture_observations()
+               scheduler_handoff_manifest_fixture_observations()
              )
 
     assert verification["status"] == "pass"
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
     stale_observations =
-      cadence_import_manifest_fixture_observations()
+      scheduler_handoff_manifest_fixture_observations()
       |> Map.put("blocked_count", 0)
 
     assert {:ok, stale_verification} =
@@ -212,8 +212,8 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
            )
 
     stale_row_derived_observations =
-      cadence_import_manifest_fixture_observations()
-      |> put_in(["row_derived_import_status_counts", "blocked_missing_cadence_import"], 0)
+      scheduler_handoff_manifest_fixture_observations()
+      |> put_in(["row_derived_import_status_counts", "blocked_missing_scheduler_handoff"], 0)
 
     assert {:ok, stale_row_derived_verification} =
              Evidence.verify_reference_fixture(fixture_id, stale_row_derived_observations)
@@ -227,14 +227,14 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(artifact,
-               schema_contract: "cadence_import_manifest.v1"
+               schema_contract: "scheduler_handoff_manifest.v1"
              )
 
     stale_row_count = Map.put(artifact, "row_count", 1)
 
     assert {:error, stale_row_count_report} =
              Schema.validate_artifact(stale_row_count,
-               schema_contract: "cadence_import_manifest.v1"
+               schema_contract: "scheduler_handoff_manifest.v1"
              )
 
     assert Enum.any?(
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
 
     assert {:error, stale_ready_count_report} =
              Schema.validate_artifact(stale_ready_count,
-               schema_contract: "cadence_import_manifest.v1"
+               schema_contract: "scheduler_handoff_manifest.v1"
              )
 
     assert Enum.any?(
@@ -258,7 +258,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
 
     assert {:error, stale_import_action_counts_report} =
              Schema.validate_artifact(stale_import_action_counts,
-               schema_contract: "cadence_import_manifest.v1"
+               schema_contract: "scheduler_handoff_manifest.v1"
              )
 
     assert Enum.any?(
@@ -267,11 +267,11 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
            )
 
     stale_import_status_counts =
-      put_in(artifact, ["import_status_counts", "blocked_missing_cadence_import"], 0)
+      put_in(artifact, ["import_status_counts", "blocked_missing_scheduler_handoff"], 0)
 
     assert {:error, stale_import_status_counts_report} =
              Schema.validate_artifact(stale_import_status_counts,
-               schema_contract: "cadence_import_manifest.v1"
+               schema_contract: "scheduler_handoff_manifest.v1"
              )
 
     assert Enum.any?(
@@ -284,7 +284,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "cadence_import_manifest.v1"
+               schema_contract: "scheduler_handoff_manifest.v1"
              )
 
     assert Enum.any?(
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
 
     assert {:error, stale_execution_boundary_report} =
              Schema.validate_artifact(stale_execution_boundary,
-               schema_contract: "cadence_import_manifest.v1"
+               schema_contract: "scheduler_handoff_manifest.v1"
              )
 
     assert Enum.any?(
@@ -310,7 +310,7 @@ defmodule OrbitalDynamics.Validation.TimelineHandoffFixtureTest do
 
     assert {:error, stale_authorization_boundary_report} =
              Schema.validate_artifact(stale_authorization_boundary,
-               schema_contract: "cadence_import_manifest.v1"
+               schema_contract: "scheduler_handoff_manifest.v1"
              )
 
     assert Enum.any?(

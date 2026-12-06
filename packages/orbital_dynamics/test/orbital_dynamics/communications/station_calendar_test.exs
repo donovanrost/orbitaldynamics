@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Communications.StationCalendar
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "declares station calendar provider capabilities" do
     assert %{
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     refute Map.has_key?(StationCalendar.capabilities(), :handoff_artifacts)
 
     assert OrbitalDynamics.capability_catalog().operations.station_calendar.handoff_artifacts ==
-             ["operator_review_package.v1", "cadence_import_manifest.v1"]
+             ["operator_review_package.v1", "scheduler_handoff_manifest.v1"]
 
     assert OrbitalDynamics.capability_catalog().operations.station_calendar.public_facades ==
              public_facades
@@ -1079,10 +1079,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                }
              ],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+               "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
                "operator_authority" => "not_granted_by_import_readiness_summary",
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "reservation_acceptance" => "not_performed_by_summary",
                "deadline_evaluation" => "relative_to_now_s",
                "now_s" => 300.0
@@ -2575,9 +2575,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert [
@@ -2620,7 +2620,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              &(&1["path"] ==
                  "$.rows[0].source_review_row.provider_calendar_contention_entry_count" and
                  &1["message"] ==
-                   "must match provider_calendar_contention_entry_count on Cadence import row")
+                   "must match provider_calendar_contention_entry_count on scheduler handoff row")
            )
   end
 
@@ -3164,7 +3164,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                  &1["duplicate_station_calendar_row_id_collision"])
            ) == 2
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert Enum.count(
              manifest["rows"],
@@ -3380,7 +3380,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                  ]) == "command_review")
            )
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -3504,7 +3504,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert [
              %{
@@ -3587,7 +3587,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     refute Map.has_key?(context, "command_success_factor")
 
     review = OperatorReview.from_station_calendar_report(report)
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -3607,7 +3607,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4117,7 +4117,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     import_row =
       report
-      |> CadenceImport.from_station_calendar_report()
+      |> HandoffManifest.from_station_calendar_report()
       |> Map.fetch!("rows")
       |> List.first()
 
@@ -4357,7 +4357,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert review_counteroffer["provider_counteroffer_duration_delta_s"] == 0.0
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert [
              import_counteroffer = %{
@@ -4577,10 +4577,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                }
              ],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+               "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
                "operator_authority" => "not_granted_by_import_readiness_summary",
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "offer_acceptance" => "not_performed_by_summary",
                "deadline_evaluation" => "relative_to_now_s",
                "now_s" => 160.0
@@ -5003,7 +5003,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              ]
            } = counteroffer_review
 
-    counteroffer_manifest = CadenceImport.from_provider_counteroffer_report(counteroffer_report)
+    counteroffer_manifest = HandoffManifest.from_provider_counteroffer_report(counteroffer_report)
 
     assert %{
              "source_artifact_type" => "provider_counteroffer_report.v1",
@@ -5025,13 +5025,13 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(counteroffer_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(counteroffer_manifest)
 
     invalid_provider =

@@ -239,7 +239,7 @@ Key docs:
 ### 3. Quality Gates And Operational Readiness
 
 Primary outcome:
-Cadence-facing outputs should clearly say whether they are importable,
+scheduler-facing outputs should clearly say whether they are importable,
 review-only, analysis-only, or blocked, and why.
 
 Already implemented or heavily covered:
@@ -248,7 +248,7 @@ Already implemented or heavily covered:
 - `operational_readiness_report.v1`
 - not-for-execution, analysis-only, review-only, import-eligibility, and
   execution-boundary summaries
-- quality-gate and readiness rows in operator-review and Cadence-import packages
+- quality-gate and readiness rows in operator-review and scheduler-handoff packages
 - V3 branch score terms and recommendation evidence for replayed
   operational-readiness, quality-gate, and import-readiness pressure
 - CandidateRefresh exact-identity filtering for schema-valid blocked
@@ -371,9 +371,9 @@ Already implemented or heavily covered:
   snapshots while optional validated approval-policy annotations remain open
 - selected, candidate, and ranked V1 activity types are nonblank strings while
   retaining an extensible vocabulary
-- selected, candidate, and ranked V1 activities require typed Cadence-import
+- selected, candidate, and ranked V1 activities require typed scheduler-handoff
   identity with external IDs reconciled to activity IDs
-- current V1 activity kinds conditionally reconcile their Cadence import type to
+- current V1 activity kinds conditionally reconcile their scheduler handoff type to
   observation, command, or contact dispatch while future kinds remain open
 - downlink, command, tracking, and health-check V1 activities conditionally
   require stable ground-station identity and exact activity-type direction
@@ -388,7 +388,7 @@ Already implemented or heavily covered:
 - embedded V1 contact-allocation reports are declared directly and receive the
   standalone allocation/nested-report validation plus exact campaign candidate
   source checking
-- embedded V1 Cadence import manifests are declared directly and receive the
+- embedded V1 scheduler handoff manifests are declared directly and receive the
   standalone manifest/row/count/no-write validation plus exact containing-plan
   source identity checks
 - embedded V1 command-window reports are declared directly and receive the

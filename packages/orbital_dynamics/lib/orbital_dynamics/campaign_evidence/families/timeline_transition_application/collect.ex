@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
   @review %{type: "timeline_diff_review", action: "review_timeline_diff"}
   @review_row_paths %{
     "operator_review_package" => "rows",
-    "cadence_import_manifest" => "rows.source_review_row"
+    "scheduler_handoff_manifest" => "rows.source_review_row"
   }
 
   @doc "The collect declaration of the family (see `OrbitalDynamics.CampaignEvidence.Families.Collect`)."

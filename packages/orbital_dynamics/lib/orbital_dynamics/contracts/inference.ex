@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.Contracts.Inference do
   end
 
   defp infer_contract(
-         %{"cadence_import" => %{"schema_contract" => "proposed_contact.v1"}},
+         %{"scheduler_handoff" => %{"schema_contract" => "proposed_contact.v1"}},
          _contracts
        ),
        do: @proposed_contact

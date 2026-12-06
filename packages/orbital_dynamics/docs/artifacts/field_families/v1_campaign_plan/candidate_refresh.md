@@ -34,7 +34,7 @@ canonical resource-availability map, with canonical keys winning on conflict,
 so empty canonical maps do not mask adapter-supplied alias entries.
 Source `resource_projection_report.v1` rows now feed that same
 candidate-refresh resource-feedback path, including rows preserved in
-operator-review packages and Cadence-import manifests. Replayed review/import
+operator-review packages and scheduler-handoff manifests. Replayed review/import
 handoffs split projected resources from invalid projection activity or summary
 inputs before branch-local refresh derivation, so invalid projection evidence is
 preserved in source-report provenance and warnings without being treated as
@@ -42,12 +42,12 @@ resource feedback. Projected storage, downlink, and battery pressure is
 normalized into schema-valid resource-margin overrides; top-level resource
 projection pressure counts, pressure types, spacecraft ID sets, and
 activity/spacecraft ID maps by pressure type are derived from the projected rows
-so readiness and Cadence handoffs can route resource pressure without reopening
+so readiness and the scheduler handoffs can route resource pressure without reopening
 each flow row. Payload, antenna, spacecraft, or degraded availability fields
 become availability overrides before the shared resource filter runs.
 Prior `resource_filter_report.v1` suppressed rows also replay into the same
 candidate-refresh resource-feedback path from direct source reports, wrapped
-result artifacts, operator-review packages, and Cadence-import manifests, so
+result artifacts, operator-review packages, and scheduler-handoff manifests, so
 resource suppressions can affect regenerated candidates instead of remaining
 review-only evidence. Replayed resource-filter review/import handoffs split
 invalid resource-summary inputs from suppressed candidates first, so invalid
@@ -55,7 +55,7 @@ resource-state evidence is preserved in source-report provenance and warnings
 without being treated as operational feedback.
 Prior `contact_filter_report.v1` suppressed rows likewise replay into
 candidate-refresh ground-network state from direct source reports, wrapped
-result artifacts, operator-review packages, and Cadence-import manifests,
+result artifacts, operator-review packages, and scheduler-handoff manifests,
 mapping unavailable, reserved, and zero-capacity station suppressions back onto
 the shared contact-filter path before regenerated contacts are selected.
 Prior result-artifact wrappers may use either canonical embedded report keys or
@@ -69,7 +69,7 @@ reports, plus passive candidate-diff, freshness, and refresh-budget provenance
 reports, including list-valued embedded report keys with indexed source paths
 and inherited wrapper trust boundaries in `provenance.source_reports`.
 When a result-artifact wrapper carries nested operator-review packages or
-Cadence-import manifests, Candidate Refresh applies the same wrapper trust
+scheduler-handoff manifests, Candidate Refresh applies the same wrapper trust
 boundary before reconstructing embedded source reports from those review/import
 rows, so operational-feedback and pressure replay keep the containing bundle's
 review boundary even when individual rows omit row-level trust.
@@ -81,12 +81,12 @@ station-throughput, observation, command, maneuver-success, or maneuver
 execution-uncertainty branches.
 Prior `station_calendar_report.v1` affected-contact rows replay into the same
 candidate-refresh ground-network state from direct source reports, wrapped
-result artifacts, operator-review packages, and Cadence-import manifests.
+result artifacts, operator-review packages, and scheduler-handoff manifests.
 Unavailable, reserved, and zero-capacity calendar rows become shared
 contact-filter station intervals before regenerated contacts are selected while
 preserving calendar-entry IDs, reservation owner/status metadata, source-review
 payloads, source paths, provenance, and report or wrapper trust-boundary
-evidence. Nested operator-review packages and Cadence-import manifests inside a
+evidence. Nested operator-review packages and scheduler-handoff manifests inside a
 result-artifact wrapper inherit the wrapper trust boundary before those
 station-calendar review rows are reconstructed, so suppression rows and
 source-report provenance keep the same review boundary as the containing
@@ -105,31 +105,31 @@ nested source entries.
 Prior `contact_intent.v1` rows with unavailable, reserved, or zero-capacity
 station evidence replay into the same candidate-refresh ground-network path
 from direct source intents, wrapped result artifacts, operator-review packages,
-and Cadence-import manifests, preserving policy, reservation, timing, and
+and scheduler-handoff manifests, preserving policy, reservation, timing, and
 trust-boundary evidence before regenerated contacts are filtered. Result-artifact
 wrappers pass their trust boundary into embedded contact-intent rows, including
-rows recovered from nested operator-review packages and Cadence-import
+rows recovered from nested operator-review packages and scheduler-handoff
 manifests, when those rows do not declare row-level trust, so generated
 suppression rows and source-report provenance keep the bundle's review
 boundary. Candidate
 refresh provenance now also summarizes those replayed contact-intent inputs
 under `provenance.source_reports.contact_intent`, including source paths,
-station feedback counts, station-calendar status counts, Cadence import status
+station feedback counts, station-calendar status counts, scheduler handoff status
 counts, policy-classification counts, and trust-boundary status.
 Prior `contact_contention_resolution_report.v1` deferred downlink
 recommendations replay into candidate-refresh downlink-completion objectives
 from direct source reports, wrapped result artifacts, operator-review packages,
-and Cadence-import manifests, preserving selected/deferred contact,
+and scheduler-handoff manifests, preserving selected/deferred contact,
 source-window, selection-reason, policy, and trust-boundary evidence before
 regenerated downlinks are scored.
 Prior `contact_allocation_report.v1` deferred, blocked, or policy-blocked
 downlink rows replay into candidate-refresh downlink-completion objectives from
 direct source reports, wrapped result artifacts, operator-review packages, and
-Cadence-import manifests, preserving station, contact, source-window, status,
+scheduler-handoff manifests, preserving station, contact, source-window, status,
 policy, and trust-boundary evidence before regenerated downlinks are scored.
 Prior `link_capacity_report.v1` selected or actual downlink shortfall rows
 replay into candidate-refresh downlink-completion objectives from direct source
-reports, wrapped result artifacts, operator-review packages, and Cadence-import
+reports, wrapped result artifacts, operator-review packages, and scheduler-handoff
 manifests, preserving station identity, source contacts/source windows, and
 report or row trust-boundary evidence before regenerated downlinks are scored.
 Rows with realized throughput evidence also derive branch-local
@@ -225,16 +225,16 @@ kind alias for non-contact candidates; blank aliases remain invalid
 prior-candidate inputs.
 Repair and strategy handoff preserve candidate-diff ambiguity metadata rather
 than collapsing duplicate invalidated or replacement rows by ID. Operator-review
-approval rows and Cadence import manifest rows lift the key candidate-diff
+approval rows and scheduler handoff manifest rows lift the key candidate-diff
 fields, including ambiguity and budget-dropped replacement metadata, to row
 level so queues can filter ambiguous or budget-constrained replacement
 decisions without parsing the nested source requirement. Strategic-addition
 approval requirements also carry staged candidate activity context, so
-operator-review and Cadence-import rows retain source-window, score,
+operator-review and scheduler-handoff rows retain source-window, score,
 target-priority, and observation-feedback evidence for review gates.
 Standalone `candidate_refresh.v1` artifacts also lift invalidated
 `candidate_diff_report.v1` rows into typed `candidate_diff_review`
-operator-review rows and `review_candidate_diff` Cadence import rows, preserving
+operator-review rows and `review_candidate_diff` scheduler handoff rows, preserving
 replacement candidate IDs, semantic-change reasons, source-window lineage, and
 the source candidate-diff row for refresh handoff queues. Candidate-diff
 handoff rows also preserve candidate-activity source-target metadata
@@ -274,7 +274,7 @@ same path, preserving the nested report source path and inheriting wrapper trust
 boundaries when the embedded report has none.
 Stale or unknown
 `freshness_report.v1` status is lifted into typed `freshness_review` rows and
-`review_refresh_freshness` Cadence import gates, preserving snapshot age,
+`review_refresh_freshness` scheduler handoff gates, preserving snapshot age,
 horizon alignment, state-quality status, and stale/unknown reasons separately
 from generic warnings. Those Cadence gates now expose
 `refresh_gate=accepted_state_freshness`, the row-derived gate status, and a
@@ -294,7 +294,7 @@ branch-local repair freshness reports with `branch_id` flattened for adapter
 routing. When `refresh_budget_report.v1` drops candidates or receives a malformed
 candidate-limit policy value or shape, refresh
 handoff also emits typed `refresh_budget_review` rows and
-`review_refresh_budget` Cadence import gates with
+`review_refresh_budget` scheduler handoff gates with
 `refresh_gate=candidate_budget`, exceeded-budget or invalid-policy gate status,
 kept/dropped counts, candidate IDs, selection order, overflow count, invalid-policy
 reason/source evidence, and max-candidate policy evidence. V2 repair artifacts lift source refresh-budget drops into the same
@@ -338,7 +338,7 @@ also accept station-calendar style mission-state reservations declared as
 `availability: reserved`, preserving reservation IDs, owner, and status into
 the branch-local refresh contact filters; `availability: maintenance` is
 derived as a station outage for the same branch-local refresh path. Prior
-station-calendar, operator-review, and Cadence-import station availability
+station-calendar, operator-review, and scheduler-handoff station availability
 pressure rows use the same case/whitespace/hyphen/atom normalization before V3
 branch-event typing, so provider-shaped status tokens replay as executable
 candidate-refresh requests instead of being dropped as unknown strings. Candidate
@@ -351,7 +351,7 @@ windows must remain valid against the current candidate-refresh contract.
 V1 campaign artifacts embed the report over
 `campaign_plan.candidate_activities`. The report can be normalized into
 `operator_review_package.v1`
-`contact_allocation_review` rows and then into `cadence_import_manifest.v1`
+`contact_allocation_review` rows and then into `scheduler_handoff_manifest.v1`
 typed `review_contact_allocation` rows so allocated, deferred, and blocked
 contact handoffs expose top-level allocation fields plus
 `source_contact_allocation`, suppression, contention, policy context, and

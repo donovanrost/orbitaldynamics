@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.ReviewRows 
         realized_provenance planned_activity realized_activity
         invalid_realized_feedback_input invalid_realized_feedback_input_reason
         invalid_realized_feedback_sections unsupported_realized_status
-        invalid_cadence_import invalid_cadence_import_reason source_cadence_import
+        invalid_scheduler_handoff invalid_scheduler_handoff_reason source_scheduler_handoff
         source_activity_context realized_activity_context planned_status realized_status
         status_transition planned_protection_decision planned_protection_category
         planned_protection_reason source_protection_decision realized_type direction
@@ -104,8 +104,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.ReviewRows 
         blur_score_delta source_window_id planned_source_window_id
         realized_source_window_id source_window_match_status source_window_type
         dependency_activity_ids dependency_timeline_ids exclusive_with_activity_ids
-        exclusive_with_timeline_ids cadence_import_status cadence_import_type
-        cadence_import_id cadence_import_contract has_cadence_import
+        exclusive_with_timeline_ids scheduler_handoff_status scheduler_handoff_type
+        scheduler_handoff_id scheduler_handoff_contract has_scheduler_handoff
         planned_operator_action planned_operator_action_reason
         superseded_planned_operator_action superseded_planned_operator_action_reason
         timeline_integrity_status timeline_integrity_issue_count

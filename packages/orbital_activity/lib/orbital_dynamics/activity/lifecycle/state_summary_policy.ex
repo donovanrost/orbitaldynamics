@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy do
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_schedule_mutation",
         "operator_authority" => "not_granted_by_summary",
-        "cadence_import" => "not_performed_by_summary",
+        "scheduler_handoff" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary",
         "identity_match" => "planned and realized rows are paired by timeline identity"
       }

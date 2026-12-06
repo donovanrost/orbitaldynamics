@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalHandoffContractsTest do
   test "keeps additive approval review handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = approval_review_index(repair)
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalHandoffContractsTest do
         &Map.delete(&1, "source_requirement")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.delete("source_requirement")
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalHandoffContractsTest do
     legacy_without_review_copy =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         &Map.delete(&1, "source_review_row")
       )
 
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalHandoffContractsTest do
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalHandoffContractsTest do
     cadence_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.put("reason", "drifted requirement reason")
@@ -112,9 +112,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalHandoffContractsTest do
       {"$.operator_review_package.approval_requirement_count",
        put_in(repair, ["operator_review_package", "approval_requirement_count"], 2)},
       {"$.operator_review_package.rows", review_source_drift},
-      {"$.cadence_import_manifest.rows", cadence_source_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_requirement", review_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_requirement", cadence_drift}
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_requirement", cadence_drift}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalHandoffContractsTest do
 
   defp approval_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "approval_requirement" and
           get_in(&1, ["source_review_row", "source"]) == @repair_approval_source)
     )

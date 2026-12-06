@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperationalReadinessTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.Communications.StationCalendar
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperationalReadiness
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              gate_statuses: gate_statuses,
              freshness_statuses: freshness_statuses,
              import_statuses: import_statuses,
-             cadence_import_statuses: cadence_import_statuses,
+             scheduler_handoff_statuses: scheduler_handoff_statuses,
              analysis_modes: analysis_modes,
              analysis_mode_aliases: analysis_mode_aliases,
              gates: gates,
@@ -70,13 +70,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert freshness_statuses == ["current", "stale", "unknown"]
 
     assert import_statuses == [
-             "blocked_missing_cadence_import",
+             "blocked_missing_scheduler_handoff",
              "not_applicable",
              "ready_for_import",
              "review_required_before_import"
            ]
 
-    assert cadence_import_statuses == ["invalid", "missing", "not_applicable", "present"]
+    assert scheduler_handoff_statuses == ["invalid", "missing", "not_applicable", "present"]
 
     assert gates == [
              "source_contract",
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "operator_training",
              "resource_availability",
              "operator_review",
-             "cadence_import"
+             "scheduler_handoff"
            ]
 
     assert readiness_helpers == [
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert :quality_gate_import_readiness_routing_id_sets in summary_semantics
     assert :quality_gate_import_readiness_freshness_status_values in summary_semantics
     assert :quality_gate_import_readiness_import_status_values in summary_semantics
-    assert :quality_gate_import_readiness_cadence_import_status_values in summary_semantics
+    assert :quality_gate_import_readiness_scheduler_handoff_status_values in summary_semantics
     assert :resource_availability_quality_gate in summary_semantics
 
     assert :readiness_freshness_status_count_maps in readiness_evidence_semantics
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert :quality_gate_station_availability_reason_ids in quality_gate_row_semantics
     assert :quality_gate_unavailable_resource_reason_ids in quality_gate_row_semantics
     assert :quality_gate_resource_blocked_contact_id_maps in quality_gate_row_semantics
-    assert :quality_gate_cadence_import_status_count_maps in quality_gate_row_semantics
+    assert :quality_gate_scheduler_handoff_status_count_maps in quality_gate_row_semantics
     assert :quality_gate_freshness_status_count_maps in quality_gate_row_semantics
     assert :quality_gate_schema_validation_status_and_issue_counts in quality_gate_row_semantics
 
@@ -159,14 +159,14 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            ]
 
     assert capabilities.quality_gate_contract == "quality_gate_report.v1"
-    assert handoff_artifacts == ["operator_review_package.v1", "cadence_import_manifest.v1"]
-    assert :does_not_write_cadence in known_limits
+    assert handoff_artifacts == ["operator_review_package.v1", "scheduler_handoff_manifest.v1"]
+    assert :does_not_write_scheduler in known_limits
 
     assert OrbitalDynamics.capability_catalog().operations.operational_readiness.public_facades ==
              public_facades
 
-    assert import_statuses == CadenceImport.capability().import_statuses
-    assert cadence_import_statuses == CadenceImport.capability().cadence_import_statuses
+    assert import_statuses == HandoffManifest.capability().import_statuses
+    assert scheduler_handoff_statuses == HandoffManifest.capability().scheduler_handoff_statuses
 
     assert {:ok, schema} = Schema.json_schema("operational_readiness_report.v1")
     assert get_in(schema, ["properties", "import_classification", "enum"]) == classifications
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            ]) == analysis_modes
   end
 
-  test "classifies ready Cadence import evidence as importable" do
+  test "classifies ready scheduler handoff evidence as importable" do
     report = OperationalReadiness.report(ready_manifest())
 
     assert OrbitalDynamics.operational_readiness_report(ready_manifest()) == report
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                "ready_for_import_count" => 1,
                "review_required_count" => 0,
                "blocked_import_count" => 0,
-               "invalid_cadence_import_count" => 0,
+               "invalid_scheduler_handoff_count" => 0,
                "adapter_context_count" => 0,
                "adapter_trust_boundary_declared_count" => 0,
                "adapter_trust_boundary_missing_count" => 0,
@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "operational_mode",
              "adapter_boundary",
              "operator_review",
-             "cadence_import"
+             "scheduler_handoff"
            ]
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "non_passed_gate_count" => 0,
              "non_passed_gates" => [],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_summary"
              },
              "model_limits" => [
@@ -369,7 +369,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "non_passed_gates" => non_passed_gates
            } = review_only
 
-    assert Enum.map(non_passed_gates, & &1["id"]) == ["cadence_import"]
+    assert Enum.map(non_passed_gates, & &1["id"]) == ["scheduler_handoff"]
 
     assert {:ok, %{"schema_contract" => "operational_import_eligibility_summary.v1"}} =
              Schema.validate_artifact(review_only)
@@ -431,7 +431,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                "analysis_only" => ["operational_mode"],
                "passed" => [
                  "adapter_boundary",
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operator_review",
                  "source_contract"
                ]
@@ -440,7 +440,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                "analysis_only" => ["operational_mode"],
                "importable" => [
                  "adapter_boundary",
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operator_review",
                  "source_contract"
                ]
@@ -452,7 +452,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "non_passed_gates" => [%{"id" => "operational_mode"}],
              "gates" => gates,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_summary"
              },
              "model_limits" => [
@@ -466,7 +466,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "operational_mode",
              "adapter_boundary",
              "operator_review",
-             "cadence_import"
+             "scheduler_handoff"
            ]
 
     assert OrbitalDynamics.operational_readiness_gate_summary(analysis_report) == summary
@@ -547,8 +547,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert %{
              "readiness_level" => "operator_review",
              "review_gate_count" => 1,
-             "review_required_gate_ids" => ["cadence_import"],
-             "non_passed_gate_ids" => ["cadence_import"]
+             "review_required_gate_ids" => ["scheduler_handoff"],
+             "non_passed_gate_ids" => ["scheduler_handoff"]
            } = review_summary
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v1"}} =
@@ -575,7 +575,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "import_eligible" => false,
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "execution_boundary" => "analysis_only_not_for_execution",
              "analysis_mode" => "trade_study",
@@ -587,9 +587,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "blocked_gate_count" => 0,
              "non_passed_gate_ids" => ["operational_mode"],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write_no_command_execution",
+               "execution_boundary" => "artifact_only_no_scheduler_write_no_command_execution",
                "operator_authority" => "not_granted_by_execution_boundary_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              },
              "model_limits" => [
@@ -748,7 +748,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "import_eligible" => true,
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "execution_boundary" => "adapter_handoff_only",
              "gate_count" => 5,
@@ -774,7 +774,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
           "rank" => 1,
           "import_action" => "review_operator_row",
           "import_status" => "review_required_before_import",
-          "cadence_import_status" => "present"
+          "scheduler_handoff_status" => "present"
         }
       ])
       |> OperationalReadiness.report()
@@ -793,8 +793,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
           "id" => "import_1",
           "rank" => 1,
           "import_action" => "review_operator_row",
-          "import_status" => "blocked_missing_cadence_import",
-          "cadence_import_status" => "invalid"
+          "import_status" => "blocked_missing_scheduler_handoff",
+          "scheduler_handoff_status" => "invalid"
         }
       ])
       |> OperationalReadiness.report()
@@ -806,7 +806,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "blocked_gate_count" => 1,
              "evidence" => %{
                "blocked_import_count" => 1,
-               "invalid_cadence_import_count" => 1
+               "invalid_scheduler_handoff_count" => 1
              }
            } = blocked_report
   end
@@ -817,13 +817,17 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     assert %{
              "id" => review_quality_gate_row_id,
-             "gate_id" => "cadence_import",
+             "gate_id" => "scheduler_handoff",
              "status" => "review_required",
              "classification" => "review_only",
              "manifest_review_required_count" => 1,
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"present" => 1}
-           } = Enum.find(review_quality_gate_report["rows"], &(&1["gate_id"] == "cadence_import"))
+             "scheduler_handoff_status_counts" => %{"present" => 1}
+           } =
+             Enum.find(
+               review_quality_gate_report["rows"],
+               &(&1["gate_id"] == "scheduler_handoff")
+             )
 
     review_summary =
       OperationalReadiness.quality_gate_import_readiness_summary(review_quality_gate_report)
@@ -834,9 +838,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "manifest_review_required_count" => 1,
              "blocked_import_count" => 0,
              "missing_import_count" => 0,
-             "invalid_cadence_import_count" => 0,
+             "invalid_scheduler_handoff_count" => 0,
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"present" => 1},
+             "scheduler_handoff_status_counts" => %{"present" => 1},
              "freshness_review_required" => false,
              "import_preparation_required" => true,
              "import_blocked" => false,
@@ -860,15 +864,18 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     assert %{
              "id" => blocked_quality_gate_row_id,
-             "gate_id" => "cadence_import",
+             "gate_id" => "scheduler_handoff",
              "status" => "blocked",
              "classification" => "blocked",
              "blocked_import_count" => 1,
-             "invalid_cadence_import_count" => 1,
-             "import_status_counts" => %{"blocked_missing_cadence_import" => 1},
-             "cadence_import_status_counts" => %{"invalid" => 1}
+             "invalid_scheduler_handoff_count" => 1,
+             "import_status_counts" => %{"blocked_missing_scheduler_handoff" => 1},
+             "scheduler_handoff_status_counts" => %{"invalid" => 1}
            } =
-             Enum.find(blocked_quality_gate_report["rows"], &(&1["gate_id"] == "cadence_import"))
+             Enum.find(
+               blocked_quality_gate_report["rows"],
+               &(&1["gate_id"] == "scheduler_handoff")
+             )
 
     blocked_summary =
       OperationalReadiness.quality_gate_import_readiness_summary(blocked_quality_gate_report)
@@ -879,9 +886,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "manifest_review_required_count" => 0,
              "blocked_import_count" => 1,
              "missing_import_count" => 0,
-             "invalid_cadence_import_count" => 1,
-             "import_status_counts" => %{"blocked_missing_cadence_import" => 1},
-             "cadence_import_status_counts" => %{"invalid" => 1},
+             "invalid_scheduler_handoff_count" => 1,
+             "import_status_counts" => %{"blocked_missing_scheduler_handoff" => 1},
+             "scheduler_handoff_status_counts" => %{"invalid" => 1},
              "freshness_review_required" => false,
              "import_preparation_required" => false,
              "import_blocked" => true,
@@ -1029,7 +1036,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     )
   end
 
-  test "readiness reports produce Cadence import rows with classification evidence" do
+  test "readiness reports produce scheduler handoff rows with classification evidence" do
     importable = OperationalReadiness.report(ready_manifest())
     review_only = OperationalReadiness.report(review_required_manifest())
     analysis_only = OperationalReadiness.report(ready_manifest(), not_for_execution: true)
@@ -1051,7 +1058,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "source" => "operational_readiness_report.gates",
              "action" => "record_operational_readiness_analysis_only",
              "approval_status" => "not_required",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "readiness_gate_id" => "operational_mode",
              "readiness_gate_status" => "analysis_only",
              "readiness_gate_classification" => "analysis_only",
@@ -1064,7 +1071,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              }
            } = Enum.find(package["rows"], &(&1["readiness_gate_id"] == "operational_mode"))
 
-    manifest = CadenceImport.from_operational_readiness_report(report)
+    manifest = HandoffManifest.from_operational_readiness_report(report)
 
     assert %{
              "import_action" => "review_operational_readiness",
@@ -1085,7 +1092,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     stale_review_source_gate =
@@ -1117,8 +1124,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   test "untrusted adapter-boundary evidence flows into review and import handoffs" do
     report =
       ready_manifest()
-      |> put_in(["rows", Access.at(0), "cadence_import_adapter"], "cadence_contact_adapter")
-      |> put_in(["rows", Access.at(0), "cadence_import_trust_boundary"], "untrusted_external")
+      |> put_in(["rows", Access.at(0), "scheduler_handoff_adapter"], "cadence_contact_adapter")
+      |> put_in(["rows", Access.at(0), "scheduler_handoff_trust_boundary"], "untrusted_external")
       |> OperationalReadiness.report()
 
     package = OperatorReview.from_operational_readiness_report(report)
@@ -1133,7 +1140,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "adapter_boundary_status_counts" => %{"untrusted" => 1}
            } = Enum.find(package["rows"], &(&1["readiness_gate_id"] == "adapter_boundary"))
 
-    manifest = CadenceImport.from_operational_readiness_report(report)
+    manifest = HandoffManifest.from_operational_readiness_report(report)
 
     assert %{
              "import_status" => "review_required_before_import",
@@ -1148,7 +1155,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1186,7 +1193,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "status" => "review_required",
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "execution_boundary" => "operator_review_required_before_import",
              "gate_count" => 6,
@@ -1199,7 +1206,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "gate_ids_by_status" => %{
                "passed" => [
                  "adapter_boundary",
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
                  "source_contract"
@@ -1209,7 +1216,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "gate_ids_by_classification" => %{
                "importable" => [
                  "adapter_boundary",
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
                  "source_contract"
@@ -1219,7 +1226,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "quality_gate_row_ids_by_status" => %{
                "passed" => [
                  "quality_gate:planned_activity.v1:activity_1:adapter_boundary:3",
-                 "quality_gate:planned_activity.v1:activity_1:cadence_import:6",
+                 "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:6",
                  "quality_gate:planned_activity.v1:activity_1:operational_mode:2",
                  "quality_gate:planned_activity.v1:activity_1:operator_review:5",
                  "quality_gate:planned_activity.v1:activity_1:source_contract:1"
@@ -1231,7 +1238,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "quality_gate_row_ids_by_classification" => %{
                "importable" => [
                  "quality_gate:planned_activity.v1:activity_1:adapter_boundary:3",
-                 "quality_gate:planned_activity.v1:activity_1:cadence_import:6",
+                 "quality_gate:planned_activity.v1:activity_1:scheduler_handoff:6",
                  "quality_gate:planned_activity.v1:activity_1:operational_mode:2",
                  "quality_gate:planned_activity.v1:activity_1:operator_review:5",
                  "quality_gate:planned_activity.v1:activity_1:source_contract:1"
@@ -1242,7 +1249,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              },
              "passed_gate_ids" => [
                "adapter_boundary",
-               "cadence_import",
+               "scheduler_handoff",
                "operational_mode",
                "operator_review",
                "source_contract"
@@ -1256,7 +1263,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ],
              "rows" => rows,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_quality_gate_report"
              }
            } = report
@@ -1282,7 +1289,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "adapter_boundary",
              "mission_policy",
              "operator_review",
-             "cadence_import"
+             "scheduler_handoff"
            ]
 
     assert %{
@@ -1316,7 +1323,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "status" => "review_required",
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "execution_boundary" => "operator_review_required_before_import",
              "gate_count" => 6,
@@ -1330,7 +1337,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "gate_ids_by_status" => %{
                "passed" => [
                  "adapter_boundary",
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
                  "source_contract"
@@ -1340,7 +1347,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "gate_ids_by_classification" => %{
                "importable" => [
                  "adapter_boundary",
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operational_mode",
                  "operator_review",
                  "source_contract"
@@ -1355,7 +1362,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              },
              "passed_gate_ids" => [
                "adapter_boundary",
-               "cadence_import",
+               "scheduler_handoff",
                "operational_mode",
                "operator_review",
                "source_contract"
@@ -1369,9 +1376,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "rows" => ^rows,
              "assumptions" => %{
                "source" => "quality_gate_report.v1",
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_quality_gate_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              },
              "model_limits" => [
@@ -1650,7 +1657,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     assert get_in(schema, ["properties", "handoff_only", "type"]) == "boolean"
     assert get_in(schema, ["properties", "execution_allowed", "type"]) == "boolean"
-    assert get_in(schema, ["properties", "cadence_write_allowed", "type"]) == "boolean"
+    assert get_in(schema, ["properties", "scheduler_write_allowed", "type"]) == "boolean"
     assert get_in(schema, ["properties", "operator_authority_granted", "type"]) == "boolean"
 
     assert get_in(schema, ["properties", "execution_boundary", "enum"]) == [
@@ -1751,7 +1758,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "evidence" => %{
                "source_model_count" => 1,
                "source_model_limit_count" => 1,
-               "source_model_counts" => %{"cadence_import_manifest_fixture" => 1},
+               "source_model_counts" => %{"scheduler_handoff_manifest_fixture" => 1},
                "source_model_limit_counts" => %{"adapter_handoff_only" => 1}
              }
            } = report
@@ -1879,7 +1886,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         "contact_operator"
       ])
       |> put_in(["rows", Access.at(0), "required_training_ids"], ["contact_replan_drill"])
-      |> put_in(["rows", Access.at(0), "required_certification_ids"], ["cadence_import_cert"])
+      |> put_in(["rows", Access.at(0), "required_certification_ids"], ["scheduler_handoff_cert"])
       |> put_in(["rows", Access.at(0), "required_qualification_ids"], ["sat_ops_current"])
       |> OperationalReadiness.report()
 
@@ -1900,7 +1907,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                },
                "required_operator_roles" => ["contact_operator", "mission_director"],
                "required_training_ids" => ["contact_replan_drill"],
-               "required_certification_ids" => ["cadence_import_cert"],
+               "required_certification_ids" => ["scheduler_handoff_cert"],
                "required_qualification_ids" => ["sat_ops_current"]
              }
            } = report
@@ -1918,7 +1925,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              },
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"]
            } = Enum.find(report["gates"], &(&1["id"] == "operator_training"))
 
@@ -1935,7 +1942,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "operator_training_requirement_count" => 5,
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"]
            } = Enum.find(quality_report["rows"], &(&1["gate_id"] == "operator_training"))
 
@@ -1964,7 +1971,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ],
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"],
              "quality_gate_row_ids_by_status" => %{
                "review_required" => [^operator_training_row_id]
@@ -1979,10 +1986,10 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "operator_training_gate_ids" => ["operator_training"],
              "operator_training_review_required" => true,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "source" => "quality_gate_report.v1",
                "operator_authority" => "not_granted_by_operator_training_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              },
              "model_limits" => [
@@ -2083,11 +2090,11 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "operator_training_requirement_count" => 5,
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"]
            } = Enum.find(package["rows"], &(&1["readiness_gate_id"] == "operator_training"))
 
-    manifest = CadenceImport.from_operational_readiness_report(report)
+    manifest = HandoffManifest.from_operational_readiness_report(report)
 
     assert %{
              "readiness_gate_id" => "operator_training",
@@ -2095,7 +2102,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "operator_training_requirement_count" => 5,
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"]
            } = Enum.find(manifest["rows"], &(&1["readiness_gate_id"] == "operator_training"))
 
@@ -2115,7 +2122,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert {:error, invalid_requirement_count_report} =
@@ -2130,8 +2137,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   test "adapter-boundary gate requires trust boundary for adapter-shaped import rows" do
     missing_boundary_report =
       ready_manifest()
-      |> put_in(["rows", Access.at(0), "cadence_import_adapter"], "cadence_contact_adapter")
-      |> put_in(["rows", Access.at(0), "cadence_import_adapter_version"], "2026-05")
+      |> put_in(["rows", Access.at(0), "scheduler_handoff_adapter"], "cadence_contact_adapter")
+      |> put_in(["rows", Access.at(0), "scheduler_handoff_adapter_version"], "2026-05")
       |> OperationalReadiness.report()
 
     assert %{
@@ -2189,8 +2196,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     untrusted_boundary_report =
       ready_manifest()
-      |> put_in(["rows", Access.at(0), "cadence_import_adapter"], "cadence_contact_adapter")
-      |> put_in(["rows", Access.at(0), "cadence_import_trust_boundary"], "unknown_external")
+      |> put_in(["rows", Access.at(0), "scheduler_handoff_adapter"], "cadence_contact_adapter")
+      |> put_in(["rows", Access.at(0), "scheduler_handoff_trust_boundary"], "unknown_external")
       |> OperationalReadiness.report()
 
     assert %{
@@ -2233,8 +2240,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     importable_report =
       ready_manifest()
-      |> put_in(["rows", Access.at(0), "cadence_import_adapter"], "cadence_contact_adapter")
-      |> put_in(["rows", Access.at(0), "cadence_import_trust_boundary"], "cadence_adapter")
+      |> put_in(["rows", Access.at(0), "scheduler_handoff_adapter"], "cadence_contact_adapter")
+      |> put_in(["rows", Access.at(0), "scheduler_handoff_trust_boundary"], "cadence_adapter")
       |> OperationalReadiness.report()
 
     assert %{
@@ -2320,7 +2327,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                &(&1["readiness_gate_id"] == "resource_availability")
              )
 
-    contact_import_manifest = CadenceImport.from_operational_readiness_report(contact_readiness)
+    contact_import_manifest = HandoffManifest.from_operational_readiness_report(contact_readiness)
 
     assert %{
              "readiness_gate_id" => "resource_availability",
@@ -2370,7 +2377,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(contact_review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(contact_import_manifest)
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
@@ -2517,7 +2524,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "resource_availability_gate_ids" => ["resource_availability"],
              "assumptions" => %{
                "operator_authority" => "not_granted_by_unavailable_resource_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              },
              "model_limits" => [
@@ -2570,7 +2577,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            )
 
     review_package = OperatorReview.from_operational_readiness_report(readiness_report)
-    import_manifest = CadenceImport.from_operational_readiness_report(readiness_report)
+    import_manifest = HandoffManifest.from_operational_readiness_report(readiness_report)
 
     assert %{
              "readiness_gate_id" => "resource_availability",
@@ -2604,7 +2611,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -2699,13 +2706,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert %{
              "gate_ids_by_status" => %{
                "review_required" => [
-                 "cadence_import",
+                 "scheduler_handoff",
                  "operator_review",
                  "resource_availability"
                ]
              },
              "review_required_gate_ids" => [
-               "cadence_import",
+               "scheduler_handoff",
                "operator_review",
                "resource_availability"
              ]
@@ -2761,7 +2768,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                &(&1["readiness_gate_id"] == "resource_availability")
              )
 
-    import_manifest = CadenceImport.from_operational_readiness_report(readiness_report)
+    import_manifest = HandoffManifest.from_operational_readiness_report(readiness_report)
 
     assert %{
              "import_action" => "review_operational_readiness",
@@ -2800,7 +2807,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
 
     invalid_resource_count =
@@ -3088,7 +3095,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "assumptions" => %{
                "source" => "quality_gate_report.v1",
                "operator_authority" => "not_granted_by_unavailable_resource_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              },
              "model_limits" => [
@@ -3156,7 +3163,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                &(&1["readiness_gate_id"] == "resource_availability")
              )
 
-    import_manifest = CadenceImport.from_operational_readiness_report(readiness_report)
+    import_manifest = HandoffManifest.from_operational_readiness_report(readiness_report)
 
     assert %{
              "readiness_gate_id" => "resource_availability",
@@ -3189,7 +3196,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
 
     stale_evidence_contact_ids =
@@ -3253,7 +3260,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = stale_ready_report
 
     assert %{
-             "id" => "cadence_import",
+             "id" => "scheduler_handoff",
              "status" => "review_required",
              "classification" => "review_only",
              "reason" => "source freshness evidence is stale or unknown",
@@ -3262,12 +3269,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "freshness_status_counts" => %{"stale" => 1},
              "import_status_counts" => %{"ready_for_import" => 1}
            } =
-             stale_gate = Enum.find(stale_ready_report["gates"], &(&1["id"] == "cadence_import"))
+             stale_gate =
+             Enum.find(stale_ready_report["gates"], &(&1["id"] == "scheduler_handoff"))
 
     stale_quality_gate_report = OperationalReadiness.quality_gate_report(stale_ready_report)
 
     assert %{
-             "gate_id" => "cadence_import",
+             "gate_id" => "scheduler_handoff",
              "ready_for_import_count" => 1,
              "stale_freshness_count" => 1,
              "freshness_status_counts" => %{"stale" => 1},
@@ -3275,13 +3283,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } =
              Enum.find(
                stale_quality_gate_report["rows"],
-               &(&1["gate_id"] == "cadence_import")
+               &(&1["gate_id"] == "scheduler_handoff")
              )
 
     stale_quality_gate_row =
       Enum.find(
         stale_quality_gate_report["rows"],
-        &(&1["gate_id"] == "cadence_import")
+        &(&1["gate_id"] == "scheduler_handoff")
       )
 
     stale_quality_gate_report_id = stale_quality_gate_report["report_id"]
@@ -3303,7 +3311,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "manifest_review_required_count" => 0,
              "blocked_import_count" => 0,
              "missing_import_count" => 0,
-             "invalid_cadence_import_count" => 0,
+             "invalid_scheduler_handoff_count" => 0,
              "current_freshness_count" => 0,
              "stale_freshness_count" => 1,
              "unknown_freshness_count" => 0,
@@ -3311,27 +3319,27 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "freshness_status_ids" => ["stale"],
              "import_status_counts" => %{"ready_for_import" => 1},
              "import_status_ids" => ["ready_for_import"],
-             "cadence_import_status_counts" => %{"present" => 1},
-             "cadence_import_status_ids" => ["present"],
+             "scheduler_handoff_status_counts" => %{"present" => 1},
+             "scheduler_handoff_status_ids" => ["present"],
              "freshness_review_required" => true,
              "import_preparation_required" => false,
              "import_blocked" => false,
              "quality_gate_row_ids_by_status" => %{
                "review_required" => [^stale_quality_gate_row_id]
              },
-             "quality_gate_ids_by_status" => %{"review_required" => ["cadence_import"]},
+             "quality_gate_ids_by_status" => %{"review_required" => ["scheduler_handoff"]},
              "review_required_quality_gate_row_ids" => [^stale_quality_gate_row_id],
              "blocked_quality_gate_row_ids" => [],
              "ready_quality_gate_row_ids" => [],
              "stale_or_unknown_freshness_quality_gate_row_ids" => [^stale_quality_gate_row_id],
              "import_preparation_quality_gate_row_ids" => [],
              "blocked_import_quality_gate_row_ids" => [],
-             "import_readiness_gate_ids" => ["cadence_import"],
+             "import_readiness_gate_ids" => ["scheduler_handoff"],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "source" => "quality_gate_report.v1",
                "operator_authority" => "not_granted_by_import_readiness_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              },
              "model_limits" => [
@@ -3351,8 +3359,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                advertised_statuses.import_statuses
 
     assert [] ==
-             Map.get(import_readiness_summary, "cadence_import_status_ids", []) --
-               advertised_statuses.cadence_import_statuses
+             Map.get(import_readiness_summary, "scheduler_handoff_status_ids", []) --
+               advertised_statuses.scheduler_handoff_statuses
 
     assert OrbitalDynamics.operational_quality_gate_import_readiness_summary(
              stale_quality_gate_report
@@ -3429,27 +3437,27 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     stale_review_package = OperatorReview.from_operational_readiness_report(stale_ready_report)
 
     assert %{
-             "readiness_gate_id" => "cadence_import",
+             "readiness_gate_id" => "scheduler_handoff",
              "ready_for_import_count" => 1,
              "stale_freshness_count" => 1,
              "freshness_status_counts" => %{"stale" => 1}
            } =
              Enum.find(
                stale_review_package["rows"],
-               &(&1["readiness_gate_id"] == "cadence_import")
+               &(&1["readiness_gate_id"] == "scheduler_handoff")
              )
 
-    stale_import_manifest = CadenceImport.from_operational_readiness_report(stale_ready_report)
+    stale_import_manifest = HandoffManifest.from_operational_readiness_report(stale_ready_report)
 
     assert %{
-             "readiness_gate_id" => "cadence_import",
+             "readiness_gate_id" => "scheduler_handoff",
              "ready_for_import_count" => 1,
              "stale_freshness_count" => 1,
              "freshness_status_counts" => %{"stale" => 1}
            } =
              Enum.find(
                stale_import_manifest["rows"],
-               &(&1["readiness_gate_id"] == "cadence_import")
+               &(&1["readiness_gate_id"] == "scheduler_handoff")
              )
 
     schema_failed_ready_report =
@@ -3473,7 +3481,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = schema_failed_ready_report
 
     assert %{
-             "id" => "cadence_import",
+             "id" => "scheduler_handoff",
              "status" => "blocked",
              "classification" => "blocked",
              "reason" => "source schema-validation evidence failed",
@@ -3484,13 +3492,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "schema_validation_status_counts" => %{"fail" => 1}
            } =
              schema_gate =
-             Enum.find(schema_failed_ready_report["gates"], &(&1["id"] == "cadence_import"))
+             Enum.find(schema_failed_ready_report["gates"], &(&1["id"] == "scheduler_handoff"))
 
     schema_quality_gate_report =
       OperationalReadiness.quality_gate_report(schema_failed_ready_report)
 
     assert %{
-             "gate_id" => "cadence_import",
+             "gate_id" => "scheduler_handoff",
              "ready_for_import_count" => 1,
              "schema_validation_fail_count" => 1,
              "schema_validation_error_count" => 1,
@@ -3499,13 +3507,13 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } =
              Enum.find(
                schema_quality_gate_report["rows"],
-               &(&1["gate_id"] == "cadence_import")
+               &(&1["gate_id"] == "scheduler_handoff")
              )
 
     schema_quality_gate_row =
       Enum.find(
         schema_quality_gate_report["rows"],
-        &(&1["gate_id"] == "cadence_import")
+        &(&1["gate_id"] == "scheduler_handoff")
       )
 
     schema_quality_gate_report_id = schema_quality_gate_report["report_id"]
@@ -3532,16 +3540,16 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "schema_validation_status_ids" => ["fail"],
              "schema_validation_import_blocked" => true,
              "quality_gate_row_ids_by_status" => %{"blocked" => [^schema_quality_gate_row_id]},
-             "quality_gate_ids_by_status" => %{"blocked" => ["cadence_import"]},
+             "quality_gate_ids_by_status" => %{"blocked" => ["scheduler_handoff"]},
              "blocked_quality_gate_row_ids" => [^schema_quality_gate_row_id],
              "review_required_quality_gate_row_ids" => [],
              "failed_schema_validation_quality_gate_row_ids" => [^schema_quality_gate_row_id],
-             "schema_validation_gate_ids" => ["cadence_import"],
+             "schema_validation_gate_ids" => ["scheduler_handoff"],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "source" => "quality_gate_report.v1",
                "operator_authority" => "not_granted_by_schema_validation_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              },
              "model_limits" => [
@@ -3646,15 +3654,15 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     analysis_only_quality_gate_report =
       update_in(quality_gate_report, ["rows"], fn rows ->
         Enum.map(rows, fn
-          %{"gate_id" => "cadence_import"} = row ->
+          %{"gate_id" => "scheduler_handoff"} = row ->
             row
             |> Map.merge(%{
               "status" => "analysis_only",
               "classification" => "analysis_only",
-              "reason" => "Cadence import evidence is analysis-only",
+              "reason" => "scheduler handoff evidence is analysis-only",
               "ready_for_import_count" => 0,
               "import_status_counts" => %{"not_applicable" => 1},
-              "cadence_import_status_counts" => %{"not_applicable" => 1}
+              "scheduler_handoff_status_counts" => %{"not_applicable" => 1}
             })
             |> put_in(["source_operational_readiness_gate", "status"], "analysis_only")
             |> put_in(["source_operational_readiness_gate", "classification"], "analysis_only")
@@ -3665,14 +3673,17 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       end)
 
     analysis_only_row =
-      Enum.find(analysis_only_quality_gate_report["rows"], &(&1["gate_id"] == "cadence_import"))
+      Enum.find(
+        analysis_only_quality_gate_report["rows"],
+        &(&1["gate_id"] == "scheduler_handoff")
+      )
 
     assert %{
              "id" => analysis_only_row_id,
              "status" => "analysis_only",
              "classification" => "analysis_only",
              "import_status_counts" => %{"not_applicable" => 1},
-             "cadence_import_status_counts" => %{"not_applicable" => 1}
+             "scheduler_handoff_status_counts" => %{"not_applicable" => 1}
            } = analysis_only_row
 
     import_readiness_summary =
@@ -3687,18 +3698,18 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "manifest_review_required_count" => 0,
              "blocked_import_count" => 0,
              "missing_import_count" => 0,
-             "invalid_cadence_import_count" => 0,
+             "invalid_scheduler_handoff_count" => 0,
              "import_status_counts" => %{"not_applicable" => 1},
              "import_status_ids" => ["not_applicable"],
-             "cadence_import_status_counts" => %{"not_applicable" => 1},
-             "cadence_import_status_ids" => ["not_applicable"],
+             "scheduler_handoff_status_counts" => %{"not_applicable" => 1},
+             "scheduler_handoff_status_ids" => ["not_applicable"],
              "freshness_review_required" => false,
              "import_preparation_required" => false,
              "import_blocked" => false,
              "quality_gate_row_ids_by_status" => %{
                "analysis_only" => [^analysis_only_row_id]
              },
-             "quality_gate_ids_by_status" => %{"analysis_only" => ["cadence_import"]},
+             "quality_gate_ids_by_status" => %{"analysis_only" => ["scheduler_handoff"]},
              "review_required_quality_gate_row_ids" => [],
              "blocked_quality_gate_row_ids" => [],
              "ready_quality_gate_row_ids" => [],
@@ -3706,7 +3717,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "stale_or_unknown_freshness_quality_gate_row_ids" => [],
              "import_preparation_quality_gate_row_ids" => [],
              "blocked_import_quality_gate_row_ids" => [],
-             "import_readiness_gate_ids" => ["cadence_import"]
+             "import_readiness_gate_ids" => ["scheduler_handoff"]
            } = import_readiness_summary
 
     advertised_statuses = OperationalReadiness.capabilities()
@@ -3720,8 +3731,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
                advertised_statuses.import_statuses
 
     assert [] ==
-             Map.get(import_readiness_summary, "cadence_import_status_ids", []) --
-               advertised_statuses.cadence_import_statuses
+             Map.get(import_readiness_summary, "scheduler_handoff_status_ids", []) --
+               advertised_statuses.scheduler_handoff_statuses
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v1"}} =
              Schema.validate_artifact(import_readiness_summary)
@@ -3769,10 +3780,10 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
            } = Enum.find(readiness_report["gates"], &(&1["id"] == "operator_review"))
 
     assert %{
-             "id" => "cadence_import",
+             "id" => "scheduler_handoff",
              "status" => "review_required",
              "classification" => "review_only"
-           } = Enum.find(readiness_report["gates"], &(&1["id"] == "cadence_import"))
+           } = Enum.find(readiness_report["gates"], &(&1["id"] == "scheduler_handoff"))
 
     assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
              Schema.validate_artifact(readiness_report)
@@ -3808,7 +3819,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   test "preserves timeline publication context across readiness quality gates" do
     summary = timeline_publication_summary()
     review_package = OperatorReview.from_timeline_publication_summary(summary)
-    import_manifest = CadenceImport.from_timeline_publication_summary(summary)
+    import_manifest = HandoffManifest.from_timeline_publication_summary(summary)
 
     for source <- [summary, review_package, import_manifest] do
       report = OperationalReadiness.report(source)
@@ -3817,10 +3828,10 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       import_readiness_summary =
         OperationalReadiness.quality_gate_import_readiness_summary(quality_gate_report)
 
-      cadence_gate = Enum.find(report["gates"], &(&1["id"] == "cadence_import"))
+      cadence_gate = Enum.find(report["gates"], &(&1["id"] == "scheduler_handoff"))
 
-      cadence_quality_row =
-        Enum.find(quality_gate_report["rows"], &(&1["gate_id"] == "cadence_import"))
+      scheduler_handoff_quality_row =
+        Enum.find(quality_gate_report["rows"], &(&1["gate_id"] == "scheduler_handoff"))
 
       assert %{
                "readiness_level" => "operator_review",
@@ -3837,7 +3848,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              } = cadence_gate
 
       assert_publication_readiness_context(cadence_gate)
-      assert_publication_readiness_context(cadence_quality_row)
+      assert_publication_readiness_context(scheduler_handoff_quality_row)
       assert_publication_readiness_context(import_readiness_summary)
 
       assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
@@ -3881,8 +3892,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
   defp ready_manifest do
     %{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "model" => "cadence_import_manifest_fixture",
+      "schema_contract" => "scheduler_handoff_manifest.v1",
+      "model" => "scheduler_handoff_manifest_fixture",
       "manifest_id" => "manifest_1",
       "source_artifact_type" => "planned_activity.v1",
       "source_artifact_id" => "activity_1",
@@ -3893,7 +3904,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
           "rank" => 1,
           "import_action" => "import_replacement_activity",
           "import_status" => "ready_for_import",
-          "cadence_import_status" => "present"
+          "scheduler_handoff_status" => "present"
         }
       ]
     }
@@ -3907,7 +3918,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         "rank" => 1,
         "import_action" => "review_operator_row",
         "import_status" => "review_required_before_import",
-        "cadence_import_status" => "present"
+        "scheduler_handoff_status" => "present"
       }
     ])
   end
@@ -3919,8 +3930,8 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
         "id" => "import_1",
         "rank" => 1,
         "import_action" => "review_operator_row",
-        "import_status" => "blocked_missing_cadence_import",
-        "cadence_import_status" => "invalid"
+        "import_status" => "blocked_missing_scheduler_handoff",
+        "scheduler_handoff_status" => "invalid"
       }
     ])
   end
@@ -4023,7 +4034,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
       publication_sequence: 7,
       publication_authority: :mission_operations,
       supersedes_artifact_ids: ["timeline:published_plan:v1"],
-      downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+      downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
       dependency_impact_summary: Timeline.dependency_impact_summary(source, replacement),
       timeline_diff_summary: Timeline.diff_summary(source, replacement)
     )
@@ -4043,11 +4054,11 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "source_artifact_ids" => ["timeline:published_plan:v2"],
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
              "downstream_product_ids" => [
-               "cadence_import:plan:v1",
+               "scheduler_handoff:plan:v1",
                "operator_review:plan:v1"
              ],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:plan:v1",
+               "scheduler_handoff:plan:v1",
                "operator_review:plan:v1"
              ],
              "dependency_impact_row_count" => 2,
@@ -4191,9 +4202,9 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   end
 
   defp assert_readiness_import_row(report, import_status) do
-    manifest = CadenceImport.from_operational_readiness_report(report)
+    manifest = HandoffManifest.from_operational_readiness_report(report)
 
-    assert CadenceImport.manifest(
+    assert HandoffManifest.manifest(
              %{schema_contract: "operational_readiness_report.v1"}
              |> Map.merge(report)
            ) ==
@@ -4248,7 +4259,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     assert evidence == report["evidence"]
     assert source_report["report_id"] == report["report_id"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 end

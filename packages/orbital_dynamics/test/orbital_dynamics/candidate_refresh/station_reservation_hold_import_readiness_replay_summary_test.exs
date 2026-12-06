@@ -81,9 +81,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldImportReadiness
         }
       ],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+        "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
         "provider_write" => "not_performed_by_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "reservation_acceptance" => "not_performed_by_summary"
       }
     }
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldImportReadiness
              "branch_local_reservation_hold_import_readiness_pressure" => true,
              "assumptions" => %{
                "provider_reservation" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = replay_summary
 
@@ -321,9 +321,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldImportReadiness
         }
       ],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+        "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
         "provider_write" => "not_performed_by_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "reservation_acceptance" => "not_performed_by_summary"
       }
     }
@@ -409,7 +409,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationHoldImportReadiness
              "branch_local_reservation_hold_import_readiness_pressure" => true,
              "assumptions" => %{
                "provider_reservation" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.station_reservation_replay_summary(artifact)
 

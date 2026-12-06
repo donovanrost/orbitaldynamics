@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -424,9 +424,9 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceFilterTest do
                  get_in(&1, ["source_resource_summary", "power_margin"]) == 1.2)
            )
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(

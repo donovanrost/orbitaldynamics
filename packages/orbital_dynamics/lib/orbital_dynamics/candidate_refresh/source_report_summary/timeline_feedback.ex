@@ -19,8 +19,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineFeedback 
     {"source_report_status_counts", "status_counts", "status"},
     {"source_feedback_kind_counts", "feedback_kind_counts", "feedback_kind"},
     {"source_match_strategy_counts", "match_strategy_counts", "match_strategy"},
-    {"source_cadence_import_status_counts", "cadence_import_status_counts",
-     "cadence_import_status"}
+    {"source_scheduler_handoff_status_counts", "scheduler_handoff_status_counts",
+     "scheduler_handoff_status"}
   ]
 
   # The operational feedback source a report records, or one built from its rows.

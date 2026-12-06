@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProvenanceHandoffContracts do
     issues
     |> validate_source_study(artifact)
     |> validate_operator_review_handoff(artifact)
-    |> validate_cadence_handoff(artifact)
+    |> validate_scheduler_handoff_fields(artifact)
   end
 
   def validate(issues, _artifact), do: issues
@@ -78,20 +78,20 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProvenanceHandoffContracts do
   defp validate_operator_review_provenance(issues, _repair_provenance, _review_provenance),
     do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{"provenance" => %{} = provenance}} = artifact
+         %{"scheduler_handoff_manifest" => %{"provenance" => %{} = provenance}} = artifact
        ) do
     issues
     |> validate_optional_copy(
-      "$.cadence_import_manifest.provenance.source_artifact_type",
+      "$.scheduler_handoff_manifest.provenance.source_artifact_type",
       provenance,
       "source_artifact_type",
       "campaign_repair.v2",
       "must identify campaign_repair.v2"
     )
     |> validate_optional_copy(
-      "$.cadence_import_manifest.provenance.source_plan_id",
+      "$.scheduler_handoff_manifest.provenance.source_plan_id",
       provenance,
       "source_plan_id",
       Map.get(artifact, "source_plan_id"),
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProvenanceHandoffContracts do
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact), do: issues
 
   defp validate_optional_copy(issues, path, container, field, expected, message) do
     if Map.has_key?(container, field) do

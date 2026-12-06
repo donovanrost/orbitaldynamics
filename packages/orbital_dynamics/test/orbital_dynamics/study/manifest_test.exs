@@ -412,7 +412,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert mission_plan_activity_properties["source_window_type"] == %{"type" => "string"}
     assert mission_plan_activity_properties["source_window"]["type"] == "object"
-    assert mission_plan_activity_properties["cadence_import"]["type"] == "object"
+    assert mission_plan_activity_properties["scheduler_handoff"]["type"] == "object"
 
     assert candidate_refresh_properties["operational_feedback"]["properties"][
              "realized_activities"
@@ -1181,10 +1181,10 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "provider" => "candidate_refresh.v1"
            }
 
-    assert downlink_activity.cadence_import == %{
+    assert downlink_activity.scheduler_handoff == %{
              "external_id" => "cadence:contact:downlink_pass",
              "activity_type" => "contact",
-             "schema_contract" => "cadence_import_manifest.v1"
+             "schema_contract" => "scheduler_handoff_manifest.v1"
            }
 
     assert [plan_metadata] = manifest.study.metadata["mission_plans"]
@@ -1326,7 +1326,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert Enum.any?(candidates, &(&1["type"] == "observe"))
     assert Enum.any?(candidates, &(&1["type"] == "downlink"))
-    assert Enum.all?(activities, &Map.has_key?(&1, "cadence_import"))
+    assert Enum.all?(activities, &Map.has_key?(&1, "scheduler_handoff"))
     assert proposed_contacts != []
     assert Enum.any?(contact_intents, &(&1["schema_contract"] == "contact_intent.v1"))
     assert station_calendar_report["calendar_entry_count"] == 1
@@ -2860,7 +2860,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             }
           ],
           "maneuver_execution_deltas" => [],
-          "source" => %{"system" => "cadence_snapshot", "source_id" => "snapshot-1"},
+          "source" => %{"system" => "scheduler_handoff_snapshot", "source_id" => "snapshot-1"},
           "quality" => %{"level" => "planning_accepted"},
           "provenance" => %{
             "created_by" => "manifest_test",
@@ -3232,10 +3232,10 @@ defmodule OrbitalDynamics.Study.ManifestTest do
                 "type" => "ground_station_access",
                 "provider" => "candidate_refresh.v1"
               },
-              "cadence_import" => %{
+              "scheduler_handoff" => %{
                 "external_id" => "cadence:contact:downlink_pass",
                 "activity_type" => "contact",
-                "schema_contract" => "cadence_import_manifest.v1"
+                "schema_contract" => "scheduler_handoff_manifest.v1"
               },
               "provenance" => %{"source" => "operator_approval"}
             },

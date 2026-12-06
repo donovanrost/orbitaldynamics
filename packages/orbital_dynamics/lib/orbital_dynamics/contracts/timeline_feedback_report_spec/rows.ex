@@ -48,10 +48,10 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Rows do
   field :blur_score, :number, min: 0.0, max: 1.0
   field :blur_score_delta, :number
 
-  field :cadence_import_status,
-        enum({OrbitalDynamics.OperatorReview, :capabilities, [], :cadence_import_statuses})
+  field :scheduler_handoff_status,
+        enum({OrbitalDynamics.OperatorReview, :capabilities, [], :scheduler_handoff_statuses})
 
-  field :cadence_import_type, :string
+  field :scheduler_handoff_type, :string
   field :capacity_fraction, :number, min: 0.0, max: 1.0
   field :capacity_fraction_max, :number, min: 0.0, max: 1.0
   field :capacity_fraction_min, :number, min: 0.0, max: 1.0
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Rows do
   field :frame_loss_rate, :number, min: 0.0, max: 1.0
   field :ground_station_id, :stable_id
   field :ground_station_match_status, :string
-  field :has_cadence_import, :boolean
+  field :has_scheduler_handoff, :boolean
   field :identity_match_status, :string
   field :identity_mismatch_count, :integer
   field :identity_mismatch_fields, list_of(:string)

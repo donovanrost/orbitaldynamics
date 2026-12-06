@@ -33,7 +33,7 @@
         "|"
       ]
     },
-    "cadence_write": "assumptions.cadence_write",
+    "scheduler_write": "assumptions.scheduler_write",
     "command_execution": "assumptions.command_execution",
     "execution_boundary": "assumptions.execution_boundary",
     "model": "model",

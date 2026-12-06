@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairManeuverReviewHandoffContractsTes
 
     assert ["trim_burn"] ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&(row_source(&1) == @repair_source_maneuver_review))
              |> Enum.map(& &1["maneuver_id"])
   end
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairManeuverReviewHandoffContractsTes
   test "keeps additive source maneuver-review handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = maneuver_review_index(repair)
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairManeuverReviewHandoffContractsTes
         &Map.delete(&1, "source_maneuver_review")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> Map.delete("source_maneuver_review")
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairManeuverReviewHandoffContractsTes
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(import_index),
           "source_review_row",
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairManeuverReviewHandoffContractsTes
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_maneuver_review", "rank"], 99)
@@ -122,15 +122,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairManeuverReviewHandoffContractsTes
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source_maneuver_review",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_maneuver_review",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_maneuver_review",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_maneuver_review",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_maneuver_review",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairManeuverReviewHandoffContractsTes
 
   defp maneuver_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "maneuver_review" and
           row_source(&1) == @repair_source_maneuver_review)
     )

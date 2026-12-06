@@ -1,7 +1,13 @@
 defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, ResourceFilter, Schema}
+  alias OrbitalDynamics.{
+    HandoffManifest,
+    CandidateRefresh,
+    OperatorReview,
+    ResourceFilter,
+    Schema
+  }
 
   test "resource filter replay treats preserved suppression maps and invalid IDs as pressure" do
     artifact = %{
@@ -618,7 +624,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     suppression_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "resource_suppression"))
@@ -715,7 +721,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 end

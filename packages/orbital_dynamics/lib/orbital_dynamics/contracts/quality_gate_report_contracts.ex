@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Contracts.QualityGateReportContracts do
     |> expect_one_of(path, report, "status", capability.gate_statuses)
     |> expect_equal(path, report, "handoff_only", true)
     |> expect_equal(path, report, "execution_allowed", false)
-    |> expect_equal(path, report, "cadence_write_allowed", false)
+    |> expect_equal(path, report, "scheduler_write_allowed", false)
     |> expect_equal(path, report, "operator_authority_granted", false)
     |> expect_non_negative_integer(path, report, "gate_count")
     |> expect_non_negative_integer(path, report, "passed_gate_count")
@@ -259,7 +259,7 @@ defmodule OrbitalDynamics.Contracts.QualityGateReportContracts do
     case Map.get(report, "assumptions") do
       %{} = assumptions ->
         [
-          {"execution_boundary", "artifact_only_no_cadence_write"},
+          {"execution_boundary", "artifact_only_no_scheduler_write"},
           {"operator_authority", "not_granted_by_quality_gate_report"},
           {"source", "operational_readiness_report.v1"}
         ]

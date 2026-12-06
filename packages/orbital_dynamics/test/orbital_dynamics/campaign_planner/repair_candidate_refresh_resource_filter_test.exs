@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshResourceFilterTe
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_resource_suppression" and
                  &1["source_review_type"] == "resource_suppression" and
                  &1["activity_id"] == "resource_filter:dl_resource_blocked" and

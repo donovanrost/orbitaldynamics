@@ -153,10 +153,10 @@
             "type": "ground_station_access",
             "provider": "candidate_refresh.v1"
           },
-          "cadence_import": {
+          "scheduler_handoff": {
             "external_id": "cadence:contact:downlink_pass",
             "activity_type": "contact",
-            "schema_contract": "cadence_import_manifest.v1"
+            "schema_contract": "scheduler_handoff_manifest.v1"
           },
           "provenance": {
             "source": "operator_review"

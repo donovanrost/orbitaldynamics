@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.TimelineTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Activity
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline, TimelineFeedback}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline, TimelineFeedback}
 
   test "declares operational timeline capabilities" do
     assert %{
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.TimelineTest do
              candidate_rejection_helpers: candidate_rejection_helpers,
              transition_helpers: transition_helpers,
              public_facades: public_facades,
-             cadence_import_statuses: cadence_import_statuses,
+             scheduler_handoff_statuses: scheduler_handoff_statuses,
              execution_boundaries: execution_boundaries,
              timeline_diff_compare_fields: timeline_diff_compare_fields,
              timeline_diff_activity_context_compare_fields:
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "not_required" in approval_statuses
     assert "rejected" in approval_statuses
     assert "monitor_activity" in required_operator_actions
-    assert "prepare_cadence_import" in required_operator_actions
+    assert "prepare_scheduler_handoff" in required_operator_actions
     assert "review_invalid_activity_input" in required_operator_actions
     assert "review_timeline_integrity" in required_operator_actions
     assert "review_added_activity" in timeline_diff_required_operator_actions
@@ -257,10 +257,10 @@ defmodule OrbitalDynamics.TimelineTest do
     assert :timeline_transition_application_summary in public_facades
     assert :timeline_transition_application_report in public_facades
     assert :timeline_transition_selected_activities in public_facades
-    assert "present" in cadence_import_statuses
-    assert "invalid" in cadence_import_statuses
-    assert "missing" in cadence_import_statuses
-    assert "not_applicable" in cadence_import_statuses
+    assert "present" in scheduler_handoff_statuses
+    assert "invalid" in scheduler_handoff_statuses
+    assert "missing" in scheduler_handoff_statuses
+    assert "not_applicable" in scheduler_handoff_statuses
     assert execution_boundaries == ["planned_not_commanded"]
     assert "status" in timeline_diff_compare_fields
     assert "approval_status" in timeline_diff_compare_fields
@@ -395,9 +395,9 @@ defmodule OrbitalDynamics.TimelineTest do
     assert :command_contact_directions in row_semantics
     assert :required_operator_action in row_semantics
     assert :required_operator_action_counts in row_semantics
-    assert :cadence_import_status in row_semantics
-    assert :cadence_import_status_counts in row_semantics
-    assert :cadence_import_identity in row_semantics
+    assert :scheduler_handoff_status in row_semantics
+    assert :scheduler_handoff_status_counts in row_semantics
+    assert :scheduler_handoff_identity in row_semantics
     assert :normalized_activity in row_semantics
     assert :activity_template_provenance in row_semantics
     assert :activity_precondition_status in row_semantics
@@ -541,17 +541,17 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert Enum.sort(schema_required_operator_actions) == Enum.sort(required_operator_actions)
 
-    schema_cadence_import_statuses =
+    schema_scheduler_handoff_statuses =
       get_in(schema, [
         "properties",
         "rows",
         "items",
         "properties",
-        "cadence_import_status",
+        "scheduler_handoff_status",
         "enum"
       ])
 
-    assert Enum.sort(schema_cadence_import_statuses) == Enum.sort(cadence_import_statuses)
+    assert Enum.sort(schema_scheduler_handoff_statuses) == Enum.sort(scheduler_handoff_statuses)
 
     schema_execution_boundaries =
       get_in(schema, [
@@ -794,7 +794,7 @@ defmodule OrbitalDynamics.TimelineTest do
                &(&1["activity_id"] == "missing_activity_id:2")
              )
 
-    manifest = CadenceImport.from_operator_review_package(review)
+    manifest = HandoffManifest.from_operator_review_package(review)
 
     assert %{
              "import_action" => "review_operational_timeline",
@@ -1061,7 +1061,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(report["rows"])
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "activity_id" => "cmd_payload_mode",
@@ -1118,7 +1118,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -1158,7 +1158,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(report["rows"])
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "review_type" => "operational_timeline_review",
@@ -1212,7 +1212,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
 
     stale_review =
@@ -1333,19 +1333,19 @@ defmodule OrbitalDynamics.TimelineTest do
            )
   end
 
-  test "rejects unknown operational timeline Cadence import statuses" do
+  test "rejects unknown operational timeline scheduler handoff statuses" do
     report =
       Timeline.operational_report([
         %{id: :cmd_1, type: :command, starts_at_s: 10.0, ends_at_s: 20.0}
       ])
 
-    invalid_report = put_in(report, ["rows", Access.at(0), "cadence_import_status"], "custom")
+    invalid_report = put_in(report, ["rows", Access.at(0), "scheduler_handoff_status"], "custom")
 
     assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
-             &(&1["path"] == "$.rows[0].cadence_import_status" and
+             &(&1["path"] == "$.rows[0].scheduler_handoff_status" and
                  &1["message"] =~ "must be one of")
            )
   end
@@ -1722,7 +1722,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "source_activity" => %{"id" => "bad activity id"}
            } = List.first(review["rows"])
 
-    manifest = CadenceImport.from_operator_review_package(review)
+    manifest = HandoffManifest.from_operator_review_package(review)
 
     assert %{
              "import_action" => "review_operational_timeline",
@@ -1834,7 +1834,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "source_activity" => %{"metadata" => %{"timeline_id" => "timeline bad"}}
            } = Enum.find(review["rows"], &(&1["activity_id"] == "cmd_bad_timeline"))
 
-    manifest = CadenceImport.from_operator_review_package(review)
+    manifest = HandoffManifest.from_operator_review_package(review)
 
     assert %{
              "import_action" => "review_operational_timeline",
@@ -1990,7 +1990,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
-    manifest = CadenceImport.from_operator_review_package(review)
+    manifest = HandoffManifest.from_operator_review_package(review)
 
     assert %{
              "required_operator_action" => "review_invalid_activity_input",
@@ -2007,11 +2007,11 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
-  test "preserves malformed cadence import context for operational timeline review" do
+  test "preserves malformed scheduler handoff context for operational timeline review" do
     report =
       Timeline.operational_report([
         %{
@@ -2022,33 +2022,33 @@ defmodule OrbitalDynamics.TimelineTest do
           starts_at_s: 1.0,
           ends_at_s: 2.0,
           approval_status: :approved,
-          cadence_import: :bad_import_context
+          scheduler_handoff: :bad_import_context
         }
       ])
 
     assert %{
-             "cadence_import_status_counts" => %{"invalid" => 1},
-             "required_operator_action_counts" => %{"review_invalid_cadence_import" => 1}
+             "scheduler_handoff_status_counts" => %{"invalid" => 1},
+             "required_operator_action_counts" => %{"review_invalid_scheduler_handoff" => 1}
            } = report
 
     assert %{
              "activity_id" => "cmd_bad_import",
              "operational_kind" => "command",
-             "required_operator_action" => "review_invalid_cadence_import",
-             "operator_action_reason" => "cadence_import_must_be_object",
-             "cadence_import_status" => "invalid",
-             "has_cadence_import" => false,
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-             "source_cadence_import" => %{"invalid_import_shape" => "bad_import_context"},
+             "required_operator_action" => "review_invalid_scheduler_handoff",
+             "operator_action_reason" => "scheduler_handoff_must_be_object",
+             "scheduler_handoff_status" => "invalid",
+             "has_scheduler_handoff" => false,
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+             "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_import_context"},
              "activity_context" => %{
-               "invalid_cadence_import" => true,
-               "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-               "source_cadence_import" => %{"invalid_import_shape" => "bad_import_context"}
+               "invalid_scheduler_handoff" => true,
+               "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+               "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_import_context"}
              }
            } = row = List.first(report["rows"])
 
-    refute Map.has_key?(row["activity_context"], "cadence_import")
+    refute Map.has_key?(row["activity_context"], "scheduler_handoff")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              Schema.validate_artifact(report)
@@ -2057,33 +2057,33 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert %{
              "review_type" => "operational_timeline_review",
-             "required_operator_action" => "review_invalid_cadence_import",
-             "operator_action_reason" => "cadence_import_must_be_object",
-             "cadence_import_status" => "invalid",
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-             "source_cadence_import" => %{"invalid_import_shape" => "bad_import_context"}
+             "required_operator_action" => "review_invalid_scheduler_handoff",
+             "operator_action_reason" => "scheduler_handoff_must_be_object",
+             "scheduler_handoff_status" => "invalid",
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+             "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_import_context"}
            } = List.first(review["rows"])
 
-    manifest = CadenceImport.from_operator_review_package(review)
+    manifest = HandoffManifest.from_operator_review_package(review)
 
     assert %{
              "import_action" => "review_operational_timeline",
              "import_status" => "review_required_before_import",
-             "required_operator_action" => "review_invalid_cadence_import",
-             "cadence_import_status" => "invalid",
-             "invalid_cadence_import" => true,
-             "source_cadence_import" => %{"invalid_import_shape" => "bad_import_context"}
+             "required_operator_action" => "review_invalid_scheduler_handoff",
+             "scheduler_handoff_status" => "invalid",
+             "invalid_scheduler_handoff" => true,
+             "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_import_context"}
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
-  test "review-gates cadence import adapter context missing trust boundary" do
+  test "review-gates scheduler handoff adapter context missing trust boundary" do
     report =
       Timeline.operational_report([
         %{
@@ -2094,7 +2094,7 @@ defmodule OrbitalDynamics.TimelineTest do
           starts_at_s: 1.0,
           ends_at_s: 2.0,
           approval_status: :approved,
-          cadence_import: %{
+          scheduler_handoff: %{
             provider: :cadence,
             adapter: :cadence_command_adapter,
             external_id: :cmd_missing_import_trust
@@ -2103,58 +2103,58 @@ defmodule OrbitalDynamics.TimelineTest do
       ])
 
     assert %{
-             "cadence_import_status_counts" => %{"invalid" => 1},
-             "required_operator_action_counts" => %{"review_invalid_cadence_import" => 1}
+             "scheduler_handoff_status_counts" => %{"invalid" => 1},
+             "required_operator_action_counts" => %{"review_invalid_scheduler_handoff" => 1}
            } = report
 
     assert %{
              "activity_id" => "cmd_missing_import_trust",
-             "cadence_import_status" => "invalid",
-             "has_cadence_import" => false,
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "missing_cadence_import_trust_boundary",
-             "source_cadence_import" => %{
+             "scheduler_handoff_status" => "invalid",
+             "has_scheduler_handoff" => false,
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "missing_scheduler_handoff_trust_boundary",
+             "source_scheduler_handoff" => %{
                "provider" => "cadence",
                "adapter" => "cadence_command_adapter",
                "external_id" => "cmd_missing_import_trust"
              },
              "activity_context" => %{
-               "invalid_cadence_import" => true,
-               "invalid_cadence_import_reason" => "missing_cadence_import_trust_boundary"
+               "invalid_scheduler_handoff" => true,
+               "invalid_scheduler_handoff_reason" => "missing_scheduler_handoff_trust_boundary"
              }
            } = row = List.first(report["rows"])
 
-    refute Map.has_key?(row, "cadence_import_provider")
-    refute Map.has_key?(row, "cadence_import_id")
-    refute Map.has_key?(row["activity_context"], "cadence_import")
+    refute Map.has_key?(row, "scheduler_handoff_provider")
+    refute Map.has_key?(row, "scheduler_handoff_id")
+    refute Map.has_key?(row["activity_context"], "scheduler_handoff")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
-    manifest = CadenceImport.from_operator_review_package(review)
+    manifest = HandoffManifest.from_operator_review_package(review)
 
     assert %{
-             "required_operator_action" => "review_invalid_cadence_import",
-             "invalid_cadence_import_reason" => "missing_cadence_import_trust_boundary",
-             "source_cadence_import" => %{"adapter" => "cadence_command_adapter"}
+             "required_operator_action" => "review_invalid_scheduler_handoff",
+             "invalid_scheduler_handoff_reason" => "missing_scheduler_handoff_trust_boundary",
+             "source_scheduler_handoff" => %{"adapter" => "cadence_command_adapter"}
            } = List.first(review["rows"])
 
     assert %{
              "import_action" => "review_operational_timeline",
              "import_status" => "review_required_before_import",
-             "invalid_cadence_import_reason" => "missing_cadence_import_trust_boundary",
-             "source_cadence_import" => %{"provider" => "cadence"}
+             "invalid_scheduler_handoff_reason" => "missing_scheduler_handoff_trust_boundary",
+             "source_scheduler_handoff" => %{"provider" => "cadence"}
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
-  test "review-gates cadence import context with malformed external id" do
+  test "review-gates scheduler handoff context with malformed external id" do
     report =
       Timeline.operational_report([
         %{
@@ -2165,7 +2165,7 @@ defmodule OrbitalDynamics.TimelineTest do
           starts_at_s: 1.0,
           ends_at_s: 2.0,
           approval_status: :approved,
-          cadence_import: %{
+          scheduler_handoff: %{
             provider: :cadence,
             adapter: :cadence_command_adapter,
             trust_boundary: :orbital_dynamics_to_cadence_adapter,
@@ -2175,19 +2175,19 @@ defmodule OrbitalDynamics.TimelineTest do
       ])
 
     assert %{
-             "cadence_import_status_counts" => %{"invalid" => 1},
-             "required_operator_action_counts" => %{"review_invalid_cadence_import" => 1}
+             "scheduler_handoff_status_counts" => %{"invalid" => 1},
+             "required_operator_action_counts" => %{"review_invalid_scheduler_handoff" => 1}
            } = report
 
     assert %{
              "activity_id" => "cmd_bad_external_import",
-             "cadence_import_status" => "invalid",
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "invalid_cadence_import_external_id",
-             "source_cadence_import" => %{"external_id" => "bad external id"}
+             "scheduler_handoff_status" => "invalid",
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "invalid_scheduler_handoff_external_id",
+             "source_scheduler_handoff" => %{"external_id" => "bad external id"}
            } = row = List.first(report["rows"])
 
-    refute Map.has_key?(row, "cadence_import_id")
+    refute Map.has_key?(row, "scheduler_handoff_id")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              Schema.validate_artifact(report)
@@ -2274,7 +2274,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } =
              Enum.find(review["rows"], &(&1["replacement_invalid_activity_input"] == true))
 
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert %{
              "import_action" => "review_timeline_diff",
@@ -2326,7 +2326,7 @@ defmodule OrbitalDynamics.TimelineTest do
             ends_at_s: 60.0,
             ground_station_id: :dss_14,
             direction: :tracking,
-            cadence_import: %{
+            scheduler_handoff: %{
               activity_type: :tracking,
               external_id: :track_1,
               schema_contract: :"planned_activity.v1",
@@ -2369,7 +2369,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "review_command_contact" => 3
            }
 
-    assert report["cadence_import_status_counts"] == %{
+    assert report["scheduler_handoff_status_counts"] == %{
              "missing" => 3,
              "not_applicable" => 1,
              "present" => 1
@@ -2423,7 +2423,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "required_operator_action" => "review_command_contact",
              "operator_action_reason" => "command_boundary_requires_review",
              "execution_boundary" => "planned_not_commanded",
-             "cadence_import_status" => "missing",
+             "scheduler_handoff_status" => "missing",
              "activity_context" => %{
                "approval_status" => "pending",
                "ground_station_id" => "dss_14",
@@ -2442,20 +2442,20 @@ defmodule OrbitalDynamics.TimelineTest do
              "activity_id" => "trk_1",
              "activity_type" => "tracking",
              "direction" => "tracking",
-             "has_cadence_import" => true,
-             "cadence_import_type" => "tracking",
-             "cadence_import_id" => "track_1",
-             "cadence_import_contract" => "planned_activity.v1",
-             "cadence_import_provider" => "cadence",
-             "cadence_import_adapter" => "cadence_tracking_adapter",
-             "cadence_import_adapter_version" => "2026-05",
-             "cadence_import_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
-             "cadence_import_provenance" => %{
+             "has_scheduler_handoff" => true,
+             "scheduler_handoff_type" => "tracking",
+             "scheduler_handoff_id" => "track_1",
+             "scheduler_handoff_contract" => "planned_activity.v1",
+             "scheduler_handoff_provider" => "cadence",
+             "scheduler_handoff_adapter" => "cadence_tracking_adapter",
+             "scheduler_handoff_adapter_version" => "2026-05",
+             "scheduler_handoff_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
+             "scheduler_handoff_provenance" => %{
                "trust_boundary" => "orbital_dynamics_to_cadence_adapter"
              },
              "operational_kind" => "contact",
              "required_operator_action" => "review_activity_approval",
-             "cadence_import_status" => "present"
+             "scheduler_handoff_status" => "present"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "trk_1"))
 
     assert %{
@@ -2466,7 +2466,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "operational_kind" => "command",
              "required_operator_action" => "review_command_contact",
              "operator_action_reason" => "command_boundary_requires_review",
-             "cadence_import_status" => "missing"
+             "scheduler_handoff_status" => "missing"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_contact"))
 
     assert %{
@@ -2477,14 +2477,14 @@ defmodule OrbitalDynamics.TimelineTest do
              "operational_kind" => "command",
              "required_operator_action" => "review_command_contact",
              "operator_action_reason" => "command_boundary_requires_review",
-             "cadence_import_status" => "missing"
+             "scheduler_handoff_status" => "missing"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "uplink_contact"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              Schema.validate_artifact(report)
   end
 
-  test "canonicalizes provider-shaped cadence import aliases in timeline rows" do
+  test "canonicalizes provider-shaped scheduler handoff aliases in timeline rows" do
     report =
       Timeline.operational_report([
         %{
@@ -2495,7 +2495,7 @@ defmodule OrbitalDynamics.TimelineTest do
           starts_at_s: 1.0,
           ends_at_s: 2.0,
           approval_status: :approved,
-          cadence_import: %{
+          scheduler_handoff: %{
             id: :cadence_cmd_alias_import,
             import_type: :command,
             contract: :"proposed_contact.v1",
@@ -2507,7 +2507,7 @@ defmodule OrbitalDynamics.TimelineTest do
       ])
 
     assert %{
-             "cadence_import_status_counts" => %{"present" => 1},
+             "scheduler_handoff_status_counts" => %{"present" => 1},
              "required_operator_action_counts" => %{"monitor_activity" => 1}
            } = report
 
@@ -2515,16 +2515,16 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert %{
              "activity_id" => "cmd_alias_import",
-             "cadence_import_status" => "present",
-             "has_cadence_import" => true,
-             "cadence_import_id" => "cadence_cmd_alias_import",
-             "cadence_import_type" => "command",
-             "cadence_import_contract" => "proposed_contact.v1",
-             "cadence_import_provider" => "cadence",
-             "cadence_import_adapter" => "cadence_command_adapter",
-             "cadence_import_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
+             "scheduler_handoff_status" => "present",
+             "has_scheduler_handoff" => true,
+             "scheduler_handoff_id" => "cadence_cmd_alias_import",
+             "scheduler_handoff_type" => "command",
+             "scheduler_handoff_contract" => "proposed_contact.v1",
+             "scheduler_handoff_provider" => "cadence",
+             "scheduler_handoff_adapter" => "cadence_command_adapter",
+             "scheduler_handoff_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
              "activity_context" => %{
-               "cadence_import" => %{
+               "scheduler_handoff" => %{
                  "external_id" => "cadence_cmd_alias_import",
                  "activity_type" => "command",
                  "schema_contract" => "proposed_contact.v1"
@@ -2532,9 +2532,9 @@ defmodule OrbitalDynamics.TimelineTest do
              }
            } = row
 
-    refute Map.has_key?(row["activity_context"]["cadence_import"], "id")
-    refute Map.has_key?(row["activity_context"]["cadence_import"], "import_type")
-    refute Map.has_key?(row["activity_context"]["cadence_import"], "contract")
+    refute Map.has_key?(row["activity_context"]["scheduler_handoff"], "id")
+    refute Map.has_key?(row["activity_context"]["scheduler_handoff"], "import_type")
+    refute Map.has_key?(row["activity_context"]["scheduler_handoff"], "contract")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
              Schema.validate_artifact(report)
@@ -2852,7 +2852,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = OrbitalDynamics.Activity.Normalize.normalize_activity(activity)
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "activity_id" => "dl_reserved_owner",
@@ -2888,7 +2888,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -2985,7 +2985,7 @@ defmodule OrbitalDynamics.TimelineTest do
             ground_station_id: :dss_14,
             direction: :downlink,
             exclusivity_group: :station_dss_14,
-            cadence_import: %{
+            scheduler_handoff: %{
               activity_type: :contact,
               external_id: :dl_conflict,
               schema_contract: :"proposed_contact.v1"
@@ -3030,7 +3030,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "dl_conflict"))
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "required_operator_action" => "review_timeline_integrity",
@@ -3056,7 +3056,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -3139,7 +3139,7 @@ defmodule OrbitalDynamics.TimelineTest do
              )
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     review_row = Enum.find(review["rows"], &(&1["activity_id"] == "cmd"))
     import_row = Enum.find(import["rows"], &(&1["activity_id"] == "cmd"))
@@ -3159,7 +3159,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -3768,9 +3768,9 @@ defmodule OrbitalDynamics.TimelineTest do
              "source_artifact_id" => "timeline:published_plan:v2",
              "source_artifact_type" => "operational_timeline_report.v1",
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
-             "downstream_product_ids" => ["cadence_import:plan:v1", "operator_review:plan:v1"],
+             "downstream_product_ids" => ["scheduler_handoff:plan:v1", "operator_review:plan:v1"],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:plan:v1",
+               "scheduler_handoff:plan:v1",
                "operator_review:plan:v1"
              ],
              "downstream_invalidation_reason_counts" => %{
@@ -3778,7 +3778,7 @@ defmodule OrbitalDynamics.TimelineTest do
              },
              "invalidated_downstream_product_ids_by_reason" => %{
                "dependency_impact_review_required" => [
-                 "cadence_import:plan:v1",
+                 "scheduler_handoff:plan:v1",
                  "operator_review:plan:v1"
                ]
              },
@@ -3822,7 +3822,7 @@ defmodule OrbitalDynamics.TimelineTest do
                supersedes_artifact_ids: ["timeline:published_plan:v1"],
                downstream_product_ids: [
                  "operator_review:plan:v1",
-                 "cadence_import:plan:v1",
+                 "scheduler_handoff:plan:v1",
                  "operator_review:plan:v1"
                ],
                dependency_impact_summary: dependency_impact,
@@ -3840,7 +3840,7 @@ defmodule OrbitalDynamics.TimelineTest do
              publication_sequence: 7,
              publication_authority: :mission_operations,
              supersedes_artifact_ids: ["timeline:published_plan:v1"],
-             downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+             downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
              dependency_impact_summary: dependency_impact,
              timeline_diff_summary: timeline_diff_summary
            ) == summary
@@ -3951,7 +3951,7 @@ defmodule OrbitalDynamics.TimelineTest do
                  ~r/invalidated_downstream_product_ids must be included in downstream_product_ids/,
                  fn ->
                    Timeline.publication_summary(source_artifact,
-                     downstream_product_ids: ["cadence_import:plan:v1"],
+                     downstream_product_ids: ["scheduler_handoff:plan:v1"],
                      invalidated_downstream_product_ids: ["operator_review:plan:v1"]
                    )
                  end
@@ -4230,7 +4230,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_execute"))
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "required_operator_action" => "review_timeline_integrity",
@@ -4248,7 +4248,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
 
     assert_rejects_stale_timeline_integrity_evidence(
@@ -4355,7 +4355,7 @@ defmodule OrbitalDynamics.TimelineTest do
         attitude_source: :mission_plan,
         attitude_confidence: 0.9,
         source_window_id: :attitude_window_1,
-        cadence_import: %{
+        scheduler_handoff: %{
           activity_type: :attitude,
           external_id: :cadence_attitude_hold,
           schema_contract: :"planned_activity.v1"
@@ -4369,7 +4369,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "activity_id" => "target_hold",
              "activity_type" => "attitude",
              "operational_kind" => "attitude",
-             "cadence_import_status" => "present",
+             "scheduler_handoff_status" => "present",
              "activity_context" => %{
                "timeline_identity" => %{
                  "timeline_id" => "timeline:leo_1:attitude:sat_1:attitude_window_1"
@@ -4409,7 +4409,7 @@ defmodule OrbitalDynamics.TimelineTest do
         contact_success_factor: 0.4,
         confidence_source: :"operational_feedback.contact_success_rate.station"
       },
-      cadence_import: %{
+      scheduler_handoff: %{
         activity_type: :contact,
         external_id: :dl_feedback,
         schema_contract: :"proposed_contact.v1"
@@ -4593,7 +4593,7 @@ defmodule OrbitalDynamics.TimelineTest do
              }
            } = Enum.find(review["rows"], &(&1["activity_id"] == "burn_declared"))
 
-    manifest = CadenceImport.from_operational_timeline_report(report)
+    manifest = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "activity_id" => "burn_declared",
@@ -4611,7 +4611,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4796,7 +4796,7 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = report["rows"]
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert [
              %{
@@ -4830,7 +4830,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -4880,7 +4880,7 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = report["rows"]
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert [
              %{
@@ -4908,7 +4908,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -5055,8 +5055,8 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert %{
              "activity_id" => "cmd_a",
-             "superseded_required_operator_action" => "prepare_cadence_import",
-             "superseded_operator_action_reason" => "cadence_import_missing"
+             "superseded_required_operator_action" => "prepare_scheduler_handoff",
+             "superseded_operator_action_reason" => "scheduler_handoff_missing"
            } = Enum.find(rows, &(&1["activity_id"] == "cmd_a"))
 
     assert %{
@@ -5078,7 +5078,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert %{
              "timeline_identity_collision" => true,
              "duplicate_timeline_identity_activity_ids" => ["cmd_a", "cmd_b"],
-             "superseded_required_operator_action" => "prepare_cadence_import",
+             "superseded_required_operator_action" => "prepare_scheduler_handoff",
              "source_operational_timeline" => %{
                "timeline_identity_collision" => true,
                "duplicate_timeline_identity_activity_count" => 2
@@ -5091,7 +5091,7 @@ defmodule OrbitalDynamics.TimelineTest do
              }
            } = List.first(review["rows"])
 
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "import_action" => "review_operational_timeline",
@@ -5110,7 +5110,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -5309,7 +5309,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "starts_at_s" => 10.0,
              "ends_at_s" => 70.0,
              "operational_kind" => "contact",
-             "cadence_import_status" => "missing",
+             "scheduler_handoff_status" => "missing",
              "activity_context" => %{
                "estimated_throughput_mb" => 42.0,
                "ground_station_id" => "equator_prime",
@@ -5445,7 +5445,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "approved" => false,
              "required_operator_action" => "review_command_contact",
              "operator_action_reason" => "command_boundary_requires_review",
-             "cadence_import_status" => "missing",
+             "scheduler_handoff_status" => "missing",
              "protection_decision" => "mutable",
              "protection_category" => "none",
              "protection_reason" => "no_timeline_protection",
@@ -6012,7 +6012,7 @@ defmodule OrbitalDynamics.TimelineTest do
       command_result: :rejected,
       approval_status: :approved,
       locked: true,
-      cadence_import: %{
+      scheduler_handoff: %{
         activity_type: :command,
         external_id: :cadence_cmd_source,
         schema_contract: :"planned_activity.v1"
@@ -6088,7 +6088,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "command_safety_status" => "unsafe",
              "command_safety_checked" => false,
              "locked" => true,
-             "cadence_import" => %{
+             "scheduler_handoff" => %{
                "activity_type" => "command",
                "external_id" => "cadence_cmd_source",
                "schema_contract" => "planned_activity.v1"
@@ -6275,7 +6275,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "precondition_status" => "blocked",
@@ -6367,7 +6367,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
 
     invalid_report = put_in(report, ["rows", Access.at(0), "precondition_status"], "custom")
@@ -6400,7 +6400,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert Enum.any?(
              stale_import_report["errors"],
              &(&1["path"] == "$.rows[0].source_review_row.precondition_status" and
-                 &1["message"] == "must match precondition_status on Cadence import row")
+                 &1["message"] == "must match precondition_status on scheduler handoff row")
            )
 
     stale_import_source_timeline =
@@ -7009,7 +7009,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert OrbitalDynamics.timeline_diff_report(atom_keyed_report) == report
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert %{
              "review_type" => "timeline_diff_review",
@@ -7221,7 +7221,7 @@ defmodule OrbitalDynamics.TimelineTest do
              }
            } = List.first(review["rows"])
 
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert %{
              "import_action" => "review_timeline_diff",
@@ -7234,7 +7234,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
 
     application_report = Timeline.transition_application_report(source, replacement)
@@ -7275,7 +7275,7 @@ defmodule OrbitalDynamics.TimelineTest do
       OperatorReview.from_timeline_transition_application_report(application_report)
 
     application_import =
-      CadenceImport.from_timeline_transition_application_report(application_report)
+      HandoffManifest.from_timeline_transition_application_report(application_report)
 
     assert %{
              "required_operator_action" => "review_duplicate_timeline_identity",
@@ -7303,7 +7303,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(application_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(application_import)
   end
 
@@ -7354,7 +7354,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert %{
              "review_type" => "timeline_diff_review",
@@ -7373,7 +7373,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -7587,7 +7587,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["timeline_id"] == "timeline:approved_downlink"))
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -7611,7 +7611,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -8021,7 +8021,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert %{
              "review_type" => "timeline_diff_review",
@@ -8113,7 +8113,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "command_success_factor" in changed_fields
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert [
              %{
@@ -8138,7 +8138,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -8415,7 +8415,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert %{
              "review_type" => "timeline_diff_review",
@@ -8455,7 +8455,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -8540,7 +8540,7 @@ defmodule OrbitalDynamics.TimelineTest do
     refute "target_data_volume_mb" in changed_fields
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert %{
              "source_activity_context" => %{"target_data_volume_mb" => 120.0},
@@ -8567,7 +8567,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -8649,7 +8649,7 @@ defmodule OrbitalDynamics.TimelineTest do
            ]
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert [
              %{
@@ -8700,7 +8700,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -8833,7 +8833,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = report
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert [
              %{
@@ -8871,7 +8871,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -8934,7 +8934,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = report
 
     review = OperatorReview.from_timeline_diff_report(report)
-    import = CadenceImport.from_timeline_diff_report(report)
+    import = HandoffManifest.from_timeline_diff_report(report)
 
     assert [
              %{
@@ -8963,7 +8963,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -9041,7 +9041,7 @@ defmodule OrbitalDynamics.TimelineTest do
           ground_station_id: "dss_14",
           direction: "downlink",
           approval_status: "approved",
-          cadence_import: %{activity_type: "contact"},
+          scheduler_handoff: %{activity_type: "contact"},
           schedule_conflict_status: "conflicted",
           station_availability: "available"
         },
@@ -9097,7 +9097,7 @@ defmodule OrbitalDynamics.TimelineTest do
           contact_success: false,
           contact_success_factor: 0.4,
           contact_success_factor_source: "operational_feedback.contact_success_rate.station",
-          cadence_import: %{
+          scheduler_handoff: %{
             activity_type: "contact",
             external_id: "dl_missed",
             schema_contract: "proposed_contact.v1",
@@ -9159,11 +9159,11 @@ defmodule OrbitalDynamics.TimelineTest do
              "actual_latency_s" => 72.0,
              "latency_delta_s" => 30.0,
              "latency_margin_s" => 8.0,
-             "cadence_import_provider" => "cadence",
-             "cadence_import_adapter" => "cadence_contact_adapter",
-             "cadence_import_adapter_version" => "2026-05",
-             "cadence_import_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
-             "cadence_import_provenance" => %{
+             "scheduler_handoff_provider" => "cadence",
+             "scheduler_handoff_adapter" => "cadence_contact_adapter",
+             "scheduler_handoff_adapter_version" => "2026-05",
+             "scheduler_handoff_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
+             "scheduler_handoff_provenance" => %{
                "trust_boundary" => "orbital_dynamics_to_cadence_adapter"
              },
              "activity_context" => %{
@@ -9225,11 +9225,11 @@ defmodule OrbitalDynamics.TimelineTest do
              "actual_latency_s" => 72.0,
              "latency_delta_s" => 30.0,
              "latency_margin_s" => 8.0,
-             "cadence_import_provider" => "cadence",
-             "cadence_import_adapter" => "cadence_contact_adapter",
-             "cadence_import_adapter_version" => "2026-05",
-             "cadence_import_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
-             "cadence_import_provenance" => %{
+             "scheduler_handoff_provider" => "cadence",
+             "scheduler_handoff_adapter" => "cadence_contact_adapter",
+             "scheduler_handoff_adapter_version" => "2026-05",
+             "scheduler_handoff_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
+             "scheduler_handoff_provenance" => %{
                "trust_boundary" => "orbital_dynamics_to_cadence_adapter"
              },
              "score" => 42.5,
@@ -9247,7 +9247,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "reason" => "activity_status_missed_requires_review"
            } = Enum.find(review["rows"], &(&1["activity_id"] == "dl_missed"))
 
-    import = CadenceImport.from_operational_timeline_report(report)
+    import = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "import_action" => "review_operational_timeline",
@@ -9285,11 +9285,11 @@ defmodule OrbitalDynamics.TimelineTest do
              "actual_latency_s" => 72.0,
              "latency_delta_s" => 30.0,
              "latency_margin_s" => 8.0,
-             "cadence_import_provider" => "cadence",
-             "cadence_import_adapter" => "cadence_contact_adapter",
-             "cadence_import_adapter_version" => "2026-05",
-             "cadence_import_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
-             "cadence_import_provenance" => %{
+             "scheduler_handoff_provider" => "cadence",
+             "scheduler_handoff_adapter" => "cadence_contact_adapter",
+             "scheduler_handoff_adapter_version" => "2026-05",
+             "scheduler_handoff_trust_boundary" => "orbital_dynamics_to_cadence_adapter",
+             "scheduler_handoff_provenance" => %{
                "trust_boundary" => "orbital_dynamics_to_cadence_adapter"
              },
              "score" => 42.5,
@@ -9308,7 +9308,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -9496,7 +9496,7 @@ defmodule OrbitalDynamics.TimelineTest do
            }
 
     assert report["required_operator_action_counts"] == %{
-             "prepare_cadence_import" => 1,
+             "prepare_scheduler_handoff" => 1,
              "resolve_blocked_activity" => 1,
              "review_command_contact" => 2
            }
@@ -9510,7 +9510,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     assert %{
              "approval_status" => "not_required",
-             "required_operator_action" => "prepare_cadence_import"
+             "required_operator_action" => "prepare_scheduler_handoff"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "dl_provider_no_review"))
 
     assert %{
@@ -9621,7 +9621,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "dl_provider_delivered"))
 
     review = OperatorReview.from_operational_timeline_report(report)
-    manifest = CadenceImport.from_operator_review_package(review)
+    manifest = HandoffManifest.from_operator_review_package(review)
 
     assert Enum.any?(
              review["rows"],
@@ -9643,7 +9643,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -9700,7 +9700,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_provider_map"))
 
     review = OperatorReview.from_operational_timeline_report(report)
-    manifest = CadenceImport.from_operator_review_package(review)
+    manifest = HandoffManifest.from_operator_review_package(review)
 
     assert Enum.any?(
              review["rows"],
@@ -9722,7 +9722,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -9796,7 +9796,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
-    manifest = CadenceImport.from_operational_timeline_report(report)
+    manifest = HandoffManifest.from_operational_timeline_report(report)
 
     assert %{
              "activity_id" => "obs_status_blocked",
@@ -9825,7 +9825,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -9917,7 +9917,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
-    manifest = CadenceImport.from_timeline_diff_report(report)
+    manifest = HandoffManifest.from_timeline_diff_report(report)
 
     assert %{
              "review_type" => "timeline_diff_review",
@@ -9955,7 +9955,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 

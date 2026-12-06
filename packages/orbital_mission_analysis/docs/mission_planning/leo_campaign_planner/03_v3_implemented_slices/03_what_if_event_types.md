@@ -31,7 +31,7 @@ Supported what-if event types in the current V3 slice:
   `OrbitalDynamics.ResourceFilter` and the public
   `OrbitalDynamics.filter_resource_candidates/3` and
   `OrbitalDynamics.resource_filter_report/3` facades for standalone candidate
-  lists. Suppressed contact and resource rows become typed Cadence import
+  lists. Suppressed contact and resource rows become typed scheduler handoff
   adapter gates that preserve source suppression context, policy evidence,
   station reservation metadata, duplicate suppressed-candidate identity
   metadata, and thin resource availability fields for operator review.
@@ -48,7 +48,7 @@ Supported what-if event types in the current V3 slice:
   review rows instead of kept candidates. Duplicate suppressed contact IDs are
   preserved with deterministic suffixed row IDs. Contact contention and allocation
   likewise accept direction-only command, uplink, tracking, and downlink station
-  rows so Cadence-facing adapter payloads do not need synthetic activity types
+  rows so scheduler-facing adapter payloads do not need synthetic activity types
   before review. Contact-intent, station-calendar, contact-contention, and
   contact-allocation approval requirements classify uplink contacts as
   command-review authority boundaries, with contention recommendations
@@ -110,7 +110,7 @@ Supported what-if event types in the current V3 slice:
   flatten the ratio and satisfied/unsatisfied counts for operator scan and
   Pareto comparison, and strategy recommendations explain the same
   collection-latency objective satisfaction for the recommended branch.
-  Operator-review and Cadence-import strategy rows preserve that explanation in
+  Operator-review and scheduler-handoff strategy rows preserve that explanation in
   their `source_recommendation` context. A low mission-state `storage_margin`
   can derive the same event as a downlink-relief branch, requiring one
   additional contact

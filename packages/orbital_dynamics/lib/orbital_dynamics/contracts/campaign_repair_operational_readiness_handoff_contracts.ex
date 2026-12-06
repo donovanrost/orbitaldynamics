@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalReadinessHandoffCon
     status
     handoff_only
     execution_allowed
-    cadence_write_allowed
+    scheduler_write_allowed
     operator_authority_granted
     execution_boundary
     analysis_mode
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalReadinessHandoffCon
 
     issues
     |> validate_operator_review_handoff(artifact, report_count, report_context, gate_rows)
-    |> validate_cadence_handoff(artifact, report_count, report_context, gate_rows)
+    |> validate_scheduler_handoff_fields(artifact, report_count, report_context, gate_rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -108,31 +108,31 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalReadinessHandoffCon
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          report_count,
          report_context,
          gate_rows
        ) do
-    report_imports = indexed_rows(Map.get(manifest, "rows"), &cadence_report_row?/1)
-    gate_imports = indexed_rows(Map.get(manifest, "rows"), &cadence_gate_row?/1)
+    report_imports = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_report_row?/1)
+    gate_imports = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_gate_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(report_imports),
       report_count,
       "must contain one Repair operational-readiness source-report import row"
     )
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(gate_imports),
       length(gate_rows),
       "must contain one Repair operational-readiness gate import row per enclosing non-passed gate"
     )
     |> validate_report_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       report_imports ++ gate_imports,
       report_context,
       [
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalReadinessHandoffCon
       ]
     )
     |> validate_gate_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       gate_imports,
       gate_rows,
       [
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalReadinessHandoffCon
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _report_count,
@@ -189,13 +189,13 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalReadinessHandoffCon
   defp operator_readiness_row?(row),
     do: Map.get(row, "review_type") == "operational_readiness_review"
 
-  defp cadence_report_row?(row),
-    do: cadence_readiness_row?(row) and row_source(row) == @repair_readiness_source
+  defp scheduler_handoff_report_row?(row),
+    do: scheduler_handoff_readiness_row?(row) and row_source(row) == @repair_readiness_source
 
-  defp cadence_gate_row?(row),
-    do: cadence_readiness_row?(row) and row_source(row) == @repair_readiness_gate_source
+  defp scheduler_handoff_gate_row?(row),
+    do: scheduler_handoff_readiness_row?(row) and row_source(row) == @repair_readiness_gate_source
 
-  defp cadence_readiness_row?(row) do
+  defp scheduler_handoff_readiness_row?(row) do
     Map.get(row, "source_review_type") == "operational_readiness_review" or
       Map.get(row, "import_action") == "review_operational_readiness"
   end

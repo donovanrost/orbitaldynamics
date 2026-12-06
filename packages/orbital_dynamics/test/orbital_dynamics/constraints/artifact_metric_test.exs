@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Constraints.ArtifactMetric
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
 
@@ -225,7 +225,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
     assert result.status == :warning
 
     review = OperatorReview.from_constraint_report(report)
-    import = CadenceImport.from_constraint_report(report)
+    import = HandoffManifest.from_constraint_report(report)
 
     assert %{
              "constraint_status" => "warning",
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.Constraints.ArtifactMetricTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 

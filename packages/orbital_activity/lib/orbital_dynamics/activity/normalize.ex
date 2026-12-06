@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   @activity_context_keys ~w(
     approval_status
     approved
-    cadence_import
+    scheduler_handoff
     capacity_fraction
     capacity_pack_capacity_fraction
     contact_result
@@ -331,12 +331,12 @@ defmodule OrbitalDynamics.Activity.Normalize do
     timeline_identity = timeline_identity(activity)
     source_window = Map.get(activity, "source_window", %{})
     operational_kind = operational_kind(activity)
-    cadence_import = cadence_import(activity)
-    cadence_import_status = cadence_import_status(activity, operational_kind)
+    scheduler_handoff = scheduler_handoff(activity)
+    scheduler_handoff_status = scheduler_handoff_status(activity, operational_kind)
     precondition_summary = activity_precondition_row_summary(activity)
 
     {required_operator_action, operator_action_reason} =
-      required_operator_action(activity, operational_kind, cadence_import_status)
+      required_operator_action(activity, operational_kind, scheduler_handoff_status)
 
     %{
       "id" => "timeline_row:#{sequence}:#{activity_id(activity)}",
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
       "review_precondition_types" => precondition_summary["review_precondition_types"],
       "preconditions" => precondition_summary["preconditions"],
       "execution_boundary" => "planned_not_commanded",
-      "cadence_import_status" => cadence_import_status,
+      "scheduler_handoff_status" => scheduler_handoff_status,
       "starts_at_s" => activity_start(activity),
       "ends_at_s" => activity_end(activity),
       "setup_duration_s" => activity_operational_hint_number(activity, "setup_duration_s"),
@@ -390,24 +390,25 @@ defmodule OrbitalDynamics.Activity.Normalize do
       "duplicate_exclusivity_timeline_ids" => duplicate_exclusivity_timeline_ids(activity),
       "source_window_id" => activity_source_window_id(activity),
       "source_window_type" => activity_source_window_type(activity),
-      "cadence_import_type" => Map.get(cadence_import, "activity_type"),
-      "cadence_import_id" => Map.get(cadence_import, "external_id"),
-      "cadence_import_contract" => Map.get(cadence_import, "schema_contract"),
-      "cadence_import_provider" => Map.get(cadence_import, "provider"),
-      "cadence_import_adapter" => Map.get(cadence_import, "adapter"),
-      "cadence_import_adapter_version" => Map.get(cadence_import, "adapter_version"),
-      "cadence_import_trust_boundary" =>
-        Map.get(cadence_import, "trust_boundary") ||
-          get_in(cadence_import, ["provenance", "trust_boundary"]),
-      "cadence_import_provenance" => Map.get(cadence_import, "provenance"),
+      "scheduler_handoff_type" => Map.get(scheduler_handoff, "activity_type"),
+      "scheduler_handoff_id" => Map.get(scheduler_handoff, "external_id"),
+      "scheduler_handoff_contract" => Map.get(scheduler_handoff, "schema_contract"),
+      "scheduler_handoff_provider" => Map.get(scheduler_handoff, "provider"),
+      "scheduler_handoff_adapter" => Map.get(scheduler_handoff, "adapter"),
+      "scheduler_handoff_adapter_version" => Map.get(scheduler_handoff, "adapter_version"),
+      "scheduler_handoff_trust_boundary" =>
+        Map.get(scheduler_handoff, "trust_boundary") ||
+          get_in(scheduler_handoff, ["provenance", "trust_boundary"]),
+      "scheduler_handoff_provenance" => Map.get(scheduler_handoff, "provenance"),
       "has_source_window" =>
         map_size(source_window) > 0 or not is_nil(activity_source_window_id(activity)),
-      "has_cadence_import" =>
-        is_map(Map.get(activity, "cadence_import")) and not invalid_cadence_import?(activity),
+      "has_scheduler_handoff" =>
+        is_map(Map.get(activity, "scheduler_handoff")) and
+          not invalid_scheduler_handoff?(activity),
       "timeline_identity" => timeline_identity,
       "activity_context" => activity_context(activity)
     }
-    |> Map.merge(invalid_cadence_import_context(activity))
+    |> Map.merge(invalid_scheduler_handoff_context(activity))
     |> Map.merge(activity_product_context(activity))
     |> Map.merge(activity_pointing_context(activity))
     |> Map.merge(activity_attitude_context(activity))
@@ -558,11 +559,11 @@ defmodule OrbitalDynamics.Activity.Normalize do
       "telemetry_confirmation_required",
       "telemetry_confirmation_status"
     ])
-    |> drop_invalid_activity_context_cadence_import(activity)
+    |> drop_invalid_activity_context_scheduler_handoff(activity)
     |> Enum.reject(fn {_key, value} -> value in [nil, []] end)
     |> Map.new()
     |> Map.merge(activity_lifecycle_context(activity))
-    |> Map.merge(invalid_cadence_import_context(activity))
+    |> Map.merge(invalid_scheduler_handoff_context(activity))
     |> Map.merge(activity_timing_context(activity))
     |> Map.merge(activity_operational_hint_context(activity))
     |> Map.merge(activity_source_window_context(activity))
@@ -861,18 +862,18 @@ defmodule OrbitalDynamics.Activity.Normalize do
     OrbitalDynamics.Timeline.Rows.operational_kind(activity)
   end
 
-  defp cadence_import_status(activity, operational_kind) do
-    OrbitalDynamics.Timeline.OperationalActionPolicy.cadence_import_status(
+  defp scheduler_handoff_status(activity, operational_kind) do
+    OrbitalDynamics.Timeline.OperationalActionPolicy.scheduler_handoff_status(
       activity,
       operational_kind
     )
   end
 
-  defp required_operator_action(activity, operational_kind, cadence_import_status) do
+  defp required_operator_action(activity, operational_kind, scheduler_handoff_status) do
     OrbitalDynamics.Timeline.OperationalActionPolicy.required_operator_action(
       activity,
       operational_kind,
-      cadence_import_status,
+      scheduler_handoff_status,
       @terminal_exception_statuses,
       @executed_statuses
     )
@@ -894,26 +895,26 @@ defmodule OrbitalDynamics.Activity.Normalize do
     )
   end
 
-  defp cadence_import(activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.cadence_import(activity)
+  defp scheduler_handoff(activity) do
+    OrbitalDynamics.Timeline.SchedulerHandoffPolicy.scheduler_handoff(activity)
   end
 
   @doc false
-  def invalid_cadence_import?(activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.invalid_cadence_import?(activity)
+  def invalid_scheduler_handoff?(activity) do
+    OrbitalDynamics.Timeline.SchedulerHandoffPolicy.invalid_scheduler_handoff?(activity)
   end
 
-  defp invalid_cadence_import_context(activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.invalid_cadence_import_context(activity)
+  defp invalid_scheduler_handoff_context(activity) do
+    OrbitalDynamics.Timeline.SchedulerHandoffPolicy.invalid_scheduler_handoff_context(activity)
   end
 
   @doc false
-  def cadence_import_issue(cadence_import) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.cadence_import_issue(cadence_import)
+  def scheduler_handoff_issue(scheduler_handoff) do
+    OrbitalDynamics.Timeline.SchedulerHandoffPolicy.scheduler_handoff_issue(scheduler_handoff)
   end
 
-  defp drop_invalid_activity_context_cadence_import(context, activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.drop_invalid_activity_context_cadence_import(
+  defp drop_invalid_activity_context_scheduler_handoff(context, activity) do
+    OrbitalDynamics.Timeline.SchedulerHandoffPolicy.drop_invalid_activity_context_scheduler_handoff(
       context,
       activity
     )
@@ -940,7 +941,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
     |> normalize_station_calendar_status_fields()
     |> normalize_numeric_activity_fields()
     |> normalize_source_window()
-    |> normalize_cadence_import()
+    |> normalize_scheduler_handoff()
     |> normalize_activity_type_alias()
     |> normalize_provider_downlink_activity()
     |> normalize_direction_contact_activity()
@@ -959,8 +960,8 @@ defmodule OrbitalDynamics.Activity.Normalize do
     OrbitalDynamics.Activity.Normalize.RowAliasPolicy.put_new_present(activity, key, value)
   end
 
-  defp normalize_cadence_import(activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.normalize(activity)
+  defp normalize_scheduler_handoff(activity) do
+    OrbitalDynamics.Timeline.SchedulerHandoffPolicy.normalize(activity)
   end
 
   defp normalize_station_calendar_status_fields(activity) do

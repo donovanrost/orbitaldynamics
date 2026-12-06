@@ -125,7 +125,7 @@ metadata blocks, preserving duration, delta-mass, and maneuver reference-frame
 metadata when present while still applying no maneuver propagation. Standalone
 `maneuver_execution_delta.v1` rows can
 be normalized directly through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/2`; without planned maneuver context
+`OrbitalDynamics.scheduler_handoff_manifest/2`; without planned maneuver context
 they are treated as `realized_only` maneuver feedback and routed to
 `review_unplanned_realization` / `review_realized_feedback` while preserving the
 original delta under `source_feedback`. The OEM adapter preserves the same header/object/frame/time
@@ -199,7 +199,7 @@ can distinguish declared provider boundaries from missing provenance without
 reopening nested entries.
 Applied affected-contact `contact_success_factor` and `command_success_factor`
 values use the same unit-interval confidence contract as policy decision
-evidence before those rows flow into operator-review or Cadence-import queues;
+evidence before those rows flow into operator-review or scheduler-handoff queues;
 out-of-range confidence is preserved as invalid feedback evidence on the
 station-calendar review/import row instead of being clamped into policy
 context.
@@ -268,7 +268,7 @@ checks nested source-window identity, source-window type labels, boundary
 interpolation fractions, sample indices, and eclipse sun-vector shape.
 Reusable `activity_context` maps also carry candidate observation lighting and
 eclipse-overlap evidence plus source-window and command-window type labels, so
-timeline diffs, operator-review rows, and Cadence-import manifests can route
+timeline diffs, operator-review rows, and scheduler-handoff manifests can route
 lighting, source-window, or command-window provenance changes without embedding
 whole candidate rows. When a
 nested `source_window` map is carried in activity context, it uses the same
@@ -293,7 +293,7 @@ replacement IDs, source-window IDs, semantic change reasons, and budget-dropped
 match evidence can be linted outside the full candidate-refresh artifact.
 Standalone invalidated-candidate rows can be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/2` into `candidate_diff_review` and
+`OrbitalDynamics.scheduler_handoff_manifest/2` into `candidate_diff_review` and
 `review_candidate_diff` gates.
 
 ## Environment Model and Capability Catalog

@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
              "allocation_reason" => "same_spacecraft_contention"
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "contact_allocation_review" and
                    &1["contact_id"] == "dl_dsn" and &1["branch_id"] == "baseline")
              )

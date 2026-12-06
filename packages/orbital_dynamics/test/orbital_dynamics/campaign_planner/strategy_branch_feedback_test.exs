@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchFeedbackTest do
                "station_reservation_id" => "reservation_tracking_health"
              }
            } =
-             artifact["cadence_import_manifest"]["rows"]
+             artifact["scheduler_handoff_manifest"]["rows"]
              |> Enum.find(
                &(&1["branch_id"] == "reserved" and
                    &1["source_review_type"] == "realized_feedback" and

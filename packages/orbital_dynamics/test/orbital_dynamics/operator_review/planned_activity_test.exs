@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
       "starts_at_s" => 180.0,
       "ends_at_s" => 200.0,
       "source_window_id" => "window:leo_1:command:equator_prime:1",
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "external_id" => "cadence_cmd_repoint",
         "activity_type" => "command",
         "schema_contract" => "planned_activity.v1"
@@ -49,10 +49,10 @@ defmodule OrbitalDynamics.OperatorReview.PlannedActivityTest do
                  "source" => "planned_activity",
                  "activity_id" => "cmd_repoint",
                  "required_operator_action" => "review_command_contact",
-                 "cadence_import_status" => "present",
-                 "cadence_import_type" => "command",
-                 "cadence_import_id" => "cadence_cmd_repoint",
-                 "cadence_import_contract" => "planned_activity.v1",
+                 "scheduler_handoff_status" => "present",
+                 "scheduler_handoff_type" => "command",
+                 "scheduler_handoff_id" => "cadence_cmd_repoint",
+                 "scheduler_handoff_contract" => "planned_activity.v1",
                  "source_operational_timeline" => %{"activity_id" => "cmd_repoint"}
                }
              ]

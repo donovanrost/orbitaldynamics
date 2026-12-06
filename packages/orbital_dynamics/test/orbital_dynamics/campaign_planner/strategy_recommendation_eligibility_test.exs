@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
     assert "downlink_threshold_not_met" in counterfactual_review["recommendation_blocker_reasons"]
     assert String.starts_with?(counterfactual_review["reason"], "review-only rejected branch")
 
-    manifest_rows = artifact["cadence_import_manifest"]["rows"]
+    manifest_rows = artifact["scheduler_handoff_manifest"]["rows"]
     refute Enum.any?(manifest_rows, &(&1["import_action"] == "import_strategy_recommendation"))
     refute Enum.any?(manifest_rows, &(&1["source_review_type"] == "strategy_recommendation"))
 
@@ -148,8 +148,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
 
     for counterfactual_import <- counterfactual_imports do
       assert counterfactual_import["import_status"] == "not_applicable"
-      assert counterfactual_import["cadence_import_status"] == "not_applicable"
-      assert counterfactual_import["has_cadence_import"] == false
+      assert counterfactual_import["scheduler_handoff_status"] == "not_applicable"
+      assert counterfactual_import["has_scheduler_handoff"] == false
       assert counterfactual_import["review_only"] == true
       assert counterfactual_import["importable"] == false
       assert counterfactual_import["recommendation_eligibility_status"] == "infeasible"
@@ -533,7 +533,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
         ["recommendation_eligibility", "counterfactual", "importable"],
         true
       ),
-      update_in(artifact, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(artifact, ["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if row["recommendation_counterfactual"] == true,
             do: Map.put(row, "importable", true),
@@ -702,7 +702,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
 
   defp selected_import_row(artifact) do
     Enum.find(
-      artifact["cadence_import_manifest"]["rows"],
+      artifact["scheduler_handoff_manifest"]["rows"],
       &(&1["import_action"] == "import_strategy_recommendation")
     )
   end
@@ -738,7 +738,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
     |> update_in(["operator_review_package", "rows"], fn rows ->
       Enum.map(rows, &map_review_hard(&1, hard_fun))
     end)
-    |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+    |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
       Enum.map(rows, &map_manifest_hard(&1, hard_fun))
     end)
   end

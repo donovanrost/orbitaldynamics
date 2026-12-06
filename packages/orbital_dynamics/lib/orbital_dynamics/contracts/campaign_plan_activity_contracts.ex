@@ -4,8 +4,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanActivityContracts do
   import Orbital.Artifact.CollectionValidation, only: [validate_numeric_map: 3]
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
-  alias OrbitalDynamics.Contracts.CampaignPlanActivityCadenceContracts
-  alias OrbitalDynamics.Contracts.CampaignPlanActivityCadenceSchemaContracts
+  alias OrbitalDynamics.Contracts.CampaignPlanActivitySchedulerHandoffContracts
+  alias OrbitalDynamics.Contracts.CampaignPlanActivitySchedulerHandoffSchemaContracts
   alias OrbitalDynamics.Contracts.CampaignPlanActivityContactContracts
   alias OrbitalDynamics.Contracts.CampaignPlanActivitySourceWindowTypeContracts
   alias Orbital.Artifact.StableIdValidation
@@ -61,8 +61,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanActivityContracts do
     |> validate_score(path, activity)
     |> validate_source_window(path, activity)
     |> CampaignPlanActivitySourceWindowTypeContracts.validate(path, activity)
-    |> CampaignPlanActivityCadenceContracts.validate(path, activity)
-    |> CampaignPlanActivityCadenceSchemaContracts.validate(path, activity)
+    |> CampaignPlanActivitySchedulerHandoffContracts.validate(path, activity)
+    |> CampaignPlanActivitySchedulerHandoffSchemaContracts.validate(path, activity)
     |> CampaignPlanActivityContactContracts.validate(path, activity)
   end
 

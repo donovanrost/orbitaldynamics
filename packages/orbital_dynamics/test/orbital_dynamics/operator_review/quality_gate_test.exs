@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
 
   test "quality gate review rows preserve import readiness context" do
     report = stale_import_readiness_quality_gate_report()
-    source_row = Enum.find(report["rows"], &(&1["gate_id"] == "cadence_import"))
+    source_row = Enum.find(report["rows"], &(&1["gate_id"] == "scheduler_handoff"))
 
     package = OperatorReview.from_quality_gate_report(report)
 
@@ -186,15 +186,15 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
                "review_type" => "quality_gate_review",
                "required_operator_action" => "review_quality_gate",
                "approval_status" => "operator_review_required",
-               "cadence_import_status" => "present",
-               "quality_gate_id" => "cadence_import",
+               "scheduler_handoff_status" => "present",
+               "quality_gate_id" => "scheduler_handoff",
                "quality_gate_status" => "review_required",
                "quality_gate_classification" => "review_only",
                "ready_for_import_count" => 1,
                "manifest_review_required_count" => 0,
                "blocked_import_count" => 0,
                "missing_import_count" => 0,
-               "invalid_cadence_import_count" => 0,
+               "invalid_scheduler_handoff_count" => 0,
                "current_freshness_count" => 0,
                "stale_freshness_count" => 1,
                "unknown_freshness_count" => 0,
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
                "schema_validation_fail_count" => 0,
                "schema_validation_status_counts" => %{"pass" => 1},
                "import_status_counts" => %{"ready_for_import" => 1},
-               "cadence_import_status_counts" => %{"present" => 1},
+               "scheduler_handoff_status_counts" => %{"present" => 1},
                "source_quality_gate_row" => ^source_row
              }
            ] = package["rows"]
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
                "required_operator_action" => "record_quality_gate_analysis_only",
                "action" => "record_quality_gate_analysis_only",
                "approval_status" => "not_required",
-               "cadence_import_status" => "not_applicable",
+               "scheduler_handoff_status" => "not_applicable",
                "quality_gate_id" => "resource_availability",
                "quality_gate_status" => "analysis_only",
                "quality_gate_classification" => "analysis_only",
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
       "source_artifact_id" => "activity_stale_import_readiness",
       "gates" => [
         %{
-          "id" => "cadence_import",
+          "id" => "scheduler_handoff",
           "status" => "review_required",
           "classification" => "review_only",
           "reason" => "source freshness evidence is stale or unknown",
@@ -306,7 +306,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
           "manifest_review_required_count" => 0,
           "blocked_import_count" => 0,
           "missing_import_count" => 0,
-          "invalid_cadence_import_count" => 0,
+          "invalid_scheduler_handoff_count" => 0,
           "current_freshness_count" => 0,
           "stale_freshness_count" => 1,
           "unknown_freshness_count" => 0,
@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
           "schema_validation_remediation_count" => 0,
           "schema_validation_status_counts" => %{"pass" => 1},
           "import_status_counts" => %{"ready_for_import" => 1},
-          "cadence_import_status_counts" => %{"present" => 1}
+          "scheduler_handoff_status_counts" => %{"present" => 1}
         }
       ],
       "evidence" => %{
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.OperatorReview.QualityGateTest do
         "schema_validation_pass_count" => 1,
         "schema_validation_status_counts" => %{"pass" => 1},
         "import_status_counts" => %{"ready_for_import" => 1},
-        "cadence_import_status_counts" => %{"present" => 1}
+        "scheduler_handoff_status_counts" => %{"present" => 1}
       }
     })
     |> OrbitalDynamics.operational_quality_gate_report()

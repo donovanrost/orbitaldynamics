@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Timeline}
 
   test "source report summary replays timeline activity precondition summaries from direct review and import handoffs" do
     summary =
@@ -33,8 +33,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
       ],
       "source_operator_review_package" =>
         OperatorReview.from_timeline_activity_precondition_summary(summary),
-      "source_cadence_import_manifest" =>
-        CadenceImport.from_timeline_activity_precondition_summary(summary)
+      "source_scheduler_handoff_manifest" =>
+        HandoffManifest.from_timeline_activity_precondition_summary(summary)
     }
 
     assert %{
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
                "source_timeline_activity_precondition_summary",
                "source_result_artifact[0].timeline_activity_precondition_summary",
                "source_operator_review_package.rows.source_timeline_activity_precondition_summary",
-               "source_cadence_import_manifest.rows.source_review_row.source_timeline_activity_precondition_summary"
+               "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_activity_precondition_summary"
              ],
              "source_report_timeline_activity_precondition_source_summary_model_counts" => %{
                "artifact_only_timeline_activity_precondition_summary" => 4
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
                    "source_timeline_activity_precondition_summary",
                    "source_result_artifact[0].timeline_activity_precondition_summary",
                    "source_operator_review_package.rows.source_timeline_activity_precondition_summary",
-                   "source_cadence_import_manifest.rows.source_review_row.source_timeline_activity_precondition_summary"
+                   "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_activity_precondition_summary"
                  ],
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ops_activity_precondition"]
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
                "source_timeline_activity_precondition_summary",
                "source_result_artifact[0].timeline_activity_precondition_summary",
                "source_operator_review_package.rows.source_timeline_activity_precondition_summary",
-               "source_cadence_import_manifest.rows.source_review_row.source_timeline_activity_precondition_summary"
+               "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_activity_precondition_summary"
              ],
              "precondition_status_counts" => %{"blocked" => 3, "review_required" => 1},
              "blocked_precondition_count" => 6,
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
                "candidate_selection" => "not_performed_by_summary",
                "import_approval" =>
                  "not_granted_by_timeline_activity_precondition_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
@@ -255,7 +255,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
       end)
 
     row_only_import =
-      refresh["source_cadence_import_manifest"]
+      refresh["source_scheduler_handoff_manifest"]
       |> Map.update!("rows", fn rows ->
         Enum.map(rows, fn row ->
           row
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
 
     row_only_refresh = %{
       "source_operator_review_package" => row_only_review,
-      "source_cadence_import_manifest" => row_only_import
+      "source_scheduler_handoff_manifest" => row_only_import
     }
 
     assert %{
@@ -375,8 +375,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
       "source_timeline_activity_precondition_summary" => stale_summary,
       "source_operator_review_package" =>
         OperatorReview.from_timeline_activity_precondition_summary(stale_summary),
-      "source_cadence_import_manifest" =>
-        CadenceImport.from_timeline_activity_precondition_summary(stale_summary)
+      "source_scheduler_handoff_manifest" =>
+        HandoffManifest.from_timeline_activity_precondition_summary(stale_summary)
     }
 
     assert %{
@@ -427,8 +427,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityPreconditionReplaySum
         Map.update!(refresh["source_operator_review_package"], "rows", fn rows ->
           Enum.map(rows, &Map.delete(&1, "source_timeline_activity_precondition_summary"))
         end),
-      "source_cadence_import_manifest" =>
-        Map.update!(refresh["source_cadence_import_manifest"], "rows", fn rows ->
+      "source_scheduler_handoff_manifest" =>
+        Map.update!(refresh["source_scheduler_handoff_manifest"], "rows", fn rows ->
           Enum.map(rows, fn row ->
             row
             |> Map.delete("source_timeline_activity_precondition_summary")

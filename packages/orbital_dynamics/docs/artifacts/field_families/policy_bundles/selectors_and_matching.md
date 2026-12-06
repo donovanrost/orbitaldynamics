@@ -7,7 +7,7 @@ Timeline-protection rules can also match scalar or list-valued
 `application_statuses` from approval requirement activity context. They can also
 match planned timeline-feedback/import protection context via
 `planned_protection_decision` and `planned_protection_category` selectors plus
-plural-list variants. Cadence-facing review action and reason codes can be
+plural-list variants. scheduler-facing review action and reason codes can be
 matched via `required_operator_action`, `operator_action_reason`, and
 plural-list variants.
 Contact-allocation status and reason evidence can be matched via scalar or list-valued
@@ -119,9 +119,9 @@ activity type. Approval-requirement rule matching can scope to
 `policy_classification` / `policy_classifications` without matching unrelated
 requirement rows, and preserves the matched classification in rule-match
 evidence. Requirement-context selectors for status, approval status, policy
-classification, review queue, review queue key, and Cadence import status also
+classification, review queue, review queue key, and scheduler handoff status also
 read list-valued fields such as `statuses`, `approval_statuses`,
-`review_queues`, `review_queue_keys`, and `cadence_import_statuses`, preserving
+`review_queues`, `review_queue_keys`, and `scheduler_handoff_statuses`, preserving
   those lists in rule-match evidence when present. Resource/provenance selectors
   likewise consume aggregated requirement context such as
   `resource_pressure_statuses`, `resource_source_qualities`,

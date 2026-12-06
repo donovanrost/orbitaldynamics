@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
              Schema.validate_artifact(artifact)
   end
 
-  test "replays link capacity shortfall from Cadence import manifests" do
+  test "replays link capacity shortfall from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "link_capacity_report.v1",
       "rows" => [
@@ -190,14 +190,14 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
       ]
     }
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
 
     assert %{
              "source_report_link_capacity_paths" => [
-               "source_cadence_import_manifest.rows.source_link_capacity"
+               "source_scheduler_handoff_manifest.rows.source_link_capacity"
              ],
              "source_report_link_capacity_source_window_ids_by_direction" => %{
                "downlink" => ["window_actual"]
@@ -472,7 +472,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     link_rows = Enum.filter(review["rows"], &(&1["review_type"] == "link_capacity_review"))
 
@@ -537,7 +537,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 end

@@ -225,10 +225,10 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidation do
        artifact["source_operator_review_package"]},
       {:operator_review_package, "candidate_refresh.operator_review_package",
        artifact["operator_review_package"]},
-      {:cadence_import_manifest, "candidate_refresh.source_cadence_import_manifest",
-       artifact["source_cadence_import_manifest"]},
-      {:cadence_import_manifest, "candidate_refresh.cadence_import_manifest",
-       artifact["cadence_import_manifest"]}
+      {:scheduler_handoff_manifest, "candidate_refresh.source_scheduler_handoff_manifest",
+       artifact["source_scheduler_handoff_manifest"]},
+      {:scheduler_handoff_manifest, "candidate_refresh.scheduler_handoff_manifest",
+       artifact["scheduler_handoff_manifest"]}
     ]
     |> Enum.flat_map(fn {kind, source, package_or_manifest} ->
       container_rows(kind, package_or_manifest, source)
@@ -276,9 +276,9 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidation do
     )
     |> Kernel.++(
       container_rows(
-        :cadence_import_manifest,
-        artifact["cadence_import_manifest"],
-        "#{source}.cadence_import_manifest"
+        :scheduler_handoff_manifest,
+        artifact["scheduler_handoff_manifest"],
+        "#{source}.scheduler_handoff_manifest"
       )
     )
   end
@@ -303,7 +303,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidation do
     |> rows_from_review_or_import_rows(source, package)
   end
 
-  defp container_rows(:cadence_import_manifest, %{} = manifest, source) do
+  defp container_rows(:scheduler_handoff_manifest, %{} = manifest, source) do
     manifest = stringify_keys(manifest)
 
     manifest

@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.Timeline.ActivityLifecycleStateChecks do
         "artifact_only",
         "no_schedule_mutation",
         "no_operator_authority_grant",
-        "no_cadence_import",
+        "no_scheduler_handoff",
         "no_command_execution"
       ]
     )

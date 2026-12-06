@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
       "source_report_status_counts",
       "source_feedback_kind_counts",
       "source_match_strategy_counts",
-      "source_cadence_import_status_counts",
+      "source_scheduler_handoff_status_counts",
       "source_planned_protection_decision_counts",
       "source_execution_uncertainty_declared_count",
       "source_execution_uncertainty_missing_count",
@@ -403,8 +403,8 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedback.SourceProvenance 
         merge_source_count_maps(sources, "source_feedback_kind_counts"),
       "source_match_strategy_counts" =>
         merge_source_count_maps(sources, "source_match_strategy_counts"),
-      "source_cadence_import_status_counts" =>
-        merge_source_count_maps(sources, "source_cadence_import_status_counts"),
+      "source_scheduler_handoff_status_counts" =>
+        merge_source_count_maps(sources, "source_scheduler_handoff_status_counts"),
       "source_station_reservation_evidence_row_count" =>
         sum_source_count(sources, "source_station_reservation_evidence_row_count"),
       "source_station_reservation_expiration_evidence_row_count" =>

@@ -275,7 +275,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
                "contact_allocation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } =
              replay_summary =

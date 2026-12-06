@@ -349,13 +349,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "constraint_report.v1",
           "provenance" => %{"trust_boundary" => "cadence_constraint_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:constraint:power_margin",
+              "id" => "scheduler_handoff:constraint:power_margin",
               "import_action" => "review_constraint",
               "source_review_type" => "constraint_review",
               "approval_status" => "operator_review_required",
@@ -374,7 +374,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
               }
             },
             %{
-              "id" => "cadence_import:constraint:downlink_margin",
+              "id" => "scheduler_handoff:constraint:downlink_margin",
               "import_action" => "review_constraint",
               "source_review_type" => "constraint_review",
               "approval_status" => "operator_review_required",
@@ -517,7 +517,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              "constraint_id" => "campaign:min_projected_power_margin",
              "constraint_metric" => "min_projected_power_margin",
              "constraint_status" => "warning",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_constraint_row",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.source_constraint_row",
              "feedback_scope" => "constraint_report",
              "trust_boundary" => "cadence_constraint_import_queue"
            } = List.first(cadence_constraint_branch["events"])
@@ -535,7 +536,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObjectiveConstraintPressureTes
              "constraint_id" => "campaign:min_projected_downlink_margin",
              "constraint_metric" => "projected_downlink_margin",
              "constraint_status" => "warning",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.constraint_review",
+             "feedback_source" => "prior_plan.scheduler_handoff_manifest.rows.constraint_review",
              "feedback_scope" => "constraint_report",
              "trust_boundary" => "cadence_constraint_import_queue"
            } = List.first(flat_cadence_constraint_branch["events"])

@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyBranch.HandoffRows do
   @moduledoc """
-  The Cadence import manifest row of a strategy branch comparison row. Its `env` carries the
+  The scheduler handoff manifest row of a strategy branch comparison row. Its `env` carries the
   strategy `recommendation` the branch was compared with and the `operational_feedback_context`
   every branch row repeats.
   """
 
-  alias OrbitalDynamics.CadenceImport.{
+  alias OrbitalDynamics.HandoffManifest.{
     BranchEvidenceFields,
     StrategyRecommendationContext
   }
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyBranch.HandoffRows d
       computed: [
         {"id",
          {:env_fun,
-          fn row, env -> "cadence_import:strategy_branch:#{row["branch_id"] || env.rank}" end}},
+          fn row, env -> "scheduler_handoff:strategy_branch:#{row["branch_id"] || env.rank}" end}},
         {"rank", {:env, :rank}},
         {"import_action",
          {:fun,
@@ -46,8 +46,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyBranch.HandoffRows d
          {:env_fun, &authority_field(&1, &2, "authority_context_evaluation")}},
         {"review_only", {:fun, &if(counterfactual?(&1), do: true)}},
         {"importable", {:fun, &if(counterfactual?(&1), do: false)}},
-        {"cadence_import_status", {:const, "not_applicable"}},
-        {"has_cadence_import", {:const, false}},
+        {"scheduler_handoff_status", {:const, "not_applicable"}},
+        {"has_scheduler_handoff", {:const, false}},
         {"selected", {:fun, &selected?/1}},
         {"source_window_id",
          {:first, ["source_window_id", "first_resource_pressure_source_window_id"]}},

@@ -8,10 +8,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
   import OrbitalDynamics.CampaignPlanner.TestSupport
   import OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures
 
-  alias OrbitalDynamics.{CadenceImport, Schema}
+  alias OrbitalDynamics.{HandoffManifest, Schema}
   alias OrbitalDynamics.Communications.ContactAllocation
 
-  test "strategy replays allocation-embedded provider calendar contention from Cadence import rows" do
+  test "strategy replays allocation-embedded provider calendar contention from scheduler handoff rows" do
     {_allocated, allocation_report} =
       ContactAllocation.allocate_contacts(
         [
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
         source: "strategy.provider_contention"
       )
 
-    import_manifest = CadenceImport.from_contact_allocation_report(allocation_report)
+    import_manifest = HandoffManifest.from_contact_allocation_report(allocation_report)
 
     assert %{
              "source_review_type" => "station_calendar_review",
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     prior_plan =
       base_plan(%{
-        "cadence_import_manifest" => import_manifest
+        "scheduler_handoff_manifest" => import_manifest
       })
 
     artifact =
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
                  "partner_reservation"
                ],
                "feedback_source" =>
-                 "prior_plan.cadence_import_manifest.rows.source_review_row.source_station_calendar_provider_contention",
+                 "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_station_calendar_provider_contention",
                "feedback_scope" => "station_calendar",
                "trust_boundary" => "ground_partner_api"
              },
@@ -111,12 +111,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            ] = provider_contention_branch["events"]
 
     assert get_in(provider_contention_branch, ["provenance", "branch_metadata", "derived_source"]) ==
-             "prior_plan.cadence_import_manifest.rows.source_review_row.source_station_calendar_provider_contention"
+             "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_station_calendar_provider_contention"
 
     assert {:ok, %{"schema_contract" => "contact_allocation_report.v1", "status" => "pass"}} =
              Schema.validate_artifact(allocation_report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1", "status" => "pass"}} =
              Schema.validate_artifact(import_manifest)
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
@@ -556,7 +556,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            ]) == ["policy_blocked"]
 
     policy_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] ==
@@ -886,7 +886,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            ])
 
     reservation_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == reservation_branch["branch_id"])
@@ -1059,7 +1059,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            }
 
     capacity_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == capacity_branch_id)
@@ -1352,7 +1352,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            ]) == ["expired", "missing"]
 
     provider_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == provider_branch_id)
@@ -1466,13 +1466,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     provider_import_index =
       Enum.find_index(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["id"] == provider_import_row["id"])
       )
 
     stale_import_expiration =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(provider_import_index)],
         &Map.put(&1, "branch_station_reservation_expiration_statuses", ["active"])
       )
@@ -1488,7 +1488,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     missing_import_window =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(provider_import_index)],
         &Map.delete(&1, "branch_earliest_starts_at_s")
       )
@@ -1503,7 +1503,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     stale_import_window =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(provider_import_index)],
         &Map.put(&1, "branch_latest_ends_at_s", 881.0)
       )
@@ -1517,7 +1517,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     legacy_import_manifest =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(provider_import_index)],
         fn row ->
           row

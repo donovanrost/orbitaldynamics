@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowSourceContractsTest 
     artifact =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     source_report = read_json!("study_results/command_window_report_v1.json")
 

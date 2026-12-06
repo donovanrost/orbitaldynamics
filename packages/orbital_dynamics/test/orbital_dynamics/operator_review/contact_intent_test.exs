@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
       "starts_at_s" => 100.0,
       "ends_at_s" => 160.0,
       "source_window_id" => "window:leo_1:ground_station_access:equator_prime:1",
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "external_id" => "refresh_downlink",
         "activity_type" => "contact",
         "schema_contract" => "proposed_contact.v1"
@@ -64,10 +64,10 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntentTest do
                  "source" => "contact_intent",
                  "activity_id" => "refresh_downlink",
                  "required_operator_action" => "review_contact_intent",
-                 "cadence_import_status" => "present",
-                 "cadence_import_type" => "contact",
-                 "cadence_import_id" => "refresh_downlink",
-                 "cadence_import_contract" => "proposed_contact.v1",
+                 "scheduler_handoff_status" => "present",
+                 "scheduler_handoff_type" => "contact",
+                 "scheduler_handoff_id" => "refresh_downlink",
+                 "scheduler_handoff_contract" => "proposed_contact.v1",
                  "requirement_type" => "contact_schedule_change",
                  "required_authority" => "contact_schedule_authority",
                  "policy_bundle_id" => "command_contact_authority_v1",

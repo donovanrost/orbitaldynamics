@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyRecommendation.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a strategy recommendation review row."
+  @moduledoc "The scheduler handoff manifest row of a strategy recommendation review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
-  alias OrbitalDynamics.CadenceImport.BranchEvidenceFields
+  alias OrbitalDynamics.HandoffManifest.BranchEvidenceFields
   alias OrbitalDynamics.CampaignEvidence.Families.RiskContext
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."

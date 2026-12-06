@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairReplacementRankingContracts do
   ]
   @contact_intent_pressure_statuses [
     "blocked_by_policy",
-    "cadence_import_invalid",
-    "cadence_import_missing",
+    "scheduler_handoff_invalid",
+    "scheduler_handoff_missing",
     "invalid_activity_input"
   ]
   @penalty_fields [

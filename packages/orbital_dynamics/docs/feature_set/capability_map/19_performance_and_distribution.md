@@ -55,7 +55,7 @@ A checked-in standalone `execution_report.v1` fixture now demonstrates a distrib
 
 ### Operator review routing
 
-- Failed execution reports now normalize into `execution_review` operator-review rows and typed `review_execution` Cadence import gates carrying the same scenario-index and retry guidance.
+- Failed execution reports now normalize into `execution_review` operator-review rows and typed `review_execution` scheduler handoff gates carrying the same scenario-index and retry guidance.
 - Completed execution reports stay out of the review queue.
 
 ## Backend selection and acceptance

@@ -1,7 +1,7 @@
 {
   "contract": "station_reservation_hold_import_readiness_summary.v1",
   "observations": {
-    "cadence_write": "assumptions.cadence_write",
+    "scheduler_write": "assumptions.scheduler_write",
     "execution_boundary": "assumptions.execution_boundary",
     "import_classification": "import_classification",
     "import_readiness_status": "import_readiness_status",

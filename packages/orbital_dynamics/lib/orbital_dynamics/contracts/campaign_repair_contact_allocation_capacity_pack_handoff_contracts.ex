@@ -41,7 +41,12 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationCapacityPackH
 
     issues
     |> validate_operator_handoff(artifact, expected_sources, source_capacity_packs, family)
-    |> validate_cadence_handoff(artifact, expected_sources, source_capacity_packs, family)
+    |> validate_scheduler_handoff_fields(
+      artifact,
+      expected_sources,
+      source_capacity_packs,
+      family
+    )
   end
 
   defp validate_operator_handoff(
@@ -86,32 +91,35 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationCapacityPackH
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_capacity_packs,
          family
        ) do
     import_rows =
-      indexed_rows(Map.get(manifest, "rows"), &cadence_capacity_pack_row?(&1, family.source))
+      indexed_rows(
+        Map.get(manifest, "rows"),
+        &scheduler_handoff_capacity_pack_row?(&1, family.source)
+      )
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain one #{family.label} contact-allocation capacity-pack import row per reduced-capacity group"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing #{family.label} contact-allocation capacity-pack identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_capacity_packs,
       [
@@ -122,7 +130,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationCapacityPackH
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _expected_sources,
@@ -152,7 +160,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactAllocationCapacityPackH
       source_capacity_pack?(row_source(row), source)
   end
 
-  defp cadence_capacity_pack_row?(row, source) do
+  defp scheduler_handoff_capacity_pack_row?(row, source) do
     (Map.get(row, "source_review_type") == "contact_allocation_capacity_pack_review" or
        Map.get(row, "import_action") == "review_contact_allocation_capacity_pack") and
       source_capacity_pack?(row_source(row), source)

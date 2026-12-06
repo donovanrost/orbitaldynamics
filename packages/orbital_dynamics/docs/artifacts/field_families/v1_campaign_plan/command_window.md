@@ -4,7 +4,7 @@
 `command_window_report.v1` rows for command, tracking, health-check, and uplink
 contact windows, including provider-shaped `planned_contact` rows that declare
 `direction: health_check`. Rows carry stable IDs, timing, direction, approval status,
-required operator action, Cadence import status, source-window lineage, optional
+required operator action, scheduler handoff status, source-window lineage, optional
 approval-policy classification evidence, derived timeline identity, and
 dependency/exclusivity stable-ID arrays from the source activity. Executable
 validation checks report-level `model_limits` against
@@ -36,7 +36,7 @@ supplied. Provider
 reservation aliases (`reservation_id`, `reserved_by`, `reservation_status`, and
 `reservation_match_status`) are normalized into the canonical
 `station_reservation_*` handoff fields before policy, operator-review, and
-Cadence-import routing, so adapter-shaped reservation evidence remains
+scheduler-handoff routing, so adapter-shaped reservation evidence remains
 actionable without a separate overlay rewrite. Nested provider-calendar
 reservation evidence under `source_station_calendar_entry` feeds the same
 canonical station-reservation fields and derives an `overlap` match status when
@@ -44,7 +44,7 @@ the command or tracking row did not already claim the reservation, preserving
 the difference between owned station time and provider-reserved overlap.
 Nested `source_station_calendar_overlaps` reservation entries also derive the
 plural `station_calendar_reservation_*` list/count context used by approval
-policy matching, operator-review rows, and Cadence import rows, so a policy can
+policy matching, operator-review rows, and scheduler handoff rows, so a policy can
 route a specific reservation inside a multi-reservation provider overlap list
 without callers flattening that provider payload first.
 Declared station-calendar overlays may be supplied as direct calendar rows,
@@ -52,8 +52,8 @@ singular provider artifacts, or lists containing multiple
 `station_calendar_provider.v1` artifacts; command-window reports preserve the
 matched provider ID, provider entry ID, reservation IDs, and nested
 `station_calendar_report.v1` counts through report, operator-review, and
-Cadence-import rows. When station-calendar evidence requires command-window
-review, it takes precedence over generic missing Cadence-import preparation
+scheduler-handoff rows. When station-calendar evidence requires command-window
+review, it takes precedence over generic missing scheduler-handoff preparation
 while preserving the superseded action and reason in the row.
 Provider
 contact-result failures on completed/executed uplink or command-window rows are
@@ -72,7 +72,7 @@ and source activity evidence; when an approval policy is supplied, those rows
 also carry policy-decision and rule-match evidence through the same handoff
 fields as valid command-window rows, including matched escalation authority,
 rule, queue, role, level, SLA, and source escalation metadata. The embedded
-operator-review and Cadence-import command-window rows preserve that context so
+operator-review and scheduler-handoff command-window rows preserve that context so
 adapter gates can see prerequisite, mutually exclusive, and timeline-integrity
 context without executing commands. When a command-window report is embedded in
 a V2 repair result inside a V3 strategy branch, the exported schema now exposes
@@ -80,7 +80,7 @@ the same nested row, timeline identity, command-success, and count shapes
 instead of an opaque nested object. Prior `source_command_window_report`,
 `command_window_report`, result-artifact-embedded `command_window_report.v1`,
 or preserved command-window review/import rows from `operator_review_package.v1`
-and `cadence_import_manifest.v1` with command-success factors or provider
+and `scheduler_handoff_manifest.v1` with command-success factors or provider
 command-result evidence are also normalized into strategy
 `operational_feedback.command_success_rate`, allowing low-confidence command
 windows to derive branch-local command-success review branches without
@@ -91,7 +91,7 @@ and report or wrapper trust-boundary evidence when present.
 Prior `source_operational_timeline_report` or `operational_timeline_report`
 rows now feed standalone candidate refresh directly from top-level,
 mission-state, accepted-planning-state, result-artifact, operator-review, and
-Cadence-import handoffs. Contact rows update
+scheduler-handoff handoffs. Contact rows update
 `operational_feedback.contact_success_rate`, downlink contact throughput updates
 `operational_feedback.station_throughput_factor`, observation rows update
 `operational_feedback.observation_success_rate`, and command/maneuver rows feed
@@ -125,17 +125,17 @@ rows now copy the same maneuver execution-uncertainty fields into that feedback
 handoff, so timeline review/import wrappers can regenerate uncertainty review
 branches as well as maneuver-success branches; row-specific operational-timeline
 branches preserve the concrete uncertainty feedback event and source path for
-adapter review, including top-level `cadence_import_manifest.v1`
+adapter review, including top-level `scheduler_handoff_manifest.v1`
 `review_operational_timeline` rows. Realized-feedback maneuver rows preserve
 the same row-specific uncertainty events alongside maneuver-success feedback,
 so completed maneuver telemetry does not lose its execution-uncertainty review
-reason, including top-level `cadence_import_manifest.v1` realized-feedback rows
+reason, including top-level `scheduler_handoff_manifest.v1` realized-feedback rows
 that flatten the source review row. Direct maneuver-review source rows also
 preserve row-specific uncertainty events, including uncertainty-only review
 rows, so maneuver-review imports retain the concrete covariance review reason
 instead of only contributing aggregate operational feedback. They also derive source-specific branch-local
 `command_success_feedback` and `maneuver_success_feedback` branches from
-preserved `source_command_window` and `source_maneuver_review` rows, and Cadence
+preserved `source_command_window` and `source_maneuver_review` rows, and the scheduler
 import rows with either nested source-review rows or top-level source payloads
 replay the same handoff with their import queue trust boundary. Command-window
 feedback branches retain station-calendar
@@ -171,10 +171,10 @@ feedback row also carries `actual_data_rate_throughput_derivation` evidence
 when throughput came from rate-duration reconstruction.
 Preserved realized-feedback `source_feedback` rows now
 also derive branch-local feedback branches directly, retaining the review or
-Cadence import source path and trust boundary on contact, throughput,
+scheduler handoff source path and trust boundary on contact, throughput,
 observation, command, and maneuver feedback events. The same preserved
 `source_feedback` evidence is exported and executable-validated as a
-`timeline_feedback_report.v1` row on operator-review rows, Cadence import rows,
+`timeline_feedback_report.v1` row on operator-review rows, scheduler handoff rows,
 and embedded `source_review_row` copies, keeping realized feedback identity
 checks intact for adapter handoff.
 Operator-review contact/resource suppression rows that preserve

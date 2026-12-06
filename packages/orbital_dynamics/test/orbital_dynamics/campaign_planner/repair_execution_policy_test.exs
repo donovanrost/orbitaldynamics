@@ -440,11 +440,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecutionPolicyTest do
     artifact
     |> put_in(["repair_metadata", "repair_id"], repair_id)
     |> put_in(["operator_review_package", "source_artifact_id"], repair_id)
-    |> put_in(["cadence_import_manifest", "source_artifact_id"], repair_id)
+    |> put_in(["scheduler_handoff_manifest", "source_artifact_id"], repair_id)
     |> put_in(
-      ["cadence_import_manifest", "provenance", "source_artifact_id"],
+      ["scheduler_handoff_manifest", "provenance", "source_artifact_id"],
       repair_id
     )
-    |> put_in(["cadence_import_manifest", "provenance", "source_repair_id"], repair_id)
+    |> put_in(["scheduler_handoff_manifest", "provenance", "source_repair_id"], repair_id)
   end
 end

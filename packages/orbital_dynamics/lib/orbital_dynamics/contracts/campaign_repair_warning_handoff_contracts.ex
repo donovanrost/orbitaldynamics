@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairWarningHandoffContracts do
   def validate(issues, %{"warnings" => warnings} = artifact) when is_list(warnings) do
     issues
     |> validate_operator_review_handoff(artifact, warnings)
-    |> validate_cadence_handoff(artifact, warnings)
+    |> validate_scheduler_handoff_fields(artifact, warnings)
   end
 
   def validate(issues, _artifact), do: issues
@@ -40,27 +40,27 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairWarningHandoffContracts do
 
   defp validate_operator_review_handoff(issues, _artifact, _warnings), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          warnings
        ) do
-    warning_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_warning_row?/1)
+    warning_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_warning_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(warning_rows),
       length(warnings),
       "must contain one warning-import row per enclosing Repair warning"
     )
-    |> validate_reason_copies("$.cadence_import_manifest.rows", warning_rows, warnings, [
+    |> validate_reason_copies("$.scheduler_handoff_manifest.rows", warning_rows, warnings, [
       ["reason"],
       ["source_review_row", "reason"]
     ])
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _warnings), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _warnings), do: issues
 
   defp indexed_rows(rows, predicate) when is_list(rows) do
     rows
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairWarningHandoffContracts do
       Map.get(row, "source") == @repair_warning_source
   end
 
-  defp cadence_warning_row?(row) do
+  defp scheduler_handoff_warning_row?(row) do
     (Map.get(row, "source_review_type") == "warning" or
        Map.get(row, "import_action") == "review_warning") and
       Map.get(row, "source") == @repair_warning_source

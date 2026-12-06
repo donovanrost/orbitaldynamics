@@ -311,17 +311,17 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtureTest do
              &(&1["path"] == "$.required_operator_action_counts")
            )
 
-    stale_cadence_import_status_counts =
-      put_in(report, ["cadence_import_status_counts", "present"], 0)
+    stale_scheduler_handoff_status_counts =
+      put_in(report, ["scheduler_handoff_status_counts", "present"], 0)
 
-    assert {:error, stale_cadence_import_status_counts_report} =
-             Schema.validate_artifact(stale_cadence_import_status_counts,
+    assert {:error, stale_scheduler_handoff_status_counts_report} =
+             Schema.validate_artifact(stale_scheduler_handoff_status_counts,
                schema_contract: "operational_timeline_report.v1"
              )
 
     assert Enum.any?(
-             stale_cadence_import_status_counts_report["errors"],
-             &(&1["path"] == "$.cadence_import_status_counts")
+             stale_scheduler_handoff_status_counts_report["errors"],
+             &(&1["path"] == "$.scheduler_handoff_status_counts")
            )
 
     stale_timeline_integrity_issue_count = Map.put(report, "timeline_integrity_issue_count", 4)

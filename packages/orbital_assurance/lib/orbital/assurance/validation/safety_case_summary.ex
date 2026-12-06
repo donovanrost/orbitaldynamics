@@ -50,7 +50,7 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
       "fixture_failed_count" => safety_case_sum(rows, "fixture_failed_count"),
       "evidence" => rows,
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "certification_authority" => "not_granted_by_summary",
         "operator_authority" => "not_granted_by_summary"
       },
@@ -99,7 +99,7 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
     direct =
       case Map.get(evidence, "schema_contract") do
         "operator_review_package.v1" -> safety_case_handoff_container_inputs(evidence)
-        "cadence_import_manifest.v1" -> safety_case_handoff_container_inputs(evidence)
+        "scheduler_handoff_manifest.v1" -> safety_case_handoff_container_inputs(evidence)
         _contract -> []
       end
 
@@ -107,8 +107,8 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
       [
         "operator_review_package",
         "source_operator_review_package",
-        "cadence_import_manifest",
-        "source_cadence_import_manifest"
+        "scheduler_handoff_manifest",
+        "source_scheduler_handoff_manifest"
       ]
       |> Enum.flat_map(fn key -> safety_case_handoff_container_inputs(Map.get(evidence, key)) end)
 

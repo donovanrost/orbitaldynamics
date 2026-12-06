@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
               "activity_status_counts" => %{"partial" => 1, "planned" => 3},
               "approval_status_counts" => %{"review_required" => 4},
               "required_operator_action_counts" => %{"review_branch_ops_timeline" => 4},
-              "cadence_import_status_counts" => %{"review" => 4},
+              "scheduler_handoff_status_counts" => %{"review" => 4},
               "timeline_integrity_issue_count" => 1,
               "dependency_integrity_issue_count" => 1,
               "exclusivity_integrity_issue_count" => 1,
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
     assert summary["activity_status_counts"] == %{"partial" => 1, "planned" => 3}
     assert summary["approval_status_counts"] == %{"review_required" => 4}
     assert summary["required_operator_action_counts"] == %{"review_branch_ops_timeline" => 4}
-    assert summary["cadence_import_status_counts"] == %{"review" => 4}
+    assert summary["scheduler_handoff_status_counts"] == %{"review" => 4}
     assert summary["timeline_integrity_issue_count"] == 1
     assert summary["dependency_integrity_issue_count"] == 1
     assert summary["exclusivity_integrity_issue_count"] == 1

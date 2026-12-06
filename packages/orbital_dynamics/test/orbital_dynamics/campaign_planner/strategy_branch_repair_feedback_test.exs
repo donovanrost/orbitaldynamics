@@ -65,13 +65,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchRepairFeedbackTest do
 
     assert %{
              "import_action" => "review_realized_feedback",
-             "import_status" => "blocked_missing_cadence_import",
+             "import_status" => "blocked_missing_scheduler_handoff",
              "activity_id" => "dl_1",
              "branch_id" => "missed_contact",
              "source_feedback" => %{"reason" => "provider outage"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "realized_feedback")
              )
 

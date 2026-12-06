@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
                "safety_case_certification" => "not_performed_by_summary",
                "model_certification" => "not_performed_by_summary",
                "import_approval" => "not_granted_by_validation_safety_case_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.validation_safety_case_replay_summary(refresh)

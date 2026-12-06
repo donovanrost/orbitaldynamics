@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateSummarySpec do
 
   field :handoff_only, :boolean, required: true
   field :execution_allowed, :boolean, required: true
-  field :cadence_write_allowed, :boolean, required: true
+  field :scheduler_write_allowed, :boolean, required: true
   field :operator_authority_granted, :boolean, required: true
 
   field :execution_boundary,

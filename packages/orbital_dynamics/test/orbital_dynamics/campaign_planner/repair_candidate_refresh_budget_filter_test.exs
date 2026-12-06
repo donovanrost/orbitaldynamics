@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshBudgetFilterTest
              "import_status" => "review_required_before_import"
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_refresh_budget")
              )
 

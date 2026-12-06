@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactContentionReportHandoff
 
       acc
       |> validate_operator_handoff(artifact, source_rows, expected_sources, surface)
-      |> validate_cadence_handoff(artifact, source_rows, expected_sources, surface)
+      |> validate_scheduler_handoff_fields(artifact, source_rows, expected_sources, surface)
     end)
   end
 
@@ -80,32 +80,32 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactContentionReportHandoff
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          source_rows,
          expected_sources,
          surface
        ) do
     import_rows =
-      indexed_rows(Map.get(manifest, "rows"), &cadence_surface_row?(&1, surface))
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_surface_row?(&1, surface))
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(source_rows),
       "must contain one source contention-report #{surface.label} import row per producer row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing source contention-report #{surface.label} identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_rows,
       [[surface.copy_field], ["source_review_row", surface.copy_field]],
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactContentionReportHandoff
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _source_rows,
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContactContentionReportHandoff
       surface_source?(row_source(row), surface)
   end
 
-  defp cadence_surface_row?(row, surface) do
+  defp scheduler_handoff_surface_row?(row, surface) do
     (Map.get(row, "source_review_type") == "contact_contention_review" or
        Map.get(row, "import_action") == "review_contact_contention") and
       surface_source?(row_source(row), surface)

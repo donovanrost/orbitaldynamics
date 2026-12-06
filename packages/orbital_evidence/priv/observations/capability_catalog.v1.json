@@ -15,7 +15,7 @@
         "artifact_contracts"
       ]
     },
-    "cadence_import_contract": "operations.cadence_import.artifact_contract",
+    "scheduler_handoff_contract": "operations.scheduler_handoff.artifact_contract",
     "candidate_refresh_input_count": {
       "count": ["$candidate_refresh","inputs"]
     },

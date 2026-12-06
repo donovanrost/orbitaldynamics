@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationReportSpec.SelectedActiv
 
   field(:locked, :boolean, required: true)
   field(:has_source_window, :boolean, required: true)
-  field(:has_cadence_import, :boolean, required: true)
+  field(:has_scheduler_handoff, :boolean, required: true)
 
   field :timeline_identity, :object, required: true do
     field(:activity_id, :stable_id)
@@ -33,8 +33,8 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationReportSpec.SelectedActiv
   field(:approved, :boolean)
 
   field(
-    :cadence_import_status,
-    enum({OrbitalDynamics.Timeline, :capabilities, [], :cadence_import_statuses})
+    :scheduler_handoff_status,
+    enum({OrbitalDynamics.Timeline, :capabilities, [], :scheduler_handoff_statuses})
   )
 
   field(:command_window_id, :string)

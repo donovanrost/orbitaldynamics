@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackTimelineFeedbackBuild
     assert get_in(artifact, [
              "provenance",
              "operational_feedback",
-             "source_cadence_import_status_counts"
+             "source_scheduler_handoff_status_counts"
            ]) == %{"missing" => 1}
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =

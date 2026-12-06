@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summaries do
     "manifest_review_required_count",
     "blocked_import_count",
     "missing_import_count",
-    "invalid_cadence_import_count",
+    "invalid_scheduler_handoff_count",
     "current_freshness_count",
     "stale_freshness_count",
     "unknown_freshness_count",
@@ -78,8 +78,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summaries do
     "schema_validation_status_counts",
     "import_status_counts",
     "import_status_ids",
-    "cadence_import_status_counts",
-    "cadence_import_status_ids"
+    "scheduler_handoff_status_counts",
+    "scheduler_handoff_status_ids"
   ]
 
   @import_readiness_impact_fields [
@@ -406,7 +406,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summaries do
     cond do
       list_value(summary["blocked_quality_gate_row_ids"]) != [] or
         positive_count?(summary, "blocked_import_count") or
-          positive_count?(summary, "invalid_cadence_import_count") ->
+          positive_count?(summary, "invalid_scheduler_handoff_count") ->
         "blocked"
 
       list_value(summary["analysis_only_quality_gate_row_ids"]) != [] ->

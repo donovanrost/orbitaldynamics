@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProvenanceHandoffContractsTest do
         &Map.drop(&1, ["source_study_id", "source_plan_generated_at"])
       )
       |> update_in(
-        ["cadence_import_manifest", "provenance"],
+        ["scheduler_handoff_manifest", "provenance"],
         &Map.drop(&1, ["source_artifact_type", "source_plan_id"])
       )
 
@@ -59,16 +59,16 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProvenanceHandoffContractsTest do
          ["operator_review_package", "provenance", "source_provenance", "git_revision"],
          "drift"
        )},
-      {"$.cadence_import_manifest.provenance.source_artifact_type",
+      {"$.scheduler_handoff_manifest.provenance.source_artifact_type",
        put_in(
          repair,
-         ["cadence_import_manifest", "provenance", "source_artifact_type"],
+         ["scheduler_handoff_manifest", "provenance", "source_artifact_type"],
          "campaign_plan.v1"
        )},
-      {"$.cadence_import_manifest.provenance.source_plan_id",
+      {"$.scheduler_handoff_manifest.provenance.source_plan_id",
        put_in(
          repair,
-         ["cadence_import_manifest", "provenance", "source_plan_id"],
+         ["scheduler_handoff_manifest", "provenance", "source_plan_id"],
          "campaign_plan:drift"
        )}
     ]

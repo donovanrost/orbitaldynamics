@@ -393,7 +393,7 @@ defmodule OrbitalDynamics.OperatorReview.StationReservation do
       assumptions["execution_boundary"]
     )
     |> Map.put("station_reservation_hold_provider_write", assumptions["provider_write"])
-    |> Map.put("station_reservation_hold_cadence_write", assumptions["cadence_write"])
+    |> Map.put("station_reservation_hold_scheduler_write", assumptions["scheduler_write"])
     |> Map.put(
       "station_reservation_hold_reservation_acceptance",
       assumptions["reservation_acceptance"]

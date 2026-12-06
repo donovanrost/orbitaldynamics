@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
              "priority_commitment_ratio" => 0.5
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "baseline")
              )

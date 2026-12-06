@@ -3,8 +3,8 @@
   "observations": {
     "analysis_gate_count": "analysis_gate_count",
     "blocked_gate_count": "blocked_gate_count",
-    "cadence_write": "assumptions.cadence_write",
-    "cadence_write_allowed": "cadence_write_allowed",
+    "scheduler_write": "assumptions.scheduler_write",
+    "scheduler_write_allowed": "scheduler_write_allowed",
     "command_execution": "assumptions.command_execution",
     "execution_allowed": "execution_allowed",
     "execution_boundary": "assumptions.execution_boundary",

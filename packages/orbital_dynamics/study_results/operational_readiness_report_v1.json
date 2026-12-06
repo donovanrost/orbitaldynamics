@@ -36,18 +36,18 @@
       "id": "operator_review",
       "status": "passed",
       "classification": "importable",
-      "reason": "Cadence import rows carry source review handoff evidence"
+      "reason": "scheduler handoff rows carry source review handoff evidence"
     },
     {
-      "id": "cadence_import",
+      "id": "scheduler_handoff",
       "status": "passed",
       "classification": "importable",
-      "reason": "Cadence import manifest has ready-for-import rows",
+      "reason": "scheduler handoff manifest has ready-for-import rows",
       "ready_for_import_count": 1,
       "manifest_review_required_count": 0,
       "blocked_import_count": 0,
       "missing_import_count": 0,
-      "invalid_cadence_import_count": 0,
+      "invalid_scheduler_handoff_count": 0,
       "current_freshness_count": 0,
       "stale_freshness_count": 0,
       "unknown_freshness_count": 0,
@@ -61,7 +61,7 @@
       "import_status_counts": {
         "ready_for_import": 1
       },
-      "cadence_import_status_counts": {
+      "scheduler_handoff_status_counts": {
         "present": 1
       }
     }
@@ -75,7 +75,7 @@
     "manifest_review_required_count": 0,
     "blocked_import_count": 0,
     "missing_import_count": 0,
-    "invalid_cadence_import_count": 0,
+    "invalid_scheduler_handoff_count": 0,
     "current_freshness_count": 0,
     "stale_freshness_count": 0,
     "unknown_freshness_count": 0,
@@ -93,13 +93,13 @@
     "import_status_counts": {
       "ready_for_import": 1
     },
-    "cadence_import_status_counts": {
+    "scheduler_handoff_status_counts": {
       "present": 1
     },
     "freshness_status_counts": {},
     "schema_validation_status_counts": {},
     "source_model_counts": {
-      "cadence_import_manifest_fixture": 1
+      "scheduler_handoff_manifest_fixture": 1
     },
     "source_model_limit_counts": {
       "adapter_handoff_only": 1
@@ -107,12 +107,12 @@
     "adapter_boundary_status_counts": {}
   },
   "assumptions": [
-    "classification_uses_declared_operator_review_and_cadence_import_manifest_evidence",
-    "cadence_import_manifest_rows_are_adapter_handoff_not_external_import_writes"
+    "classification_uses_declared_operator_review_and_scheduler_handoff_manifest_evidence",
+    "scheduler_handoff_manifest_rows_are_adapter_handoff_not_external_import_writes"
   ],
   "model_limits": [
     "artifact_only",
-    "does_not_write_cadence",
+    "does_not_write_scheduler",
     "does_not_approve_operator_actions",
     "does_not_execute_commands",
     "uses_declared_review_and_import_evidence"

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Communications.ContactIntent do
   @moduledoc """
-  Cadence-facing contact intent rows derived from planned contact activities.
+  scheduler-facing contact intent rows derived from planned contact activities.
 
   The intent is an artifact boundary only. It does not schedule contacts,
   reserve provider assets, or execute commands.
@@ -419,7 +419,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
           reservation_expiration_context
         ),
       "model_limits" => model_limits(),
-      "cadence_import" => cadence_import(activity, id, direction)
+      "scheduler_handoff" => scheduler_handoff(activity, id, direction)
     }
     |> normalize_station_calendar_id_lists()
     |> derive_station_calendar_counts()
@@ -927,21 +927,21 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
   defp interval_end!(activity),
     do: Map.get(activity, "ends_at_s") || Map.fetch!(activity, "end_s")
 
-  defp cadence_import(%{"cadence_import" => %{} = cadence_import}, _id, _direction) do
-    cadence_import
+  defp scheduler_handoff(%{"scheduler_handoff" => %{} = scheduler_handoff}, _id, _direction) do
+    scheduler_handoff
   end
 
-  defp cadence_import(%{"type" => type}, id, direction) do
+  defp scheduler_handoff(%{"type" => type}, id, direction) do
     %{
       "external_id" => id,
-      "activity_type" => cadence_activity_type(type, direction)
+      "activity_type" => handoff_activity_type(type, direction)
     }
   end
 
-  defp cadence_import(_activity, id, direction) do
+  defp scheduler_handoff(_activity, id, direction) do
     %{
       "external_id" => id,
-      "activity_type" => cadence_activity_type(nil, direction)
+      "activity_type" => handoff_activity_type(nil, direction)
     }
   end
 
@@ -1160,11 +1160,11 @@ defmodule OrbitalDynamics.Communications.ContactIntent do
 
   defp stable_id_value(_value), do: []
 
-  defp cadence_activity_type("command", _direction), do: "command"
-  defp cadence_activity_type("tracking", _direction), do: "tracking"
-  defp cadence_activity_type("health_check", _direction), do: "health_check"
-  defp cadence_activity_type("planned_contact", direction), do: "#{direction}_contact"
-  defp cadence_activity_type(_type, _direction), do: "contact"
+  defp handoff_activity_type("command", _direction), do: "command"
+  defp handoff_activity_type("tracking", _direction), do: "tracking"
+  defp handoff_activity_type("health_check", _direction), do: "health_check"
+  defp handoff_activity_type("planned_contact", direction), do: "#{direction}_contact"
+  defp handoff_activity_type(_type, _direction), do: "contact"
 
   @doc "The declared model limits as report strings, sorted (the order reports and schema use)."
   def model_limits do

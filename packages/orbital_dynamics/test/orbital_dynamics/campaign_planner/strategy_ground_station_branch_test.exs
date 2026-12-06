@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
              "constraint_status" => "warning"
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "constraint_review" and
                    &1["branch_id"] == "station_outage" and
                    &1["constraint_id"] == "campaign:max_timeline_activities")

@@ -115,10 +115,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.ReviewRows do
         dependency_order_violation_activity_ids dependency_order_violation_timeline_ids
         exclusivity_violation_activity_ids exclusivity_violation_timeline_ids
         exclusivity_violation_group execution_boundary approval_requirements
-        approval_rule_matches cadence_import_status cadence_import_type
+        approval_rule_matches scheduler_handoff_status scheduler_handoff_type
         dependency_activity_ids dependency_timeline_ids exclusive_with_activity_ids
         exclusive_with_timeline_ids source_window_id source_window_type
-        has_source_window has_cadence_import timeline_identity invalid_activity_input
+        has_source_window has_scheduler_handoff timeline_identity invalid_activity_input
         invalid_activity_input_reason source_activity
       )
     }

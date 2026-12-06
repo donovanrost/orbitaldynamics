@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
              "branch_local_plan_impact_pressure" => false,
              "assumptions" => %{
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.provider_counteroffer_replay_summary(refresh)
 
@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
         "provider_write" => "not_performed_by_summary",
         "schedule_mutation" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_provider_counteroffer_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }

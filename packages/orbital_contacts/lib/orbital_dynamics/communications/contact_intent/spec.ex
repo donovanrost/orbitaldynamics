@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
     field(:type, enum(@issue_types), required: true)
   end
 
-  field(:cadence_import, :map)
+  field(:scheduler_handoff, :map)
   field(:approval_status, :string)
   field(:approval_requirements, list_of(nested(ApprovalRequirements)))
   field(:approval_rule_matches, list_of(nested(ApprovalRuleMatches)))
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
     []
     |> optional_evidence(path, intent)
     |> model_limits(path, intent)
-    |> cadence_import(path, intent)
+    |> scheduler_handoff(path, intent)
     |> policy(path, intent)
     |> StationCalendarContactCountContracts.validate(path, intent)
     |> validate_interval(path, intent)
@@ -127,23 +127,26 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
 
   defp model_limits(issues, _path, _intent), do: issues
 
-  defp cadence_import(issues, path, %{"cadence_import" => %{} = cadence_import} = intent) do
+  defp scheduler_handoff(issues, path, %{"scheduler_handoff" => %{} = scheduler_handoff} = intent) do
     issues
-    |> require_nested(path <> ".cadence_import", cadence_import, ["external_id", "activity_type"])
-    |> validate_stable_ids(path <> ".cadence_import", cadence_import, ["external_id"])
+    |> require_nested(path <> ".scheduler_handoff", scheduler_handoff, [
+      "external_id",
+      "activity_type"
+    ])
+    |> validate_stable_ids(path <> ".scheduler_handoff", scheduler_handoff, ["external_id"])
     |> expect_field_equals(
-      path <> ".cadence_import",
-      cadence_import,
+      path <> ".scheduler_handoff",
+      scheduler_handoff,
       "external_id",
       intent["id"],
       "must match contact intent id"
     )
   end
 
-  defp cadence_import(issues, path, %{"cadence_import" => value}) when not is_nil(value),
-    do: expect_type(issues, path, %{"cadence_import" => value}, "cadence_import", :map)
+  defp scheduler_handoff(issues, path, %{"scheduler_handoff" => value}) when not is_nil(value),
+    do: expect_type(issues, path, %{"scheduler_handoff" => value}, "scheduler_handoff", :map)
 
-  defp cadence_import(issues, _path, _intent), do: issues
+  defp scheduler_handoff(issues, _path, _intent), do: issues
 
   defp policy(issues, path, %{"policy_decision" => %{} = decision} = intent) do
     issues

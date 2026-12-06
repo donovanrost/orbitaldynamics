@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Provenance 
 
   @maps ~w(
     status_counts feedback_kind_counts match_strategy_counts activity_id_counts
-    cadence_import_status_counts
+    scheduler_handoff_status_counts
   )
   @reservation_counts ~w(
     station_reservation_evidence_row_count station_reservation_expiration_evidence_row_count
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Provenance 
           {"branch_local_activity_routing_pressure", [{:nonempty_map, "activity_id_counts"}]},
           {"branch_local_match_review_pressure", [{:nonempty_map, "match_strategy_counts"}]},
           {"branch_local_import_review_pressure",
-           [{:nonempty_map, "cadence_import_status_counts"}]},
+           [{:nonempty_map, "scheduler_handoff_status_counts"}]},
           {"branch_local_station_reservation_pressure", [{:flag, :reservation}]}
         ]
       },
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Provenance 
           branch_local_import_review_pressure branch_local_station_reservation_pressure
         ),
         fields: [
-          {"cadence_import_status_counts", :merge_count_maps},
+          {"scheduler_handoff_status_counts", :merge_count_maps},
           {"activity_id_counts", :merge_count_maps}
         ]
       }

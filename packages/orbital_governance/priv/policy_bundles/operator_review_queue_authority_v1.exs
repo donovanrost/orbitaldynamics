@@ -43,7 +43,7 @@
         "id" => "timeline_review_queue_authority",
         "reason" => "timeline review queues require mission-planning authority",
         "required_authority" => "timeline_protection_authority",
-        "review_queues" => ["prepare_cadence_import", "review_activity_approval",
+        "review_queues" => ["prepare_scheduler_handoff", "review_activity_approval",
          "review_added_activity", "review_changed_executed_activity",
          "review_changed_executed_timeline_item", "review_changed_protected_activity",
          "review_changed_protected_timeline_item", "review_command_window",

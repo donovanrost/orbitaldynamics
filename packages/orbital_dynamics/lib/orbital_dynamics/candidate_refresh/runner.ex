@@ -303,7 +303,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Runner do
          {:ok, ends_at_s} <- finite_number(ends_at_s, :ends_at_s),
          {:ok, output_step_s} <- finite_number(output_step_s, :output_step_s),
          :ok <- require_equal(starts_at_s, current_epoch_s, {:misaligned_horizon, :starts_at_s}),
-         :ok <- require_equal(output_step_s, 10.0, {:unsupported_cadence, output_step_s}),
+         :ok <- require_equal(output_step_s, 10.0, {:unsupported_scheduler, output_step_s}),
          :ok <- validate_horizon_duration(starts_at_s, ends_at_s),
          :ok <- validate_optional_duration(horizon, starts_at_s, ends_at_s) do
       {:ok,

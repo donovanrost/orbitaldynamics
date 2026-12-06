@@ -452,10 +452,10 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
 
     assert get_in(feedback_schema, [
              "properties",
-             "cadence_import_status_counts",
+             "scheduler_handoff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.TimelineFeedback.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.TimelineFeedback.capabilities().scheduler_handoff_statuses
 
     assert get_in(feedback_schema, [
              "properties",
@@ -548,7 +548,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
           "source_report_status_counts",
           "source_feedback_kind_counts",
           "source_match_strategy_counts",
-          "source_cadence_import_status_counts",
+          "source_scheduler_handoff_status_counts",
           "source_planned_protection_decision_counts",
           "source_realized_source_quality_counts"
         ] do

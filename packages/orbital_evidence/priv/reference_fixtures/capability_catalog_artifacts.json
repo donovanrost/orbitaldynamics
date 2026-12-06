@@ -7,7 +7,7 @@
     "expected": {
       "artifact_contract_count": 129,
       "artifact_contract_list_count": 129,
-      "cadence_import_contract": "cadence_import_manifest.v1",
+      "scheduler_handoff_contract": "scheduler_handoff_manifest.v1",
       "candidate_refresh_input_count": 81,
       "candidate_refresh_source_report_helper_count": 40,
       "candidate_refresh_source_report_input_count": 64,

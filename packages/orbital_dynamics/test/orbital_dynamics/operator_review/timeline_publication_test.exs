@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
 
   test "timeline publication summaries become operator review rows" do
     source = [
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
         publication_sequence: 7,
         publication_authority: :mission_operations,
         supersedes_artifact_ids: ["timeline:published_plan:v1"],
-        downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+        downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
         dependency_impact_summary: dependency_impact,
         timeline_diff_summary: timeline_diff_summary
       )
@@ -74,11 +74,11 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
                "source_artifact_type" => "operational_timeline_report.v1",
                "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
                "downstream_product_ids" => [
-                 "cadence_import:plan:v1",
+                 "scheduler_handoff:plan:v1",
                  "operator_review:plan:v1"
                ],
                "invalidated_downstream_product_ids" => [
-                 "cadence_import:plan:v1",
+                 "scheduler_handoff:plan:v1",
                  "operator_review:plan:v1"
                ],
                "downstream_invalidation_reason_counts" => %{
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
                },
                "invalidated_downstream_product_ids_by_reason" => %{
                  "dependency_impact_review_required" => [
-                   "cadence_import:plan:v1",
+                   "scheduler_handoff:plan:v1",
                    "operator_review:plan:v1"
                  ]
                },
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
         publication_sequence: 7,
         publication_authority: :mission_operations,
         supersedes_artifact_ids: ["timeline:published_plan:v1"],
-        downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"]
+        downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"]
       )
 
     artifact = %{
@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     publication_rows =
       Enum.filter(
@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
              &(&1["publication_id"] == summary["publication_id"] and
                  &1["publication_status"] == "published_with_downstream_invalidations" and
                  &1["invalidated_downstream_product_ids"] == [
-                   "cadence_import:plan:v1",
+                   "scheduler_handoff:plan:v1",
                    "operator_review:plan:v1"
                  ])
            )
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 end

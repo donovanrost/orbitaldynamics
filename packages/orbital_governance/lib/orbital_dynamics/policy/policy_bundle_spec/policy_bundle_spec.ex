@@ -36,13 +36,13 @@ defmodule OrbitalDynamics.Policy.PolicyBundleSpec do
       field(:approval_statuses, list_of(:string))
 
       field(
-        :cadence_import_status,
-        enum({OrbitalDynamics.Policy, :capabilities, [], :cadence_import_statuses})
+        :scheduler_handoff_status,
+        enum({OrbitalDynamics.Policy, :capabilities, [], :scheduler_handoff_statuses})
       )
 
       field(
-        :cadence_import_statuses,
-        list_of(enum({OrbitalDynamics.Policy, :capabilities, [], :cadence_import_statuses}))
+        :scheduler_handoff_statuses,
+        list_of(enum({OrbitalDynamics.Policy, :capabilities, [], :scheduler_handoff_statuses}))
       )
 
       field(:capacity_fraction, :number)

@@ -73,12 +73,12 @@ Both timeline-feedback and V3 strategy derivation normalize whitespace/case, whi
 
 ## Preserved context across review and import rows
 
-Feedback-derived operator-review and Cadence-import rows now preserve:
+Feedback-derived operator-review and scheduler-handoff rows now preserve:
 
 - Match strategy, planned/realized timeline IDs, realized activity IDs and types.
 - Top-level realized provider/source-quality/adapter/external ID/schema contract/trust-boundary context.
 - Source-window type, source planned/realized activity rows.
-- Planned operator-action context, planned Cadence import ID/type/contract.
+- Planned operator-action context, planned scheduler handoff ID/type/contract.
 - Nested realized timeline identity when provider feedback supplies a timeline ID for adapter correlation.
 
 **Typed activity context** now preserves:
@@ -92,8 +92,8 @@ This applies across operational timeline, timeline feedback, timeline diff, oper
 - Planned/actual throughput aliases, throughput delta and completion fraction, including actual data-rate plus duration provider rows before deriving station-throughput feedback.
 - Resource identity, product identity.
 - Planned/actual data-volume evidence including delivered-volume aliases, delta, and completion fraction.
-- Collection/delivery latency evidence including collection end time, planned and actual delivery time, max latency, planned/actual latency, latency delta, and latency margin across operational timeline, timeline diff, operator-review, and Cadence-import rows.
-- Declared pointing/attitude context including pointing mode, pointing target, boresight axis, off-nadir/slew angles, pointing error/status/model/source/confidence, explicit attitude mode/target, roll/pitch/yaw, attitude error/status/model/source/confidence, and planned-versus-realized pointing target/mode/delta fields in timeline feedback, operator-review, and Cadence-import rows.
+- Collection/delivery latency evidence including collection end time, planned and actual delivery time, max latency, planned/actual latency, latency delta, and latency margin across operational timeline, timeline diff, operator-review, and scheduler-handoff rows.
+- Declared pointing/attitude context including pointing mode, pointing target, boresight axis, off-nadir/slew angles, pointing error/status/model/source/confidence, explicit attitude mode/target, roll/pitch/yaw, attitude error/status/model/source/confidence, and planned-versus-realized pointing target/mode/delta fields in timeline feedback, operator-review, and scheduler-handoff rows.
 
 ## Link-profile and link-quality review gating
 
@@ -110,7 +110,7 @@ This applies across operational timeline, timeline feedback, timeline diff, oper
 ## Thermal and maneuver delta-v evidence
 
 - Declared/measured thermal evidence with zone identity, operating bounds, derived margin, and status/model/source/confidence is preserved across the same timeline, diff, review, and import surfaces.
-- Planned-versus-realized maneuver delta-v vectors/magnitudes review-gate completed maneuver feedback when provider delta-v differs from the planned burn, with resource identity mismatches included in row-level `identity_mismatch_fields` summaries preserved through operator-review and Cadence-import rows, so adapter queues can route realized variance reviews directly instead of scanning each planned/realized match field.
+- Planned-versus-realized maneuver delta-v vectors/magnitudes review-gate completed maneuver feedback when provider delta-v differs from the planned burn, with resource identity mismatches included in row-level `identity_mismatch_fields` summaries preserved through operator-review and scheduler-handoff rows, so adapter queues can route realized variance reviews directly instead of scanning each planned/realized match field.
 - Executable validation enforces stable-ID syntax for planned and realized identity fields at the feedback, review, and import boundaries.
 
 ## Maneuver execution-uncertainty
@@ -127,8 +127,8 @@ This applies across operational timeline, timeline feedback, timeline diff, oper
 - Standalone candidate refresh now applies the same fallback for cloud-cover and blur maps, plus target catalog quality fields, by using deterministic inverse-quality factors only when explicit success and image-quality scores are absent.
 - Branch-authored `observation_success_feedback` events also accept image/product quality score aliases, preserving status/source, cloud-cover, and blur evidence while mapping the quality score to the existing observation-success feedback factor when the branch has not supplied one explicitly, and V3 branch-local refresh now forwards those normalized quality fields through `candidate_refresh.v1.operational_feedback` into refreshed observation candidates.
 - Explicit `operational_feedback.image_quality_score` maps can also derive their own branch-local observation feedback branch, carrying target-keyed quality status/source, cloud-cover, and blur evidence with the generated refresh request, while high cloud-cover or blur feedback can derive the same branch using a deterministic inverse-quality success factor even when no provider image-quality score is present.
-- Branch comparison, operator-review, and Cadence-import strategy-tradeoff rows summarize those branch-event quality fields for adapter routing, and selected strategy-recommendation review/import rows flatten the same branch-event quality summary instead of requiring adapters to reopen `source_recommendation.explanation`.
-- Nested operator-review and Cadence import row schemas plus executable validation now enforce those list/count/stable-ID and unit-interval quality contracts.
+- Branch comparison, operator-review, and scheduler-handoff strategy-tradeoff rows summarize those branch-event quality fields for adapter routing, and selected strategy-recommendation review/import rows flatten the same branch-event quality summary instead of requiring adapters to reopen `source_recommendation.explanation`.
+- Nested operator-review and scheduler handoff row schemas plus executable validation now enforce those list/count/stable-ID and unit-interval quality contracts.
 
 ## Provider-shaped identity objects
 
@@ -153,10 +153,10 @@ It advertises those identity objects in the exported `realized_activity.v1` JSON
 - Timeline-feedback planned and realized activity contexts plus row-level reconciliation now preserve the same thermal zone, planned/measured temperature, operating-bound, derived-margin, status/model/source/confidence evidence as operational timeline reports.
 - Operational-timeline review/import rows and timeline-feedback realized-feedback review/import rows carry that evidence as top-level adapter-routeable fields.
 - Operational-timeline review/import rows likewise lift pointing and attitude mode/target/error/status/model/source evidence, link protocol/band/rate/quality evidence, observation-quality scores, feedback weights, and maneuver result fields as top-level adapter metadata.
-- They now also preserve planned and realized lighting/eclipsing evidence — such as eclipse-overlap fraction/duration, lighting condition/detail/model, confidence, image/product quality score/status/source, cloud-cover fraction, and blur score — through the same feedback, operator-review, and Cadence-import surfaces.
+- They now also preserve planned and realized lighting/eclipsing evidence — such as eclipse-overlap fraction/duration, lighting condition/detail/model, confidence, image/product quality score/status/source, cloud-cover fraction, and blur score — through the same feedback, operator-review, and scheduler-handoff surfaces.
 - Operational-timeline review/import rows now preserve artifact-only command authority and command-safety context from planned timeline rows — including authority/safety status, required authority, authorization, and safety-check fields — without granting authority, signing, uplinking, importing, mutating schedules, or executing commands.
 - Operational-timeline review/import rows preserve row-derived activity precondition status, counts, precondition type arrays, and typed precondition rows across nested source rows, with schema validation rejecting stale copied precondition handoff values.
-- Exported nested activity-context schemas declare those identity, throughput/completion, maneuver-uncertainty, observation-quality, and lighting/eclipsing fields instead of leaving the source/realized/replacement contexts opaque, including Cadence import manifest import/source/realized/replacement context fields for adapter-facing row validation, and allow lighting confidence to be either the qualitative sampled-eclipse label used by generated candidates or the numeric confidence used by provider feedback.
+- Exported nested activity-context schemas declare those identity, throughput/completion, maneuver-uncertainty, observation-quality, and lighting/eclipsing fields instead of leaving the source/realized/replacement contexts opaque, including scheduler handoff manifest import/source/realized/replacement context fields for adapter-facing row validation, and allow lighting confidence to be either the qualitative sampled-eclipse label used by generated candidates or the numeric confidence used by provider feedback.
 
 ## Downlink demand handoff
 
@@ -171,7 +171,7 @@ It advertises those identity objects in the exported `realized_activity.v1` JSON
 
 ## Provider result failure routing and status vocabulary
 
-- Operational timeline reports route scalar, comma-delimited, list-valued, and map-valued provider result failure aliases on otherwise completed or executed contacts/commands to terminal-exception review, while preserving schema-safe `contact_result` / `command_result` / `observation_result` values through timeline rows, activity context, operator review, and Cadence-import handoff.
+- Operational timeline reports route scalar, comma-delimited, list-valued, and map-valued provider result failure aliases on otherwise completed or executed contacts/commands to terminal-exception review, while preserving schema-safe `contact_result` / `command_result` / `observation_result` values through timeline rows, activity context, operator review, and scheduler-handoff handoff.
 - Timeline-feedback realized statuses now share an exported schema-visible vocabulary with `realized_activity.v1`, with the additional `invalid` sentinel reserved for review-gated malformed feedback rows and executable validation rejecting unknown provider-specific status values in persisted feedback artifacts.
 
 ## Resource-margin and resource-availability feedback
@@ -185,7 +185,7 @@ It advertises those identity objects in the exported `realized_activity.v1` JSON
 
 ## Station-calendar evidence
 
-- Timeline-feedback rows now also lift station-calendar availability, entry/direction, provider/provider-entry identity, overlap, reservation, reservation-expiration, trust-boundary, and source station-calendar evidence into source/realized activity contexts, operator review rows, and Cadence import rows, so provider-calendar feedback can be routed without unpacking nested activity payloads.
+- Timeline-feedback rows now also lift station-calendar availability, entry/direction, provider/provider-entry identity, overlap, reservation, reservation-expiration, trust-boundary, and source station-calendar evidence into source/realized activity contexts, operator review rows, and scheduler handoff rows, so provider-calendar feedback can be routed without unpacking nested activity payloads.
 - `TimelineFeedback.capabilities/0` advertises accepted direct and source station-calendar capacity fraction/percent paths plus typed fraction/percent capacity-value metadata for station-capacity feedback context, and provider-result map keys used to derive contact, command, observation, and maneuver result labels.
 - Operational timeline ingress now canonicalizes station-calendar availability, status, contention, reservation-match, overlap-availability, and nested source-calendar status tokens for case, whitespace, and hyphen differences before row, context, review, diff, or import handoff.
 
@@ -195,7 +195,7 @@ It advertises those identity objects in the exported `realized_activity.v1` JSON
 - Timeline diff, operator-review, and import rows preserve source/replacement protection-decision evidence for locked, approved, executed, and mutable activities.
 - Public transition-application helpers now resolve a proposed source/replacement change into an artifact-only application plan that preserves protected source work, retains unchanged source activities, and withholds selected activities for review-gated timeline changes.
 - A batch application report applies the same safe-selection semantics across a whole source/replacement timeline while preserving row counts and source diff evidence and rechecking the selected subset for dependency/exclusivity integrity when review-gated rows are withheld.
-- Operator-review/Cadence-import helpers route review-required application rows through the existing timeline-diff review lane while preserving application status and selected safe-activity evidence.
+- Operator-review/scheduler-handoff helpers route review-required application rows through the existing timeline-diff review lane while preserving application status and selected safe-activity evidence.
 
 **Caveat:** those semantics remain artifact-level conventions rather than a persistent operations timeline service.
 

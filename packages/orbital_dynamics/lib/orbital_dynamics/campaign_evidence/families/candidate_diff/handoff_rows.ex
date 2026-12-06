@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.CandidateDiff.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a candidate diff review row."
+  @moduledoc "The scheduler handoff manifest row of a candidate diff review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
-  alias OrbitalDynamics.CadenceImport.CandidateDiffFields
+  alias OrbitalDynamics.HandoffManifest.CandidateDiffFields
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do

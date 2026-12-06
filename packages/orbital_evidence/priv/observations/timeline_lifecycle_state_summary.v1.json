@@ -2,7 +2,7 @@
   "contract": "timeline_lifecycle_state_summary.v1",
   "observations": {
     "approval_transition_category_counts": "approval_transition_category_counts",
-    "cadence_import": "assumptions.cadence_import",
+    "scheduler_handoff": "assumptions.scheduler_handoff",
     "command_execution": "assumptions.command_execution",
     "duplicate_timeline_identity_count": "duplicate_timeline_identity_count",
     "execution_boundary": "assumptions.execution_boundary",

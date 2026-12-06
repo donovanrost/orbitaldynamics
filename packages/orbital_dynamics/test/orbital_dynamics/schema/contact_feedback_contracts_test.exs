@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
                "observation" => 1
              },
              "match_strategy_counts" => %{"planned_activity_id" => 4},
-             "cadence_import_status_counts" => %{
+             "scheduler_handoff_status_counts" => %{
                "missing" => 1,
                "not_applicable" => 2,
                "present" => 1
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
                    "observation" => 1
                  },
                  "source_match_strategy_counts" => %{"planned_activity_id" => 4},
-                 "source_cadence_import_status_counts" => %{
+                 "source_scheduler_handoff_status_counts" => %{
                    "missing" => 1,
                    "not_applicable" => 2,
                    "present" => 1
@@ -122,20 +122,20 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
            } = report["operational_feedback_provenance"]
 
     assert %{
-             "realized_feedback|prepare_cadence_import|operator_review_required" => 1,
+             "realized_feedback|prepare_scheduler_handoff|operator_review_required" => 1,
              "realized_feedback|record_realized_completion|not_required" => 1,
              "realized_feedback|review_contact_variance|operator_review_required" => 1,
              "realized_feedback|review_maneuver_exception|operator_review_required" => 1
            } = report["operator_review_package"]["review_queue_counts"]
 
     assert %{
-             "cadence_import_status_counts" => %{
+             "scheduler_handoff_status_counts" => %{
                "missing" => 1,
                "not_applicable" => 2,
                "present" => 1
              },
              "row_count" => 4
-           } = report["cadence_import_manifest"]
+           } = report["scheduler_handoff_manifest"]
 
     rows_by_activity_id = Map.new(report["rows"], &{&1["activity_id"], &1})
 
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "status" => "matched",
              "feedback_kind" => "maneuver",
              "match_strategy" => "planned_activity_id",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "planned_protection_decision" => "preserve",
              "planned_operator_action" => "review_activity_approval",
              "execution_uncertainty_status" => "missing",
@@ -155,8 +155,8 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "status" => "matched",
              "feedback_kind" => "command",
              "match_strategy" => "planned_activity_id",
-             "cadence_import_status" => "missing",
-             "planned_operator_action" => "prepare_cadence_import",
+             "scheduler_handoff_status" => "missing",
+             "planned_operator_action" => "prepare_scheduler_handoff",
              "command_success" => true
            } = rows_by_activity_id["cmd_repoint"]
 
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "status" => "matched",
              "feedback_kind" => "contact",
              "match_strategy" => "planned_activity_id",
-             "cadence_import_status" => "present",
+             "scheduler_handoff_status" => "present",
              "contact_success" => false
            } = rows_by_activity_id["downlink_equator"]
 
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "status" => "matched",
              "feedback_kind" => "observation",
              "match_strategy" => "planned_activity_id",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "observation_success" => true,
              "realized_activity_id" => "provider_observation_feedback_1"
            } = rows_by_activity_id["obs_feedback"]

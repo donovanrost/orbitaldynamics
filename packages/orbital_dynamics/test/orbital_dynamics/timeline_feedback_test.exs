@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              report_statuses: report_statuses,
              feedback_kinds: feedback_kinds,
              match_strategies: match_strategies,
-             cadence_import_statuses: cadence_import_statuses,
+             scheduler_handoff_statuses: scheduler_handoff_statuses,
              planned_protection_decisions: planned_protection_decisions,
              supported_realized_statuses: statuses,
              realized_completion_statuses: realized_completion_statuses,
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "unmatched_realized"
            ]
 
-    assert cadence_import_statuses == ["invalid", "missing", "not_applicable", "present"]
+    assert scheduler_handoff_statuses == ["invalid", "missing", "not_applicable", "present"]
     assert planned_protection_decisions == ["mutable", "preserve", "review_change"]
 
     assert "completed" in statuses
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert :ambiguous_timeline_match_count in row_semantics
     assert :ambiguous_timeline_feedback_count in row_semantics
     assert :command_contact_directions in row_semantics
-    assert :cadence_import_identity in row_semantics
+    assert :scheduler_handoff_identity in row_semantics
     assert :realized_provider_provenance in row_semantics
     assert :realized_source_quality in row_semantics
     assert :station_capacity_value_paths in row_semantics
@@ -183,8 +183,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert :normalized_provider_feedback_scalars in row_semantics
     assert :provider_result_map_value_keys in row_semantics
     assert :actual_data_rate_throughput_derivation in row_semantics
-    assert :cadence_import_status in row_semantics
-    assert :cadence_import_status_counts in row_semantics
+    assert :scheduler_handoff_status in row_semantics
+    assert :scheduler_handoff_status_counts in row_semantics
     assert :station_calendar_reservation_expiration_context in row_semantics
     assert :derived_operational_feedback in row_semantics
     assert :operational_feedback_provenance in row_semantics
@@ -616,7 +616,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
       source_window_id: :"access:leo_1:equator_prime:1",
       estimated_throughput_mb: 120.0,
       required_downlink_mb: 120.0,
-      cadence_import: %{activity_type: :contact_window}
+      scheduler_handoff: %{activity_type: :contact_window}
     }
 
     realized = %{
@@ -641,7 +641,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "status_counts" => %{"matched" => 1},
              "feedback_kind_counts" => %{"contact" => 1},
              "match_strategy_counts" => %{"activity_id" => 1},
-             "cadence_import_status_counts" => %{"present" => 1},
+             "scheduler_handoff_status_counts" => %{"present" => 1},
              "planned_protection_decision_counts" => %{"preserve" => 1},
              "realized_provider_counts" => %{"ksat" => 1},
              "realized_source_quality_counts" => %{"provider_declared" => 1},
@@ -723,7 +723,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
       "status" => "planned",
       "approval_status" => "approved",
       "locked" => true,
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "command",
         "external_id" => "cmd_review"
       }
@@ -880,7 +880,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     import_row =
       Enum.find(
-        get_in(report, ["cadence_import_manifest", "rows"]),
+        get_in(report, ["scheduler_handoff_manifest", "rows"]),
         &(&1["activity_id"] == "missing_activity_id:1")
       )
 
@@ -940,8 +940,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "accepts activity_type alias for realized feedback activity kind" do
@@ -982,7 +982,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
                "activity_type" => "downlink",
                "realized_activity_context" => %{"activity_type" => "downlink"}
              }
-           ] = report["cadence_import_manifest"]["rows"]
+           ] = report["scheduler_handoff_manifest"]["rows"]
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
              Schema.validate_artifact(report)
@@ -1040,7 +1040,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     import_row =
       Enum.find(
-        get_in(report, ["cadence_import_manifest", "rows"]),
+        get_in(report, ["scheduler_handoff_manifest", "rows"]),
         &(&1["activity_id"] == "invalid_realized_feedback:missing_realized_feedback_id:1")
       )
 
@@ -1065,8 +1065,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "rejects unknown realized status values in feedback artifacts" do
@@ -1130,7 +1130,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "source_feedback" => %{"invalid_realized_feedback_input" => true}
            } = review_row
 
-    import_row = List.first(report["cadence_import_manifest"]["rows"])
+    import_row = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert %{
              "import_action" => "review_realized_feedback",
@@ -1210,11 +1210,11 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
-  test "preserves malformed realized cadence import context for review" do
+  test "preserves malformed realized scheduler handoff context for review" do
     report =
       OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [],
@@ -1223,7 +1223,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             id: :realized_bad_import,
             type: :downlink,
             status: :completed,
-            cadence_import: :bad_import_context
+            scheduler_handoff: :bad_import_context
           }
         ]
       )
@@ -1237,35 +1237,35 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "activity_id" => "realized_bad_import",
              "status" => "realized_only",
              "realized_status" => "completed",
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-             "source_cadence_import" => %{"invalid_import_shape" => "bad_import_context"},
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+             "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_import_context"},
              "realized_activity_context" => %{
-               "invalid_cadence_import" => true,
-               "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-               "source_cadence_import" => %{"invalid_import_shape" => "bad_import_context"}
+               "invalid_scheduler_handoff" => true,
+               "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+               "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_import_context"}
              }
            } = List.first(report["rows"])
 
     review_row = List.first(get_in(report, ["operator_review_package", "rows"]))
-    import_row = List.first(get_in(report, ["cadence_import_manifest", "rows"]))
+    import_row = List.first(get_in(report, ["scheduler_handoff_manifest", "rows"]))
 
     assert %{
-             "required_operator_action" => "review_invalid_cadence_import",
+             "required_operator_action" => "review_invalid_scheduler_handoff",
              "approval_status" => "operator_review_required",
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-             "source_cadence_import" => %{"invalid_import_shape" => "bad_import_context"},
-             "source_feedback" => %{"invalid_cadence_import" => true}
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+             "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_import_context"},
+             "source_feedback" => %{"invalid_scheduler_handoff" => true}
            } = review_row
 
     assert %{
-             "source_review_action" => "review_invalid_cadence_import",
+             "source_review_action" => "review_invalid_scheduler_handoff",
              "import_status" => "review_required_before_import",
-             "invalid_cadence_import" => true,
-             "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-             "source_cadence_import" => %{"invalid_import_shape" => "bad_import_context"},
-             "source_feedback" => %{"invalid_cadence_import" => true}
+             "invalid_scheduler_handoff" => true,
+             "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+             "source_scheduler_handoff" => %{"invalid_import_shape" => "bad_import_context"},
+             "source_feedback" => %{"invalid_scheduler_handoff" => true}
            } = import_row
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
@@ -1274,8 +1274,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "derives operational feedback for strategy refresh handoff" do
@@ -1403,7 +1403,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } =
              provider_failed_observation_import =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "obs_provider_failed")
              )
 
@@ -1558,7 +1558,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "incompatible_activity_types" => ["downlink"]
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "resource_snapshot_2")
              )
 
@@ -1585,8 +1585,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "preserves command authority and safety evidence through realized feedback review and import rows" do
@@ -1701,7 +1701,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              }
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_authority")
              )
 
@@ -1711,8 +1711,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "preserves product identity and data volume evidence through review and import rows" do
@@ -1911,7 +1911,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "degraded" => true
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "obs_product")
              )
 
@@ -1921,8 +1921,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "preserves thermal evidence through realized feedback review and import rows" do
@@ -2011,7 +2011,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              }
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "payload_thermal_check")
              )
 
@@ -2021,8 +2021,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "preserves lighting and eclipse evidence through realized feedback review and import rows" do
@@ -2118,7 +2118,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     import_row =
       Enum.find(
-        report["cadence_import_manifest"]["rows"],
+        report["scheduler_handoff_manifest"]["rows"],
         &(&1["activity_id"] == "obs_lighting")
       )
 
@@ -2142,8 +2142,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "preserves observation quality evidence through realized feedback review and import rows" do
@@ -2227,7 +2227,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     import_row =
       Enum.find(
-        report["cadence_import_manifest"]["rows"],
+        report["scheduler_handoff_manifest"]["rows"],
         &(&1["activity_id"] == "obs_quality")
       )
 
@@ -2248,8 +2248,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "review-gates observation feedback when pointing target differs from the plan" do
@@ -2298,8 +2298,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "weights operational feedback averages from provider confidence" do
@@ -2418,7 +2418,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "feedback_weight_source" => "provider_sample_count"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "dl_bad")
              )
 
@@ -2428,8 +2428,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "derives contact feedback throughput from actual data rate and duration" do
@@ -2491,7 +2491,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     assert get_in(
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "dl_actual_rate")
              ),
              ["actual_data_rate_throughput_derivation"]
@@ -2647,7 +2647,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              }
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "dl_provider")
              )
 
@@ -2657,8 +2657,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "derives station throughput from required downlink when planned throughput is absent" do
@@ -2860,7 +2860,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "command_success_factor_source" => "realized_activity.completed_fraction"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_completed_partial")
              )
 
@@ -2893,7 +2893,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
         ground_station_id: :dss_14,
         dependencies: [:health_gate, :late_gate, :missing_gate],
         exclusive_with: [:dl_conflict],
-        cadence_import: %{
+        scheduler_handoff: %{
           activity_type: :command_window,
           external_id: :cmd_1,
           schema_contract: :"command_window.v1"
@@ -2969,7 +2969,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "exclusivity_violation_activity_ids" => ["dl_conflict"]
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_1")
              )
 
@@ -2991,7 +2991,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "source_window_id" => "access:leo_1:equator_prime:1",
             "estimated_throughput_mb" => 120.0,
             "required_downlink_mb" => 120.0,
-            "cadence_import" => %{"activity_type" => "contact_window"}
+            "scheduler_handoff" => %{"activity_type" => "contact_window"}
           },
           %{
             "id" => "cmd_repoint",
@@ -3001,7 +3001,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "ground_station_id" => "equator_prime",
             "direction" => "command",
             "approval_status" => "approved",
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "command",
               "external_id" => "cadence_cmd_repoint",
               "schema_contract" => "planned_activity.v1"
@@ -3033,7 +3033,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert "no_command_execution" in report["model_limits"]
     assert report["feedback_kind_counts"] == %{"command" => 1, "contact" => 1}
     assert report["match_strategy_counts"] == %{"activity_id" => 2}
-    assert report["cadence_import_status_counts"] == %{"present" => 2}
+    assert report["scheduler_handoff_status_counts"] == %{"present" => 2}
     assert report["planned_protection_decision_counts"] == %{"preserve" => 2}
 
     assert %{
@@ -3041,7 +3041,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "direction" => "downlink",
              "ground_station_id" => "equator_prime",
              "source_window_id" => "access:leo_1:equator_prime:1",
-             "cadence_import_status" => "present",
+             "scheduler_handoff_status" => "present",
              "planned_estimated_throughput_mb" => 120.0,
              "actual_throughput_mb" => 72.0,
              "throughput_delta_mb" => -48.0,
@@ -3149,7 +3149,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              }
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "downlink_equator")
              )
 
@@ -3294,8 +3294,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "operational feedback normalizes numeric-string row evidence" do
@@ -3498,7 +3498,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "source_protection_decision" => source_import_protection
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_repoint")
              )
 
@@ -3522,7 +3522,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "direction" => "downlink",
             "source_window_id" => "access:leo_1:equator_prime:1",
             "estimated_throughput_mb" => 120.0,
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact_window",
               "external_id" => "cadence_downlink_equator",
               "schema_contract" => "proposed_contact.v1"
@@ -3619,7 +3619,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "source_window_match_status" => "mismatch"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "downlink_equator")
              )
 
@@ -3629,8 +3629,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "normalizes megabyte-per-second link-rate aliases to megabits per second" do
@@ -3697,7 +3697,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "polarization" => "rhcp",
             "data_rate_mbps" => 8.0,
             "estimated_throughput_mb" => 120.0,
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact_window",
               "external_id" => "cadence_downlink_link_profile",
               "schema_contract" => "proposed_contact.v1"
@@ -3783,7 +3783,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "operational_feedback_excluded" => true
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "downlink_link_profile")
              )
 
@@ -3793,8 +3793,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "review-gates completed contact feedback with failed realized link quality" do
@@ -3816,7 +3816,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "carrier_lock" => true,
             "symbol_lock" => true,
             "estimated_throughput_mb" => 120.0,
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact_window",
               "external_id" => "cadence_downlink_link_quality",
               "schema_contract" => "proposed_contact.v1"
@@ -3892,7 +3892,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "realized_link_quality_status" => "Low Margin"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "downlink_link_quality")
              )
 
@@ -3902,8 +3902,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "review-gates completed observation feedback with planned realized identity mismatch" do
@@ -3922,7 +3922,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "product_ids" => ["product_planned", "product_secondary"],
             "payload_id" => "payload_wac",
             "instrument_id" => "instrument_visible",
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "observation",
               "external_id" => "cadence_obs_target_a",
               "schema_contract" => "planned_activity.v1"
@@ -4028,7 +4028,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "product_ids_match_status" => "mismatch"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "obs_target_a")
              )
 
@@ -4038,8 +4038,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "review-gates completed observation feedback with resource availability variance" do
@@ -4058,7 +4058,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "antenna_available" => true,
             "degraded" => false,
             "mode" => "nominal",
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "observation",
               "external_id" => "cadence_obs_resource_variance",
               "schema_contract" => "planned_activity.v1"
@@ -4144,7 +4144,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "realized_mode" => "safe"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "obs_resource_variance")
              )
 
@@ -4154,8 +4154,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "ignores malformed planned and realized product ids instead of creating phantom mismatches" do
@@ -4227,8 +4227,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "preserves command and contact success factors through feedback review and import" do
@@ -4379,7 +4379,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
                "operational_feedback.contact_success_rate.station"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "downlink_feedback")
              )
 
@@ -4389,7 +4389,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "command_success_factor_source" => "provider.command_success_rate"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_feedback")
              )
 
@@ -4399,7 +4399,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "observation_success_factor_source" => "provider.observation_success_rate"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "obs_feedback")
              )
 
@@ -4409,8 +4409,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "accepts executed cancelled and rejected realized provider statuses" do
@@ -4424,7 +4424,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "ends_at_s" => 160.0,
             "ground_station_id" => "equator_prime",
             "direction" => "downlink",
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "cadence_downlink_executed",
               "schema_contract" => "proposed_contact.v1"
@@ -4604,7 +4604,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "dependency_timeline_ids" => ["timeline:cmd_prereq"],
             "exclusive_with_activity_ids" => ["dl_conflict"],
             "exclusive_with_timeline_ids" => ["timeline:dl_conflict"],
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "cadence_downlink_equator",
               "schema_contract" => "proposed_contact.v1"
@@ -4657,11 +4657,11 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "dependency_timeline_ids" => ["timeline:cmd_prereq"],
              "exclusive_with_activity_ids" => ["dl_conflict"],
              "exclusive_with_timeline_ids" => ["timeline:dl_conflict"],
-             "cadence_import_status" => "present",
-             "cadence_import_type" => "contact",
-             "cadence_import_id" => "cadence_downlink_equator",
-             "cadence_import_contract" => "proposed_contact.v1",
-             "has_cadence_import" => true,
+             "scheduler_handoff_status" => "present",
+             "scheduler_handoff_type" => "contact",
+             "scheduler_handoff_id" => "cadence_downlink_equator",
+             "scheduler_handoff_contract" => "proposed_contact.v1",
+             "has_scheduler_handoff" => true,
              "planned_activity" => %{
                "id" => "downlink_equator",
                "type" => "downlink",
@@ -4718,11 +4718,11 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "dependency_timeline_ids" => ["timeline:cmd_prereq"],
              "exclusive_with_activity_ids" => ["dl_conflict"],
              "exclusive_with_timeline_ids" => ["timeline:dl_conflict"],
-             "cadence_import_status" => "present",
-             "cadence_import_type" => "contact",
-             "cadence_import_id" => "cadence_downlink_equator",
-             "cadence_import_contract" => "proposed_contact.v1",
-             "has_cadence_import" => true
+             "scheduler_handoff_status" => "present",
+             "scheduler_handoff_type" => "contact",
+             "scheduler_handoff_id" => "cadence_downlink_equator",
+             "scheduler_handoff_contract" => "proposed_contact.v1",
+             "has_scheduler_handoff" => true
            } =
              Enum.find(
                report["operator_review_package"]["rows"],
@@ -4772,14 +4772,14 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "dependency_timeline_ids" => ["timeline:cmd_prereq"],
              "exclusive_with_activity_ids" => ["dl_conflict"],
              "exclusive_with_timeline_ids" => ["timeline:dl_conflict"],
-             "cadence_import_status" => "present",
-             "cadence_import_type" => "contact",
-             "cadence_import_id" => "cadence_downlink_equator",
-             "cadence_import_contract" => "proposed_contact.v1",
-             "has_cadence_import" => true
+             "scheduler_handoff_status" => "present",
+             "scheduler_handoff_type" => "contact",
+             "scheduler_handoff_id" => "cadence_downlink_equator",
+             "scheduler_handoff_contract" => "proposed_contact.v1",
+             "has_scheduler_handoff" => true
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "downlink_equator")
              )
 
@@ -4814,7 +4814,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "realized_type" => "command"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_upload")
              )
 
@@ -4924,7 +4924,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
                  "source_report_status_counts" => %{"matched" => 1},
                  "source_feedback_kind_counts" => %{"observation" => 1},
                  "source_match_strategy_counts" => %{"planned_activity_id" => 1},
-                 "source_cadence_import_status_counts" => %{"not_applicable" => 1},
+                 "source_scheduler_handoff_status_counts" => %{"not_applicable" => 1},
                  "source_realized_source_quality_counts" => %{"operator_verified" => 1},
                  "source_planned_protection_decision_counts" => %{"preserve" => 1},
                  "input_keys" => ["observation_success_rate"],
@@ -4973,7 +4973,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
                "schema_contract" => "realized_activity.v1",
                "trust_boundary" => "operator_supplied"
              }
-           } = List.first(report["cadence_import_manifest"]["rows"])
+           } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
              Schema.validate_artifact(report)
@@ -4991,7 +4991,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "ground_station_id" => "equator_prime",
             "direction" => "downlink",
             "estimated_throughput_mb" => 120.0,
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "cadence_downlink_equator",
               "schema_contract" => "proposed_contact.v1"
@@ -5061,7 +5061,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "realized_activity_ids" => ["provider_contact:1", "provider_contact:2"]
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "downlink_equator")
              )
 
@@ -5071,8 +5071,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "routes realized timeline feedback with duplicate planned timeline ids to ambiguity review" do
@@ -5166,7 +5166,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              }
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "provider_command_1")
              )
 
@@ -5176,8 +5176,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "completed contact with throughput shortfall requires variance review" do
@@ -5192,7 +5192,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "ground_station_id" => "equator_prime",
             "direction" => "downlink",
             "estimated_throughput_mb" => 120.0,
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "cadence_downlink_equator",
               "schema_contract" => "proposed_contact.v1"
@@ -5237,7 +5237,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "source_review_action" => "review_contact_variance"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "downlink_equator")
              )
 
@@ -5264,7 +5264,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "ends_at_s" => 220.0,
             "ground_station_id" => "equator_prime",
             "direction" => "command",
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "command",
               "external_id" => "cadence_cmd_upload",
               "schema_contract" => "planned_activity.v1"
@@ -5543,7 +5543,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             "ends_at_s" => 220.0,
             "ground_station_id" => "equator_prime",
             "direction" => "command",
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "command",
               "external_id" => "cadence_cmd_upload",
               "schema_contract" => "planned_activity.v1"
@@ -5586,7 +5586,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "source_review_action" => "review_command_exception"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_upload")
              )
 
@@ -5686,7 +5686,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "observation_success_factor_source" => "realized_activity.completed_fraction"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "obs_partial")
              )
 
@@ -5835,7 +5835,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     import_row =
       Enum.find(
-        report["cadence_import_manifest"]["rows"],
+        report["scheduler_handoff_manifest"]["rows"],
         &(&1["activity_id"] == "burn_cleanup")
       )
 
@@ -5862,8 +5862,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "derives maneuver success feedback from provider maneuver result aliases" do
@@ -5926,7 +5926,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "maneuver_result" => "accepted,failed"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "burn_cleanup")
              )
 
@@ -5936,8 +5936,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "classifies realized-only command-directed contacts as command feedback" do
@@ -5986,7 +5986,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "feedback_kind" => "command",
              "realized_type" => "planned_contact",
              "command_success" => true
-           } = List.first(report["cadence_import_manifest"]["rows"])
+           } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
              Schema.validate_artifact(report)
@@ -6046,7 +6046,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "realized_type" => "planned_contact",
              "direction" => "command",
              "command_success" => true
-           } = List.first(report["cadence_import_manifest"]["rows"])
+           } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
              Schema.validate_artifact(report)
@@ -6114,7 +6114,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "command_success" => true,
              "command_success_factor" => 0.5,
              "command_success_factor_source" => "realized_activity.completed_fraction"
-           } = List.first(report["cadence_import_manifest"]["rows"])
+           } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
              Schema.validate_artifact(report)
@@ -6168,7 +6168,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "realized_type" => "planned_contact",
              "direction" => "uplink",
              "command_success" => true
-           } = List.first(report["cadence_import_manifest"]["rows"])
+           } = List.first(report["scheduler_handoff_manifest"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
              Schema.validate_artifact(report)
@@ -6353,14 +6353,14 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
            } = report["operator_review_package"]
 
     assert %{
-             "schema_contract" => "cadence_import_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v1",
              "source_artifact_type" => "timeline_feedback_report.v1",
              "row_count" => 3,
              "ready_count" => 1,
              "review_required_count" => 1,
              "blocked_count" => 1,
              "missing_import_count" => 1
-           } = report["cadence_import_manifest"]
+           } = report["scheduler_handoff_manifest"]
 
     assert %{
              "activity_id" => "obs_1",
@@ -6368,7 +6368,10 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "import_status" => "ready_for_import",
              "source_review_action" => "record_realized_completion"
            } =
-             Enum.find(report["cadence_import_manifest"]["rows"], &(&1["activity_id"] == "obs_1"))
+             Enum.find(
+               report["scheduler_handoff_manifest"]["rows"],
+               &(&1["activity_id"] == "obs_1")
+             )
 
     assert %{
              "activity_id" => "obs_1",
@@ -6401,8 +6404,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "routes completed feedback over timing variance threshold to review" do
@@ -6457,7 +6460,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "timing_variance_status" => "exceeds_threshold"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "obs_late")
              )
 
@@ -6467,8 +6470,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "preserves unsupported realized statuses for review" do
@@ -6516,7 +6519,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "unsupported_realized_status" => "not_supported"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "obs_1")
              )
 
@@ -6526,8 +6529,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "uses provider realized_status when feedback status is a match state" do
@@ -6581,8 +6584,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "derives realized status from lifecycle event feedback" do
@@ -6820,7 +6823,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     import_row =
       Enum.find(
-        report["cadence_import_manifest"]["rows"],
+        report["scheduler_handoff_manifest"]["rows"],
         &(&1["activity_id"] == "dl_station_calendar")
       )
 
@@ -6833,11 +6836,11 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
-  test "completed contact feedback with missing Cadence import identity remains review-gated" do
+  test "completed contact feedback with missing scheduler handoff identity remains review-gated" do
     report =
       OrbitalDynamics.TimelineFeedbackReport.reconcile(
         [
@@ -6866,23 +6869,23 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert %{
              "activity_id" => "dl_missing_import",
              "status" => "matched",
-             "cadence_import_status" => "missing",
-             "has_cadence_import" => false
+             "scheduler_handoff_status" => "missing",
+             "has_scheduler_handoff" => false
            } = Enum.find(report["rows"], &(&1["activity_id"] == "dl_missing_import"))
 
     assert %{
              "activity_id" => "cmd_missing_import",
              "status" => "matched",
-             "cadence_import_status" => "missing",
-             "has_cadence_import" => false
+             "scheduler_handoff_status" => "missing",
+             "has_scheduler_handoff" => false
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_missing_import"))
 
     assert %{
              "activity_id" => "dl_missing_import",
              "approval_status" => "operator_review_required",
-             "required_operator_action" => "prepare_cadence_import",
+             "required_operator_action" => "prepare_scheduler_handoff",
              "reason" =>
-               "realized contact completed but planned contact is missing Cadence import identity"
+               "realized contact completed but planned contact is missing scheduler handoff identity"
            } =
              Enum.find(
                report["operator_review_package"]["rows"],
@@ -6892,9 +6895,9 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert %{
              "activity_id" => "cmd_missing_import",
              "approval_status" => "operator_review_required",
-             "required_operator_action" => "prepare_cadence_import",
+             "required_operator_action" => "prepare_scheduler_handoff",
              "reason" =>
-               "realized command activity executed but planned command is missing Cadence import identity"
+               "realized command activity executed but planned command is missing scheduler handoff identity"
            } =
              Enum.find(
                report["operator_review_package"]["rows"],
@@ -6904,31 +6907,31 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert %{
              "activity_id" => "dl_missing_import",
              "import_action" => "review_realized_feedback",
-             "import_status" => "blocked_missing_cadence_import",
-             "source_review_action" => "prepare_cadence_import",
-             "cadence_import_status" => "missing",
-             "has_cadence_import" => false
+             "import_status" => "blocked_missing_scheduler_handoff",
+             "source_review_action" => "prepare_scheduler_handoff",
+             "scheduler_handoff_status" => "missing",
+             "has_scheduler_handoff" => false
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "dl_missing_import")
              )
 
     assert %{
              "activity_id" => "cmd_missing_import",
              "import_action" => "review_realized_feedback",
-             "import_status" => "blocked_missing_cadence_import",
-             "source_review_action" => "prepare_cadence_import",
-             "cadence_import_status" => "missing",
-             "has_cadence_import" => false
+             "import_status" => "blocked_missing_scheduler_handoff",
+             "source_review_action" => "prepare_scheduler_handoff",
+             "scheduler_handoff_status" => "missing",
+             "has_scheduler_handoff" => false
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_missing_import")
              )
 
-    assert report["cadence_import_manifest"]["missing_import_count"] == 2
-    assert report["cadence_import_manifest"]["blocked_count"] == 2
+    assert report["scheduler_handoff_manifest"]["missing_import_count"] == 2
+    assert report["scheduler_handoff_manifest"]["blocked_count"] == 2
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
              Schema.validate_artifact(report)
@@ -6936,8 +6939,8 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 
   test "completed feedback for blocked or rejected planned work stays review-gated" do
@@ -6953,7 +6956,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             ends_at_s: 20.0,
             ground_station_id: :equator_prime,
             approval_status: :blocked_by_policy,
-            cadence_import: %{activity_type: :command, external_id: :cmd_blocked}
+            scheduler_handoff: %{activity_type: :command, external_id: :cmd_blocked}
           },
           %{
             id: :cmd_status_blocked,
@@ -6965,7 +6968,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             ground_station_id: :equator_prime,
             status: :blocked_by_policy,
             approval_status: :approved,
-            cadence_import: %{activity_type: :command, external_id: :cmd_status_blocked}
+            scheduler_handoff: %{activity_type: :command, external_id: :cmd_status_blocked}
           },
           %{
             id: :dl_rejected,
@@ -6976,7 +6979,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
             ends_at_s: 40.0,
             ground_station_id: :equator_prime,
             approval_status: :rejected,
-            cadence_import: %{activity_type: :contact, external_id: :dl_rejected}
+            scheduler_handoff: %{activity_type: :contact, external_id: :dl_rejected}
           }
         ],
         [
@@ -7006,7 +7009,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "status" => "matched",
              "planned_operator_action" => "resolve_blocked_activity",
              "realized_status" => "executed",
-             "cadence_import_status" => "present"
+             "scheduler_handoff_status" => "present"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_blocked"))
 
     assert %{
@@ -7015,7 +7018,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "planned_operator_action" => "resolve_blocked_activity",
              "planned_operator_action_reason" => "activity_status_blocked_by_policy",
              "realized_status" => "executed",
-             "cadence_import_status" => "present"
+             "scheduler_handoff_status" => "present"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_status_blocked"))
 
     assert %{
@@ -7023,7 +7026,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "status" => "matched",
              "planned_operator_action" => "resolve_rejected_activity",
              "realized_status" => "completed",
-             "cadence_import_status" => "present"
+             "scheduler_handoff_status" => "present"
            } = Enum.find(report["rows"], &(&1["activity_id"] == "dl_rejected"))
 
     assert %{
@@ -7067,7 +7070,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "source_review_action" => "resolve_blocked_activity"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_blocked")
              )
 
@@ -7079,7 +7082,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "planned_operator_action_reason" => "activity_status_blocked_by_policy"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "cmd_status_blocked")
              )
 
@@ -7090,7 +7093,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
              "source_review_action" => "resolve_rejected_activity"
            } =
              Enum.find(
-               report["cadence_import_manifest"]["rows"],
+               report["scheduler_handoff_manifest"]["rows"],
                &(&1["activity_id"] == "dl_rejected")
              )
 
@@ -7100,7 +7103,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(report["operator_review_package"])
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(report["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(report["scheduler_handoff_manifest"])
   end
 end

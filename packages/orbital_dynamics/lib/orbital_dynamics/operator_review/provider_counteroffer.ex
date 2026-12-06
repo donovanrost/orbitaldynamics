@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.OperatorReview.ProviderCounteroffer do
         "action" => action,
         "required_operator_action" => action,
         "approval_status" => "operator_review_required",
-        "cadence_import_status" => "present",
+        "scheduler_handoff_status" => "present",
         "reason" => review_reason(counteroffer_id, status),
         "source_provider_counteroffer" => row
       }

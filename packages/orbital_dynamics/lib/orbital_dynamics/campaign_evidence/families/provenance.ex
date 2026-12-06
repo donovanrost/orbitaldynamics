@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     %{
       "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
       "operator_authority" => "not_granted_by_#{name}_replay_summary",
-      "cadence_write" => "not_performed_by_summary",
+      "scheduler_write" => "not_performed_by_summary",
       "candidate_generation" => "not_performed_by_summary"
     }
   end

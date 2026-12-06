@@ -8,11 +8,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Provena
 
   @counts ~w(
     import_eligible_count import_ineligible_count handoff_only_count execution_allowed_count
-    execution_denied_count cadence_write_allowed_count cadence_write_denied_count
+    execution_denied_count scheduler_write_allowed_count scheduler_write_denied_count
     operator_authority_granted_count operator_authority_denied_count gate_count
     passed_gate_count review_gate_count analysis_gate_count blocked_gate_count
     non_passed_gate_count ready_for_import_count manifest_review_required_count
-    blocked_import_count missing_import_count invalid_cadence_import_count
+    blocked_import_count missing_import_count invalid_scheduler_handoff_count
     review_required_count current_freshness_count stale_freshness_count
     unknown_freshness_count schema_validation_pass_count schema_validation_fail_count
     schema_validation_error_count schema_validation_warning_count
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Provena
     readiness_level_counts import_classification_counts status_counts
     execution_boundary_counts analysis_mode_source_counts analysis_mode_counts
     freshness_status_counts schema_validation_status_counts import_status_counts
-    cadence_import_status_counts adapter_boundary_status_counts
+    scheduler_handoff_status_counts adapter_boundary_status_counts
     resource_availability_reason_counts station_availability_reason_counts
     resource_blocking_dimension_counts review_type_counts import_action_counts
     source_review_type_counts
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Provena
   @projected_counts ~w(
     gate_count passed_gate_count review_gate_count analysis_gate_count blocked_gate_count
     ready_for_import_count manifest_review_required_count blocked_import_count
-    missing_import_count invalid_cadence_import_count review_required_count
+    missing_import_count invalid_scheduler_handoff_count review_required_count
     current_freshness_count stale_freshness_count unknown_freshness_count
     schema_validation_pass_count schema_validation_fail_count schema_validation_error_count
     schema_validation_warning_count schema_validation_remediation_count
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Provena
   @projected_maps ~w(
     readiness_level_counts import_classification_counts status_counts analysis_mode_counts
     freshness_status_counts schema_validation_status_counts import_status_counts
-    cadence_import_status_counts adapter_boundary_status_counts
+    scheduler_handoff_status_counts adapter_boundary_status_counts
     resource_availability_reason_counts station_availability_reason_counts
     resource_blocking_dimension_counts review_type_counts import_action_counts
     source_review_type_counts
@@ -93,14 +93,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Provena
              [
                {:positive_sum,
                 ~w(manifest_review_required_count missing_import_count blocked_import_count
-                   invalid_cadence_import_count import_ineligible_count)},
+                   invalid_scheduler_handoff_count import_ineligible_count)},
                {:nonempty_map, "import_action_counts"}
              ]},
             {"branch_local_execution_boundary_pressure",
              [
                {:any_nonempty_map, ~w(execution_boundary_counts analysis_mode_source_counts)},
                {:positive_sum,
-                ~w(handoff_only_count execution_denied_count cadence_write_denied_count
+                ~w(handoff_only_count execution_denied_count scheduler_write_denied_count
                    operator_authority_denied_count)}
              ]},
             {"branch_local_resource_pressure",

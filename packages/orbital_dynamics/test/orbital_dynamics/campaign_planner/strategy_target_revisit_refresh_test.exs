@@ -352,7 +352,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitRefreshTest do
              "target_branch_identity" => "revisit_morning"
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["branch_id"] == "derived_target_revisit_target_a_revisit_morning" and
                    &1["import_action"] in [
                      "review_strategy_branch_alternative",

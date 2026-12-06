@@ -43,7 +43,13 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceOperationalImportEligibi
       source_gates,
       source
     )
-    |> validate_cadence_handoff(artifact, expected_sources, source_reports, source_gates, source)
+    |> validate_scheduler_handoff_fields(
+      artifact,
+      expected_sources,
+      source_reports,
+      source_gates,
+      source
+    )
   end
 
   def validate_source(issues, _artifact, _source_field, _source), do: issues
@@ -98,32 +104,33 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceOperationalImportEligibi
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_reports,
          source_gates,
          source
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_readiness_row?(&1, source))
+    import_rows =
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_readiness_row?(&1, source))
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain the exact Repair source operational-readiness summary import rows"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source operational-readiness summary identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_reports,
       [
@@ -133,7 +140,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceOperationalImportEligibi
       "must match the enclosing Repair source operational-readiness summary projection"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_gates,
       [
@@ -144,7 +151,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceOperationalImportEligibi
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _expected_sources,
@@ -163,7 +170,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceOperationalImportEligibi
       readiness_source?(row_source(row), source)
   end
 
-  defp cadence_readiness_row?(row, source) do
+  defp scheduler_handoff_readiness_row?(row, source) do
     (Map.get(row, "source_review_type") == "operational_readiness_review" or
        Map.get(row, "import_action") == "review_operational_readiness") and
       readiness_source?(row_source(row), source)

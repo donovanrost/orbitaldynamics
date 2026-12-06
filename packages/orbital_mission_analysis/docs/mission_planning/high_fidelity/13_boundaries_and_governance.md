@@ -16,7 +16,7 @@ Expected inputs from Cadence or adjacent systems:
 - mission objectives
 - policy bundles
 
-Expected outputs to Cadence:
+Expected outputs to the scheduler:
 
 - proposed activities
 - proposed contacts
@@ -58,7 +58,7 @@ Candidate APIs:
 - merge plan deltas
 - classify policy decisions
 - build operator review package
-- build Cadence import package
+- build scheduler handoff package
 - run simulation/rehearsal
 - produce planning observability report
 

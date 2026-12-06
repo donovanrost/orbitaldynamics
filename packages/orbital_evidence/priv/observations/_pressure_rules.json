@@ -197,7 +197,7 @@
       "positive_int": ["blocked_import_count"]
     },
     {
-      "positive_int": ["invalid_cadence_import_count"]
+      "positive_int": ["invalid_scheduler_handoff_count"]
     },
     {
       "positive_int": ["import_ineligible_count"]
@@ -233,13 +233,13 @@
       "positive_int": ["blocked_import_count"]
     },
     {
-      "positive_int": ["invalid_cadence_import_count"]
+      "positive_int": ["invalid_scheduler_handoff_count"]
     },
     {
       "nonempty": ["import_status_counts"]
     },
     {
-      "nonempty": ["cadence_import_status_counts"]
+      "nonempty": ["scheduler_handoff_status_counts"]
     }
   ],
   "quality_gate_branch_local_resource_pressure": [

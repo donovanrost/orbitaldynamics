@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateSummaryContracts do
     |> expect_one_of(path, summary, "status", capability.gate_statuses)
     |> expect_equal(path, summary, "handoff_only", true)
     |> expect_equal(path, summary, "execution_allowed", false)
-    |> expect_equal(path, summary, "cadence_write_allowed", false)
+    |> expect_equal(path, summary, "scheduler_write_allowed", false)
     |> expect_equal(path, summary, "operator_authority_granted", false)
     |> expect_one_of(path, summary, "execution_boundary", [
       "adapter_handoff_only",
@@ -161,9 +161,9 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateSummaryContracts do
       %{} = assumptions ->
         [
           {"source", "quality_gate_report.v1"},
-          {"execution_boundary", "artifact_only_no_cadence_write"},
+          {"execution_boundary", "artifact_only_no_scheduler_write"},
           {"operator_authority", "not_granted_by_quality_gate_summary"},
-          {"cadence_write", "not_performed_by_summary"},
+          {"scheduler_write", "not_performed_by_summary"},
           {"command_execution", "not_performed_by_summary"}
         ]
         |> Enum.reduce(issues, fn {field, expected}, acc ->

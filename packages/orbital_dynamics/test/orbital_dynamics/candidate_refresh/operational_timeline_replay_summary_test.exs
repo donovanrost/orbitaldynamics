@@ -30,12 +30,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
       |> Map.put("feedback_kind_counts", %{"stale_feedback_kind" => 99})
       |> Map.put("match_strategy_counts", %{"stale_match_strategy" => 99})
       |> Map.put("activity_id_counts", %{"stale_activity" => 99})
-      |> Map.put("cadence_import_status_counts", %{"stale_import_status" => 99})
+      |> Map.put("scheduler_handoff_status_counts", %{"stale_import_status" => 99})
       |> Map.merge(%{
         "activity_status_counts" => %{"stale_activity_status" => 99},
         "approval_status_counts" => %{"stale_approval_status" => 99},
         "required_operator_action_counts" => %{"stale_required_action" => 99},
-        "cadence_import_status_counts" => %{"stale_cadence_import_status" => 99},
+        "scheduler_handoff_status_counts" => %{"stale_scheduler_handoff_status" => 99},
         "operational_kind_counts" => %{"stale_operational_kind" => 99},
         "timeline_integrity_issue_count" => 99,
         "dependency_issue_count" => 99,
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
              "source_report_operational_timeline_required_operator_action_counts" => %{
                "review_activity_approval" => 1
              },
-             "source_report_operational_timeline_cadence_import_status_counts" => %{
+             "source_report_operational_timeline_scheduler_handoff_status_counts" => %{
                "missing" => 1
              },
              "source_report_operational_timeline_branch_local_operational_timeline_pressure" =>
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
                  "activity_status_counts" => %{"planned" => 1},
                  "approval_status_counts" => %{"not_evaluated" => 1},
                  "required_operator_action_counts" => %{"review_activity_approval" => 1},
-                 "cadence_import_status_counts" => %{"missing" => 1},
+                 "scheduler_handoff_status_counts" => %{"missing" => 1},
                  "timeline_integrity_issue_count" => 0,
                  "dependency_integrity_issue_count" => 0,
                  "exclusivity_integrity_issue_count" => 0,
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
       "activity_status_counts" => %{"planned" => 1},
       "approval_status_counts" => %{"not_evaluated" => 1},
       "required_operator_action_counts" => %{"review_activity_approval" => 1},
-      "cadence_import_status_counts" => %{"missing" => 1},
+      "scheduler_handoff_status_counts" => %{"missing" => 1},
       "timeline_integrity_issue_count" => 0,
       "dependency_integrity_issue_count" => 0,
       "exclusivity_integrity_issue_count" => 0,
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
         "timeline_mutation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_operational_timeline_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
              "source_report_operational_timeline_required_operator_action_counts" => %{
                "review_activity_approval" => 1
              },
-             "source_report_operational_timeline_cadence_import_status_counts" => %{
+             "source_report_operational_timeline_scheduler_handoff_status_counts" => %{
                "missing" => 1
              },
              "source_report_operational_timeline_branch_local_operational_timeline_pressure" =>
@@ -268,10 +268,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
                "exact_ops_reservation" => 1
              },
              "source_report_operational_timeline_required_operator_action_counts" => %{
-               "prepare_cadence_import" => 1,
+               "prepare_scheduler_handoff" => 1,
                "review_activity_approval" => 1
              },
-             "source_report_operational_timeline_cadence_import_status_counts" => %{
+             "source_report_operational_timeline_scheduler_handoff_status_counts" => %{
                "missing" => 2
              },
              "source_reports" => %{
@@ -290,10 +290,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
                  "activity_status_counts" => %{"planned" => 2},
                  "approval_status_counts" => %{"approved" => 1, "pending" => 1},
                  "required_operator_action_counts" => %{
-                   "prepare_cadence_import" => 1,
+                   "prepare_scheduler_handoff" => 1,
                    "review_activity_approval" => 1
                  },
-                 "cadence_import_status_counts" => %{
+                 "scheduler_handoff_status_counts" => %{
                    "missing" => 2
                  },
                  "station_reservation_evidence_row_count" => 1,
@@ -324,10 +324,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
              "activity_status_counts" => %{"planned" => 2},
              "approval_status_counts" => %{"approved" => 1, "pending" => 1},
              "required_operator_action_counts" => %{
-               "prepare_cadence_import" => 1,
+               "prepare_scheduler_handoff" => 1,
                "review_activity_approval" => 1
              },
-             "cadence_import_status_counts" => %{"missing" => 2},
+             "scheduler_handoff_status_counts" => %{"missing" => 2},
              "station_reservation_evidence_row_count" => 1,
              "station_reservation_expiration_evidence_row_count" => 1,
              "trust_boundaries" => [
@@ -370,7 +370,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
     assert summary["input_keys"] == []
     assert summary["activity_id_counts"] == %{}
     assert summary["operational_kind_counts"] == %{}
-    assert summary["cadence_import_status_counts"] == %{}
+    assert summary["scheduler_handoff_status_counts"] == %{}
     assert summary["timeline_integrity_issue_count"] == 0
     assert summary["dependency_integrity_issue_count"] == 0
     assert summary["exclusivity_integrity_issue_count"] == 0
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineReplaySummaryTest 
             "activity_status_counts" => %{},
             "approval_status_counts" => %{},
             "required_operator_action_counts" => %{"review_activity_approval" => 1},
-            "cadence_import_status_counts" => %{},
+            "scheduler_handoff_status_counts" => %{},
             "timeline_integrity_issue_count" => 0,
             "dependency_integrity_issue_count" => 0,
             "exclusivity_integrity_issue_count" => 0,

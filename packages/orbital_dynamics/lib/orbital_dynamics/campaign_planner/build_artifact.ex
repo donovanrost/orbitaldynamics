@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
   alias Orbital.Artifact.Encoding
 
   alias OrbitalDynamics.Communications.CommandWindow
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperationalReadiness
   alias Orbital.Studies.ResultSet
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
       "ranking_explanation" => Map.fetch!(attrs, :ranking_explanation)
     }
     |> attach_operator_review()
-    |> attach_cadence_import()
+    |> attach_scheduler_handoff()
     |> attach_operational_readiness_reports()
   end
 
@@ -67,13 +67,13 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
     artifact
     |> Map.drop([
       "operator_review_package",
-      "cadence_import_manifest",
+      "scheduler_handoff_manifest",
       "operational_readiness_report",
       "quality_gate_report"
     ])
     |> Map.put("optimizer_search_trace", trace)
     |> attach_operator_review()
-    |> attach_cadence_import()
+    |> attach_scheduler_handoff()
     |> attach_operational_readiness_reports()
   end
 
@@ -81,8 +81,12 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildArtifact do
     Map.put(artifact, "operator_review_package", OperatorReview.from_campaign_artifact(artifact))
   end
 
-  defp attach_cadence_import(artifact) do
-    Map.put(artifact, "cadence_import_manifest", CadenceImport.from_campaign_artifact(artifact))
+  defp attach_scheduler_handoff(artifact) do
+    Map.put(
+      artifact,
+      "scheduler_handoff_manifest",
+      HandoffManifest.from_campaign_artifact(artifact)
+    )
   end
 
   defp attach_operational_readiness_reports(artifact) do

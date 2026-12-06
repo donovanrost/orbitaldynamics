@@ -65,15 +65,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_capacity_pack_review"},
           "rows" => [
             %{
-              "id" => "cadence_import:capacity_pack:import",
+              "id" => "scheduler_handoff:capacity_pack:import",
               "import_action" => "review_contact_allocation_capacity_pack",
               "source_review_type" => "contact_allocation_capacity_pack_review",
               "source_contact_allocation_capacity_pack" => %{
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
              "required_capacity_fraction" => 0.2,
              "required_capacity_fraction_source" => "default_reduced_capacity_policy",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_contact_allocation_capacity_pack",
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_allocation_capacity_pack",
              "trust_boundary" => "cadence_capacity_pack_review"
            } = List.first(import_branch["events"])
 
@@ -261,15 +261,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_refresh_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:candidate_diff:obs_old",
+              "id" => "scheduler_handoff:candidate_diff:obs_old",
               "source_review_type" => "candidate_diff_review",
               "source_review_action" => "review_candidate_diff",
               "import_action" => "review_candidate_diff",
@@ -438,7 +438,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
                  "refreshed_value" => 6.5
                }
              ],
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_candidate_diff",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.source_candidate_diff",
              "feedback_scope" => "candidate_diff",
              "trust_boundary" => "cadence_refresh_queue"
            } = List.first(observation_branch["events"])
@@ -525,15 +526,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_refresh_budget_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:refresh_budget:limit",
+              "id" => "scheduler_handoff:refresh_budget:limit",
               "source_review_type" => "refresh_budget_review",
               "source_review_action" => "review_refresh_budget",
               "import_action" => "review_refresh_budget",
@@ -587,12 +588,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
            } = review_branch["repair_result"]["source_refresh_budget_report"]
 
     import_branch =
-      branch(artifact, "derived_refresh_budget_pressure_cadence_import:refresh_budget:limit")
+      branch(artifact, "derived_refresh_budget_pressure_scheduler_handoff:refresh_budget:limit")
 
     assert %{
              "type" => "refresh_budget_pressure",
              "relaxed_max_candidate_activities" => 2,
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.refresh_budget_review",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.refresh_budget_review",
              "trust_boundary" => "cadence_refresh_budget_queue"
            } = List.first(import_branch["events"])
 
@@ -632,15 +634,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_freshness_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:freshness:unknown",
+              "id" => "scheduler_handoff:freshness:unknown",
               "source_review_type" => "freshness_review",
               "source_review_action" => "review_refresh_freshness",
               "import_action" => "review_refresh_freshness",
@@ -682,13 +684,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewRowPressureTest do
     assert stale_branch["repair_result"]["repair_metadata"]["candidate_window_count"] > 0
 
     unknown_branch =
-      branch(artifact, "derived_refresh_freshness_pressure_cadence_import:freshness:unknown")
+      branch(artifact, "derived_refresh_freshness_pressure_scheduler_handoff:freshness:unknown")
 
     assert %{
              "type" => "refresh_freshness_pressure",
              "freshness_status" => "unknown",
              "unknown_reasons" => ["accepted_state_missing_quality"],
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.freshness_review",
+             "feedback_source" => "prior_plan.scheduler_handoff_manifest.rows.freshness_review",
              "trust_boundary" => "cadence_freshness_queue"
            } = List.first(unknown_branch["events"])
 

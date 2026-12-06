@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairTimelineTransitionHandoffContr
 
     issues
     |> validate_operator_review_handoff(artifact, source_rows)
-    |> validate_cadence_handoff(artifact, source_rows)
+    |> validate_scheduler_handoff_fields(artifact, source_rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -46,22 +46,22 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairTimelineTransitionHandoffContr
 
   defp validate_operator_review_handoff(issues, _artifact, _applications), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          applications
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_transition_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_transition_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(applications),
       "must contain one Repair timeline-transition import row per enclosing application"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       applications,
       [
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairTimelineTransitionHandoffContr
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _applications), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _applications), do: issues
 
   defp review_application?(%{} = application),
     do: Map.get(application, "requires_operator_review", false)
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairTimelineTransitionHandoffContr
       row_source(row) == @repair_transition_source
   end
 
-  defp cadence_transition_row?(row) do
+  defp scheduler_handoff_transition_row?(row) do
     (Map.get(row, "source_review_type") == "timeline_diff_review" or
        Map.get(row, "import_action") == "review_timeline_diff") and
       row_source(row) == @repair_transition_source

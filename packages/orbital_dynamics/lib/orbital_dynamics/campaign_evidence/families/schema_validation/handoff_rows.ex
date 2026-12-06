@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.SchemaValidation.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a schema validation review row."
+  @moduledoc "The scheduler handoff manifest row of a schema validation review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 

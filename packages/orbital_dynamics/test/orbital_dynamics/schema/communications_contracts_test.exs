@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
                "estimated_throughput_mb" => 120.0,
                "station_availability" => "available",
                "schedule_conflict_status" => "not_evaluated",
-               "cadence_import" => %{"schema_contract" => "proposed_contact.v1"}
+               "scheduler_handoff" => %{"schema_contract" => "proposed_contact.v1"}
              }
            ] = artifact["proposed_contacts"]
 

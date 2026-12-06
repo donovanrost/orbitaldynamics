@@ -1,7 +1,7 @@
 # Product Thesis
 
 OrbitalDynamics should be the mission-analysis and planning engine that can
-answer, explain, reproduce, and compare operational plan options for Cadence.
+answer, explain, reproduce, and compare operational plan options for the scheduler.
 Cadence should own user workflow, approvals, command/contact execution, realized
 operations, and durable operational audit trails.
 

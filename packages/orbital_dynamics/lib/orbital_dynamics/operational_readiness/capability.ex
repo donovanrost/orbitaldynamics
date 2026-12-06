@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperationalReadiness.Capability do
   @moduledoc false
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperationalReadiness.ImportEligibilitySummary
   alias OrbitalDynamics.OperationalReadiness.OperationalModeDecision
   alias OrbitalDynamics.OperationalReadiness.QualityGateSchemaValidationSummary
@@ -40,8 +40,8 @@ defmodule OrbitalDynamics.OperationalReadiness.Capability do
       readiness_levels: @readiness_levels,
       gate_statuses: @gate_statuses,
       freshness_statuses: @freshness_statuses,
-      import_statuses: CadenceImport.capability().import_statuses,
-      cadence_import_statuses: CadenceImport.capability().cadence_import_statuses,
+      import_statuses: HandoffManifest.capability().import_statuses,
+      scheduler_handoff_statuses: HandoffManifest.capability().scheduler_handoff_statuses,
       analysis_modes: OperationalModeDecision.analysis_modes(),
       analysis_mode_aliases: OperationalModeDecision.analysis_mode_aliases(),
       gates: [
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Capability do
         "operator_training",
         "resource_availability",
         "operator_review",
-        "cadence_import"
+        "scheduler_handoff"
       ],
       readiness_helpers: [
         :report,
@@ -87,8 +87,8 @@ defmodule OrbitalDynamics.OperationalReadiness.Capability do
         :quality_gate_import_readiness_routing_id_sets,
         :quality_gate_import_readiness_freshness_status_values,
         :quality_gate_import_readiness_import_status_values,
-        :quality_gate_import_readiness_cadence_import_status_values,
-        :quality_gate_cadence_import_row_context,
+        :quality_gate_import_readiness_scheduler_handoff_status_values,
+        :quality_gate_scheduler_handoff_row_context,
         :resource_availability_quality_gate,
         :execution_boundary_summary
       ],
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.OperationalReadiness.Capability do
         :quality_gate_unavailable_resource_reason_ids,
         :quality_gate_resource_blocking_dimension_counts,
         :quality_gate_resource_blocked_contact_id_maps,
-        :quality_gate_cadence_import_status_count_maps,
+        :quality_gate_scheduler_handoff_status_count_maps,
         :quality_gate_freshness_status_count_maps,
         :quality_gate_schema_validation_status_and_issue_counts,
         :quality_gate_timeline_publication_context
@@ -139,13 +139,13 @@ defmodule OrbitalDynamics.OperationalReadiness.Capability do
       quality_gate_contract: @quality_gate_schema_contract,
       handoff_artifacts: [
         "operator_review_package.v1",
-        "cadence_import_manifest.v1"
+        "scheduler_handoff_manifest.v1"
       ],
       handoff_review_type: "operational_readiness_review",
       handoff_import_action: "review_operational_readiness",
       known_limits: [
         :artifact_only,
-        :does_not_write_cadence,
+        :does_not_write_scheduler,
         :does_not_approve_operator_actions,
         :does_not_execute_commands,
         :uses_declared_review_and_import_evidence

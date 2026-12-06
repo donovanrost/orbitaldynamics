@@ -134,16 +134,16 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProducedSurfaceContractsTest do
          ["operator_review_package", "source_artifact_id"],
          "repair:drift"
        )},
-      {"$.cadence_import_manifest.provenance.source_artifact_id",
+      {"$.scheduler_handoff_manifest.provenance.source_artifact_id",
        put_in(
          context.repair,
-         ["cadence_import_manifest", "provenance", "source_artifact_id"],
+         ["scheduler_handoff_manifest", "provenance", "source_artifact_id"],
          "repair:drift"
        )},
-      {"$.cadence_import_manifest.provenance.source_repair_id",
+      {"$.scheduler_handoff_manifest.provenance.source_repair_id",
        put_in(
          context.repair,
-         ["cadence_import_manifest", "provenance", "source_repair_id"],
+         ["scheduler_handoff_manifest", "provenance", "source_repair_id"],
          "repair:drift"
        )},
       {"$.preserved_activities",

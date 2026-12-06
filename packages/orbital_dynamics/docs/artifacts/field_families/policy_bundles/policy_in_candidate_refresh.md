@@ -66,8 +66,8 @@ tools can tell whether accepted planning state, target geometry, and
 ground-station geometry came from explicit refresh fields, orbit-data adapters,
 mission-state spacecraft states, mission-state target/objective catalogs, or
 mission-state ground-network geometry. Candidate-refresh operator-review rows
-and derived Cadence-import rows preserve that same run-input source map, and
-Cadence import manifests also lift it into manifest provenance, so review queues
+and derived scheduler-handoff rows preserve that same run-input source map, and
+scheduler handoff manifests also lift it into manifest provenance, so review queues
 can route mission-state-derived refreshes without parsing the raw refresh
 artifact.
 Candidate diffs compare those feedback, station-capacity, station-calendar
@@ -95,7 +95,7 @@ resource state.
 Resource summaries synthesized from operational feedback preserve a declared
 feedback `trust_boundary` when present and otherwise fall back to
 `provenance.trust_boundary: operational_feedback`, so resource filter,
-operator-review, Cadence-import, and projection reports can distinguish
+operator-review, scheduler-handoff, and projection reports can distinguish
 feedback-sourced resource state from unknown-boundary summaries. Feedback
 availability overrides can also supply `suppressed_activity_types` and
 `incompatible_activity_types`, which candidate refresh normalizes through the
@@ -237,7 +237,7 @@ downstream strategy and review handoff. The same timeline-diff replay works
 after transition-application and review/import handoff:
 `timeline_transition_application_report.v1` application rows,
 `operator_review_package.v1` timeline-diff review rows, and
-`cadence_import_manifest.v1` review-timeline-diff rows are normalized back into
+`scheduler_handoff_manifest.v1` review-timeline-diff rows are normalized back into
 branch-local refresh evidence through their embedded
 `source_timeline_diff` payloads.
 Standalone
@@ -265,7 +265,7 @@ the derivation, timeline-feedback contract/row-count identity and trust-boundary
 summary, realized-row count, positive weighted-row count, and
 feedback-weight source labels, per-field/key feedback trust-boundary maps, and
 realized source-quality, row-status, feedback-kind, match-strategy,
-Cadence-import-status, protection-decision, execution-uncertainty declared/
+scheduler-handoff-status, protection-decision, execution-uncertainty declared/
 missing, and operational-feedback exclusion counts from the timeline-feedback
 handoff. Malformed
 provider-shaped realized row identities, invalid unit-interval realized telemetry such as
@@ -283,7 +283,7 @@ realized feedback. Candidate-refresh requests also replay standalone
 from root, accepted-planning-state, mission-state, and result-artifact wrapper
 inputs through the same realized feedback handoff, preserving source paths and
 inherited snapshot or wrapper trust boundaries in operational-feedback provenance.
-Operator-review-package `realized_feedback` rows and Cadence-import
+Operator-review-package `realized_feedback` rows and scheduler-handoff
 `review_realized_feedback` / `record_realized_feedback` rows also replay through
 that CandidateRefresh handoff, including nested
 `source_review_row.source_feedback` rows, so reviewed execution evidence can
@@ -313,11 +313,11 @@ same provenance as invalid feedback sections, negative or malformed
 downlink-demand and target-priority map entries are excluded from effective
 request feedback, and the same stable-ID key guard applies before explicit
 request feedback can affect branch scoring.
-Operator-review and Cadence-import replay rows use the same unit-interval guard
+Operator-review and scheduler-handoff replay rows use the same unit-interval guard
 for reviewed contact, observation, command, maneuver, and quality feedback
 factors, preserving invalid row factors as operational-feedback provenance
 instead of clamping them into derived strategy branches.
-Operator-review and Cadence import warning rows preserve the same operational
+Operator-review and scheduler handoff warning rows preserve the same operational
 feedback trust-boundary status, trust boundary, input keys, and source
 provenance so downstream review queues can route the warning without parsing
 warning text.
@@ -354,7 +354,7 @@ canonical `downlink_margin` field, and flattened handoff aliases
 `source_quality` and `trust_boundary` fields. Resource filter and projection reports
 preserve the same resource trust boundary and provenance on
 suppressed-candidate, projection, approval-context, operator-review, and
-Cadence import rows.
+scheduler handoff rows.
 
 ## Candidate Diff, Freshness, and Refresh Budget Reports
 
@@ -387,13 +387,13 @@ handoff queues can inspect the artifact-only model boundary without resolving
 the parent refresh artifact. Standalone
 `candidate_diff_report.v1` artifacts can also be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/2`, lifting invalidated candidates,
+`OrbitalDynamics.scheduler_handoff_manifest/2`, lifting invalidated candidates,
 unpaired semantic or ambiguous new candidates, and retained semantic-change
 rows into `candidate_diff_review` and `review_candidate_diff` gates without
 requiring a full candidate-refresh wrapper; those review/import rows preserve
 the same scoped downlink and collection context as row-level fields rather than
 leaving it only inside nested `candidate_diff` evidence. When prior operator-review packages
-or Cadence import manifests replay candidate-diff replacement rows into V3
+or scheduler handoff manifests replay candidate-diff replacement rows into V3
 branch-local refresh, the replayed branch events and staged replacement
 metadata preserve the same source-target metadata and target
 latitude/longitude/minimum-elevation fields, target-priority evidence, scoped
@@ -429,10 +429,10 @@ candidate IDs by row occurrence, so selecting one duplicate ID does not hide
 declaration, keeping refresh-trust and budget-gate imports explicit about their
 sampled-window, thin-filter, and artifact-only boundaries. They can
 also be normalized directly through `OrbitalDynamics.operator_review_package/1`
-and `OrbitalDynamics.cadence_import_manifest/2`, producing the same
+and `OrbitalDynamics.scheduler_handoff_manifest/2`, producing the same
 `freshness_review`/`review_refresh_freshness` and
 `refresh_budget_review`/`review_refresh_budget` gates without requiring a full
-candidate-refresh wrapper. The exported operator-review and Cadence-import row
+candidate-refresh wrapper. The exported operator-review and scheduler-handoff row
 schemas now reuse the nested `candidate_diff_report.v1`,
 `freshness_report.v1`, and `refresh_budget_report.v1` schemas for those
 `source_*` report fields instead of leaving them as opaque objects. The same

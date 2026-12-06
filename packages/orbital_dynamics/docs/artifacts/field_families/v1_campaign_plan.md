@@ -5,7 +5,7 @@ contracts are documented across focused sub-files in
 [`v1_campaign_plan/`](v1_campaign_plan/):
 
 - [overview.md](v1_campaign_plan/overview.md) — the `campaign_plan.v1` surface, planner entry points, and the inventory of reports embedded in a campaign artifact.
-- [operational_timeline_and_normalization.md](v1_campaign_plan/operational_timeline_and_normalization.md) — `operational_timeline_report.v1`, operator-review/Cadence-import vocabularies, activity normalization, timeline transition decisions, and protection helpers.
+- [operational_timeline_and_normalization.md](v1_campaign_plan/operational_timeline_and_normalization.md) — `operational_timeline_report.v1`, operator-review/scheduler-handoff vocabularies, activity normalization, timeline transition decisions, and protection helpers.
 - [contact_contention.md](v1_campaign_plan/contact_contention.md) — `contact_contention_report.v1` and `contact_contention_resolution_report.v1` for station- and spacecraft-scoped contention with advisory resolution policy.
 - [link_capacity.md](v1_campaign_plan/link_capacity.md) — `link_capacity_report.v1` station throughput rollups, downlink demand reconciliation, and review/import handoff.
 - [contact_allocation.md](v1_campaign_plan/contact_allocation.md) — `contact_allocation_report.v1` filtering, reduced-capacity packing, reservation/match status, and capacity-pack ledger semantics.

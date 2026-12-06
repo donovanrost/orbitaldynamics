@@ -255,10 +255,10 @@ defmodule OrbitalDynamics.Policy.RuleMatchBuilder do
           "review_queue_key" => RequirementContext.value(requirement, "review_queue_key"),
           "review_queue_keys" =>
             non_empty_list(RequirementContext.values(requirement, "review_queue_key")),
-          "cadence_import_status" =>
-            RequirementContext.value(requirement, "cadence_import_status"),
-          "cadence_import_statuses" =>
-            non_empty_list(RequirementContext.values(requirement, "cadence_import_status")),
+          "scheduler_handoff_status" =>
+            RequirementContext.value(requirement, "scheduler_handoff_status"),
+          "scheduler_handoff_statuses" =>
+            non_empty_list(RequirementContext.values(requirement, "scheduler_handoff_status")),
           "status" => RequirementContext.value(requirement, "status"),
           "statuses" => non_empty_list(RequirementContext.values(requirement, "status")),
           "approval_status" => RequirementContext.value(requirement, "approval_status"),

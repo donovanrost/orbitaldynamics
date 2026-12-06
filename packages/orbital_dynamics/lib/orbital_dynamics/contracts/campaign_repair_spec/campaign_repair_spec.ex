@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec do
       "command_window_report.v1",
       "maneuver_review_report.v1",
       "operator_review_package.v1",
-      "cadence_import_manifest.v1",
+      "scheduler_handoff_manifest.v1",
       "operational_readiness_report.v1",
       "operational_import_eligibility_summary.v1",
       "operational_readiness_gate_summary.v1",
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec do
 
   field :command_window_report, :map
   field :operator_review_package, :map
-  field :cadence_import_manifest, :map
+  field :scheduler_handoff_manifest, :map
   field :source_operational_readiness_report, :map
   field :source_operational_import_eligibility_summary, :map
   field :source_operational_readiness_gate_summary, :map

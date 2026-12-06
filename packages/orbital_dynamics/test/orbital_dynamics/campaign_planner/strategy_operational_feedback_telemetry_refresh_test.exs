@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_resource_suppression" and
                  &1["source_review_type"] == "resource_suppression" and
                  &1["branch_id"] == "derived_resource_availability_feedback" and
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_warning" and
                  &1["source_review_type"] == "warning" and
                  get_in(&1, ["source_review_row", "branch_id"]) ==
@@ -953,7 +953,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
       |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(recommendation_review, [

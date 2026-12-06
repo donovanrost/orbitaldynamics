@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
     assert Enum.all?(review_rows, &(&1["source_model_acceptance_report"] == expected_context))
 
     refute Enum.any?(
-             get_in(repair, ["cadence_import_manifest", "rows"]),
+             get_in(repair, ["scheduler_handoff_manifest", "rows"]),
              &(&1["source_review_type"] == "model_acceptance_review")
            )
   end
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceModelAcceptanceHandoffContr
   test "keeps additive source model-acceptance handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =

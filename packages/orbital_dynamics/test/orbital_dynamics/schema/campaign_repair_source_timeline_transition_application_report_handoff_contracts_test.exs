@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineTransitionApplicati
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&application_source?/1)
              |> Enum.map(&{row_source(&1), &1["timeline_id"]})
   end
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineTransitionApplicati
   } do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineTransitionApplicati
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if application_source?(row) do
             row
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineTransitionApplicati
     cadence_source_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> Map.put("source", wrong_source)
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineTransitionApplicati
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_timeline_application", "rank"], 99)
@@ -154,19 +154,19 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineTransitionApplicati
 
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source", review_source_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source", cadence_source_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source", cadence_source_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        cadence_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_timeline_application",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_timeline_application",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_timeline_application",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_timeline_application",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_timeline_application",
        cadence_copy_drift},
       {"$.operator_review_package.rows", eligibility_drift},
-      {"$.cadence_import_manifest.rows", eligibility_drift},
+      {"$.scheduler_handoff_manifest.rows", eligibility_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineTransitionApplicati
 
   defp application_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "timeline_diff_review" and
           row_source(&1) == @repair_source)
     )

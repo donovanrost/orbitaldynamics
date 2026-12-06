@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.PolicyTest do
              artifact_contract: "policy_decision.v1",
              validation_level: :artifact_contract,
              classifications: classifications,
-             cadence_import_statuses: cadence_import_statuses,
+             scheduler_handoff_statuses: scheduler_handoff_statuses,
              match_dimensions: match_dimensions,
              fallback_policy_fields: fallback_policy_fields,
              escalation_fields: escalation_fields,
@@ -28,8 +28,8 @@ defmodule OrbitalDynamics.PolicyTest do
              "blocked_by_policy"
            ]
 
-    assert cadence_import_statuses ==
-             OrbitalDynamics.CadenceImport.capability().cadence_import_statuses
+    assert scheduler_handoff_statuses ==
+             OrbitalDynamics.HandoffManifest.capability().scheduler_handoff_statuses
 
     assert Policy.capabilities().direction_aliases["up_link"] == "uplink"
     assert Policy.capabilities().direction_aliases["cmd"] == "command"
@@ -138,8 +138,8 @@ defmodule OrbitalDynamics.PolicyTest do
     assert :review_queues in match_dimensions
     assert :review_queue_key in match_dimensions
     assert :review_queue_keys in match_dimensions
-    assert :cadence_import_status in match_dimensions
-    assert :cadence_import_statuses in match_dimensions
+    assert :scheduler_handoff_status in match_dimensions
+    assert :scheduler_handoff_statuses in match_dimensions
     assert :contact_success in match_dimensions
     assert :contact_result in match_dimensions
     assert :contact_results in match_dimensions
@@ -693,13 +693,13 @@ defmodule OrbitalDynamics.PolicyTest do
                  end
 
     assert_raise ArgumentError,
-                 ~r/policy action rule cadence_import_statuses must be a list of non-empty strings/,
+                 ~r/policy action rule scheduler_handoff_statuses must be a list of non-empty strings/,
                  fn ->
                    Policy.normalize_approval_policy(%{
                      action_rules: [
                        %{
-                         id: "bad_cadence_import_statuses",
-                         cadence_import_statuses: ["missing", 42],
+                         id: "bad_scheduler_handoff_statuses",
+                         scheduler_handoff_statuses: ["missing", 42],
                          classification: "operator_review_required"
                        }
                      ]
@@ -707,13 +707,13 @@ defmodule OrbitalDynamics.PolicyTest do
                  end
 
     assert_raise ArgumentError,
-                 ~r/policy action rule cadence_import_status must be one of/,
+                 ~r/policy action rule scheduler_handoff_status must be one of/,
                  fn ->
                    Policy.normalize_approval_policy(%{
                      action_rules: [
                        %{
-                         id: "bad_cadence_import_status",
-                         cadence_import_status: "provider_custom",
+                         id: "bad_scheduler_handoff_status",
+                         scheduler_handoff_status: "provider_custom",
                          classification: "operator_review_required"
                        }
                      ]
@@ -721,13 +721,13 @@ defmodule OrbitalDynamics.PolicyTest do
                  end
 
     assert_raise ArgumentError,
-                 ~r/policy action rule cadence_import_statuses must use values from/,
+                 ~r/policy action rule scheduler_handoff_statuses must use values from/,
                  fn ->
                    Policy.normalize_approval_policy(%{
                      action_rules: [
                        %{
-                         id: "bad_cadence_import_status_value",
-                         cadence_import_statuses: ["missing", "provider_custom"],
+                         id: "bad_scheduler_handoff_status_value",
+                         scheduler_handoff_statuses: ["missing", "provider_custom"],
                          classification: "operator_review_required"
                        }
                      ]
@@ -1252,7 +1252,7 @@ defmodule OrbitalDynamics.PolicyTest do
              Schema.validate_artifact(decision)
   end
 
-  test "matches approval requirements by Cadence import status" do
+  test "matches approval requirements by scheduler handoff status" do
     {status, [requirement], matches, decision} =
       Policy.decide(
         [
@@ -1263,23 +1263,23 @@ defmodule OrbitalDynamics.PolicyTest do
             "requirement_type" => "command_review",
             "activity_context" => %{
               "direction" => "command",
-              "cadence_import_status" => "missing"
+              "scheduler_handoff_status" => "missing"
             }
           }
         ],
         [],
-        %{"id" => "cadence_import_policy_branch", "events" => []},
+        %{"id" => "scheduler_handoff_policy_branch", "events" => []},
         %{},
         %{
           action_rules: [
             %{
               id: "missing_import_boundary",
-              cadence_import_statuses: ["missing", "invalid"],
+              scheduler_handoff_statuses: ["missing", "invalid"],
               classification: "operator_review_required",
-              reason: "missing Cadence import metadata requires adapter review",
+              reason: "missing scheduler handoff metadata requires adapter review",
               escalation_queue: "mission_planning",
               escalation_role: "mission_planner",
-              required_authority: "cadence_import_boundary_authority"
+              required_authority: "scheduler_handoff_boundary_authority"
             }
           ]
         }
@@ -1291,9 +1291,9 @@ defmodule OrbitalDynamics.PolicyTest do
     assert [
              %{
                "rule_id" => "missing_import_boundary",
-               "cadence_import_status" => "missing",
+               "scheduler_handoff_status" => "missing",
                "escalation_queue" => "mission_planning",
-               "required_authority" => "cadence_import_boundary_authority"
+               "required_authority" => "scheduler_handoff_boundary_authority"
              }
            ] = matches
 
@@ -1322,7 +1322,7 @@ defmodule OrbitalDynamics.PolicyTest do
             "activity_context" => %{
               "review_queues" => ["resource_projection_review", "review_resource_projection"],
               "review_queue_keys" => [review_queue_key],
-              "cadence_import_statuses" => ["missing", "invalid"],
+              "scheduler_handoff_statuses" => ["missing", "invalid"],
               "statuses" => ["queued", "pending"],
               "approval_statuses" => ["operator_review_required"]
             }
@@ -1337,7 +1337,7 @@ defmodule OrbitalDynamics.PolicyTest do
               id: "list_context_review_queue_priority",
               review_queue: "resource_projection_review",
               review_queue_key: review_queue_key,
-              cadence_import_status: "missing",
+              scheduler_handoff_status: "missing",
               statuses: ["pending"],
               approval_status: "operator_review_required",
               classification: "operator_review_required",
@@ -1355,7 +1355,7 @@ defmodule OrbitalDynamics.PolicyTest do
                "rule_id" => "list_context_review_queue_priority",
                "review_queues" => ["resource_projection_review", "review_resource_projection"],
                "review_queue_keys" => [^review_queue_key],
-               "cadence_import_statuses" => ["missing", "invalid"],
+               "scheduler_handoff_statuses" => ["missing", "invalid"],
                "statuses" => ["queued", "pending"],
                "approval_statuses" => ["operator_review_required"]
              }
@@ -1858,7 +1858,7 @@ defmodule OrbitalDynamics.PolicyTest do
             "requirement_type" => "command_review",
             "activity_context" => %{
               "direction" => "command",
-              "cadence_import_status" => "missing"
+              "scheduler_handoff_status" => "missing"
             }
           }
         ],
@@ -1971,10 +1971,10 @@ defmodule OrbitalDynamics.PolicyTest do
 
     assert Enum.any?(
              matches,
-             &(&1["rule_id"] == "missing_cadence_import_review" and
+             &(&1["rule_id"] == "missing_scheduler_handoff_review" and
                  &1["activity_id"] == "missing_import_cmd" and
-                 &1["cadence_import_status"] == "missing" and
-                 &1["required_authority"] == "cadence_import_boundary_authority")
+                 &1["scheduler_handoff_status"] == "missing" and
+                 &1["required_authority"] == "scheduler_handoff_boundary_authority")
            )
 
     assert Enum.any?(
@@ -3629,28 +3629,28 @@ defmodule OrbitalDynamics.PolicyTest do
            %{
              "type" => "operational_readiness_pressure",
              "feedback_scope" => "operational_readiness",
-             "readiness_gate_id" => "cadence_import",
+             "readiness_gate_id" => "scheduler_handoff",
              "operational_readiness_status" => "review_required",
              "import_classification" => "review_only",
              "import_blocked" => true,
              "blocked_import_count" => 1,
-             "invalid_cadence_import_count" => 0,
-             "import_status_counts" => %{"blocked_missing_cadence_import" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "invalid_scheduler_handoff_count" => 0,
+             "import_status_counts" => %{"blocked_missing_scheduler_handoff" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "required_operator_action" => "review_operational_readiness"
            }},
           {"quality_gate_import_invalid",
            %{
              "type" => "quality_gate_pressure",
              "feedback_scope" => "quality_gate",
-             "gate_id" => "cadence_import",
+             "gate_id" => "scheduler_handoff",
              "quality_gate_status" => "review_required",
              "import_classification" => "review_only",
              "import_blocked" => true,
              "blocked_import_count" => 0,
-             "invalid_cadence_import_count" => 1,
-             "cadence_import_status_counts" => %{"invalid" => 1},
-             "blocked_import_quality_gate_row_ids" => ["quality_gate:cadence_import:blocked"],
+             "invalid_scheduler_handoff_count" => 1,
+             "scheduler_handoff_status_counts" => %{"invalid" => 1},
+             "blocked_import_quality_gate_row_ids" => ["quality_gate:scheduler_handoff:blocked"],
              "required_operator_action" => "review_operational_readiness"
            }}
         ] do
@@ -3672,28 +3672,28 @@ defmodule OrbitalDynamics.PolicyTest do
            %{
              "type" => "operational_readiness_pressure",
              "feedback_scope" => "operational_readiness",
-             "readiness_gate_id" => "cadence_import",
+             "readiness_gate_id" => "scheduler_handoff",
              "operational_readiness_status" => "review_required",
              "import_classification" => "review_only",
              "import_blocked" => false,
              "blocked_import_count" => 0,
-             "invalid_cadence_import_count" => 1,
+             "invalid_scheduler_handoff_count" => 1,
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"invalid" => 1},
+             "scheduler_handoff_status_counts" => %{"invalid" => 1},
              "required_operator_action" => "review_operational_readiness"
            }},
           {"review_only_quality_gate_import_invalid",
            %{
              "type" => "quality_gate_pressure",
              "feedback_scope" => "quality_gate",
-             "gate_id" => "cadence_import",
+             "gate_id" => "scheduler_handoff",
              "quality_gate_status" => "review_required",
              "import_classification" => "review_only",
              "import_blocked" => false,
              "blocked_import_count" => 0,
-             "invalid_cadence_import_count" => 1,
+             "invalid_scheduler_handoff_count" => 1,
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"invalid" => 1},
+             "scheduler_handoff_status_counts" => %{"invalid" => 1},
              "blocked_import_quality_gate_row_ids" => [],
              "required_operator_action" => "review_operational_readiness"
            }}

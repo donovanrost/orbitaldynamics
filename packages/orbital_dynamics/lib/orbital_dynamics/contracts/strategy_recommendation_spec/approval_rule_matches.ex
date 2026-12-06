@@ -20,12 +20,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec.ApprovalRul
   field :approval_status, :string
   field :approval_statuses, list_of(:string)
 
-  field :cadence_import_status,
-        enum({OrbitalDynamics.OperatorReview, :capabilities, [], :cadence_import_statuses})
+  field :scheduler_handoff_status,
+        enum({OrbitalDynamics.OperatorReview, :capabilities, [], :scheduler_handoff_statuses})
 
-  field :cadence_import_statuses,
+  field :scheduler_handoff_statuses,
         list_of(
-          enum({OrbitalDynamics.OperatorReview, :capabilities, [], :cadence_import_statuses})
+          enum({OrbitalDynamics.OperatorReview, :capabilities, [], :scheduler_handoff_statuses})
         )
 
   field :capacity_fraction, :number

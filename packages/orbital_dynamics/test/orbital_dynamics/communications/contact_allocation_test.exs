@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.Communications.{ContactAllocation, ContactContention}
   alias OrbitalDynamics.Schema
 
@@ -358,7 +358,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     refute Map.has_key?(ContactAllocation.capabilities(), :handoff_artifacts)
 
     assert OrbitalDynamics.capability_catalog().operations.contact_allocation.handoff_artifacts ==
-             ["operator_review_package.v1", "cadence_import_manifest.v1"]
+             ["operator_review_package.v1", "scheduler_handoff_manifest.v1"]
 
     assert handoff_review_types == [
              "contact_allocation_review",
@@ -1470,7 +1470,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            } = Enum.find(review["rows"], &(&1["contact_id"] == "priority_command"))
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
              "import_action" => "review_contact_allocation",
@@ -1497,7 +1497,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1585,7 +1585,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            } = Enum.find(review["rows"], &(&1["contact_id"] == "alias_reserved_candidate"))
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
              "import_action" => "review_contact_allocation",
@@ -1614,7 +1614,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1844,7 +1844,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert manifest["calendar_entry_trust_boundary_status_counts"] == %{"declared" => 1}
 
@@ -1972,7 +1972,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert review["calendar_entry_trust_boundary_status_counts"] == %{"declared" => 1}
     assert manifest["calendar_entry_trust_boundary_status_counts"] == %{"declared" => 1}
@@ -1982,7 +1982,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2066,7 +2066,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                    &1["provider_calendar_contention_status"] == "provider_calendar_overlap")
              )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
              "import_action" => "review_station_calendar",
@@ -2095,7 +2095,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2163,7 +2163,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                "station_calendar_entry_id" => "provider_entry_only",
                "source_station_calendar_entry" => %{"id" => "provider_entry_only"}
              }
-           ] = CadenceImport.from_contact_allocation_report(report)["rows"]
+           ] = HandoffManifest.from_contact_allocation_report(report)["rows"]
   end
 
   test "classifies allocation rows by missing station-calendar trust boundary" do
@@ -2331,7 +2331,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       refute Map.has_key?(row, "provider_counteroffer_id")
     end)
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
              "station_reservation_match_status_counts" => %{
@@ -2358,7 +2358,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3069,7 +3069,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                    &1["review_type"] == "contact_allocation_review")
              )
 
-    manifest = OrbitalDynamics.cadence_import_manifest(candidate_refresh)
+    manifest = OrbitalDynamics.scheduler_handoff_manifest(candidate_refresh)
 
     assert %{
              "import_action" => "review_provider_reservation_request",
@@ -3322,7 +3322,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
            } = Enum.find(report["rows"], &(&1["contact_id"] == "dl_reserved_intruder"))
 
     review = OperatorReview.from_contact_allocation_report(report)
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
              "station_reservation_match_status_counts" => %{
@@ -3363,7 +3363,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3553,7 +3553,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                  &1["allocation_reason"] == "same_spacecraft_contention")
            )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -3683,7 +3683,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              &(&1["contact_id"] == "dup_contact" and &1["duplicate_contact_id_collision"])
            ) == 2
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.count(
              manifest["rows"],
@@ -3949,7 +3949,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                  ]) == "contact_contention_resolution")
            )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -4040,7 +4040,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                  ]) == "command_review")
            )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -4164,7 +4164,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert [
              %{
@@ -4193,7 +4193,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4255,7 +4255,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert [
              %{
@@ -4266,7 +4266,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4349,7 +4349,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                  &1["actual_data_rate_throughput_derivation"] == mbps_derivation)
            )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -4456,7 +4456,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert [
              %{
@@ -4484,7 +4484,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     assert_in_delta import_ratio, 360.0 / 420.0, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4615,7 +4615,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert [
              %{
@@ -4629,7 +4629,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4689,7 +4689,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -4832,7 +4832,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
     partial_import_row = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_partial"))
 
     assert %{
@@ -4843,7 +4843,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "source_review_row" => %{"completed_fraction" => 0.4}
            } = partial_import_row
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4886,7 +4886,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -4903,7 +4903,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4978,7 +4978,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "station_calendar_ambiguous_entry_ids" => ^ambiguous_entry_ids
            } = Enum.find(review["rows"], &(&1["review_type"] == "contact_allocation_review"))
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
              "import_action" => "review_contact_allocation",
@@ -5418,7 +5418,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert [
              %{
@@ -5677,7 +5677,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_allocation_report(report)
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
              "contact_id" => "dl_status_blocked",
@@ -5714,7 +5714,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -5793,7 +5793,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                  get_in(&1, ["source_contact_allocation", "invalid_contact_input"]) == true)
            )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -5913,7 +5913,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                  ]) == "bad source window")
            )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -6041,7 +6041,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                  &1["allocation_reason"] == "ground_station_unavailable")
            )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -6153,7 +6153,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            } = review_row
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
     import_row = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_counteroffer"))
 
     assert %{
@@ -6181,7 +6181,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -6241,7 +6241,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            } = review_row
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
     import_row = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_overlap_counteroffer"))
 
     assert %{
@@ -6259,7 +6259,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -6331,7 +6331,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              }
            } = review_row
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     import_row =
       Enum.find(manifest["rows"], &(&1["contact_id"] == "ul_wrapped_overlap_counteroffer"))
@@ -6351,7 +6351,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -6437,7 +6437,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              ]
            } = Enum.find(review["rows"], &(&1["contact_id"] == "provider_source_window"))
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert %{
              "contact_id" => "provider_source_window",
@@ -6461,7 +6461,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -6771,7 +6771,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                  get_in(&1, ["source_resource_summary", "spacecraft_id"]) == "sat_ready")
            )
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -6829,7 +6829,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     invalid_resource_evidence_report =
@@ -7375,7 +7375,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "capacity_fraction" => 0.5
            } = review_row
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
     import_row = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_capacity_heavy"))
 
     assert %{
@@ -7391,7 +7391,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -7937,7 +7937,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "capacity_pack_used_fraction" => 0.5
            } = secondary_review
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     pack_import =
       Enum.find(
@@ -8507,7 +8507,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -8604,7 +8604,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "required_capacity_fraction_source" => "default_reduced_capacity_policy"
            } = secondary_review
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
     secondary_import = Enum.find(manifest["rows"], &(&1["contact_id"] == "dl_default_secondary"))
 
     assert %{
@@ -8618,7 +8618,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 

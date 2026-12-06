@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&publication_source?/1)
              |> Enum.map(&{row_source(&1), &1["publication_id"]})
   end
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
   } do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
   end
 
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
     cadence_count_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> Map.put("source", "campaign_repair.source_timeline_publication_summary")
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
     cadence_index_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> Map.put("source", second_source)
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(
@@ -164,21 +164,21 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source", review_index_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source", cadence_index_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source", cadence_index_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        cadence_index_drift},
       {"$.operator_review_package.rows[#{review_index}].source_timeline_publication_summary",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_timeline_publication_summary",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_timeline_publication_summary",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_timeline_publication_summary",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_timeline_publication_summary",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs},
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs},
       {"$.operator_review_package.rows", stale_indexed_handoffs},
-      {"$.cadence_import_manifest.rows", stale_indexed_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_indexed_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelinePublicationSummaryH
 
   defp publication_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "timeline_publication_review" and
           row_source(&1) == "#{@repair_source_prefix}[0]")
     )

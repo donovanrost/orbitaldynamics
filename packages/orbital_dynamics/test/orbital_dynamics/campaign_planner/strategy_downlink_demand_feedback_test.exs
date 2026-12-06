@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
                  "source_report_status_counts" => %{"matched" => 1},
                  "source_feedback_kind_counts" => %{"contact" => 1},
                  "source_match_strategy_counts" => %{"activity_id" => 1},
-                 "source_cadence_import_status_counts" => %{"missing" => 1},
+                 "source_scheduler_handoff_status_counts" => %{"missing" => 1},
                  "source_planned_protection_decision_counts" => %{"preserve" => 1},
                  "trust_boundary_status" => "missing"
                }
@@ -521,7 +521,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkDemandFeedbackTest do
              "source_report_status_counts" => %{"matched" => 1},
              "source_feedback_kind_counts" => %{"contact" => 1},
              "source_match_strategy_counts" => %{"activity_id" => 1},
-             "source_cadence_import_status_counts" => %{"missing" => 1},
+             "source_scheduler_handoff_status_counts" => %{"missing" => 1},
              "source_planned_protection_decision_counts" => %{"preserve" => 1},
              "source_operational_feedback_provenance" => %{
                "source_count" => 1,

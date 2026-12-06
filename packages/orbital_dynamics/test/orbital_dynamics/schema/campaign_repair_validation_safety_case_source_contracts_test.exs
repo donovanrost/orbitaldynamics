@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairValidationSafetyCaseSourceContrac
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_validation_safety_case_summary", source_summary)
 
     %{artifact: artifact}

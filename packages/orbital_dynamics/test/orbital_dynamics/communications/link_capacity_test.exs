@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.LinkCapacityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Communications.LinkCapacity
@@ -1238,7 +1238,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert [
              %{
@@ -1529,7 +1529,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              "source_contact_candidate" => %{"id" => "missing_station"}
            } = review_row
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
     import_row = Enum.find(manifest["rows"], &(&1["contact_id"] == "missing_station"))
 
     assert %{
@@ -1621,7 +1621,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
            ] = report["invalid_selected_contact_inputs"]
 
     review = OperatorReview.from_link_capacity_report(report)
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -1848,7 +1848,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
                    "bad station id")
            )
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -1965,7 +1965,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              )
            )
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -2788,7 +2788,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert [
              %{
@@ -2810,7 +2810,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2914,7 +2914,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert [
              %{
@@ -3165,7 +3165,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert [
              %{
@@ -3237,7 +3237,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert [
              %{
@@ -3254,7 +3254,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3592,7 +3592,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert [
              %{
@@ -3694,7 +3694,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert [
              %{
@@ -3771,7 +3771,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              )
            )
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -3848,7 +3848,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              )
            )
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -4016,7 +4016,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              )
            )
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -4165,7 +4165,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert_in_delta hd(review["rows"])["actual_completion_fraction"], 0.7, 1.0e-12
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert [
              %{
@@ -4198,7 +4198,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4543,7 +4543,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              )
            )
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -4612,7 +4612,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 

@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationHandoffContracts
   } do
     assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = allocation_review_index(repair)
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationHandoffContracts
         &Map.delete(&1, "source_contact_allocation")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.delete("source_contact_allocation")
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationHandoffContracts
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationHandoffContracts
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> update_in(
@@ -107,12 +107,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationHandoffContracts
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source_contact_allocation",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_contact_allocation",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_contact_allocation",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source_contact_allocation",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source_contact_allocation",
        cadence_copy_drift}
     ]
 
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationHandoffContracts
 
   defp allocation_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "contact_allocation_review" and
           get_in(&1, ["source_review_row", "source"]) == @repair_allocation_source)
     )

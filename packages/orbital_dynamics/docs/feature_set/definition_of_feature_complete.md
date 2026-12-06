@@ -40,7 +40,7 @@ Minimum evidence:
 
 ## Cadence-Facing Operational Planning Feature Complete
 
-Cadence-facing planning is feature complete when OrbitalDynamics emits stable,
+scheduler-facing planning is feature complete when OrbitalDynamics emits stable,
 auditable artifacts Cadence can import, review, approve, schedule, execute, and
 compare against reality without OrbitalDynamics reaching into Cadence internals.
 
@@ -52,7 +52,7 @@ Minimum evidence:
   approval policy,
 - maneuver recommendation tables and operational warnings,
 - repair deltas and strategy recommendations with reasoned approval boundaries,
-- realized feedback input shapes that Cadence can supply after execution,
+- realized feedback input shapes that the scheduler can supply after execution,
 - schema-validated import/export artifacts and compatibility expectations,
 - no direct Cadence database, API, or command-execution dependency.
 

@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineDiffSummaryHando
 
     issues
     |> validate_operator_review_handoff(artifact, reviewable_rows, summary)
-    |> validate_cadence_handoff(artifact, reviewable_rows, summary)
+    |> validate_scheduler_handoff_fields(artifact, reviewable_rows, summary)
   end
 
   def validate(issues, _artifact), do: issues
@@ -57,30 +57,30 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineDiffSummaryHando
 
   defp validate_operator_review_handoff(issues, _artifact, _rows, _summary), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          timeline_diff_rows,
          summary
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_summary_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_summary_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(timeline_diff_rows),
       "must contain one Repair source timeline-diff summary import row per enclosing review-required row"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       timeline_diff_rows,
       [["source_timeline_diff"], ["source_review_row", "source_timeline_diff"]],
       "must match the corresponding enclosing Repair source timeline-diff summary review row"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       List.duplicate(summary, length(timeline_diff_rows)),
       [
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineDiffSummaryHando
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _rows, _summary), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _rows, _summary), do: issues
 
   defp reviewable_rows(rows) when is_list(rows),
     do: Enum.filter(rows, &reviewable_timeline_diff?/1)
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineDiffSummaryHando
       row_source(row) == @repair_source_summary
   end
 
-  defp cadence_summary_row?(row) do
+  defp scheduler_handoff_summary_row?(row) do
     (Map.get(row, "source_review_type") == "timeline_diff_review" or
        Map.get(row, "import_action") == "review_timeline_diff") and
       row_source(row) == @repair_source_summary

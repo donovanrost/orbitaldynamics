@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
             "approval_status" => "review_required",
             "required_operator_action" => "review_command_feedback",
             "operator_action_reason" => "live command result requires operator review",
-            "cadence_import_status" => "present",
+            "scheduler_handoff_status" => "present",
             "command_success_factor" => 0.3,
             "command_result" => ["accepted", "failed"],
             "trust_boundary" => "cadence_live_timeline_export"
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
              "source_artifact_id" => "candidate_refresh:ops_timeline_review:001",
              "review_count" => 1,
              "operational_timeline_count" => 1,
-             "cadence_import_status_counts" => %{"present" => 1}
+             "scheduler_handoff_status_counts" => %{"present" => 1}
            } = package
 
     assert %{
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
              "required_operator_action" => "review_command_feedback",
              "approval_status" => "review_required",
              "source_approval_status" => "review_required",
-             "cadence_import_status" => "present",
+             "scheduler_handoff_status" => "present",
              "command_success_factor" => 0.3,
              "command_result" => "accepted,failed",
              "trust_boundary" => "cadence_live_timeline_export",
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
               "approval_status" => "review_required",
               "required_operator_action" => "review_command_feedback",
               "operator_action_reason" => "live command result requires operator review",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "command_success_factor" => 0.3,
               "command_result" => ["accepted", "failed"],
               "trust_boundary" => "cadence_live_timeline_export"
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
              "source_artifact_id" => "candidate_refresh:wrapped_ops_timeline_review:001",
              "review_count" => 1,
              "operational_timeline_count" => 1,
-             "cadence_import_status_counts" => %{"present" => 1}
+             "scheduler_handoff_status_counts" => %{"present" => 1}
            } = package
 
     assert %{
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshOperationalTimelineTest
              "required_operator_action" => "review_command_feedback",
              "approval_status" => "review_required",
              "source_approval_status" => "review_required",
-             "cadence_import_status" => "present",
+             "scheduler_handoff_status" => "present",
              "command_success_factor" => 0.3,
              "command_result" => "accepted,failed",
              "trust_boundary" => "cadence_live_timeline_export",

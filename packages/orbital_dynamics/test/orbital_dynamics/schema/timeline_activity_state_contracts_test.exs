@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
   alias OrbitalDynamics.Schema
 
   test "exports timeline activity-state adapter source enums" do
-    assert {:ok, cadence_schema} = Schema.json_schema("cadence_import_manifest.v1")
+    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
     assert {:ok, operator_review_schema} = Schema.json_schema("operator_review_package.v1")
 
     assert "timeline_activity_state.v1" in get_in(cadence_schema, [
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
              "status_counts",
              "feedback_kind_counts",
              "match_strategy_counts",
-             "cadence_import_status_counts",
+             "scheduler_handoff_status_counts",
              "planned_protection_decision_counts",
              "review_required",
              "review_activity_ids",
@@ -903,13 +903,13 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
              &(&1["path"] == "$.activity_id" and &1["message"] =~ "stable ID")
            )
 
-    invalid_assumption = put_in(state, ["assumptions", "no_cadence_import"], false)
+    invalid_assumption = put_in(state, ["assumptions", "no_scheduler_handoff"], false)
 
     assert {:error, validation_report} = Schema.validate_artifact(invalid_assumption)
 
     assert Enum.any?(
              validation_report["errors"],
-             &(&1["path"] == "$.assumptions.no_cadence_import" and
+             &(&1["path"] == "$.assumptions.no_scheduler_handoff" and
                  &1["message"] == "must equal true")
            )
   end
@@ -1252,7 +1252,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
                "approval_granted" => ["timeline:cmd_provider"]
              },
              "assumptions" => %{
-               "cadence_import" => "not_performed_by_summary",
+               "scheduler_handoff" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
                "execution_boundary" => "artifact_only_no_schedule_mutation",
                "identity_match" => "planned and realized rows are paired by timeline identity",
@@ -1278,7 +1278,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
                ],
                "assumptions" => %{
                  "artifact_only" => true,
-                 "no_cadence_import" => true,
+                 "no_scheduler_handoff" => true,
                  "no_command_execution" => true,
                  "no_operator_authority_grant" => true,
                  "no_schedule_mutation" => true
@@ -1371,7 +1371,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
       "artifact_only",
       "no_schedule_mutation",
       "no_operator_authority_grant",
-      "no_cadence_import",
+      "no_scheduler_handoff",
       "no_command_execution"
     ]
   end

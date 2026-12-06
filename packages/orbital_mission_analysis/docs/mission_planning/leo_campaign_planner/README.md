@@ -7,7 +7,7 @@ version boundary. This replaces the original
 - [00_product_target.md](00_product_target.md) — what the product is and
   who it serves.
 - [01_v1_campaign_plan_generation.md](01_v1_campaign_plan_generation.md) —
-  V1 inputs, core capabilities, outputs, and Cadence integration.
+  V1 inputs, core capabilities, outputs, and the scheduler integration.
 - [02_v2_rolling_operations_planner.md](02_v2_rolling_operations_planner.md) —
   rolling-horizon replanning, resource-aware scheduling, plan repair,
   the implemented V2 repair slice, multi-objective optimization, and

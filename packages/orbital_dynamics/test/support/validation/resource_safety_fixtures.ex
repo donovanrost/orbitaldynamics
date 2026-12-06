@@ -24,15 +24,15 @@ defmodule OrbitalDynamics.Validation.ResourceSafetyFixtures do
     read_json!("study_results/operator_review_resource_projection_battery_handoff_v1.json")
   end
 
-  def cadence_import_resource_projection_battery_handoff_fixture_observations do
-    "cadence_import_manifest.v1"
+  def scheduler_handoff_resource_projection_battery_handoff_fixture_observations do
+    "scheduler_handoff_manifest.v1"
     |> Evidence.artifact_observations(
-      cadence_import_resource_projection_battery_handoff_fixture()
+      scheduler_handoff_resource_projection_battery_handoff_fixture()
     )
   end
 
-  def cadence_import_resource_projection_battery_handoff_fixture do
-    read_json!("study_results/cadence_import_resource_projection_battery_handoff_v1.json")
+  def scheduler_handoff_resource_projection_battery_handoff_fixture do
+    read_json!("study_results/scheduler_handoff_resource_projection_battery_handoff_v1.json")
   end
 
   def resource_projection_stale_margin_fixture_observations do

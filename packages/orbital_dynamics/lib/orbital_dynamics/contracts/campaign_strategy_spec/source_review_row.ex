@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceReviewRow d
   field :branch_transition_types, list_of(:string)
   field :branch_untimed_source_window_count, :integer, min: 0
   field :branch_untimed_source_window_ids, list_of(:stable_id)
-  field :cadence_import_status, enum(["invalid", "missing", "not_applicable", "present"])
+  field :scheduler_handoff_status, enum(["invalid", "missing", "not_applicable", "present"])
   field :candidate_diff_changed_field_count, :integer, min: 0
   field :candidate_diff_changed_fields, list_of(:string)
   field :capacity_fraction, :number, min: 0.0, max: 1.0
@@ -320,7 +320,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceReviewRow d
   field :contact_filter_pressure_suppressed_reasons, list_of(:string)
   field :contact_filter_pressure_trust_boundaries, list_of(:string)
   field :contact_intent_pressure_approval_statuses, list_of(:string)
-  field :contact_intent_pressure_cadence_import_statuses, list_of(:string)
+  field :contact_intent_pressure_scheduler_handoff_statuses, list_of(:string)
   field :contact_intent_pressure_contact_ids, list_of(:stable_id)
   field :contact_intent_pressure_derivation_reasons, list_of(:string)
   field :contact_intent_pressure_end_values_s, list_of(:number)
@@ -330,8 +330,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceReviewRow d
   field :contact_intent_pressure_ground_station_ids, list_of(:stable_id)
   field :contact_intent_pressure_invalid_activity_input_reasons, list_of(:string)
   field :contact_intent_pressure_invalid_activity_input_values, list_of(:boolean)
-  field :contact_intent_pressure_invalid_cadence_import_reasons, list_of(:string)
-  field :contact_intent_pressure_invalid_cadence_import_values, list_of(:boolean)
+  field :contact_intent_pressure_invalid_scheduler_handoff_reasons, list_of(:string)
+  field :contact_intent_pressure_invalid_scheduler_handoff_values, list_of(:boolean)
   field :contact_intent_pressure_planned_contact_values, list_of(:number)
   field :contact_intent_pressure_planned_downlink_values_mb, list_of(:number)
   field :contact_intent_pressure_policy_bundle_ids, list_of(:stable_id)
@@ -1257,7 +1257,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceReviewRow d
   field :station_reservation_conflict_source_activity_ids, list_of(:stable_id)
   field :station_reservation_conflict_statuses, list_of(:string)
   field :station_reservation_conflict_trust_boundaries, list_of(:string)
-  field :station_reservation_hold_cadence_write_values, list_of(:string)
+  field :station_reservation_hold_scheduler_write_values, list_of(:string)
   field :station_reservation_hold_contact_ids, list_of(:stable_id)
   field :station_reservation_hold_contact_ids_by_direction, list_of(map_of(list_of(:stable_id)))
 

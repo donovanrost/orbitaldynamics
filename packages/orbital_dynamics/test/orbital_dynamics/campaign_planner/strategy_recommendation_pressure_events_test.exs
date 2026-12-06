@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
                "activity_precondition_evaluation" => "not_performed_by_strategy_branch",
                "timeline_mutation" => "not_performed_by_strategy_branch",
                "operator_authority" => "not_granted_by_strategy_branch",
-               "cadence_import" => "not_performed_by_strategy_branch"
+               "scheduler_handoff" => "not_performed_by_strategy_branch"
              }
            } =
              Enum.find(
@@ -389,10 +389,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
              "supersedes_artifact_ids" => ["timeline:selected_plan:v1"],
              "downstream_product_ids" => [
                "operator_review:selected:v1",
-               "cadence_import:selected:v1"
+               "scheduler_handoff:selected:v1"
              ],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:selected:v1",
+               "scheduler_handoff:selected:v1",
                "operator_review:selected:v1"
              ],
              "downstream_invalidation_reason_counts" => %{
@@ -569,7 +569,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
                "timeline_preservation_application" => "not_performed_by_strategy_branch",
                "timeline_mutation" => "not_performed_by_strategy_branch",
                "operator_authority" => "not_granted_by_strategy_branch",
-               "cadence_import" => "not_performed_by_strategy_branch"
+               "scheduler_handoff" => "not_performed_by_strategy_branch"
              }
            } =
              Enum.find(
@@ -734,9 +734,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
                "reservation_hold_missing"
              ],
              "station_reservation_hold_import_execution_boundary" =>
-               "artifact_only_no_provider_or_cadence_writes",
+               "artifact_only_no_provider_or_scheduler_writes",
              "station_reservation_hold_provider_write" => "not_performed_by_summary",
-             "station_reservation_hold_cadence_write" => "not_performed_by_summary",
+             "station_reservation_hold_scheduler_write" => "not_performed_by_summary",
              "station_reservation_hold_reservation_acceptance" => "not_performed_by_summary",
              "feedback_source" =>
                "mission_state.source_station_reservation_hold_import_readiness_summary",

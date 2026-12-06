@@ -5,7 +5,7 @@
 > [artifacts/field_families/policy_bundles/](../../artifacts/field_families/policy_bundles/).
 > This file is the cross-cutting capability framing.
 
-The planner may recommend and explain; Cadence and operators authorize. That
+The planner may recommend and explain; scheduler and operators authorize. That
 boundary should stay visible in every artifact.
 
 ## Status overview
@@ -60,7 +60,7 @@ Status: **implemented**.
 - The bounded V3 representative path preserves valid context and every typed
   evaluation through `policy_decision.v1`, `strategy_recommendation.v1`,
   `campaign_strategy.v3`, its `operator_review_package.v1`, and the existing
-  selected-strategy row and provenance in `cadence_import_manifest.v1`.
+  selected-strategy row and provenance in `scheduler_handoff_manifest.v1`.
 - Authority evidence remains optional. Only callers supplying neither mode nor
   context retain the prior policy and campaign-strategy artifact shape and
   behavior.
@@ -77,7 +77,7 @@ Status: **implemented**.
   - and command/health review.
 - Standalone approval requirements now expose and validate activity context,
   policy bundle/rule IDs, policy classification, required authority,
-  approval-rule matches, and embedded policy-decision evidence for Cadence review
+  approval-rule matches, and embedded policy-decision evidence for the scheduler review
   routing.
 
 ### Policy action rule match dimensions
@@ -107,7 +107,7 @@ selectors are runtime- and schema-constrained to the policy classification enum
 (`auto_approvable`, `operator_review_required`, `blocked_by_policy`).
 
 **Scalar or list context** — status, approval-status, policy-classification,
-review-queue, review-queue-key, and Cadence-import-status selectors consume
+review-queue, review-queue-key, and scheduler-handoff-status selectors consume
 either scalar requirement context or list-valued requirement context, so
 aggregated review/import rows do not need to collapse multiple routing labels
 before policy classification.
@@ -210,11 +210,11 @@ Rules can now match:
 Scalar and list-valued requirement context feed the same executable policy
 matcher.
 
-### Cadence-facing review, allocation, and suppression selectors
+### scheduler-facing review, allocation, and suppression selectors
 
 Rules can match:
 
-- Cadence-facing review action/reason codes with `required_operator_action` and
+- scheduler-facing review action/reason codes with `required_operator_action` and
   `operator_action_reason` selectors plus plural-list variants.
 - contact-allocation status/reason evidence with `allocation_status`,
   `effective_allocation_status`, and `allocation_reason` selectors plus
@@ -299,7 +299,7 @@ context for review queues.
   indicators by `spacecraft_id` without crossing spacecraft.
 - **Resource-filter suppression risks** now preserve spacecraft, scenario,
   station, target, direction, and applied station-calendar direction evidence
-  from the suppressed row through policy, operator-review, and Cadence-import
+  from the suppressed row through policy, operator-review, and scheduler-handoff
   handoff rows. Policy action rules can also target that applied station-calendar
   direction evidence without conflating it with the contact's requested
   direction.
@@ -382,9 +382,9 @@ Policy action rules can match:
 `policy_decision.v1` rule matches keep matched source confidence factors in that
 same interval.
 
-### Cadence import status routing
+### scheduler handoff status routing
 
-Policy action rules can match `cadence_import_status` / `cadence_import_statuses`
+Policy action rules can match `scheduler_handoff_status` / `scheduler_handoff_statuses`
 so adapter handoff issues can be routed from policy without reopening raw import
 rows, with runtime normalization, artifact validation, and exported JSON Schema
 constraining those selectors from `Policy.capabilities/0` to the same Cadence
@@ -397,7 +397,7 @@ import status vocabulary as manifest rows for adapter preflight checks.
 - Routes failed or low-confidence contact-success evidence to ground-network
   review, raw failed contact-result evidence to the same queue, command-success
   evidence to command authority review, raw failed command-result evidence to
-  the same authority, and missing or invalid Cadence import context to
+  the same authority, and missing or invalid scheduler handoff context to
   mission-planning adapter review.
 - Also classifies `review_command_window_station_calendar` evidence from direct
   command-window station-calendar overlays, blocking unavailable or maintenance
@@ -472,14 +472,14 @@ Status: **partial**.
 - Direct row-level policy decisions across contact, link-capacity, resource,
   maneuver-review, command-window, and station-calendar exports now reuse the
   canonical `policy_decision.v1` schema shape.
-- Operator-review and Cadence import `source_policy_decision` and
+- Operator-review and scheduler handoff `source_policy_decision` and
   `source_policy_escalation` snapshots expose and validate their known
   policy-classification and escalation evidence.
 - **But** — `authority_context.v1` is caller-supplied evidence for one bounded
   campaign-policy path, not an authority registry or a repository-wide retrofit
   of every policy surface. Command/contact execution boundaries remain
   classification-only, and organization-specific policy adapters intentionally
-  remain artifact-only. Within that bounded path, operator-review and Cadence
+  remain artifact-only. Within that bounded path, operator-review and the scheduler
   import validators recompute authority evaluations, reject missing propagation
   roots, prevent non-eligible selected rows from becoming import-ready, and keep
   blocked alternatives non-eligible independently of an eligible selection.
@@ -510,5 +510,5 @@ Status: **later**.
 Status: **out of scope**.
 
 - Autonomous command execution or bypassing Cadence/operator authority.
-- External authority lookup, approval, scheduling, Cadence import writes, or a
+- External authority lookup, approval, scheduling, scheduler handoff writes, or a
   claim that a recommendation was authorized or executed.

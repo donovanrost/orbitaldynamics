@@ -239,7 +239,7 @@
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "cadence_import_contract": "proposed_contact.v1",
+      "scheduler_handoff_contract": "proposed_contact.v1",
       "direction": "downlink",
       "duration_s": 345.1793094813298,
       "estimated_throughput_mb": 690.3586189626596,

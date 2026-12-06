@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineProtectionTest do
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["source_review_type"] == "plan_delta_review" and
                  &1["activity_id"] == "partial_dl" and
                  &1["import_action"] == "record_preserved_executed_activity")

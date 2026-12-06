@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveGapReplaySummaryTest do
         "score_recalculation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_objective_gap_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }

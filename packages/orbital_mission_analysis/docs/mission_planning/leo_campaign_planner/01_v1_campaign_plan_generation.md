@@ -128,7 +128,7 @@ It answers:
 - Activity `type` is a required nonblank string across selected, candidate, and
   ranked rows. The vocabulary remains open so later planners can add richer
   activity kinds without silently accepting malformed tokens.
-- Every activity also carries a required `cadence_import` envelope with a stable
+- Every activity also carries a required `scheduler_handoff` envelope with a stable
   external ID equal to the activity ID and a nonblank Cadence activity type.
   Current dispatch mapping is exact: observe becomes `observation`, command
   becomes `command`, and downlink/tracking/health-check become `contact`. This
@@ -146,13 +146,13 @@ It answers:
   proposed downlink/contact activities, preserving campaign approval-policy
   requirements, rule matches, and policy decisions when supplied. Reviewable
   contact intents are also lifted into `contact_intent_review` operator-review
-  rows and `review_contact_intent` Cadence import rows before schedule handoff;
+  rows and `review_contact_intent` scheduler handoff rows before schedule handoff;
   station-calendar entry IDs are flattened from nested provider source evidence
   when needed while preserving the full source entry and overlap context. V2
   repair and V3 branch-repair artifacts perform the same lift for
   refresh-sourced `source_contact_intents`. V3 branch replay keeps ordinary
   approval-required intents review-only, but direct standalone or wrapped
-  blocked-by-policy and missing/invalid Cadence-import downlink intents become
+  blocked-by-policy and missing/invalid scheduler-handoff downlink intents become
   branch-local pressure events with provider-calendar and reservation-match
   evidence preserved.
 - `campaign_plan.contact_allocation_report` as artifact-only

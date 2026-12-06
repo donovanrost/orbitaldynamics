@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
               "manifest_review_required_count" => 1,
               "blocked_import_count" => 1,
               "missing_import_count" => 1,
-              "invalid_cadence_import_count" => 1,
+              "invalid_scheduler_handoff_count" => 1,
               "review_required_count" => 1,
               "stale_freshness_count" => 1,
               "freshness_status_counts" => %{"stale" => 1},
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
               "schema_validation_error_count" => 1,
               "schema_validation_status_counts" => %{"fail" => 1},
               "import_status_counts" => %{"review_required_before_import" => 1},
-              "cadence_import_status_counts" => %{"missing" => 1},
+              "scheduler_handoff_status_counts" => %{"missing" => 1},
               "adapter_trust_boundary_missing_count" => 1,
               "adapter_boundary_status_counts" => %{"missing" => 1},
               "resource_availability_pressure_count" => 1,
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
     assert summary["manifest_review_required_count"] == 1
     assert summary["blocked_import_count"] == 1
     assert summary["missing_import_count"] == 1
-    assert summary["invalid_cadence_import_count"] == 1
+    assert summary["invalid_scheduler_handoff_count"] == 1
     assert summary["review_required_count"] == 1
     assert summary["stale_freshness_count"] == 1
     assert summary["freshness_status_counts"] == %{"stale" => 1}
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
     assert summary["schema_validation_error_count"] == 1
     assert summary["schema_validation_status_counts"] == %{"fail" => 1}
     assert summary["import_status_counts"] == %{"review_required_before_import" => 1}
-    assert summary["cadence_import_status_counts"] == %{"missing" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"missing" => 1}
     assert summary["adapter_trust_boundary_missing_count"] == 1
     assert summary["adapter_boundary_status_counts"] == %{"missing" => 1}
     assert summary["resource_availability_pressure_count"] == 1

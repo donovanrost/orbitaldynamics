@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildAssumptions do
       "contact_allocation" => "deterministic_station_contact_allocation",
       "resource_filter" => "resource_summary_availability_and_margin_filter",
       "candidate_limit" => "deterministic_score_order_budget_after_filters",
-      "cadence_integration" => "artifact_only_no_api_or_database_writes",
+      "scheduler_handoff_integration" => "artifact_only_no_api_or_database_writes",
       "model_assumptions" => Map.get(refresh, "model_assumptions", %{}),
       "constraints" => Map.get(refresh, "constraints", %{}),
       "scoring_policy" => Map.get(refresh, "scoring_policy", %{}),

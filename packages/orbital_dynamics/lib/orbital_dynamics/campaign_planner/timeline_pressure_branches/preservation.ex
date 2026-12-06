@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.Preservation 
           "timeline_preservation_application" => "not_performed_by_strategy_branch",
           "timeline_mutation" => "not_performed_by_strategy_branch",
           "operator_authority" => "not_granted_by_strategy_branch",
-          "cadence_import" => "not_performed_by_strategy_branch",
+          "scheduler_handoff" => "not_performed_by_strategy_branch",
           "command_execution" => "not_performed_by_strategy_branch"
         }
       }

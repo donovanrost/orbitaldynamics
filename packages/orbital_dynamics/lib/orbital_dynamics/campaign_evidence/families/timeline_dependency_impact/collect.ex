@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Col
   }
   @row_paths %{
     "operator_review_package" => "rows.source_timeline_dependency_impact",
-    "cadence_import_manifest" => "rows.source_review_row.source_timeline_dependency_impact"
+    "scheduler_handoff_manifest" => "rows.source_review_row.source_timeline_dependency_impact"
   }
   @row_defaults ~w(dependency_impact_status required_operator_action activity_id timeline_id
                    activity_type)

@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Collect 
 
   @handoff_row_types %{
     "operator_review_package" => "timeline_publication_review",
-    "cadence_import_manifest" => "review_timeline_publication"
+    "scheduler_handoff_manifest" => "review_timeline_publication"
   }
   @handoff_row_type_keys ~w(review_type import_type row_type action import_action)
   @source_row_fields ~w(publication_id publication_sequence publication_status

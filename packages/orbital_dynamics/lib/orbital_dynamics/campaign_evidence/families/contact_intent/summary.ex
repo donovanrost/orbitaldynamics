@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary do
   @merged_counts ~w(count row_count station_feedback_count capacity_pack_required_contact_count)
   @merged_count_maps ~w(
     source_summary_model_counts source_summary_schema_contract_counts source_artifact_type_counts
-    station_calendar_status_counts cadence_import_status_counts policy_classification_counts
+    station_calendar_status_counts scheduler_handoff_status_counts policy_classification_counts
   )
 
   @doc "The summary declaration."
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary do
          end},
         {:fields,
          [
-           {"cadence_import_status_counts", :count_maps, {:token, "cadence_import_status"}},
+           {"scheduler_handoff_status_counts", :count_maps, {:token, "scheduler_handoff_status"}},
            {"policy_classification_counts", :count_maps, {:token, "policy_classification"}}
          ]},
         {:merge, &demand_fields/1},

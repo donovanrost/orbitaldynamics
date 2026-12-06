@@ -74,8 +74,8 @@ defmodule OrbitalDynamics.Timeline.Report do
       "approval_status_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "approval_status"),
       "required_operator_action_counts" =>
         OrbitalDynamics.Timeline.Rows.count_by(rows, "required_operator_action"),
-      "cadence_import_status_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(rows, "cadence_import_status"),
+      "scheduler_handoff_status_counts" =>
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "scheduler_handoff_status"),
       "operational_kind_counts" =>
         OrbitalDynamics.Timeline.Rows.count_by(rows, "operational_kind"),
       "execution_uncertainty_declared_count" =>

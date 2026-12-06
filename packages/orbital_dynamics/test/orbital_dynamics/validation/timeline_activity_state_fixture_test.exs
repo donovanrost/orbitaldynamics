@@ -290,7 +290,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
     assert observations["required_operator_action_count"] == 2
     assert observations["operator_action_reason_count"] == 2
     assert observations["no_operator_authority_grant"] == true
-    assert observations["no_cadence_import"] == true
+    assert observations["no_scheduler_handoff"] == true
     assert observations["no_command_execution"] == true
 
     stale_action_observations =
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtureTest do
              observations["review_timeline_ids_by_operator_action_reason"]
 
     assert observations["operator_authority"] == "not_granted_by_summary"
-    assert observations["cadence_import"] == "not_performed_by_summary"
+    assert observations["scheduler_handoff"] == "not_performed_by_summary"
 
     stale_review_count_observations =
       observations

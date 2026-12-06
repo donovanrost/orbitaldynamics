@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
     assert Enum.all?(trace["search_result"]["alternatives"], &(&1["rank"] == :null))
 
     refute Map.has_key?(trace, "operator_review_package")
-    refute Map.has_key?(trace, "cadence_import_manifest")
+    refute Map.has_key?(trace, "scheduler_handoff_manifest")
     refute Map.has_key?(trace, "operational_readiness_report")
     refute Map.has_key?(trace, "quality_gate_report")
 
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
     derived_keys = [
       "optimizer_search_trace",
       "operator_review_package",
-      "cadence_import_manifest",
+      "scheduler_handoff_manifest",
       "operational_readiness_report",
       "quality_gate_report"
     ]
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest do
              row["review_type"] == "local_search_review"
            end)
 
-    refute Enum.any?(expected["cadence_import_manifest"]["rows"], fn row ->
+    refute Enum.any?(expected["scheduler_handoff_manifest"]["rows"], fn row ->
              row["import_action"] == "review_local_search"
            end)
   end

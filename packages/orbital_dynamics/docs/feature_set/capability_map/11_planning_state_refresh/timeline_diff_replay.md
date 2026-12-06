@@ -2,7 +2,7 @@
 
 ## Constraint-report replay (resource margins and downlink shortfalls)
 
-Prior `source_constraint_report` or `constraint_report` rows are replayed, plus `constraint_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and constraint rows preserved in operator-review packages or Cadence-import manifests.
+Prior `source_constraint_report` or `constraint_report` rows are replayed, plus `constraint_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and constraint rows preserved in operator-review packages or scheduler-handoff manifests.
 
 **Resource-margin normalization and refresh derivation:**
 
@@ -25,7 +25,7 @@ Prior `source_constraint_report` or `constraint_report` rows are replayed, plus 
 - Suffixes are derived from report source, constraint metric/type, spacecraft/resource identity, source activity, routed downlink evidence, timing, and trust-boundary context.
 - Non-duplicated constraints keep their historical unsuffixed IDs.
 
-**Nested / flattened replay:** Nested or flattened operator-review and Cadence-import constraint rows replay the same resource-margin and routed downlink-shortfall pressure without reopening the source constraint report.
+**Nested / flattened replay:** Nested or flattened operator-review and scheduler-handoff constraint rows replay the same resource-margin and routed downlink-shortfall pressure without reopening the source constraint report.
 
 ## Timeline-diff replay (removed rows)
 
@@ -48,7 +48,7 @@ All of the above preserve timeline ID, source activity, required operator action
 
 **Transition-application collision replay:** Transition-application duplicate timeline-identity collision fields now also replay from top-level application rows into `candidate_refresh.v1` source-report duplicate counts and V3 branch events. This lets branch-local refresh route duplicate-identity review pressure without reopening nested `source_timeline_diff` evidence.
 
-**Operator-review and Cadence-import applications:** Operator-review packages and Cadence import manifests that preserve `source_timeline_application` or `source_timeline_transition_application` rows now replay those transition applications into candidate-refresh timeline-diff feedback with reviewed or imported application source-path provenance.
+**Operator-review and scheduler-handoff applications:** Operator-review packages and scheduler handoff manifests that preserve `source_timeline_application` or `source_timeline_transition_application` rows now replay those transition applications into candidate-refresh timeline-diff feedback with reviewed or imported application source-path provenance.
 
 ## Changed-row derivations
 
@@ -56,7 +56,7 @@ All of the above preserve timeline ID, source activity, required operator action
 
 - Changed timeline-diff downlink rows with explicit downlink-completion shortfall or required-vs-planned volume evidence — including nested provider data-volume requirement, selected/planned volume, and shortfall aliases — can derive downlink-completion refreshes.
 - These preserve source/replacement activity IDs, schema-safe changed fields with sparse provider nil entries removed, volume evidence, exact downlink-demand/completion source lineage from row or nested source/replacement activity contexts, and trust-boundary context.
-- The same typed activity provider data-volume evidence now has executable coverage through timeline diff, operator-review, Cadence-import, and V3 replay handoffs. Timeline-diff timing remains feedback evidence instead of constraining the recovery-candidate search window.
+- The same typed activity provider data-volume evidence now has executable coverage through timeline diff, operator-review, scheduler-handoff, and V3 replay handoffs. Timeline-diff timing remains feedback evidence instead of constraining the recovery-candidate search window.
 
 ### Contact rows
 
@@ -160,6 +160,6 @@ All of the above preserve timeline ID, source activity, required operator action
 
 - Prior `source_timeline_transition_application_report` or `timeline_transition_application_report` applications feed the same timeline-diff branch-local refresh derivation, plus `timeline_transition_application_report.v1` applications embedded in prior `source_result_artifact` / `result_artifact` wrappers.
 - These preserve `application_status`, selected-activity context, application source evidence, and report or wrapper trust-boundary provenance.
-- Operator-review and Cadence-import source application rows now also synthesize `timeline_transition_application_report.v1` source-report provenance with reviewed/imported application paths and row-derived status, decision, and action counts, plus duplicate timeline-identity collision and scope counts.
+- Operator-review and scheduler-handoff source application rows now also synthesize `timeline_transition_application_report.v1` source-report provenance with reviewed/imported application paths and row-derived status, decision, and action counts, plus duplicate timeline-identity collision and scope counts.
 
 direct

@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
                  "analysis_mode_source_counts" => %{"root" => 4},
                  "handoff_only_count" => 4,
                  "execution_denied_count" => 4,
-                 "cadence_write_denied_count" => 4,
+                 "scheduler_write_denied_count" => 4,
                  "operator_authority_denied_count" => 4,
                  "gate_count" => 20,
                  "passed_gate_count" => 16,
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
     assert replay_summary["analysis_mode_source_counts"] == %{"root" => 4}
     assert replay_summary["handoff_only_count"] == 4
     assert replay_summary["execution_denied_count"] == 4
-    assert replay_summary["cadence_write_denied_count"] == 4
+    assert replay_summary["scheduler_write_denied_count"] == 4
     assert replay_summary["operator_authority_denied_count"] == 4
     assert replay_summary["non_passed_gate_count"] == 4
     assert replay_summary["non_passed_gate_ids"] == ["operational_mode"]
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
       "import_eligible" => false,
       "handoff_only" => true,
       "execution_allowed" => false,
-      "cadence_write_allowed" => false,
+      "scheduler_write_allowed" => false,
       "operator_authority_granted" => false,
       "execution_boundary" => "analysis_only_not_for_execution",
       "analysis_mode" => "simulation",
@@ -205,10 +205,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
       "non_passed_gate_count" => 1,
       "non_passed_gate_ids" => ["operational_mode"],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write_no_command_execution",
+        "execution_boundary" => "artifact_only_no_scheduler_write_no_command_execution",
         "source" => "operational_readiness_report.v1",
         "operator_authority" => "not_granted_by_execution_boundary_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [

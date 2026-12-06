@@ -44,7 +44,7 @@ queue, role, authority, and SLA routing metadata.
 
 Branch events that synthesize missed/delayed realized rows preserve station
 availability, contention status, reservation identity, owner, and reservation
-status through realized-feedback operator-review rows and Cadence import rows,
+status through realized-feedback operator-review rows and scheduler handoff rows,
 including typed tracking and health-check station activities.
 
 ### Ground-station reservation risk flattening
@@ -70,7 +70,7 @@ candidates without reopening contact-filter reports.
 Branch-comparison rows aggregate branch-event station IDs, directions,
 station-calendar entry/provider IDs, calendar statuses, trust-boundary
 statuses, reservation identities, owners, and match statuses, so adapter-facing
-operator-review and Cadence-import rows can route branch-local ground-network
+operator-review and scheduler-handoff rows can route branch-local ground-network
 pressure without reopening raw branch events. The same station-calendar summary
 fields are also flattened onto selected strategy-recommendation review/import
 rows when the recommended branch carries those events.
@@ -128,20 +128,20 @@ selected recommendation review or import row is emitted. The highest-scoring
 rejected branch remains as a `review_only: true`, `importable: false`
 counterfactual with its hard-feasibility and policy/authority blocker evidence.
 Its direct branch and derived strategy-tradeoff Cadence rows are both explicitly
-review-only, carry `cadence_import_status: "not_applicable"`, and can never be
+review-only, carry `scheduler_handoff_status: "not_applicable"`, and can never be
 `ready_for_import`.
 
 Malformed `CampaignPlanner.strategy/1` request options retain the public
 `ArgumentError` convention. The no-raise guarantee is specifically the
 `Schema.validate_artifact/2` boundary: malformed hard-mode maps, improper lists,
 and non-JSON-safe values return typed schema-validation errors.
-All outputs remain artifact-only and perform no Cadence writes.
+All outputs remain artifact-only and perform no scheduler writes.
 
 ## Score-term and tradeoff reports
 
 Branch-level `score_term_report.v1` and `objective_tradeoff_report.v1` rows
 over the same strategy score terms now feed typed operator-review and
-Cadence-import score-term/tradeoff handoff. Optimizer, ranking-comparison,
+scheduler-handoff score-term/tradeoff handoff. Optimizer, ranking-comparison,
 Pareto-frontier, score-term, and objective report scalar counters are exported
 and executable-validated as non-negative integers.
 
@@ -181,7 +181,7 @@ Strategy-derived branch refreshes can be inspected with the quality-gate replay
 summary to route readiness/import/status maps, gate status/classification maps,
 analysis-mode counts, import blockers, schema/freshness status maps, resource
 availability reason maps, and review/import pressure without approving imports
-or writing to Cadence.
+or writing to the scheduler.
 
 Strategy-derived branch refreshes can be inspected with the timeline-diff replay
 summary to route duplicate timeline identities, removed activities, changed
@@ -225,7 +225,7 @@ identity scopes, and operator-review pressure without applying transitions or
 mutating timelines.
 
 - **Contact-intent review/import rows** — with blocked policy or
-  missing/invalid Cadence-import status replaying into branch-local downlink
+  missing/invalid scheduler-handoff status replaying into branch-local downlink
   pressure, while ordinary approval-required intents remain review-only.
 - **Plan-delta review/import rows** — for canceled or suppressed source work
   replaying into the existing branch-local timeline-diff removed-work pressure
@@ -309,7 +309,7 @@ The following source inputs become branch-local branches:
   rows with indexed `candidate_refresh.*.reports[N].report` source paths.
 - **Source operational-readiness reports** — as branch-local readiness
   review-pressure branches that preserve non-importable summary/gate evidence
-  without approving operator actions or writing to Cadence.
+  without approving operator actions or writing to the scheduler.
   Candidate-refresh exposes a compact operational-readiness replay summary over
   the preserved source-report provenance so branch-local consumers can route
   readiness gate, import, freshness, schema-validation, adapter-boundary, and
@@ -324,7 +324,7 @@ The following source inputs become branch-local branches:
 - **Source quality-gate reports** — as branch-local gate review-pressure
   branches that preserve non-passed gate rows with row-derived
   readiness/status/count context and resource-availability reason IDs/counts
-  without approving operator actions or writing to Cadence.
+  without approving operator actions or writing to the scheduler.
   Candidate-refresh also exposes a compact quality-gate replay summary over
   the preserved source-report provenance so branch-local consumers can route
   review/import pressure from the same gate, freshness, schema-validation, and
@@ -368,7 +368,7 @@ The following source inputs become branch-local branches:
   aggregates from steering review/blocking pressure.
   Strategy-derived branch refreshes can be inspected through that replay summary
   from V3 branch `candidate_source` metadata without certifying safety cases,
-  accepting models, approving imports, or writing to Cadence.
+  accepting models, approving imports, or writing to the scheduler.
   Branch-generated refresh requests preserve direct and `source_result_artifact`
   / `result_artifact`-wrapped `source_validation_safety_case_summary` /
   `validation_safety_case_summary` inputs with wrapper-qualified source paths,
@@ -402,7 +402,7 @@ The following source inputs become branch-local branches:
   direct `source_refresh_budget_report` / `refresh_budget_report`
   dropped-candidate or invalid-limit summaries into `freshness_review` and
   `refresh_budget_review` rows with `candidate_refresh.*` source paths, without
-  mutating refresh state, approving imports, writing to Cadence, or regenerating
+  mutating refresh state, approving imports, writing to the scheduler, or regenerating
   candidates. The same operator-review handoff accepts freshness and
   refresh-budget reports preserved under candidate-refresh
   `source_result_artifact` / `result_artifact` wrappers while retaining
@@ -494,7 +494,7 @@ Also surfaced:
 - Candidate-refresh operator-review packages lift direct
   `source_timeline_feedback_report.v1` rows into `realized_feedback` review
   rows without applying feedback, mutating timelines, approving imports, or
-  writing to Cadence.
+  writing to the scheduler.
 - Candidate-refresh operator-review packages lift direct
   `source_candidate_diff_report` / `candidate_diff_report` invalidated,
   reviewable-new, and changed-retained rows into `candidate_diff_review` rows
@@ -521,7 +521,7 @@ Also surfaced:
 - Candidate-refresh operator-review packages lift direct
   `source_provider_counteroffer_report.v1` rows into
   `provider_counteroffer_review` rows without accepting offers, mutating
-  schedules, approving imports, or writing to Cadence.
+  schedules, approving imports, or writing to the scheduler.
 - Candidate-refresh operator-review packages lift direct
   `source_station_reservation_report` / `station_reservation_report`
   affected-contact and provider-contention rows into
@@ -571,7 +571,7 @@ evidence, and trust-boundary evidence without applying operational feedback,
 mutating timelines, selecting candidates, approving imports, writing to
 Cadence, or regenerating refresh candidates. Source timeline-feedback
 operational-feedback provenance derives status, feedback-kind, match-strategy,
-and Cadence-import status maps from rows when rows are present, preventing stale
+and scheduler-handoff status maps from rows when rows are present, preventing stale
 top-level feedback aggregates from steering branch-local feedback pressure.
 Candidate-refresh operator-review packages also lift direct
 `source_timeline_feedback_report` / `timeline_feedback_report` rows and
@@ -581,7 +581,7 @@ timeline-feedback reports preserved in `source_result_artifact` /
 and no-import-approval boundary.
 Strategy-derived branch refreshes can be inspected through that replay summary
 from V3 branch `candidate_source` metadata without applying operational
-feedback, mutating timelines, approving imports, or writing to Cadence.
+feedback, mutating timelines, approving imports, or writing to the scheduler.
 
 It also exposes a compact operational-timeline replay summary so consumers can
 route contact, command, maneuver, observation, station-throughput, row-derived
@@ -594,7 +594,7 @@ rows when rows are present, preventing stale top-level required-action
 aggregates from steering branch-local feedback pressure.
 Strategy-derived branch refreshes can be inspected through that replay summary
 from V3 branch `candidate_source` metadata without applying operational
-feedback, mutating timelines, approving imports, or writing to Cadence.
+feedback, mutating timelines, approving imports, or writing to the scheduler.
 
 ### Command-window and maneuver-review replay
 
@@ -708,11 +708,11 @@ Branch-generated candidate-refresh requests also carry direct and
 row evidence, summary contracts, review rows, aggregate status/action maps,
 source paths, and trust-boundary evidence through branch-local replay.
 Timeline dependency-impact summaries now have the same branch-local replay
-boundary: direct summaries plus operator-review and Cadence-import
+boundary: direct summaries plus operator-review and scheduler-handoff
 dependency-impact rows preserve impacted source/dependency/exclusivity IDs,
 dependent activity/timeline routing, source/replacement scope counts, and
 operator-review pressure without mutating timelines, selecting candidates,
-approving imports, writing to Cadence, or regenerating refresh candidates.
+approving imports, writing to the scheduler, or regenerating refresh candidates.
 Branch-generated candidate-refresh requests also carry direct and
 `source_result_artifact` / `result_artifact` wrapped
 `source_timeline_dependency_impact_summary` /
@@ -890,7 +890,7 @@ preserved objective-satisfaction, objective-tradeoff, and score-term
 source-report provenance so branch-local consumers can route downlink, target,
 collection-latency, status/type, score-term, station, target, collection, and
 trust-boundary evidence without creating objectives, recalculating scores,
-selecting candidates, approving imports, writing to Cadence, or regenerating
+selecting candidates, approving imports, writing to the scheduler, or regenerating
 refresh candidates. Its contract list is derived from the source-report
 families that are actually present, so a single-family replay summary does not
 imply missing objective-gap report provenance.
@@ -927,7 +927,7 @@ It also exposes a compact constraint replay summary over preserved constraint
 source-report provenance so branch-local consumers can route downlink-gap,
 resource-margin, status, station, metric, resource, spacecraft, and
 trust-boundary evidence without creating objectives, mutating resource state,
-selecting candidates, approving imports, writing to Cadence, or regenerating
+selecting candidates, approving imports, writing to the scheduler, or regenerating
 refresh candidates.
 Candidate-refresh operator-review packages also lift direct
 `source_constraint_report` / `constraint_report` non-passing rows and
@@ -970,13 +970,13 @@ Branch-generated candidate sources also record normalized review/import
 container paths such as
 `mission_state.source_operator_review_package.rows.source_schema_validation_report`
 and
-`mission_state.source_cadence_import_manifest.rows.source_schema_validation_report`
+`mission_state.source_scheduler_handoff_manifest.rows.source_schema_validation_report`
 when those containers supply replayable source reports. Contact-intent
 review/import rows in the same mission-state containers are likewise preserved
 as
 `mission_state.source_operator_review_package.rows.source_contact_intent[0]`
 and
-`mission_state.source_cadence_import_manifest.rows.source_contact_intent[0]`,
+`mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]`,
 including request-derived contact-intent source-report summaries, without
 granting operator authority or approving imports.
 
@@ -1275,7 +1275,7 @@ Candidate-refresh operator-review packages also lift direct
 and invalid-contact inputs into `contact_contention_review` rows with
 `candidate_refresh.*` source paths, preserving that review pressure without
 mutating contact allocation, selecting candidates, resolving contention, or
-writing to Cadence.
+writing to the scheduler.
 They also lift contact-contention reports preserved under candidate-refresh
 `source_result_artifact` / `result_artifact` wrappers, including nested
 `contact_allocation_report.contact_contention_report` payloads, while retaining
@@ -1304,7 +1304,7 @@ singular `contact_intent` inputs into `contact_intent_review` rows with
 `candidate_refresh.*` source paths, while top-level refresh `contact_intents`
 retain their primary `candidate_refresh.contact_intents` handoff path.
 Contact-intent review evidence embedded in `source_operator_review_package`,
-`source_cadence_import_manifest`, and nested `source_result_artifact` /
+`source_scheduler_handoff_manifest`, and nested `source_result_artifact` /
 `result_artifact` containers is unpacked into the same review-row family with
 container-qualified source paths.
 
@@ -1373,7 +1373,7 @@ summary over preserved source-report provenance so branch-local consumers can
 route application, selected, review, preserved/replacement, withheld,
 duplicate-identity, status/decision/action, trust-boundary, and operator-review
 pressure without applying timeline transitions, mutating timelines, selecting
-candidates, approving imports, writing to Cadence, or regenerating refresh
+candidates, approving imports, writing to the scheduler, or regenerating refresh
 candidates. Application-row evidence takes precedence over stale top-level
 transition aggregate maps, duplicate identity counts, and
 selected/review/preservation scalar counts.
@@ -1389,10 +1389,10 @@ Branch-generated candidate-refresh requests also preserve direct and
 request paths, selected/review/duplicate row evidence, status/decision/action
 maps, and inherited trust-boundary evidence through branch-local replay.
 
-## Live operator-review and Cadence-import inputs
+## Live operator-review and scheduler-handoff inputs
 
 Live mission-state `source_operator_review_package` / `operator_review_package`
-and `source_cadence_import_manifest` / `cadence_import_manifest` inputs now
+and `source_scheduler_handoff_manifest` / `scheduler_handoff_manifest` inputs now
 preserve review/import rows through V3 request normalization, replaying the same
 branch-local pressure and operational-feedback handoff paths as prior-plan
 review artifacts, including timeline-diff handoff rows that derive downlink
@@ -1411,7 +1411,7 @@ the final override.
 Prior `source_command_window_report` / `command_window_report` rows,
 `command_window_report.v1` rows embedded in prior `source_result_artifact` /
 `result_artifact` wrappers, and preserved command-window review/import rows from
-prior `operator_review_package.v1` or `cadence_import_manifest.v1` handoffs with
+prior `operator_review_package.v1` or `scheduler_handoff_manifest.v1` handoffs with
 command-success factors or provider command-result evidence are likewise
 normalized into `operational_feedback.command_success_rate`, so low-confidence
 command windows can derive command-success review branches, with weighted row
@@ -1467,7 +1467,7 @@ same branch-local maneuver feedback without double-counting samples.
 ### Preserved package/manifest review rows
 
 Prior `operator_review_package.v1` command-window or maneuver-review rows, plus
-`cadence_import_manifest.v1` review rows, including packages and manifests
+`scheduler_handoff_manifest.v1` review rows, including packages and manifests
 embedded in prior `source_result_artifact` / `result_artifact` wrappers, that
 preserve those source rows feed the same command/maneuver feedback and
 branch-local review-pressure paths without requiring the original source
@@ -1501,7 +1501,7 @@ diff and freshness evidence.
 Operational timeline review and realized-feedback wrappers now carry maneuver
 execution-uncertainty fields through the same handoff, and row-specific
 operational-timeline branches preserve concrete uncertainty feedback events for
-adapter review, including top-level `cadence_import_manifest.v1`
+adapter review, including top-level `scheduler_handoff_manifest.v1`
 `review_operational_timeline` rows.
 Candidate-refresh operator-review packages now also lift direct
 `source_operational_timeline_report` / `operational_timeline_report` rows and
@@ -1529,9 +1529,9 @@ paths.
 Direct candidate-refresh `source_schema_validation_report` /
 `schema_validation_report` rows are lifted into `schema_validation_review` rows
 with source paths, validation issue/remediation context, and source report
-payloads preserved without approving imports or writing to Cadence. Preserved
+payloads preserved without approving imports or writing to the scheduler. Preserved
 schema-validation rows from `source_operator_review_package`,
-`source_cadence_import_manifest`, and nested `source_result_artifact` /
+`source_scheduler_handoff_manifest`, and nested `source_result_artifact` /
 `result_artifact` containers are unpacked into the same review-row family with
 container-qualified `candidate_refresh.*.rows.source_schema_validation_report`
 paths.
@@ -1542,7 +1542,7 @@ and remediation routing remain visible in CandidateRefresh replay metadata.
 
 Realized-feedback maneuver rows also preserve row-specific uncertainty events
 alongside maneuver-success feedback, including flattened top-level
-Cadence-import realized-feedback rows. Direct maneuver-review source rows now
+scheduler-handoff realized-feedback rows. Direct maneuver-review source rows now
 preserve row-specific uncertainty events, including uncertainty-only review
 rows, while also deriving source-specific branch-local
 `command_success_feedback` and `maneuver_success_feedback` branches from
@@ -1554,13 +1554,13 @@ comparison can explain low-confidence command windows by the ground-network
 constraint that produced the review.
 
 Direct prior-plan or mission-state and result-artifact-embedded list-valued
-operator-review packages and Cadence-import manifests replay through the same
+operator-review packages and scheduler-handoff manifests replay through the same
 command-window handoff with indexed source paths and direct or inherited
 wrapper trust boundaries, with strategy-level operational-feedback provenance
 retaining the aggregate merge source label while exposing indexed
 `source_report_paths`.
 
-Cadence import rows replay the same nested or top-level source-row handoff with
+scheduler handoff rows replay the same nested or top-level source-row handoff with
 import-queue trust boundaries.
 
 ## Operational-timeline review rows into operational feedback
@@ -1576,14 +1576,14 @@ Matched, non-invalid `operator_review_package.v1` realized-feedback rows
 likewise feed contact, station-throughput, downlink-demand shortfall,
 observation, command, and maneuver confidence plus target-keyed
 observation-quality maps into `operational_feedback`. Prior
-`cadence_import_manifest.v1` rows that preserve those same realized-feedback
+`scheduler_handoff_manifest.v1` rows that preserve those same realized-feedback
 source review rows, or carry the realized-feedback review fields at the
 import-row top level, now feed the same operational-feedback merge and
 branch-local refresh derivation without requiring the original review package to
 be resubmitted, including source-specific branch events that retain the
 review/import source path and trust boundary.
 
-Prior Cadence import rows that preserve `source_operational_feedback` from
+Prior scheduler handoff rows that preserve `source_operational_feedback` from
 strategy recommendation imports likewise seed later V3 operational-feedback
 merges and branch-local feedback branches without reopening the original
 strategy artifact. Nested `source_review_row` wrappers that preserve
@@ -1595,9 +1595,9 @@ Direct or list-valued review/import handoffs keep the stable replay source label
 and add indexed `source_report_paths` for the package row or nested Cadence
 import source-review row that contributed the replayed feedback.
 
-## Top-level Cadence import replay fields
+## Top-level scheduler handoff replay fields
 
-Top-level Cadence import rows that preserve `source_objective_satisfaction`,
+Top-level scheduler handoff rows that preserve `source_objective_satisfaction`,
 `source_objective_tradeoff`, `source_score_term`, or `source_constraint_row`,
 plus:
 
@@ -1621,7 +1621,7 @@ classification and derived branch-event trust routing.
 ## Invalid and ambiguous feedback handling
 
 Malformed replayed `source_operational_feedback` rows, including invalid
-candidate-refresh warning handoffs from operator-review and Cadence import
+candidate-refresh warning handoffs from operator-review and scheduler handoff
 artifacts, are preserved as invalid operational-feedback provenance evidence
 without affecting branch scoring, while ambiguous or invalid feedback rows
 remain review-only.
@@ -1635,7 +1635,7 @@ explicit success factors.
 Top-level review-row feedback/confidence weight aliases are preserved before the
 reviewed rows are folded into deterministic feedback averages, while
 out-of-range or malformed unit-interval feedback factors on operator-review and
-Cadence-import replay rows are preserved as invalid operational-feedback
+scheduler-handoff replay rows are preserved as invalid operational-feedback
 provenance instead of being clamped into derived branches. Operator-review
 source provenance exposes weighted row counts plus declared feedback-weight
 source labels plus review-queue key counts, with executable validation
@@ -1651,7 +1651,7 @@ provenance and inherited snapshot trust boundaries, without requiring callers to
 flatten live realized artifacts into prior-plan reports. They now merge into
 strategy-level `operational_feedback` with a `mission_state.realized_activity`
 provenance source that summarizes source paths, activity-type, direction,
-Cadence-import status, realized-status, feedback-weight, and trust-boundary
+scheduler-handoff status, realized-status, feedback-weight, and trust-boundary
 evidence.
 
 Those realized rows can also arrive in mission-state `source_result_artifact` /
@@ -1705,7 +1705,7 @@ wrapper trust boundaries while deriving the same contact, throughput,
 observation-quality, command, and maneuver feedback maps through the
 timeline-feedback handoff.
 
-Operator-review-package `realized_feedback` rows and Cadence-import
+Operator-review-package `realized_feedback` rows and scheduler-handoff
 `review_realized_feedback` / `record_realized_feedback` rows now feed that same
 CandidateRefresh path directly, including nested
 `source_review_row.source_feedback` handoffs, so reviewed execution evidence can
@@ -1739,7 +1739,7 @@ Strategy artifacts also emit `operational_feedback_provenance` with:
 - per-source trust-boundary status
 - source-report counts and row counts
 - timeline-feedback plus direct or result-artifact-embedded operator-review and
-  Cadence-import source count maps, including review-type, review-queue, and
+  scheduler-handoff source count maps, including review-type, review-queue, and
   review-action counts that fall back from `action` to
   `required_operator_action`
 
@@ -1760,7 +1760,7 @@ overrides.
 ## Strategy recommendation feedback routing
 
 Strategy recommendation operator-review rows and the selected
-`import_strategy_recommendation` Cadence import row now carry that same feedback
+`import_strategy_recommendation` scheduler handoff row now carry that same feedback
 provenance context as row-level `operational_feedback_*` fields and schema-typed
 `source_operational_feedback_provenance`, including typed
 `source_operational_feedback` maps, availability-override aliases, flattened
@@ -1970,7 +1970,7 @@ Challenge coverage also verifies blocked or analysis-only readiness row statuses
 remain score-visible through `operational_readiness_pressure_penalty` when
 source classifications are missing or stale.
 
-The corresponding strategy-recommendation operator-review row and Cadence import
+The corresponding strategy-recommendation operator-review row and scheduler handoff
 gate flatten those same risk type and stable-ID arrays, plus resource-pressure
 status/type lists and first-pressure kinds, for adapter routing. Selected
 strategy recommendation review/import handoff rows also flatten
@@ -1985,7 +1985,7 @@ readiness pressure without reopening `source_recommendation.explanation`.
 The exported `campaign_strategy.v3` surface now declares every top-level field
 emitted by the public V3 producer. Optional `source_repair_id`,
 `score_term_report`, `objective_tradeoff_report`, `pareto_frontier_report`,
-`operational_feedback_provenance`, and `cadence_import_manifest` fields preserve
+`operational_feedback_provenance`, and `scheduler_handoff_manifest` fields preserve
 older-strategy compatibility, while the four report fields embed their direct
 V1 contracts instead of opaque object types. Runtime validation applies those
 standalone report contracts at their strategy paths, validates optional repair
@@ -2011,5 +2011,5 @@ operational-feedback provenance.
 - **later** — persistent digital twin integration, robust planning across
   multiple simultaneous futures, fleet-level allocation, learned or calibrated
   operating models, and branch-tree simulation.
-- **out of scope** — autonomous command execution and Cadence database/API
+- **out of scope** — autonomous command execution and the scheduler database/API
   implementation.

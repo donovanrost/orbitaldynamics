@@ -78,7 +78,7 @@ consume the artifacts.
 
 Feature areas:
 
-- Cadence import compatibility
+- scheduler handoff compatibility
 - provider calendar compatibility
 - simulator adapter compatibility
 - command dictionary compatibility
@@ -155,7 +155,7 @@ model-acceptance, operational-readiness, quality-gate, schema-validation, and
 validation-fixture evidence. The summary preserves blocked and review-required
 counts plus deterministic evidence references by status and input contract for
 handoff routing, but explicitly does not grant certification, operator
-authority, or Cadence import authority.
+authority, or scheduler handoff authority.
 Wrapped handoff inputs can carry both `schema_validation_batch_report` and
 `source_schema_validation_batch_report` evidence without caller-side unpacking.
 

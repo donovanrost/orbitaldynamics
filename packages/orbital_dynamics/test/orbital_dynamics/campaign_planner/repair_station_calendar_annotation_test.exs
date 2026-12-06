@@ -215,7 +215,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
            )
 
     assert Enum.any?(
-             pressured_artifact["cadence_import_manifest"]["rows"],
+             pressured_artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_station_calendar" and
                  &1["contact_id"] == "dl_reserved")
            )
@@ -439,7 +439,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarAnnotationTest do
              "source_station_calendar_review" => %{"contact_id" => "dl_2"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_station_calendar")
              )
 

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactIntentTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
   alias OrbitalDynamics.Communications.ContactIntent
 
   test "declares contact intent capabilities" do
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
           "ends_at_s" => 70.0,
           "estimated_throughput_mb" => 120.0,
           "source_window_id" => "window_1",
-          "cadence_import" => %{"external_id" => "dl_1", "activity_type" => "contact"}
+          "scheduler_handoff" => %{"external_id" => "dl_1", "activity_type" => "contact"}
         }
       ])
 
@@ -514,7 +514,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     refute Map.get(uplink, "invalid_activity_input")
 
     review = OperatorReview.from_contact_intent(command)
-    import = CadenceImport.from_contact_intent(command)
+    import = HandoffManifest.from_contact_intent(command)
 
     assert [
              %{
@@ -559,7 +559,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -622,7 +622,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "ground_station_id" => "equator_prime",
              "scenario_id" => "leo_1",
              "source_activity" => %{"id" => "bad activity id"},
-             "cadence_import" => %{"external_id" => "invalid_activity_id:1"}
+             "scheduler_handoff" => %{"external_id" => "invalid_activity_id:1"}
            } = bad_id
 
     bad_station =
@@ -736,7 +736,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert Map.take(review_row, reservation_keys) == reservation_context
     assert Map.take(review_row["activity_context"], reservation_keys) == reservation_context
 
-    import_manifest = CadenceImport.from_contact_intent(intent)
+    import_manifest = HandoffManifest.from_contact_intent(intent)
     [import_row] = import_manifest["rows"]
 
     assert Map.take(import_row, reservation_keys) == reservation_context
@@ -750,7 +750,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -840,7 +840,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert Map.take(review_row, Map.keys(reservation_expiration_context)) ==
              reservation_expiration_context
 
-    import_manifest = CadenceImport.from_contact_intent(intent)
+    import_manifest = HandoffManifest.from_contact_intent(intent)
     [import_row] = import_manifest["rows"]
 
     assert Map.take(import_row, Map.keys(station_calendar_context)) == station_calendar_context
@@ -870,7 +870,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -930,7 +930,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert Map.take(review_row, Map.keys(reservation_expiration_context)) ==
              reservation_expiration_context
 
-    import_manifest = CadenceImport.from_contact_intent(intent)
+    import_manifest = HandoffManifest.from_contact_intent(intent)
     [import_row] = import_manifest["rows"]
 
     assert Map.take(
@@ -945,7 +945,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1014,7 +1014,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "capacity_fraction_max" => 0.75
            }
 
-    import_manifest = CadenceImport.from_contact_intent(intent)
+    import_manifest = HandoffManifest.from_contact_intent(intent)
     [import_row] = import_manifest["rows"]
 
     assert Map.take(import_row["import_activity_context"], [
@@ -1033,7 +1033,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1105,7 +1105,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "required_capacity_fraction_source" => "contact_required_capacity_fraction"
            }
 
-    import_manifest = CadenceImport.from_contact_intent(direct)
+    import_manifest = HandoffManifest.from_contact_intent(direct)
     [import_row] = import_manifest["rows"]
 
     assert Map.take(import_row, [
@@ -1597,7 +1597,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            } = review_row
 
-    import_manifest = CadenceImport.from_contact_intent(direct)
+    import_manifest = HandoffManifest.from_contact_intent(direct)
     [import_row] = import_manifest["rows"]
 
     assert %{
@@ -1619,7 +1619,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1676,7 +1676,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            } = review_row
 
-    import_manifest = CadenceImport.from_contact_intent(intent)
+    import_manifest = HandoffManifest.from_contact_intent(intent)
     [import_row] = import_manifest["rows"]
 
     assert %{
@@ -1693,7 +1693,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1745,11 +1745,15 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert command["starts_at_s"] == 10.0
     assert command["ends_at_s"] == 20.0
     assert command["timeline_id"] == "timeline:leo_1:command:equator_prime:10.0"
-    assert command["cadence_import"] == %{"external_id" => "cmd_1", "activity_type" => "command"}
+
+    assert command["scheduler_handoff"] == %{
+             "external_id" => "cmd_1",
+             "activity_type" => "command"
+           }
 
     assert tracking["direction"] == "tracking"
 
-    assert tracking["cadence_import"] == %{
+    assert tracking["scheduler_handoff"] == %{
              "external_id" => "track_1",
              "activity_type" => "tracking"
            }
@@ -1817,7 +1821,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "station_calendar_entry_id" => "health_calendar_1",
              "station_calendar_directions" => ["health_check"],
              "timeline_id" => "timeline:leo_1:health_check:equator_prime:health_window_1",
-             "cadence_import" => %{
+             "scheduler_handoff" => %{
                "external_id" => "health_1",
                "activity_type" => "health_check"
              },
@@ -1852,7 +1856,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "direction" => "health_check",
              "ground_station_id" => "dss_43",
              "timeline_id" => "timeline:leo_1:planned_contact:dss_43:provider_health_window",
-             "cadence_import" => %{
+             "scheduler_handoff" => %{
                "external_id" => "provider_health",
                "activity_type" => "health_check_contact"
              },
@@ -1883,7 +1887,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "source_contact_intent" => %{"id" => "health_1", "direction" => "health_check"}
            } = review_row
 
-    import_manifest = CadenceImport.from_contact_intent(typed_health)
+    import_manifest = HandoffManifest.from_contact_intent(typed_health)
     [import_row] = import_manifest["rows"]
 
     assert %{
@@ -1903,7 +1907,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -1936,7 +1940,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "ends_at_s" => 70.0,
              "source_window_id" => "provider_window",
              "timeline_id" => "timeline:leo_1:contact:equator_prime:provider_window",
-             "cadence_import" => %{
+             "scheduler_handoff" => %{
                "external_id" => "provider_contact",
                "activity_type" => "contact"
              },
@@ -2008,7 +2012,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     review_package = OperatorReview.from_contact_intent(List.first(intents))
     assert [%{"spacecraft_id" => "sat_1"}] = review_package["rows"]
 
-    import_manifest = CadenceImport.from_contact_intent(List.first(intents))
+    import_manifest = HandoffManifest.from_contact_intent(List.first(intents))
     assert [%{"spacecraft_id" => "sat_1"}] = import_manifest["rows"]
 
     assert Enum.all?(intents, fn intent ->
@@ -2042,7 +2046,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "estimated_throughput_mb" => 120.0,
              "source_window_id" => "provider_window",
              "timeline_id" => "timeline:leo_1:downlink:equator_prime:provider_window",
-             "cadence_import" => %{
+             "scheduler_handoff" => %{
                "external_id" => "provider_contact",
                "activity_type" => "contact"
              }
@@ -2311,7 +2315,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    import_manifest = CadenceImport.from_contact_intent(intent)
+    import_manifest = HandoffManifest.from_contact_intent(intent)
 
     assert [
              %{
@@ -2321,7 +2325,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            ] = import_manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -2378,7 +2382,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review_package)
 
-    import_manifest = CadenceImport.from_contact_intent(intent)
+    import_manifest = HandoffManifest.from_contact_intent(intent)
 
     assert [
              %{
@@ -2388,7 +2392,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              }
            ] = import_manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import_manifest)
   end
 
@@ -2463,7 +2467,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     refute Map.has_key?(downlink, "contact_success_factor")
 
     command_review = OperatorReview.from_contact_intent(command)
-    downlink_import = CadenceImport.from_contact_intent(downlink)
+    downlink_import = HandoffManifest.from_contact_intent(downlink)
 
     assert Enum.any?(
              command_review["rows"],
@@ -2486,7 +2490,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(command_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(downlink_import)
   end
 
@@ -2553,7 +2557,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
              "ground_station_id" => "equator_prime",
              "starts_at_s" => 10.0,
              "ends_at_s" => 20.0,
-             "cadence_import" => %{"activity_type" => "command"}
+             "scheduler_handoff" => %{"activity_type" => "command"}
            } = intent
 
     assert get_in(intent, ["timeline_identity", "activity_type"]) == "command"

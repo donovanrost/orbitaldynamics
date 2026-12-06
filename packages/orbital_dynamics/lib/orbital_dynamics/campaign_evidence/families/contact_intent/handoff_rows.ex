@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a contact intent review row."
+  @moduledoc "The scheduler handoff manifest row of a contact intent review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
   alias OrbitalDynamics.CampaignEvidence.Families.PolicyFields
@@ -12,9 +12,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.HandoffRows do
           [
             {"contact_result", {:call, :provider_result_artifact_value, ["contact_result"]}},
             {"command_result", {:call, :provider_result_artifact_value, ["command_result"]}},
-            {"has_cadence_import",
-             {:call, :cadence_import_present,
-              [:row, {:default, "cadence_import_status", "present"}]}},
+            {"has_scheduler_handoff",
+             {:call, :scheduler_handoff_present,
+              [:row, {:default, "scheduler_handoff_status", "present"}]}},
             {"contact_intent_gate", {:const, "contact_intent_policy"}},
             {"contact_intent_gate_status",
              {:default, "approval_status", "operator_review_required"}},
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.HandoffRows do
         command_success_factor_source dependency_activity_ids dependency_timeline_ids
         exclusive_with_activity_ids exclusive_with_timeline_ids source_window_id
         invalid_activity_input invalid_activity_input_reason source_activity
-        cadence_import_type cadence_import_id cadence_import_contract
+        scheduler_handoff_type scheduler_handoff_id scheduler_handoff_contract
         required_operator_action reason approval_requirements approval_rule_matches
         timeline_identity source_policy_decision source_contact_intent_summary
         source_contact_intent

@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalTimelinePressureEvents do
         "delta_v_3sigma_magnitude_km_s" => entry["delta_v_3sigma_magnitude_km_s"],
         "execution_uncertainty_source" => entry["execution_uncertainty_source"],
         "required_operator_action" => row["required_operator_action"],
-        "cadence_import_status" => row["cadence_import_status"],
+        "scheduler_handoff_status" => row["scheduler_handoff_status"],
         "timeline_id" => explicit_timeline_id(row),
         "maneuver_id" => row["maneuver_id"],
         "feedback_source" => source_path,

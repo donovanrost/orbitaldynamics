@@ -153,13 +153,13 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
 
   def validate_constraint_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_constraint_matches(
+  def validate_scheduler_handoff_source_review_constraint_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if constraint_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_constraint_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_constraint_matches(issues, _path, _row), do: issues
 
   def validate_objective_satisfaction_matches_source(
         issues,
@@ -194,13 +194,13 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
 
   def validate_objective_satisfaction_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_objective_satisfaction_matches(
+  def validate_scheduler_handoff_source_review_objective_satisfaction_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if objective_satisfaction_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -212,8 +212,12 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_objective_satisfaction_matches(issues, _path, _row),
-    do: issues
+  def validate_scheduler_handoff_source_review_objective_satisfaction_matches(
+        issues,
+        _path,
+        _row
+      ),
+      do: issues
 
   def validate_score_term_matches_source(
         issues,
@@ -236,13 +240,13 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
 
   def validate_score_term_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_score_term_matches(
+  def validate_scheduler_handoff_source_review_score_term_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if score_term_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -254,7 +258,7 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_score_term_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_score_term_matches(issues, _path, _row), do: issues
 
   def validate_objective_tradeoff_matches_source(
         issues,
@@ -277,13 +281,13 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
 
   def validate_objective_tradeoff_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_objective_tradeoff_matches(
+  def validate_scheduler_handoff_source_review_objective_tradeoff_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if objective_tradeoff_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -295,7 +299,7 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_objective_tradeoff_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_objective_tradeoff_matches(issues, _path, _row),
     do: issues
 
   def constraint_handoff_row?(row) do
@@ -335,7 +339,7 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
     end)
   end
 
-  defp validate_cadence_source_review_pairs(
+  defp validate_scheduler_handoff_source_review_pairs(
          issues,
          path,
          row,
@@ -350,7 +354,7 @@ defmodule OrbitalDynamics.Contracts.OptimizationHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{source_field}",
-            "must match #{row_field} on Cadence import row"
+            "must match #{row_field} on scheduler handoff row"
           )
           | acc
         ]

@@ -560,7 +560,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
 
   Reservation holds are review-only handoffs. This summary derives hold routing
   from station-reservation evidence without claiming provider reservation
-  authority, writing Cadence, accepting holds, or mutating schedules.
+  authority, writing the scheduler, accepting holds, or mutating schedules.
   """
   def reservation_hold_import_readiness_summary(source, opts \\ [])
 
@@ -702,7 +702,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
 
   Provider counteroffers are review-only handoffs: this summary exposes which
   counteroffers require adapter review before any import preparation and keeps
-  provider writes, Cadence writes, offer acceptance, and schedule mutation out
+  provider writes, scheduler writes, offer acceptance, and schedule mutation out
   of scope.
   """
   def provider_counteroffer_import_readiness_summary(source, opts \\ [])

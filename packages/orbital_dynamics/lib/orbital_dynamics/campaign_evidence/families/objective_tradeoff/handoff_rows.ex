@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ObjectiveTradeoff.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a objective tradeoff review row."
+  @moduledoc "The scheduler handoff manifest row of a objective tradeoff review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 

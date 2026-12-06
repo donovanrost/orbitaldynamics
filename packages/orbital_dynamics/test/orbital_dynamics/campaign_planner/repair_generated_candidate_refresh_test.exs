@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_resource_suppression" and
                  &1["source_review_type"] == "resource_suppression" and
                  &1["activity_id"] == "leo_1_downlink_equator_prime_1")
@@ -371,7 +371,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
              "source_report_paths" => station_reservation_source_paths,
              "assumptions" => %{
                "provider_reservation" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.station_reservation_replay_summary(artifact)
 
@@ -422,11 +422,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
 
     assert %{
              "import_action_counts" => %{"review_contact_intent" => 1}
-           } = artifact["cadence_import_manifest"]
+           } = artifact["scheduler_handoff_manifest"]
 
     contact_intent_import =
       Enum.find(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["import_action"] == "review_contact_intent")
       )
 
@@ -690,9 +690,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairGeneratedCandidateRefreshTest do
           }
         ],
         "assumptions" => %{
-          "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+          "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
           "provider_write" => "not_performed_by_summary",
-          "cadence_write" => "not_performed_by_summary",
+          "scheduler_write" => "not_performed_by_summary",
           "reservation_acceptance" => "not_performed_by_summary"
         }
       },

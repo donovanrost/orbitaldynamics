@@ -9,7 +9,7 @@ Status: **implemented**.
 - V1 proposed downlink contacts with explicit `downlink` direction.
 - Fixed-rate throughput estimates.
 - Station availability markers.
-- Cadence import IDs.
+- scheduler handoff IDs.
 - V2 contact repair.
 - V3 ground-station outage, reserved-station, and reduced-capacity branch events.
 
@@ -97,7 +97,7 @@ so review/import routing does not depend on stale top-level counts.
 
 ### Provider-counteroffer review handoff
 
-Provider-counteroffer review handoff semantics apply for `review_provider_counteroffer` suppressions. These preserve the following through contact-filter rows, operator-review rows, and Cadence-import rows (instead of crashing):
+Provider-counteroffer review handoff semantics apply for `review_provider_counteroffer` suppressions. These preserve the following through contact-filter rows, operator-review rows, and scheduler-handoff rows (instead of crashing):
 
 - Counteroffer ID.
 - Status.
@@ -148,7 +148,7 @@ stays visible without regenerating contention groups.
   required-action counts from row evidence before stale aggregate fields, so
   contention-resolution action pressure remains visible without reopening full
   recommendation rows.
-- Embedded V1 campaign contention groups now lift into `contact_contention_review` and Cadence `review_contact_contention` rows with campaign-source provenance.
+- Embedded V1 campaign contention groups now lift into `contact_contention_review` and the scheduler `review_contact_contention` rows with campaign-source provenance.
 - The same standalone `ContactContention` public API.
 
 **Artifact-only facades** — `OrbitalDynamics.contact_contention_report/2`, `OrbitalDynamics.annotate_contact_contention/2`, and `OrbitalDynamics.contact_contention_resolution_report/3` / `contact_contention_resolution_summary/3` provide artifact-only contention review outside a full campaign build.
@@ -172,7 +172,7 @@ Contention report counters, conflict-group counters, and advisory recommendation
 
 Contention reports:
 
-- Preserve contact-like rows missing identity, station, or timing fields as `invalid_contact_inputs` that flow into operator-review and Cadence-import handoff instead of being dropped before overlap detection.
+- Preserve contact-like rows missing identity, station, or timing fields as `invalid_contact_inputs` that flow into operator-review and scheduler-handoff handoff instead of being dropped before overlap detection.
 - Validate malformed stable-ID contact/station/source-window/scenario/spacecraft identity as invalid-input review evidence before grouping.
 - Turn malformed non-map handoffs into `invalid_contact_shape` rows rather than crashing the standalone contention API.
 
@@ -229,7 +229,7 @@ Contention groups and deterministic resolution recommendations can optionally ca
 They also:
 
 - Aggregate source contact/command success evidence and feedback confidence factors through policy, review, and import rows.
-- Apply priority-aware selection rules that can prefer explicitly prioritized command/contact rows while preserving selected/deferred priority evidence through allocation, operator-review, and Cadence-import rows.
+- Apply priority-aware selection rules that can prefer explicitly prioritized command/contact rows while preserving selected/deferred priority evidence through allocation, operator-review, and scheduler-handoff rows.
 - Schema-validate report-level and generated summary `model_limits` arrays
   against `ContactContention.capabilities/0`.
 
@@ -253,7 +253,7 @@ Contact-contention groups and deterministic resolution recommendations now compu
 - Maximum concurrent contacts.
 - Pairwise overlap count.
 
-These metrics carry through operator-review and Cadence-import rows so ground-network queues can route severity without unpacking source candidates.
+These metrics carry through operator-review and scheduler-handoff rows so ground-network queues can route severity without unpacking source candidates.
 
 ### Conservative station capacity context
 

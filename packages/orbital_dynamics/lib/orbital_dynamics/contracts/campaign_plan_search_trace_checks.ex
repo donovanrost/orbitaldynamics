@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks do
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias Orbital.Artifact.{JsonSafety, PrimitiveValidation, StableIdValidation}
   alias Orbital.Optimization.Search.Local
-  alias OrbitalDynamics.{CadenceImport, OperationalReadiness, OperatorReview}
+  alias OrbitalDynamics.{HandoffManifest, OperationalReadiness, OperatorReview}
   alias Orbital.Optimization.LocalSearch
 
   @trace_contract "campaign_plan_search_trace.v1"
@@ -1667,15 +1667,15 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks do
 
   defp validate_present_handoffs(issues, artifact, trace) do
     review_package = artifact["operator_review_package"]
-    cadence_manifest = artifact["cadence_import_manifest"]
+    scheduler_handoff_manifest = artifact["scheduler_handoff_manifest"]
 
-    {expected_review_package, expected_cadence_manifest, expected_readiness,
+    {expected_review_package, expected_scheduler_handoff_manifest, expected_readiness,
      expected_quality_gate} = expected_handoffs(artifact)
 
     review_rows = local_review_rows(review_package)
-    cadence_rows = local_import_rows(cadence_manifest)
+    scheduler_handoff_rows = local_import_rows(scheduler_handoff_manifest)
     review_row = List.first(review_rows)
-    cadence_row = List.first(cadence_rows)
+    scheduler_handoff_row = List.first(scheduler_handoff_rows)
 
     issues
     |> ensure(
@@ -1700,32 +1700,35 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks do
     )
     |> validate_review_row(trace, review_row)
     |> ensure(
-      length(cadence_rows) == 1,
-      "$.cadence_import_manifest.rows",
+      length(scheduler_handoff_rows) == 1,
+      "$.scheduler_handoff_manifest.rows",
       "must contain exactly one review_local_search row"
     )
     |> ensure(
-      is_map(cadence_manifest) and cadence_manifest["source_artifact_id"] == artifact["plan_id"],
-      "$.cadence_import_manifest.source_artifact_id",
+      is_map(scheduler_handoff_manifest) and
+        scheduler_handoff_manifest["source_artifact_id"] == artifact["plan_id"],
+      "$.scheduler_handoff_manifest.source_artifact_id",
       "must match the selected plan"
     )
     |> ensure(
-      is_map(cadence_manifest) and cadence_manifest["source_artifact_type"] == "campaign_plan.v1",
-      "$.cadence_import_manifest.source_artifact_type",
+      is_map(scheduler_handoff_manifest) and
+        scheduler_handoff_manifest["source_artifact_type"] == "campaign_plan.v1",
+      "$.scheduler_handoff_manifest.source_artifact_type",
       "must identify campaign_plan.v1"
     )
     |> ensure(
-      is_map(cadence_manifest) and
-        get_in(cadence_manifest, ["provenance", "source_plan_id"]) == artifact["plan_id"],
-      "$.cadence_import_manifest.provenance.source_plan_id",
+      is_map(scheduler_handoff_manifest) and
+        get_in(scheduler_handoff_manifest, ["provenance", "source_plan_id"]) ==
+          artifact["plan_id"],
+      "$.scheduler_handoff_manifest.provenance.source_plan_id",
       "must match the selected plan"
     )
     |> ensure(
-      cadence_manifest == expected_cadence_manifest,
-      "$.cadence_import_manifest",
+      scheduler_handoff_manifest == expected_scheduler_handoff_manifest,
+      "$.scheduler_handoff_manifest",
       "must exactly recompute rows, ordering, review-required authority state, and all counts from campaign trace evidence"
     )
-    |> validate_cadence_row(review_row, cadence_row)
+    |> validate_scheduler_handoff_row(review_row, scheduler_handoff_row)
     |> ensure(
       artifact["operational_readiness_report"] == expected_readiness,
       "$.operational_readiness_report",
@@ -1795,56 +1798,57 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks do
 
   defp validate_review_row(issues, _trace, _row), do: issues
 
-  defp validate_cadence_row(issues, review_row, row) when is_map(row) and is_map(review_row) do
+  defp validate_scheduler_handoff_row(issues, review_row, row)
+       when is_map(row) and is_map(review_row) do
     issues
     |> ensure(
       row["import_action"] == "review_local_search",
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must route review_local_search"
     )
     |> ensure(
       row["source_review_type"] == "local_search_review",
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must retain local_search_review"
     )
     |> ensure(
       row["source_review_row_id"] == review_row["id"],
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must bind the exact review row ID"
     )
     |> ensure(
       row["source_review_row"] == review_row,
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must contain the entire exact local-search review row"
     )
     |> ensure(
       row["subject_id"] == review_row["subject_id"],
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must retain the selected plan subject ID"
     )
     |> ensure(
       row["source_review_action"] == "review_local_search",
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must retain the local-search review action"
     )
     |> ensure(
       row["required_operator_action"] == "review_local_search",
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "must require review_local_search"
     )
     |> ensure(
       row["approval_status"] == "operator_review_required",
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "local-search import evidence always requires operator review"
     )
     |> ensure(
       row["import_status"] == "review_required_before_import",
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       "local-search evidence cannot be ready for import before review"
     )
   end
 
-  defp validate_cadence_row(issues, _review_row, _row), do: issues
+  defp validate_scheduler_handoff_row(issues, _review_row, _row), do: issues
 
   defp validate_absent_handoffs(issues, artifact) do
     issues
@@ -1854,8 +1858,8 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks do
       "cannot retain a stale local_search_review without a trace"
     )
     |> ensure(
-      local_import_rows(artifact["cadence_import_manifest"]) == [],
-      "$.cadence_import_manifest.rows",
+      local_import_rows(artifact["scheduler_handoff_manifest"]) == [],
+      "$.scheduler_handoff_manifest.rows",
       "cannot retain a stale review_local_search row without a trace"
     )
   end
@@ -1886,22 +1890,22 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanSearchTraceSpec.Checks do
     source =
       Map.drop(artifact, [
         "operator_review_package",
-        "cadence_import_manifest",
+        "scheduler_handoff_manifest",
         "operational_readiness_report",
         "quality_gate_report"
       ])
 
     review_package = OperatorReview.from_campaign_artifact(source)
-    cadence_manifest = CadenceImport.from_campaign_artifact(source)
+    scheduler_handoff_manifest = HandoffManifest.from_campaign_artifact(source)
 
     readiness_source =
       source
       |> Map.put("operator_review_package", review_package)
-      |> Map.put("cadence_import_manifest", cadence_manifest)
+      |> Map.put("scheduler_handoff_manifest", scheduler_handoff_manifest)
 
     readiness = OperationalReadiness.report(readiness_source)
     quality_gate = OperationalReadiness.quality_gate_report(readiness)
-    {review_package, cadence_manifest, readiness, quality_gate}
+    {review_package, scheduler_handoff_manifest, readiness, quality_gate}
   rescue
     _error -> {:invalid, :invalid, :invalid, :invalid}
   catch

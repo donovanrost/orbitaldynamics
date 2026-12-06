@@ -671,7 +671,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCommandFeedbackSourceTest do
 
     assert %{
              "rows" => import_rows
-           } = artifact["cadence_import_manifest"]
+           } = artifact["scheduler_handoff_manifest"]
 
     assert %{
              "source_review_type" => "command_window_review",

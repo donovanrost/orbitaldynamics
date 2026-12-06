@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
                  }
                },
                "replacement_activity_context" => %{
-                 "cadence_import" => %{
+                 "scheduler_handoff" => %{
                    "activity_type" => "contact",
                    "external_id" => "dl_2",
                    "schema_contract" => "proposed_contact.v1"
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              "source_score_term" => %{"term_key" => "activity_score"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_score_term" and
                    &1["term_key"] == "activity_score")
              )
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              "source_objective_tradeoff" => %{"activity_ids" => ["dl_2"]}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_objective_tradeoff")
              )
 
@@ -413,13 +413,13 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
                "timeline_id" =>
                  "timeline:leo_1:downlink:equator_prime:window:leo_1:ground_station_access:equator_prime:1"
              },
-             "source_cadence_import_status" => "missing",
-             "source_has_cadence_import" => false,
-             "replacement_cadence_import_status" => "present",
-             "replacement_cadence_import_type" => "contact",
-             "replacement_cadence_import_id" => "dl_2",
-             "replacement_cadence_import_contract" => "proposed_contact.v1",
-             "replacement_has_cadence_import" => true
+             "source_scheduler_handoff_status" => "missing",
+             "source_has_scheduler_handoff" => false,
+             "replacement_scheduler_handoff_status" => "present",
+             "replacement_scheduler_handoff_type" => "contact",
+             "replacement_scheduler_handoff_id" => "dl_2",
+             "replacement_scheduler_handoff_contract" => "proposed_contact.v1",
+             "replacement_has_scheduler_handoff" => true
            } = Enum.find(review_rows, &(&1["review_type"] == "plan_delta_review"))
 
     assert %{
@@ -505,7 +505,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              Schema.validate_artifact(artifact["operator_review_package"])
 
     assert %{
-             "schema_contract" => "cadence_import_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v1",
              "source_artifact_type" => "campaign_repair.v2",
              "source_artifact_id" => repair_id,
              "row_count" => 13,
@@ -514,7 +514,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              "blocked_count" => 1,
              "missing_import_count" => 1,
              "rows" => import_rows
-           } = artifact["cadence_import_manifest"]
+           } = artifact["scheduler_handoff_manifest"]
 
     assert %{
              "import_action" => "review_approval_requirement",
@@ -538,10 +538,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
              "import_side" => "replacement",
              "activity_id" => "dl_1",
              "replacement_activity_id" => "dl_2",
-             "cadence_import_status" => "present",
-             "cadence_import_type" => "contact",
-             "cadence_import_id" => "dl_2",
-             "cadence_import_contract" => "proposed_contact.v1"
+             "scheduler_handoff_status" => "present",
+             "scheduler_handoff_type" => "contact",
+             "scheduler_handoff_id" => "dl_2",
+             "scheduler_handoff_contract" => "proposed_contact.v1"
            } = Enum.find(import_rows, &(&1["source_review_type"] == "plan_delta_review"))
 
     assert %{
@@ -553,13 +553,13 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
 
     assert %{
              "import_action" => "review_realized_feedback",
-             "import_status" => "blocked_missing_cadence_import",
+             "import_status" => "blocked_missing_scheduler_handoff",
              "activity_id" => "dl_1",
              "feedback_status" => "matched",
              "feedback_kind" => "contact",
              "realized_status" => "missed",
-             "cadence_import_status" => "missing",
-             "has_cadence_import" => false,
+             "scheduler_handoff_status" => "missing",
+             "has_scheduler_handoff" => false,
              "source_feedback" => %{"reason" => "station outage"}
            } = Enum.find(import_rows, &(&1["source_review_type"] == "realized_feedback"))
 
@@ -639,8 +639,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkReplacementTest do
 
     assert repair_id == artifact["repair_metadata"]["repair_id"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(artifact["cadence_import_manifest"])
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
+             Schema.validate_artifact(artifact["scheduler_handoff_manifest"])
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
              Schema.validate_artifact(artifact)

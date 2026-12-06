@@ -1,7 +1,7 @@
 {
   "contract": "planned_activity.v1",
   "observations": {
-    "cadence_import_external_id": "cadence_import.external_id",
+    "scheduler_handoff_external_id": "scheduler_handoff.external_id",
     "command_success_factor": "command_success_factor",
     "degraded": "degraded",
     "delta_v_3sigma_component_count": {

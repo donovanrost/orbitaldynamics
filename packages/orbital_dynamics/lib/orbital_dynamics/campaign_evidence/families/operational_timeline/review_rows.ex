@@ -30,53 +30,53 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.ReviewRo
         {"reason",
          {:first,
           ["operator_action_reason", {:const, "operational timeline row requires review"}]}},
-        {"cadence_import_provider",
+        {"scheduler_handoff_provider",
          {:env_fun,
           fn row, _env ->
-            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_cadence_import_value(
+            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
               row,
-              "cadence_import_provider",
+              "scheduler_handoff_provider",
               "provider"
             )
           end}},
-        {"cadence_import_adapter",
+        {"scheduler_handoff_adapter",
          {:env_fun,
           fn row, _env ->
-            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_cadence_import_value(
+            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
               row,
-              "cadence_import_adapter",
+              "scheduler_handoff_adapter",
               "adapter"
             )
           end}},
-        {"cadence_import_adapter_version",
+        {"scheduler_handoff_adapter_version",
          {:env_fun,
           fn row, _env ->
-            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_cadence_import_value(
+            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
               row,
-              "cadence_import_adapter_version",
+              "scheduler_handoff_adapter_version",
               "adapter_version"
             )
           end}},
-        {"cadence_import_trust_boundary",
+        {"scheduler_handoff_trust_boundary",
          {:env_fun,
           fn row, _env ->
-            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_cadence_import_value(
+            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
               row,
-              "cadence_import_trust_boundary",
+              "scheduler_handoff_trust_boundary",
               "trust_boundary"
             ) ||
-              OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_cadence_import_value(
+              OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
                 row,
-                "cadence_import_trust_boundary",
+                "scheduler_handoff_trust_boundary",
                 ["provenance", "trust_boundary"]
               )
           end}},
-        {"cadence_import_provenance",
+        {"scheduler_handoff_provenance",
          {:env_fun,
           fn row, _env ->
-            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_cadence_import_value(
+            OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_scheduler_handoff_value(
               row,
-              "cadence_import_provenance",
+              "scheduler_handoff_provenance",
               "provenance"
             )
           end}},
@@ -178,10 +178,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.ReviewRo
         product_ids payload_id instrument_id starts_at_s ends_at_s status locked
         required_operator_action operator_action_reason precondition_status
         blocked_precondition_count review_precondition_count blocked_precondition_types
-        review_precondition_types preconditions execution_boundary cadence_import_status
-        cadence_import_type cadence_import_id cadence_import_contract
-        invalid_cadence_import invalid_cadence_import_reason source_cadence_import
-        source_cadence_import_status replacement_cadence_import_status
+        review_precondition_types preconditions execution_boundary scheduler_handoff_status
+        scheduler_handoff_type scheduler_handoff_id scheduler_handoff_contract
+        invalid_scheduler_handoff invalid_scheduler_handoff_reason source_scheduler_handoff
+        source_scheduler_handoff_status replacement_scheduler_handoff_status
         execution_uncertainty_status execution_uncertainty timing_3sigma_s
         delta_v_3sigma_km_s delta_v_3sigma_magnitude_km_s execution_uncertainty_source
         planned_eclipse_overlap_fraction realized_eclipse_overlap_fraction
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.ReviewRo
         superseded_required_operator_action superseded_operator_action_reason
         approval_requirements approval_rule_matches invalid_activity_input
         invalid_activity_input_reason source_activity has_source_window
-        has_cadence_import timeline_identity
+        has_scheduler_handoff timeline_identity
       ),
       via: [
         {&OrbitalDynamics.OperatorReview.OperationalTimeline.row_or_context_value/2, ~w(

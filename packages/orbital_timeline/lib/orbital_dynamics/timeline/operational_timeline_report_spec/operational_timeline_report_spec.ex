@@ -51,8 +51,8 @@ defmodule OrbitalDynamics.Timeline.OperationalTimelineReportSpec do
     keys: {OrbitalDynamics.Timeline, :capabilities, [], :required_operator_actions}
   )
 
-  field(:cadence_import_status_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.Timeline, :capabilities, [], :cadence_import_statuses}
+  field(:scheduler_handoff_status_counts, map_of(integer(min: 0)),
+    keys: {OrbitalDynamics.Timeline, :capabilities, [], :scheduler_handoff_statuses}
   )
 
   field(:operational_kind_counts, map_of(integer(min: 0)),

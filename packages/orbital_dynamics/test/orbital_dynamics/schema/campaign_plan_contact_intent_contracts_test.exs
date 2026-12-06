@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
       |> Map.put("starts_at_s", 400.0)
       |> Map.put("ends_at_s", 500.0)
       |> put_in(
-        ["cadence_import", "external_id"],
+        ["scheduler_handoff", "external_id"],
         "leo_1_downlink_equator_prime_2"
       )
 

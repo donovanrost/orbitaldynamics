@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthority do
         "no_signature_or_declared_authority_authentication",
         "no_external_covariance_truth_validation",
         "no_covariance_filtering_or_propagation",
-        "no_cadence_authorization"
+        "no_scheduler_authorization"
       ],
       "carry_through_surfaces" => @handoff_surfaces
     }

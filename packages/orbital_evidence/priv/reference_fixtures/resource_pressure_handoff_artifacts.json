@@ -1,16 +1,16 @@
 {
-  "fixture.artifact.cadence_import_manifest.resource_pressure_v1": {
+  "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "authorization_boundary": "operator_review_or_cadence_adapter_must_authorize_import",
+      "authorization_boundary": "operator_review_or_scheduler_adapter_must_authorize_import",
       "blocked_count": 0,
-      "cadence_import_status_counts": {
+      "scheduler_handoff_status_counts": {
         "present": 4
       },
-      "execution_boundary": "artifact_only_no_cadence_api_writes",
+      "execution_boundary": "artifact_only_no_scheduler_api_writes",
       "import_action_counts": {
         "review_operational_readiness": 4
       },
@@ -20,9 +20,9 @@
       "import_status_counts": {
         "review_required_before_import": 4
       },
-      "manifest_id": "cadence_import_manifest:operational_readiness:resource_projection_report.v1:resource_summaries",
+      "manifest_id": "scheduler_handoff_manifest:operational_readiness:resource_projection_report.v1:resource_summaries",
       "missing_import_count": 0,
-      "model": "artifact_only_cadence_import_manifest",
+      "model": "artifact_only_scheduler_handoff_manifest",
       "model_limit_count": 4,
       "ready_count": 0,
       "required_operator_action_counts": {
@@ -32,7 +32,7 @@
       "review_required_count": 4,
       "row_count": 4,
       "row_derived_blocked_count": 0,
-      "row_derived_cadence_import_status_counts": {
+      "row_derived_scheduler_handoff_status_counts": {
         "present": 4
       },
       "row_derived_import_action_counts": {
@@ -62,7 +62,7 @@
         "operational_readiness_review": 4
       },
       "row_derived_unavailable_resource_reason_keys": "antenna_unavailable|payload_unavailable",
-      "schema_contract": "cadence_import_manifest.v1",
+      "schema_contract": "scheduler_handoff_manifest.v1",
       "source_artifact_id": "operational_readiness:resource_projection_report.v1:resource_summaries",
       "source_artifact_type": "operational_readiness_report.v1",
       "source_review_count": 4,
@@ -74,17 +74,17 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.cadence_import_manifest.resource_pressure_v1",
+    "id": "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1",
     "inputs": {
-      "artifact_path": "study_results/cadence_import_resource_pressure_v1.json",
-      "contract": "cadence_import_manifest.v1"
+      "artifact_path": "study_results/scheduler_handoff_resource_pressure_v1.json",
+      "contract": "scheduler_handoff_manifest.v1"
     },
     "known_limits": [
-      "internal checked-in artifact regression, not external Cadence API validation",
+      "internal checked-in artifact regression, not external scheduler API validation",
       "checks resource-pressure import routing and no-write authorization boundary only"
     ],
-    "model_id": "artifact.cadence_import_manifest.v1",
-    "reference_case": "checked-in resource-pressure Cadence import manifest artifact",
+    "model_id": "artifact.scheduler_handoff_manifest.v1",
+    "reference_case": "checked-in resource-pressure scheduler handoff manifest artifact",
     "tolerances": {
       "blocked_count": 0,
       "missing_import_count": 0,
@@ -112,7 +112,7 @@
       "analysis_gate_count": 0,
       "blocked_gate_count": 0,
       "blocked_import_count": 0,
-      "cadence_import_status_counts": {
+      "scheduler_handoff_status_counts": {
         "present": 1
       },
       "gate_count": 6,
@@ -121,7 +121,7 @@
       "import_status_counts": {
         "review_required_before_import": 1
       },
-      "invalid_cadence_import_count": 0,
+      "invalid_scheduler_handoff_count": 0,
       "manifest_review_required_count": 1,
       "missing_import_count": 0,
       "model": "artifact_only_operational_readiness_classifier",
@@ -140,7 +140,7 @@
       "row_derived_analysis_gate_count": 0,
       "row_derived_blocked_gate_count": 0,
       "row_derived_blocked_import_count": 0,
-      "row_derived_cadence_import_status_counts": {},
+      "row_derived_scheduler_handoff_status_counts": {},
       "row_derived_gate_classification_counts": {
         "importable": 3,
         "review_only": 3
@@ -151,7 +151,7 @@
         "review_required": 3
       },
       "row_derived_import_status_counts": {},
-      "row_derived_invalid_cadence_import_count": 0,
+      "row_derived_invalid_scheduler_handoff_count": 0,
       "row_derived_manifest_review_required_count": 0,
       "row_derived_missing_import_count": 0,
       "row_derived_passed_gate_count": 3,
@@ -261,7 +261,7 @@
     "expected": {
       "analysis_gate_count": 0,
       "blocked_gate_count": 0,
-      "execution_boundary": "artifact_only_no_cadence_write",
+      "execution_boundary": "artifact_only_no_scheduler_write",
       "gate_classification_counts": {
         "importable": 3,
         "review_only": 3
@@ -284,7 +284,7 @@
       "row_derived_analysis_gate_count": 0,
       "row_derived_blocked_gate_count": 0,
       "row_derived_blocked_import_count": 0,
-      "row_derived_cadence_import_status_counts": {},
+      "row_derived_scheduler_handoff_status_counts": {},
       "row_derived_gate_classification_counts": {
         "importable": 3,
         "review_only": 3
@@ -295,7 +295,7 @@
         "review_required": 3
       },
       "row_derived_import_status_counts": {},
-      "row_derived_invalid_cadence_import_count": 0,
+      "row_derived_invalid_scheduler_handoff_count": 0,
       "row_derived_manifest_review_required_count": 0,
       "row_derived_missing_import_count": 0,
       "row_derived_passed_gate_count": 3,

@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.ReviewRows d
         station_reservation_hold_import_status_counts
         station_reservation_hold_required_import_action_counts
         station_reservation_hold_import_execution_boundary
-        station_reservation_hold_provider_write station_reservation_hold_cadence_write
+        station_reservation_hold_provider_write station_reservation_hold_scheduler_write
         station_reservation_hold_reservation_acceptance
         source_station_reservation_hold_import_readiness_summary
         base_station_calendar_row_id duplicate_station_calendar_row_id_collision

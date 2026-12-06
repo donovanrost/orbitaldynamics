@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "branch_dependency_order_violation_activity_ids" => ["cmd_prepare"]
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "derived_operational_timeline_feedback_cmd_timeline")
              )
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           "status" => "planned",
           "approval_status" => "review_required",
           "required_operator_action" => "review_command_feedback",
-          "cadence_import_status" => "review",
+          "scheduler_handoff_status" => "review",
           "command_success_factor" => 0.3,
           "command_result" => ["accepted", "failed"],
           "feedback_weight" => 3.0,
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           "status" => "partial",
           "approval_status" => "not_evaluated",
           "required_operator_action" => "review_downlink_feedback",
-          "cadence_import_status" => "missing",
+          "scheduler_handoff_status" => "missing",
           "contact_success_factor" => 0.55,
           "actual_throughput_mb" => 25.0,
           "estimated_throughput_mb" => 100.0
@@ -397,7 +397,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
                "review_command_feedback" => 1,
                "review_downlink_feedback" => 1
              },
-             "cadence_import_status_counts" => %{"missing" => 1, "review" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1, "review" => 1},
              "timeline_integrity_issue_count" => 0,
              "dependency_integrity_issue_count" => 0,
              "exclusivity_integrity_issue_count" => 0,
@@ -568,7 +568,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           "required_downlink_mb" => 75.0,
           "feedback_weight" => 2.0,
           "feedback_weight_source" => "proposed_contact_sample_count",
-          "cadence_import" => %{
+          "scheduler_handoff" => %{
             "activity_type" => "contact",
             "external_id" => "dl_proposed_row",
             "schema_contract" => "proposed_contact.v1"
@@ -588,7 +588,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
             "actual_throughput_mb" => 60.0,
             "estimated_throughput_mb" => 120.0,
             "required_downlink_mb" => 90.0,
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "dl_proposed_list_row",
               "schema_contract" => "proposed_contact.v1"
@@ -695,7 +695,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         "direction" => "command",
         "command_success_factor" => 0.3,
         "command_result" => ["accepted", "timed_out"],
-        "cadence_import_status" => "missing",
+        "scheduler_handoff_status" => "missing",
         "planned_protection_decision" => "preserve",
         "feedback_weight" => 2.0,
         "feedback_weight_source" => "mission_planned_samples"
@@ -714,7 +714,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         "actual_throughput_mb" => 40.0,
         "estimated_throughput_mb" => 100.0,
         "required_downlink_mb" => 80.0,
-        "cadence_import_status" => "present",
+        "scheduler_handoff_status" => "present",
         "planned_protection_decision" => "mutable",
         "feedback_weight" => 3.0,
         "feedback_weight_source" => "mission_proposed_samples"
@@ -796,7 +796,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "source_report_paths" => ["mission_state.source_planned_activity"],
              "source_activity_type_counts" => %{"command" => 1},
              "source_direction_counts" => %{"command" => 1},
-             "source_cadence_import_status_counts" => %{"missing" => 1},
+             "source_scheduler_handoff_status_counts" => %{"missing" => 1},
              "source_planned_protection_decision_counts" => %{"preserve" => 1},
              "weighted_feedback_row_count" => 1,
              "feedback_weight_sources" => ["mission_planned_samples"]
@@ -815,7 +815,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "source_report_paths" => ["mission_state.source_proposed_contact"],
              "source_activity_type_counts" => %{"downlink" => 1},
              "source_direction_counts" => %{"downlink" => 1},
-             "source_cadence_import_status_counts" => %{"present" => 1},
+             "source_scheduler_handoff_status_counts" => %{"present" => 1},
              "source_planned_protection_decision_counts" => %{"mutable" => 1},
              "weighted_feedback_row_count" => 1,
              "feedback_weight_sources" => ["mission_proposed_samples"]
@@ -981,7 +981,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         "actual_throughput_mb" => 20.0,
         "estimated_throughput_mb" => 100.0,
         "required_downlink_mb" => 80.0,
-        "cadence_import_status" => "present",
+        "scheduler_handoff_status" => "present",
         "trust_boundary" => "live_execution_feedback"
       })
       |> Map.put(:source_realized_state_snapshot, %{
@@ -1003,7 +1003,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
             "image_quality_score" => 0.45,
             "image_quality_status" => "marginal",
             "image_quality_source" => "provider_imagery_quality",
-            "cadence_import_status" => "present"
+            "scheduler_handoff_status" => "present"
           }
         ]
       })
@@ -1075,7 +1075,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              ],
              "source_activity_type_counts" => %{"downlink" => 1, "observe" => 1},
              "source_direction_counts" => %{"downlink" => 1},
-             "source_cadence_import_status_counts" => %{"present" => 2},
+             "source_scheduler_handoff_status_counts" => %{"present" => 2},
              "source_realized_status_counts" => %{"partial" => 2},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["live_execution_feedback", "live_execution_snapshot"]

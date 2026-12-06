@@ -9,21 +9,21 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
       |> Map.merge(%{
         "gate_ids_by_status" => %{
           "analysis_only" => ["stale_operational_mode"],
-          "blocked" => ["stale_cadence_import"],
+          "blocked" => ["stale_scheduler_handoff"],
           "passed" => ["adapter_boundary", "source_contract"],
           "review_required" => ["stale_operator_review"]
         },
         "gate_ids_by_classification" => %{
           "analysis_only" => ["stale_operational_mode"],
-          "blocked_by_policy" => ["stale_cadence_import"],
+          "blocked_by_policy" => ["stale_scheduler_handoff"],
           "importable" => ["adapter_boundary", "source_contract"],
           "operator_review_required" => ["stale_operator_review"]
         },
         "review_required_gate_ids" => ["stale_operator_review"],
         "analysis_only_gate_ids" => ["stale_operational_mode"],
-        "blocked_gate_ids" => ["stale_cadence_import"],
+        "blocked_gate_ids" => ["stale_scheduler_handoff"],
         "non_passed_gate_ids" => [
-          "stale_cadence_import",
+          "stale_scheduler_handoff",
           "stale_operational_mode",
           "stale_operator_review"
         ],
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
             "classification" => "operator_review_required"
           },
           %{
-            "id" => "cadence_import",
+            "id" => "scheduler_handoff",
             "status" => "blocked",
             "classification" => "blocked_by_policy"
           }
@@ -125,22 +125,22 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
                  },
                  "gate_ids_by_status" => %{
                    "analysis_only" => ["operational_mode"],
-                   "blocked" => ["cadence_import"],
+                   "blocked" => ["scheduler_handoff"],
                    "passed" => ["adapter_boundary", "source_contract"],
                    "review_required" => ["operator_review"]
                  },
                  "gate_ids_by_classification" => %{
                    "analysis_only" => ["operational_mode"],
-                   "blocked_by_policy" => ["cadence_import"],
+                   "blocked_by_policy" => ["scheduler_handoff"],
                    "importable" => ["adapter_boundary", "source_contract"],
                    "operator_review_required" => ["operator_review"]
                  },
                  "passed_gate_ids" => ["adapter_boundary", "source_contract"],
                  "review_required_gate_ids" => ["operator_review"],
                  "analysis_only_gate_ids" => ["operational_mode"],
-                 "blocked_gate_ids" => ["cadence_import"],
+                 "blocked_gate_ids" => ["scheduler_handoff"],
                  "non_passed_gate_ids" => [
-                   "cadence_import",
+                   "scheduler_handoff",
                    "operational_mode",
                    "operator_review"
                  ],
@@ -170,24 +170,24 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
 
     assert replay_summary["gate_ids_by_status"] == %{
              "analysis_only" => ["operational_mode"],
-             "blocked" => ["cadence_import"],
+             "blocked" => ["scheduler_handoff"],
              "passed" => ["adapter_boundary", "source_contract"],
              "review_required" => ["operator_review"]
            }
 
     assert replay_summary["review_required_gate_ids"] == ["operator_review"]
     assert replay_summary["analysis_only_gate_ids"] == ["operational_mode"]
-    assert replay_summary["blocked_gate_ids"] == ["cadence_import"]
+    assert replay_summary["blocked_gate_ids"] == ["scheduler_handoff"]
 
     assert replay_summary["non_passed_gate_ids"] == [
-             "cadence_import",
+             "scheduler_handoff",
              "operational_mode",
              "operator_review"
            ]
 
     assert replay_summary["gate_ids_by_classification"] == %{
              "analysis_only" => ["operational_mode"],
-             "blocked_by_policy" => ["cadence_import"],
+             "blocked_by_policy" => ["scheduler_handoff"],
              "importable" => ["adapter_boundary", "source_contract"],
              "operator_review_required" => ["operator_review"]
            }
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
       |> Map.values()
       |> List.flatten()
 
-    refute "stale_cadence_import" in replay_routed_gate_ids
+    refute "stale_scheduler_handoff" in replay_routed_gate_ids
     refute "stale_operational_mode" in replay_routed_gate_ids
     refute "stale_operator_review" in replay_routed_gate_ids
 
@@ -264,7 +264,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
     assert replay_summary["contract"] == "operational_readiness_gate_summary.v1"
     assert replay_summary["gate_count"] == 10
     assert replay_summary["review_gate_count"] == 2
-    assert replay_summary["blocked_gate_ids"] == ["cadence_import"]
+    assert replay_summary["blocked_gate_ids"] == ["scheduler_handoff"]
     assert replay_summary["branch_local_review_pressure"]
   end
 
@@ -298,29 +298,29 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
       },
       "gate_ids_by_status" => %{
         "analysis_only" => ["operational_mode"],
-        "blocked" => ["cadence_import"],
+        "blocked" => ["scheduler_handoff"],
         "passed" => ["adapter_boundary", "source_contract"],
         "review_required" => ["operator_review"]
       },
       "gate_ids_by_classification" => %{
         "analysis_only" => ["operational_mode"],
-        "blocked_by_policy" => ["cadence_import"],
+        "blocked_by_policy" => ["scheduler_handoff"],
         "importable" => ["adapter_boundary", "source_contract"],
         "operator_review_required" => ["operator_review"]
       },
       "passed_gate_ids" => ["adapter_boundary", "source_contract"],
       "review_required_gate_ids" => ["operator_review"],
       "analysis_only_gate_ids" => ["operational_mode"],
-      "blocked_gate_ids" => ["cadence_import"],
+      "blocked_gate_ids" => ["scheduler_handoff"],
       "non_passed_gate_ids" => [
-        "cadence_import",
+        "scheduler_handoff",
         "operational_mode",
         "operator_review"
       ],
       "non_passed_gates" => [
         %{"id" => "operational_mode"},
         %{"id" => "operator_review"},
-        %{"id" => "cadence_import"}
+        %{"id" => "scheduler_handoff"}
       ],
       "gates" => [
         %{"id" => "source_contract", "status" => "passed", "classification" => "importable"},
@@ -336,13 +336,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessGateReplaySummary
           "classification" => "operator_review_required"
         },
         %{
-          "id" => "cadence_import",
+          "id" => "scheduler_handoff",
           "status" => "blocked",
           "classification" => "blocked_by_policy"
         }
       ],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "source" => "operational_readiness_report.v1",
         "operator_authority" => "not_granted_by_summary"
       },

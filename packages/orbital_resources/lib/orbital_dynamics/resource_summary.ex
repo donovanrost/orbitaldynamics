@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   Thin planning-grade spacecraft resource summary.
 
   This is not a subsystem simulator. It normalizes externally supplied resource
-  state into deterministic artifact rows that planners can score and Cadence can
+  state into deterministic artifact rows that planners can score and the scheduler can
   inspect without implying higher fidelity than the source supports.
   """
 
@@ -534,7 +534,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   defp infer_source_quality(source) when is_binary(source) do
     cond do
       source in [
-        "cadence_snapshot",
+        "scheduler_handoff_snapshot",
         "operator_import",
         "operator_planning_input",
         "operator_summary",

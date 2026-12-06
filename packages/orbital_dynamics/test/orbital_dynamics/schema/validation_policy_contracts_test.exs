@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
              "schema_validation_report_count" => 0,
              "schema_validation_failed_report_count" => 0,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "certification_authority" => "not_granted_by_summary",
                "operator_authority" => "not_granted_by_summary"
              }

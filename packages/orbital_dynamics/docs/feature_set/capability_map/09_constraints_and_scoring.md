@@ -39,7 +39,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
 
 ### Review and import routing
 
-- Failed and warning constraint-report rows normalize into `constraint_review` operator-review rows and typed `review_constraint` Cadence import gates, while passing rows stay out of the review queue.
+- Failed and warning constraint-report rows normalize into `constraint_review` operator-review rows and typed `review_constraint` scheduler handoff gates, while passing rows stay out of the review queue.
 
 ### Score-term reports
 
@@ -48,20 +48,20 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   `objective_tradeoff_report.v1` as optional direct nested contracts, so schema
   consumers can discover the same explainability reports enforced at runtime.
 - V2 repair artifacts emit the same `score_term_report.v1` and `objective_tradeoff_report.v1` contracts over repaired activity score, churn, and schedule-move terms.
-- V3 strategy artifacts now emit branch-level `score_term_report.v1` rows for expected score, mission value, resource, feedback, risk, approval-load, and schedule-stability terms, carrying `branch_id` through operator-review and Cadence-import handoff, plus `objective_tradeoff_report.v1` rows that compare branch scores against the recommended branch while preserving the same branch ID and score-term map.
-- Standalone score-term and objective-tradeoff reports normalize into `score_term_review` and `objective_tradeoff_review` operator-review rows plus typed `review_score_term` and `review_objective_tradeoff` Cadence import gates, while preserving source scoring rows.
+- V3 strategy artifacts now emit branch-level `score_term_report.v1` rows for expected score, mission value, resource, feedback, risk, approval-load, and schedule-stability terms, carrying `branch_id` through operator-review and scheduler-handoff handoff, plus `objective_tradeoff_report.v1` rows that compare branch scores against the recommended branch while preserving the same branch ID and score-term map.
+- Standalone score-term and objective-tradeoff reports normalize into `score_term_review` and `objective_tradeoff_review` operator-review rows plus typed `review_score_term` and `review_objective_tradeoff` scheduler handoff gates, while preserving source scoring rows.
 - Derived score-term pressure recommendation rows preserve source-exact risk,
   objective, target, scenario, branch, and ground-station routing plus the
   latency-objective flag and collection, product, payload, and instrument
   identity; start/end bounds; contact and downlink demand; and maximum/planned
   latency. Observation demand, priority, and target geometry remain source exact
   alongside source activity, score-term key/value/map, and timeline score across
-  operator review, direct Cadence import, and review-derived import copies.
+  operator review, direct scheduler handoff, and review-derived import copies.
   Demand/completion sources, feedback source/scope, trust boundary, and
   derivation reasons preserve the scoring lineage. Missing or stale derived
   routing, timing, demand, geometry, score state, or provenance is rejected while
   paired legacy omission remains compatible; the evidence cannot approve an
-  import, write to Cadence, or execute a schedule.
+  import, write to the scheduler, or execute a schedule.
 
 ### Objective-tradeoff reports
 
@@ -70,13 +70,13 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   risk, objective, target, scenario, branch, and station routing plus the
   latency-objective flag and collection, product, payload, and instrument
   identities, timing, contact/downlink demand, and latency limits across
-  operator review, direct Cadence import, and review-derived import copies.
+  operator review, direct scheduler handoff, and review-derived import copies.
   Source activity IDs, score, delta-from-selected, and numeric score-term maps
   remain exact as well, together with observation commitments, priority, and
   target geometry. Feedback source/scope, trust boundary, and derivation
   reasons remain exact provenance. Missing or stale derived evidence is
   rejected while paired legacy omission remains compatible; the evidence
-  cannot approve an import, write to Cadence, or execute a schedule.
+  cannot approve an import, write to the scheduler, or execute a schedule.
 
 ### Objective-satisfaction reports
 
@@ -87,7 +87,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
 - Derived objective-satisfaction pressure recommendation rows preserve
   source-exact risk type plus objective identity, type, status, and source
   status plus target, scenario, spacecraft, and branch routing across operator
-  review, direct Cadence import, and review-derived import copies. Collection,
+  review, direct scheduler handoff, and review-derived import copies. Collection,
   product, payload, and instrument identities remain exact as well, together
   with start/end timing, required/planned observation counts, priority, and
   latitude/longitude/minimum-elevation geometry. Observation-success factor,
@@ -100,11 +100,11 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   coverage objective remain exact for target evidence. Missing or stale derived
   identity/status/timing/demand/geometry/quality/provenance/constraint context is
   rejected while paired legacy omission remains compatible; the evidence cannot
-  approve an import, write to Cadence, or execute a schedule.
+  approve an import, write to the scheduler, or execute a schedule.
 - `objective_satisfaction_report.v1` rows summarize target coverage, downlink completion, and per-target commitment status from selected activities, with:
   - downlink-completion rows aggregating multiple scoped station/scenario/time/data-volume objectives instead of reporting only the first objective;
   - contact-count plus data-volume requirements treated as conjunctive when both are declared.
-- Partial, unmet, candidate-available, and no-candidate-window objective rows normalize into `objective_satisfaction_review` rows and typed `review_objective_satisfaction` Cadence import gates, while satisfied rows stay out of the review queue.
+- Partial, unmet, candidate-available, and no-candidate-window objective rows normalize into `objective_satisfaction_review` rows and typed `review_objective_satisfaction` scheduler handoff gates, while satisfied rows stay out of the review queue.
 - The report exposes schema-visible `model_limits` for its selected planned-activity summary boundary, with executable validation against `CampaignPlanner.objective_satisfaction_model_limits/0`.
 
 ### Strategy recommendations (V3)
@@ -185,7 +185,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   - V1/V2/V3 score-term rows;
   - V2/V3 objective tradeoff rows;
   - V3 recommendation tradeoffs over the main strategic score dimensions.
-- Cadence import rows that preserve top-level `source_objective_satisfaction`, `source_objective_tradeoff`, `source_score_term`, `source_constraint_row`, or communications/resource source pressure rows replay the same branch pressure without nested review rows.
+- scheduler handoff rows that preserve top-level `source_objective_satisfaction`, `source_objective_tradeoff`, `source_score_term`, `source_constraint_row`, or communications/resource source pressure rows replay the same branch pressure without nested review rows.
 - **Caveat** — score-term records are still not shared across every workflow.
 - **Caveat** — local-search score terms are inspectable in the returned search
   result but are not a schema-versioned artifact or planner scoring policy.

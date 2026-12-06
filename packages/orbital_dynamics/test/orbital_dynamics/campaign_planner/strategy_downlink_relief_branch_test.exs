@@ -532,7 +532,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     strategy_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert Enum.any?(

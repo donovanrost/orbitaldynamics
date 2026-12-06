@@ -178,7 +178,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     Enum.each(
       [
         "station_calendar_status_counts",
-        "cadence_import_status_counts",
+        "scheduler_handoff_status_counts",
         "policy_classification_counts",
         "direction_counts"
       ],
@@ -1210,7 +1210,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "resource_blocking_dimension_counts",
         "adapter_boundary_status_counts",
         "import_status_counts",
-        "cadence_import_status_counts"
+        "scheduler_handoff_status_counts"
       ],
       fn field ->
         assert get_in(candidate_refresh_operational_readiness_source_report, [
@@ -1546,7 +1546,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "activity_status_counts",
         "approval_status_counts",
         "required_operator_action_counts",
-        "cadence_import_status_counts",
+        "scheduler_handoff_status_counts",
         "timeline_integrity_issue_type_counts"
       ],
       fn field ->
@@ -1648,7 +1648,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "manifest_review_required_count",
         "blocked_import_count",
         "missing_import_count",
-        "invalid_cadence_import_count",
+        "invalid_scheduler_handoff_count",
         "resource_availability_pressure_count",
         "source_readiness_report_count"
       ],
@@ -1675,7 +1675,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "freshness_status_counts",
         "schema_validation_status_counts",
         "import_status_counts",
-        "cadence_import_status_counts",
+        "scheduler_handoff_status_counts",
         "resource_availability_reason_counts",
         "station_availability_reason_counts",
         "resource_blocking_dimension_counts"
@@ -1892,7 +1892,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "feedback_kind_counts",
         "match_strategy_counts",
         "activity_id_counts",
-        "cadence_import_status_counts"
+        "scheduler_handoff_status_counts"
       ],
       fn field ->
         assert get_in(candidate_refresh_timeline_feedback_source_report, [
@@ -3111,7 +3111,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "approval_status",
              "locked",
              "has_source_window",
-             "has_cadence_import",
+             "has_scheduler_handoff",
              "timeline_identity"
            ]
 
@@ -3157,7 +3157,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "approval_status",
              "locked",
              "has_source_window",
-             "has_cadence_import",
+             "has_scheduler_handoff",
              "timeline_identity"
            ]
 
@@ -3877,10 +3877,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "minimum" => 0
            }
 
-    assert get_in(schemas, ["contact_intent.v1", "properties", "cadence_import", "type"]) ==
+    assert get_in(schemas, ["contact_intent.v1", "properties", "scheduler_handoff", "type"]) ==
              "object"
 
-    refute "cadence_import" in get_in(schemas, ["contact_intent.v1", "required"])
+    refute "scheduler_handoff" in get_in(schemas, ["contact_intent.v1", "required"])
 
     assert get_in(schemas, [
              "contact_intent.v1",
@@ -4185,7 +4185,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
-    for contract_name <- ["operator_review_package.v1", "cadence_import_manifest.v1"] do
+    for contract_name <- ["operator_review_package.v1", "scheduler_handoff_manifest.v1"] do
       assert get_in(schemas, [
                contract_name,
                "properties",
@@ -4661,9 +4661,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "action_rules",
              "items",
              "properties",
-             "cadence_import_status",
+             "scheduler_handoff_status",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
              "policy_bundle.v1",
@@ -4673,10 +4673,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "action_rules",
              "items",
              "properties",
-             "cadence_import_statuses",
+             "scheduler_handoff_statuses",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
              "policy_bundle.v1",
@@ -4803,9 +4803,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "rule_matches",
              "items",
              "properties",
-             "cadence_import_status",
+             "scheduler_handoff_status",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
              "policy_decision.v1",
@@ -5945,7 +5945,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "proposed_contacts",
              "items",
              "properties",
-             "cadence_import",
+             "scheduler_handoff",
              "properties",
              "schema_contract",
              "const"
@@ -6206,21 +6206,21 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "integer"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "model",
              "const"
-           ]) == "artifact_only_cadence_import_manifest"
+           ]) == "artifact_only_scheduler_handoff_manifest"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "model_limits",
              "const"
-           ]) == cadence_import_manifest_model_limits()
+           ]) == scheduler_handoff_manifest_model_limits()
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -6231,7 +6231,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -6268,7 +6268,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     source_policy_decision_paths = [
       {"operator_review_package.v1",
        ["properties", "rows", "items", "properties", "source_policy_decision"]},
-      {"cadence_import_manifest.v1",
+      {"scheduler_handoff_manifest.v1",
        ["properties", "rows", "items", "properties", "source_policy_decision"]}
     ]
 
@@ -6283,7 +6283,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     source_policy_escalation_paths = [
       {"operator_review_package.v1",
        ["properties", "rows", "items", "properties", "source_policy_escalation"]},
-      {"cadence_import_manifest.v1",
+      {"scheduler_handoff_manifest.v1",
        ["properties", "rows", "items", "properties", "source_policy_escalation"]}
     ]
 
@@ -6296,21 +6296,21 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end)
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
              "properties",
              "import_action",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().import_actions
+           ]) == OrbitalDynamics.HandoffManifest.capability().import_actions
 
     operational_readiness_analysis_context_paths = [
       {"operational_readiness_report.v1", ["properties", "gates", "items", "properties"]},
       {"quality_gate_report.v1", ["properties", "rows", "items", "properties"]},
       {"operator_review_package.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1",
+      {"scheduler_handoff_manifest.v1", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v1",
        ["properties", "rows", "items", "properties", "source_review_row", "properties"]}
     ]
 
@@ -6471,8 +6471,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       {"operational_readiness_report.v1", ["properties", "evidence", "properties"]},
       {"quality_gate_report.v1", ["properties", "rows", "items", "properties"]},
       {"operator_review_package.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1",
+      {"scheduler_handoff_manifest.v1", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v1",
        ["properties", "rows", "items", "properties", "source_review_row", "properties"]}
     ]
 
@@ -6506,8 +6506,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     operational_readiness_source_report_context_paths = [
       {"operator_review_package.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1",
+      {"scheduler_handoff_manifest.v1", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v1",
        ["properties", "rows", "items", "properties", "source_review_row", "properties"]}
     ]
 
@@ -6627,7 +6627,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       {"operational_readiness_report.v1", ["properties", "gates", "items", "properties"]},
       {"quality_gate_report.v1", ["properties", "rows", "items", "properties"]},
       {"operator_review_package.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v1", ["properties", "rows", "items", "properties"]},
       {"candidate_refresh.v1",
        [
          "properties",
@@ -7119,46 +7119,46 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     )
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
              "properties",
              "import_status",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().import_statuses
+           ]) == OrbitalDynamics.HandoffManifest.capability().import_statuses
 
     Enum.each(
       [
-        "cadence_import_status",
-        "source_cadence_import_status",
-        "replacement_cadence_import_status"
+        "scheduler_handoff_status",
+        "source_scheduler_handoff_status",
+        "replacement_scheduler_handoff_status"
       ],
       fn status_field ->
         assert get_in(schemas, [
-                 "cadence_import_manifest.v1",
+                 "scheduler_handoff_manifest.v1",
                  "properties",
                  "rows",
                  "items",
                  "properties",
                  status_field,
                  "enum"
-               ]) == OrbitalDynamics.CadenceImport.capability().cadence_import_statuses
+               ]) == OrbitalDynamics.HandoffManifest.capability().scheduler_handoff_statuses
       end
     )
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
              "properties",
              "source_review_type",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().source_review_types
+           ]) == OrbitalDynamics.HandoffManifest.capability().source_review_types
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -7167,11 +7167,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "review_type",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().source_review_types
+           ]) == OrbitalDynamics.HandoffManifest.capability().source_review_types
 
     stable_id_pattern = OrbitalDynamics.Schema.identity_policy()["stable_id_pattern"]
 
-    for contract <- ["operator_review_package.v1", "cadence_import_manifest.v1"] do
+    for contract <- ["operator_review_package.v1", "scheduler_handoff_manifest.v1"] do
       row_properties_path = [
         contract,
         "properties",
@@ -8053,7 +8053,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8063,7 +8063,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8073,7 +8073,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8083,7 +8083,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8093,7 +8093,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8103,7 +8103,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["number", "string"]
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8113,7 +8113,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8123,7 +8123,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8140,7 +8140,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
           {"command_safety_checked", "boolean"}
         ] do
       assert get_in(schemas, [
-               "cadence_import_manifest.v1",
+               "scheduler_handoff_manifest.v1",
                "properties",
                "rows",
                "items",
@@ -8152,7 +8152,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              ]) == type
 
       assert get_in(schemas, [
-               "cadence_import_manifest.v1",
+               "scheduler_handoff_manifest.v1",
                "properties",
                "rows",
                "items",
@@ -8166,18 +8166,18 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              ]) == type
     end
 
-    cadence_import_row_properties_path = [
-      "cadence_import_manifest.v1",
+    scheduler_handoff_row_properties_path = [
+      "scheduler_handoff_manifest.v1",
       "properties",
       "rows",
       "items",
       "properties"
     ]
 
-    assert_exported_precondition_handoff.(cadence_import_row_properties_path)
+    assert_exported_precondition_handoff.(scheduler_handoff_row_properties_path)
 
     assert_exported_precondition_handoff.(
-      cadence_import_row_properties_path ++
+      scheduler_handoff_row_properties_path ++
         [
           "source_operational_timeline",
           "properties"
@@ -8185,7 +8185,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     )
 
     cadence_source_review_row_properties_path =
-      cadence_import_row_properties_path ++
+      scheduler_handoff_row_properties_path ++
         [
           "source_review_row",
           "properties"
@@ -8202,7 +8202,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     )
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8214,7 +8214,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v1",
              "properties",
              "rows",
              "items",
@@ -8226,8 +8226,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
   end
 
-  defp cadence_import_manifest_model_limits do
-    OrbitalDynamics.CadenceImport.capability()
+  defp scheduler_handoff_manifest_model_limits do
+    OrbitalDynamics.HandoffManifest.capability()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end

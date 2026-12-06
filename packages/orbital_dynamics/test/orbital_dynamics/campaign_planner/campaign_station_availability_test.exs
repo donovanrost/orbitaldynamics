@@ -275,7 +275,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "link_capacity_review" and
                    &1["ground_station_id"] == "deep_space_net")
              )
@@ -413,7 +413,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
              }
            ] =
              Enum.filter(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_station_calendar")
              )
   end
@@ -678,7 +678,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest do
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_station_calendar")
              )
 

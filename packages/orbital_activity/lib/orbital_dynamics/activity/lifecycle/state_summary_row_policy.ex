@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryRowPolicy do
         "artifact_only" => true,
         "no_schedule_mutation" => true,
         "no_operator_authority_grant" => true,
-        "no_cadence_import" => true,
+        "no_scheduler_handoff" => true,
         "no_command_execution" => true
       }
     }
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryRowPolicy do
         "artifact_only" => true,
         "no_schedule_mutation" => true,
         "no_operator_authority_grant" => true,
-        "no_cadence_import" => true,
+        "no_scheduler_handoff" => true,
         "no_command_execution" => true
       }
     }

@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
               "manifest_review_required_count" => 1,
               "blocked_import_count" => 1,
               "import_status_counts" => %{"review_required_before_import" => 1},
-              "cadence_import_status_counts" => %{"missing" => 1},
+              "scheduler_handoff_status_counts" => %{"missing" => 1},
               "resource_availability_reason_counts" => %{"payload_unavailable" => 1},
               "resource_availability_reason_ids" => ["payload_unavailable"],
               "unavailable_resource_reason_ids" => ["payload_unavailable"],
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
     assert summary["manifest_review_required_count"] == 1
     assert summary["blocked_import_count"] == 1
     assert summary["import_status_counts"] == %{"review_required_before_import" => 1}
-    assert summary["cadence_import_status_counts"] == %{"missing" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"missing" => 1}
     assert summary["resource_availability_reason_counts"] == %{"payload_unavailable" => 1}
     assert summary["resource_availability_reason_ids"] == ["payload_unavailable"]
     assert summary["unavailable_resource_reason_ids"] == ["payload_unavailable"]

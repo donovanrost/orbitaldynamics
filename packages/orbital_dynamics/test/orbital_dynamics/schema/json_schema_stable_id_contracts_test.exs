@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
   test "exports stable-id hints for standalone artifact identity fields" do
     stable_id_pattern = Schema.identity_policy()["stable_id_pattern"]
 
-    assert {:ok, cadence_schema} = Schema.json_schema("cadence_import_manifest.v1")
+    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
     assert {:ok, operator_review_schema} = Schema.json_schema("operator_review_package.v1")
 
     assert {:ok, provider_request_schema} =
@@ -21,28 +21,28 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "import_action_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().import_actions
+           ]) == OrbitalDynamics.HandoffManifest.capability().import_actions
 
     assert get_in(cadence_schema, [
              "properties",
              "import_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().import_statuses
+           ]) == OrbitalDynamics.HandoffManifest.capability().import_statuses
 
     assert get_in(cadence_schema, [
              "properties",
-             "cadence_import_status_counts",
+             "scheduler_handoff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().cadence_import_statuses
+           ]) == OrbitalDynamics.HandoffManifest.capability().scheduler_handoff_statuses
 
     assert get_in(cadence_schema, [
              "properties",
              "source_review_type_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().source_review_types
+           ]) == OrbitalDynamics.HandoffManifest.capability().source_review_types
 
     assert get_in(cadence_schema, [
              "properties",
@@ -976,7 +976,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
   test "exports stable-id hints for review and import row identity fields" do
     stable_id_pattern = Schema.identity_policy()["stable_id_pattern"]
 
-    assert {:ok, cadence_schema} = Schema.json_schema("cadence_import_manifest.v1")
+    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v1")
     assert {:ok, operator_review_schema} = Schema.json_schema("operator_review_package.v1")
 
     cadence_row_schema = get_in(cadence_schema, ["properties", "rows", "items"])
@@ -1115,17 +1115,17 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
 
     assert get_in(operator_review_schema, [
              "properties",
-             "cadence_import_status_counts",
+             "scheduler_handoff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.OperatorReview.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.OperatorReview.capabilities().scheduler_handoff_statuses
 
     assert get_in(operator_review_schema, [
              "properties",
-             "source_cadence_import_status_counts",
+             "source_scheduler_handoff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.OperatorReview.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.OperatorReview.capabilities().scheduler_handoff_statuses
 
     assert get_in(operator_review_schema, [
              "properties",

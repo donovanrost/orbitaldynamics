@@ -38,8 +38,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary do
            {"feedback_kind_counts", :count_maps, &Report.field_counts(&1, "feedback_kind")},
            {"match_strategy_counts", :count_maps, &Report.field_counts(&1, "match_strategy")},
            {"activity_id_counts", :count_maps, &Report.activity_id_counts/1},
-           {"cadence_import_status_counts", :count_maps,
-            &Report.field_counts(&1, "cadence_import_status")}
+           {"scheduler_handoff_status_counts", :count_maps,
+            &Report.field_counts(&1, "scheduler_handoff_status")}
          ]},
         {:put, "input_keys",
          fn reports ->

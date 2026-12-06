@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferImportReadine
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_provider_counteroffer_import_readiness_summary", source_summary)
 
     %{artifact: artifact}

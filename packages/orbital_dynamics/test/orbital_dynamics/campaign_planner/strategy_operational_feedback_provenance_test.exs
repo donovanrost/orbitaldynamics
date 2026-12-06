@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     selected_import =
       Enum.find(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["import_action"] == "import_strategy_recommendation")
       )
 
@@ -803,7 +803,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] in [
                  "review_strategy_branch_alternative",
                  "review_strategy_tradeoff"
@@ -890,7 +890,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     selected_import =
       Enum.find(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["import_action"] == "import_strategy_recommendation")
       )
 
@@ -973,7 +973,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
       |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(recommendation_review, [
@@ -1140,7 +1140,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            } in invalid_sections
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(selected_import, [
@@ -1274,7 +1274,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
       |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(recommendation_review, [

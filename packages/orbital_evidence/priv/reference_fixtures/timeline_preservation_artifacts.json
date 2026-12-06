@@ -500,7 +500,7 @@
         "dependency_impact_review_required": 2
       },
       "downstream_invalidation_status": "invalidated",
-      "downstream_product_ids": "cadence_import:plan:v1|operator_review:plan:v1",
+      "downstream_product_ids": "scheduler_handoff:plan:v1|operator_review:plan:v1",
       "execution_boundary": "artifact_only_no_schedule_mutation",
       "impacted_dependency_activity_ids": "health_gate",
       "impacted_dependency_timeline_ids": "",
@@ -508,9 +508,9 @@
       "impacted_exclusive_with_timeline_ids": "",
       "impacted_source_activity_ids": "health_gate",
       "impacted_source_timeline_ids": "timeline:health_check:0.0",
-      "invalidated_downstream_product_ids": "cadence_import:plan:v1|operator_review:plan:v1",
+      "invalidated_downstream_product_ids": "scheduler_handoff:plan:v1|operator_review:plan:v1",
       "invalidated_downstream_product_ids_by_reason": {
-        "dependency_impact_review_required": ["cadence_import:plan:v1","operator_review:plan:v1"]
+        "dependency_impact_review_required": ["scheduler_handoff:plan:v1","operator_review:plan:v1"]
       },
       "model": "artifact_only_timeline_publication_summary",
       "model_limit_count": 4,

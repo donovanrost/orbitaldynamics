@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
   } do
     assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_indexes = readiness_review_indexes(repair)
@@ -64,10 +64,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
          ["operator_review_package", "rows", Access.at(report_review_index), "source"],
          "campaign_repair.operational_readiness_report"
        )},
-      {"$.cadence_import_manifest.rows",
+      {"$.scheduler_handoff_manifest.rows",
        put_in(
          repair,
-         ["cadence_import_manifest", "rows", Access.at(gate_import_index), "source"],
+         ["scheduler_handoff_manifest", "rows", Access.at(gate_import_index), "source"],
          "campaign_repair.operational_readiness_report.gates"
        )},
       {"$.operator_review_package.rows[#{report_review_index}].source_operational_readiness_report",
@@ -92,22 +92,22 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
          ],
          &Map.put(&1, "reason", "drifted")
        )},
-      {"$.cadence_import_manifest.rows[#{report_import_index}].source_operational_readiness_report",
+      {"$.scheduler_handoff_manifest.rows[#{report_import_index}].source_operational_readiness_report",
        update_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(report_import_index),
            "source_operational_readiness_report"
          ],
          &Map.put(&1, "gate_count", 99)
        )},
-      {"$.cadence_import_manifest.rows[#{gate_import_index}].source_review_row.source_operational_readiness_gate",
+      {"$.scheduler_handoff_manifest.rows[#{gate_import_index}].source_review_row.source_operational_readiness_gate",
        update_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(gate_import_index),
            "source_review_row",
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
          &Map.put(&1, "reason", "drifted")
        )},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
 
   defp readiness_import_indexes(repair) do
     repair
-    |> get_in(["cadence_import_manifest", "rows"])
+    |> get_in(["scheduler_handoff_manifest", "rows"])
     |> Enum.with_index()
     |> Enum.filter(fn {row, _index} ->
       row["source_review_type"] == "operational_readiness_review" and
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessHandoffContra
 
   defp drop_import_copies(repair, indexes) do
     Enum.reduce(indexes, repair, fn index, acc ->
-      update_in(acc, ["cadence_import_manifest", "rows", Access.at(index)], fn row ->
+      update_in(acc, ["scheduler_handoff_manifest", "rows", Access.at(index)], fn row ->
         row
         |> Map.drop([
           "source_operational_readiness_report",

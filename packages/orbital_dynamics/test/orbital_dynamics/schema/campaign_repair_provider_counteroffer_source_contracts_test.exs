@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairProviderCounterofferSourceContrac
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_provider_counteroffer_report", source_report)
 
     %{artifact: artifact}

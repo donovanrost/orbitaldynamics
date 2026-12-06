@@ -9,8 +9,8 @@
       "approval_requirement_count": 1,
       "approval_rule_match_count": 1,
       "approval_status": "operator_review_required",
-      "cadence_import_activity_type": "contact",
-      "cadence_import_external_id": "refresh_downlink",
+      "scheduler_handoff_activity_type": "contact",
+      "scheduler_handoff_external_id": "refresh_downlink",
       "direction": "downlink",
       "duration_s": 60,
       "ends_at_s": 160,
@@ -38,7 +38,7 @@
     },
     "known_limits": [
       "internal checked-in artifact regression, not external contact validation",
-      "checks contact intent timing, approval routing, Cadence import metadata, and no-reservation/no-mutation boundaries only"
+      "checks contact intent timing, approval routing, scheduler handoff metadata, and no-reservation/no-mutation boundaries only"
     ],
     "model_id": "artifact.contact_intent.v1",
     "reference_case": "checked-in contact intent artifact",

@@ -88,13 +88,13 @@ defmodule OrbitalDynamics.Contracts.PolicyPlanHandoffContracts do
 
   def validate_approval_requirement_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_approval_requirement_matches(
+  def validate_scheduler_handoff_source_review_approval_requirement_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if approval_requirement_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Contracts.PolicyPlanHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_approval_requirement_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_approval_requirement_matches(issues, _path, _row),
     do: issues
 
   def validate_plan_delta_matches_source(
@@ -130,13 +130,13 @@ defmodule OrbitalDynamics.Contracts.PolicyPlanHandoffContracts do
 
   def validate_plan_delta_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_plan_delta_matches(
+  def validate_scheduler_handoff_source_review_plan_delta_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if plan_delta_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.Contracts.PolicyPlanHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_plan_delta_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_plan_delta_matches(issues, _path, _row), do: issues
 
   def approval_requirement_handoff_row?(row) do
     Map.get(row, "review_type") == "approval_requirement" or
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Contracts.PolicyPlanHandoffContracts do
     end)
   end
 
-  defp validate_cadence_source_review_pairs(
+  defp validate_scheduler_handoff_source_review_pairs(
          issues,
          path,
          row,
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.Contracts.PolicyPlanHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{source_field}",
-            "must match #{row_field} on Cadence import row"
+            "must match #{row_field} on scheduler handoff row"
           )
           | acc
         ]

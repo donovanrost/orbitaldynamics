@@ -33,8 +33,8 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Cont
         row_or_evidence(row, evidence, "manifest_review_required_count"),
       "blocked_import_count" => row_or_evidence(row, evidence, "blocked_import_count"),
       "missing_import_count" => row_or_evidence(row, evidence, "missing_import_count"),
-      "invalid_cadence_import_count" =>
-        row_or_evidence(row, evidence, "invalid_cadence_import_count"),
+      "invalid_scheduler_handoff_count" =>
+        row_or_evidence(row, evidence, "invalid_scheduler_handoff_count"),
       "current_freshness_count" => row_or_evidence(row, evidence, "current_freshness_count"),
       "stale_freshness_count" => row_or_evidence(row, evidence, "stale_freshness_count"),
       "unknown_freshness_count" => row_or_evidence(row, evidence, "unknown_freshness_count"),
@@ -42,9 +42,10 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Cont
       "freshness_status_ids" => row_or_evidence(row, evidence, "freshness_status_ids"),
       "import_status_counts" => row_or_evidence(row, evidence, "import_status_counts"),
       "import_status_ids" => row_or_evidence(row, evidence, "import_status_ids"),
-      "cadence_import_status_counts" =>
-        row_or_evidence(row, evidence, "cadence_import_status_counts"),
-      "cadence_import_status_ids" => row_or_evidence(row, evidence, "cadence_import_status_ids"),
+      "scheduler_handoff_status_counts" =>
+        row_or_evidence(row, evidence, "scheduler_handoff_status_counts"),
+      "scheduler_handoff_status_ids" =>
+        row_or_evidence(row, evidence, "scheduler_handoff_status_ids"),
       "freshness_review_required" => row_or_evidence(row, evidence, "freshness_review_required"),
       "import_preparation_required" =>
         row_or_evidence(row, evidence, "import_preparation_required"),

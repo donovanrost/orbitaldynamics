@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportContracts do
     |> expect_type(path, report, "status_counts", :map)
     |> expect_optional_type(path, report, "feedback_kind_counts", :map)
     |> expect_optional_type(path, report, "match_strategy_counts", :map)
-    |> expect_optional_type(path, report, "cadence_import_status_counts", :map)
+    |> expect_optional_type(path, report, "scheduler_handoff_status_counts", :map)
     |> expect_optional_type(path, report, "planned_protection_decision_counts", :map)
     |> expect_optional_non_negative_integer(
       path,
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportContracts do
     |> expect_optional_type(path, report, "operational_feedback", :map)
     |> OperationalFeedbackContracts.validate(path, Map.get(report, "operational_feedback"))
     |> expect_optional_type(path, report, "operational_feedback_provenance", :map)
-    |> expect_optional_type(path, report, "cadence_import_manifest", :map)
+    |> expect_optional_type(path, report, "scheduler_handoff_manifest", :map)
     |> expect_type(path, report, "assumptions", :map)
     |> validate_counts(path, report)
     |> validate_rows(
@@ -121,8 +121,8 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportContracts do
       Map.get(report, "match_strategy_counts")
     )
     |> validate_non_negative_integer_count_map(
-      path <> ".cadence_import_status_counts",
-      Map.get(report, "cadence_import_status_counts")
+      path <> ".scheduler_handoff_status_counts",
+      Map.get(report, "scheduler_handoff_status_counts")
     )
     |> validate_non_negative_integer_count_map(
       path <> ".planned_protection_decision_counts",
@@ -153,9 +153,9 @@ defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportContracts do
     |> expect_field_equals(
       path,
       report,
-      "cadence_import_status_counts",
-      frequency_map(rows, "cadence_import_status"),
-      "must equal row-derived cadence_import_status_counts"
+      "scheduler_handoff_status_counts",
+      frequency_map(rows, "scheduler_handoff_status"),
+      "must equal row-derived scheduler_handoff_status_counts"
     )
     |> expect_field_equals(
       path,

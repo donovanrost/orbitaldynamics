@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
              "source" => "candidate_refresh.candidate_rejection_report.rows"
            } = Enum.find(review["rows"], &(&1["candidate_id"] == blocked_contact_id))
 
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_review_type" => "candidate_rejection_review",
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureBuildTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
 
     assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =

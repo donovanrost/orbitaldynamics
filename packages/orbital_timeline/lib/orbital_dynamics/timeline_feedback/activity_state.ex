@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ActivityState do
       "status_counts" => status_counts(rows),
       "feedback_kind_counts" => count_by(rows, "feedback_kind"),
       "match_strategy_counts" => count_by(rows, "match_strategy"),
-      "cadence_import_status_counts" => count_by(rows, "cadence_import_status"),
+      "scheduler_handoff_status_counts" => count_by(rows, "scheduler_handoff_status"),
       "planned_protection_decision_counts" => count_by(rows, "planned_protection_decision"),
       "realized_provider_counts" => optional_count_by(rows, "realized_provider"),
       "realized_source_quality_counts" => optional_count_by(rows, "realized_source_quality"),

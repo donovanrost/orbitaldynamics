@@ -168,18 +168,18 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
     assert %{
              "required_operator_action" => "record_operational_readiness_analysis_only",
              "approval_status" => "not_required",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "operational_readiness_status" => "analysis_only",
              "source_operational_readiness_report" => %{
                "assumptions" => %{"not_for_execution" => true},
-               "model_limits" => ["artifact_only", "does_not_write_cadence"]
+               "model_limits" => ["artifact_only", "does_not_write_scheduler"]
              }
            } = summary_row
 
     assert %{
              "required_operator_action" => "record_operational_readiness_analysis_only",
              "approval_status" => "not_required",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "readiness_gate_status" => "analysis_only",
              "readiness_gate_classification" => "analysis_only",
              "analysis_mode" => "not_for_execution",
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
       "review_gate_count" => 0,
       "analysis_gate_count" => 1,
       "assumptions" => %{"not_for_execution" => true},
-      "model_limits" => ["artifact_only", "does_not_write_cadence"]
+      "model_limits" => ["artifact_only", "does_not_write_scheduler"]
     })
     |> update_in(["gates", Access.at(0)], fn gate ->
       Map.merge(gate, %{

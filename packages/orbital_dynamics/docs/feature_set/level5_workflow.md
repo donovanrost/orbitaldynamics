@@ -2,7 +2,7 @@
 
 This is the checked operator/developer path for producing the current V1 study,
 V2 rolling-repair, and V3 strategy artifacts. It composes existing public Mix
-tasks; it does not add a CLI, write to Cadence, or refresh checked fixtures.
+tasks; it does not add a CLI, write to the scheduler, or refresh checked fixtures.
 
 Run the workflow from the repository root. Replace `${OUTPUT_ROOT}` with one
 new empty directory outside the checkout, then invoke each `task` with its
@@ -59,7 +59,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
         "result_artifact.v1",
         "campaign_repair.v2",
         "campaign_strategy.v3",
-        "cadence_import_manifest.v1"
+        "scheduler_handoff_manifest.v1"
       ]
     },
     "failure": {
@@ -91,7 +91,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
         "schema_version": 3
       },
       {
-        "contract": "cadence_import_manifest.v1",
+        "contract": "scheduler_handoff_manifest.v1",
         "schema_version": 1
       }
     ],
@@ -462,8 +462,8 @@ The fenced block is the source of truth consumed by the focused workflow test.
             "value": "2026-05-14T20:23:00Z"
           },
           {
-            "path": ["cadence_import_manifest", "schema_contract"],
-            "value": "cadence_import_manifest.v1"
+            "path": ["scheduler_handoff_manifest", "schema_contract"],
+            "value": "scheduler_handoff_manifest.v1"
           },
           {
             "path": ["recommendation_eligibility", "mode"],
@@ -533,5 +533,5 @@ The schema exports are compatibility views; executable Elixir validators remain
 the semantic source of truth. A capability or schema-version mismatch is a
 compatibility review, not an instruction to rewrite generated schemas in place.
 Campaign outputs are artifact-only handoffs. Use
-`OrbitalDynamics.CadenceImport.dry_run/3` with an explicit no-write adapter for
+`OrbitalDynamics.Cadence.dry_run/3` with an explicit no-write adapter for
 consumer conformance; this workflow does not approve or import anything.

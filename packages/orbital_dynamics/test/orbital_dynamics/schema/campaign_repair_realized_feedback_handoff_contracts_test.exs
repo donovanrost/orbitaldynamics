@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   @repair_feedback_source "campaign_repair.source_timeline_feedback_report.rows"
 
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
   test "keeps additive realized-feedback review handoffs optional", %{repair: repair} do
     assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = feedback_review_index(repair)
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
         &Map.delete(&1, "source_feedback")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.delete("source_feedback")
@@ -60,7 +60,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
     compatible =
       compatible
       |> Map.put("operator_review_package", review_package)
-      |> then(&Map.put(&1, "cadence_import_manifest", CadenceImport.from_repair_artifact(&1)))
+      |> then(
+        &Map.put(&1, "scheduler_handoff_manifest", HandoffManifest.from_repair_artifact(&1))
+      )
 
     assert Enum.all?(planned_only_report["rows"], &(&1["status"] == "planned_only"))
 
@@ -82,7 +84,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
     cadence_count_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.put("source", "campaign_repair.timeline_feedback_report.rows")
@@ -97,7 +99,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -116,7 +118,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> update_in(["source_feedback"], &Map.put(&1, "reason", "drifted feedback reason"))
@@ -129,12 +131,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source",
        cadence_nested_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_feedback", review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_feedback", cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source_feedback",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_feedback", cadence_copy_drift},
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source_feedback",
        cadence_copy_drift}
     ]
 
@@ -154,7 +156,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
 
   defp feedback_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "realized_feedback" and
           Map.get(&1, "source") == @repair_feedback_source)
     )

@@ -1,7 +1,7 @@
 {
   "contract": "proposed_contact.v1",
   "observations": {
-    "cadence_import_contract": "cadence_import.schema_contract",
+    "scheduler_handoff_contract": "scheduler_handoff.schema_contract",
     "direction": "direction",
     "duration_s": {
       "numeric_delta": ["$.ends_at_s","$.starts_at_s"]

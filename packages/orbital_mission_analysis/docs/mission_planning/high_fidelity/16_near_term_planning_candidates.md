@@ -87,7 +87,7 @@ Candidate artifacts:
 - `automation_guardrail_report.v1`
 
 Why this matters:
-Cadence-facing consumers need a compact answer to whether an artifact is
+scheduler-facing consumers need a compact answer to whether an artifact is
 importable, review-only, not-for-execution, or blocked.
 
 ## Lane 5: Traceability And Explainability

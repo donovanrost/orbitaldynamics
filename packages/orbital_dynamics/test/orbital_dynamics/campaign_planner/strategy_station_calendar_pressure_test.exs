@@ -226,15 +226,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "operator_review_package.v1",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_station_calendar_review"},
           "rows" => [
             %{
-              "id" => "cadence_import:station_calendar:dl_import",
+              "id" => "scheduler_handoff:station_calendar:dl_import",
               "import_action" => "review_station_calendar",
               "source_review_type" => "station_calendar_review",
               "contact_id" => "dl_import",
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
               "source_station_calendar_review" => %{"contact_id" => "dl_import"}
             },
             %{
-              "id" => "cadence_import:station_calendar:provider_contention_import",
+              "id" => "scheduler_handoff:station_calendar:provider_contention_import",
               "import_action" => "review_station_calendar",
               "source_review_type" => "station_calendar_review",
               "approval_status" => "operator_review_required",
@@ -385,7 +385,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
              "station_reservation_id" => "import_reservation_a",
              "station_reserved_by" => "network_import_a",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_station_calendar_provider_contention",
+               "prior_plan.scheduler_handoff_manifest.rows.source_station_calendar_provider_contention",
              "trust_boundary" => "cadence_station_calendar_review"
            } = List.first(import_provider_contention_branch["events"])
 
@@ -433,7 +433,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarPressureTest do
              "capacity_fraction" => 0.45,
              "station_calendar_entry_id" => "dsn_capacity_import",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_station_calendar_review",
+               "prior_plan.scheduler_handoff_manifest.rows.source_station_calendar_review",
              "trust_boundary" => "cadence_station_calendar_review"
            } = List.first(import_branch["events"])
 

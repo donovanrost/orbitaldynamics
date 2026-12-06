@@ -1,14 +1,14 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Communications.ContactFilter
 
-  test "replays contact filter reserved station suppressions from Cadence import manifests" do
+  test "replays contact filter reserved station suppressions from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "contact_filter_report.v1",
       "suppressed_candidates" => [
@@ -29,14 +29,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
       ]
     }
 
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
            ] = artifact["contact_filter_report"]["suppressed_candidates"]
 
     assert %{
-             "paths" => ["source_cadence_import_manifest.rows.source_contact_suppression"],
+             "paths" => ["source_scheduler_handoff_manifest.rows.source_contact_suppression"],
              "contract" => "contact_filter_report.v1",
              "count" => 1,
              "row_count" => 1,
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
              Schema.validate_artifact(artifact)
   end
 
-  test "preserves invalid contact filter input replay provenance from Cadence imports" do
+  test "preserves invalid contact filter input replay provenance from scheduler handoffs" do
     {_kept, report} =
       ContactFilter.filter_candidates(
         [
@@ -89,19 +89,19 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterReplayImportBuildTest do
         []
       )
 
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
     assert %{
-             "paths" => ["source_cadence_import_manifest.rows.source_contact_suppression"],
+             "paths" => ["source_scheduler_handoff_manifest.rows.source_contact_suppression"],
              "contract" => "contact_filter_report.v1",
              "count" => 1,
              "row_count" => 1,

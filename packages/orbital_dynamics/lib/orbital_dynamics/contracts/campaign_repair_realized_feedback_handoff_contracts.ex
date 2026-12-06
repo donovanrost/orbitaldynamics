@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRealizedFeedbackHandoffContrac
 
     issues
     |> validate_operator_review_handoff(artifact, realized_feedback_rows)
-    |> validate_cadence_handoff(artifact, realized_feedback_rows)
+    |> validate_scheduler_handoff_fields(artifact, realized_feedback_rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -51,29 +51,29 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRealizedFeedbackHandoffContrac
 
   defp validate_operator_review_handoff(issues, _artifact, _feedback_rows), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          feedback_rows
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_feedback_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_feedback_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(feedback_rows),
       "must contain one Repair realized-feedback import row per enclosing report row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       List.duplicate(@repair_feedback_source, length(feedback_rows)),
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair timeline-feedback family"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       feedback_rows,
       [
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRealizedFeedbackHandoffContrac
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _feedback_rows), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _feedback_rows), do: issues
 
   defp realized_feedback_row?(%{} = row), do: Map.get(row, "status") != "planned_only"
   defp realized_feedback_row?(_row), do: false
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRealizedFeedbackHandoffContrac
       row_source(row) == @repair_feedback_source
   end
 
-  defp cadence_feedback_row?(row) do
+  defp scheduler_handoff_feedback_row?(row) do
     (Map.get(row, "source_review_type") == "realized_feedback" or
        Map.get(row, "import_action") in ["record_realized_feedback", "review_realized_feedback"]) and
       row_source(row) == @repair_feedback_source

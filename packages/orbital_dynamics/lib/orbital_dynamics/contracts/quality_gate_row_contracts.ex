@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Contracts.QualityGateRowContracts do
     |> OperationalReadinessContextContracts.validate_resource_context(path, row)
     |> OperationalReadinessContextContracts.validate_operator_training_context(path, row)
     |> OperationalReadinessContextContracts.validate_adapter_boundary_context(path, row)
-    |> OperationalReadinessContextContracts.validate_cadence_import_context(path, row)
+    |> OperationalReadinessContextContracts.validate_scheduler_handoff_context(path, row)
     |> timeline_publication_validator.(path, row)
   end
 

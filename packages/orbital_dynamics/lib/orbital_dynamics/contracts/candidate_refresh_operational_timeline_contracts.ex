@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshOperationalTimelineContracts
         "activity_status_counts",
         "approval_status_counts",
         "required_operator_action_counts",
-        "cadence_import_status_counts",
+        "scheduler_handoff_status_counts",
         "timeline_integrity_issue_type_counts"
       ],
       issues,

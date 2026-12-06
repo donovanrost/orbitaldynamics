@@ -1,17 +1,17 @@
 {
-  "fixture.artifact.cadence_import_manifest.v1": {
+  "fixture.artifact.scheduler_handoff_manifest.v1": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "authorization_boundary": "operator_review_or_cadence_adapter_must_authorize_import",
+      "authorization_boundary": "operator_review_or_scheduler_adapter_must_authorize_import",
       "blocked_count": 1,
-      "cadence_import_status_counts": {
+      "scheduler_handoff_status_counts": {
         "missing": 1,
         "present": 1
       },
-      "execution_boundary": "artifact_only_no_cadence_api_writes",
+      "execution_boundary": "artifact_only_no_scheduler_api_writes",
       "import_action_counts": {
         "import_replacement_activity": 2
       },
@@ -19,16 +19,16 @@
         "replacement": 2
       },
       "import_status_counts": {
-        "blocked_missing_cadence_import": 1,
+        "blocked_missing_scheduler_handoff": 1,
         "ready_for_import": 1
       },
-      "manifest_id": "cadence_import_manifest:repair:fixture",
+      "manifest_id": "scheduler_handoff_manifest:repair:fixture",
       "manifest_row_ids_by_import_status": {
-        "blocked_missing_cadence_import": ["cadence_import:plan_delta:dl_3:moved:2"],
-        "ready_for_import": ["cadence_import:plan_delta:dl_1:moved:1"]
+        "blocked_missing_scheduler_handoff": ["scheduler_handoff:plan_delta:dl_3:moved:2"],
+        "ready_for_import": ["scheduler_handoff:plan_delta:dl_1:moved:1"]
       },
       "missing_import_count": 1,
-      "model": "artifact_only_cadence_import_manifest",
+      "model": "artifact_only_scheduler_handoff_manifest",
       "model_limit_count": 4,
       "ready_count": 1,
       "required_operator_action_counts": {
@@ -37,7 +37,7 @@
       "review_required_count": 0,
       "row_count": 2,
       "row_derived_blocked_count": 1,
-      "row_derived_cadence_import_status_counts": {
+      "row_derived_scheduler_handoff_status_counts": {
         "missing": 1,
         "present": 1
       },
@@ -48,12 +48,12 @@
         "replacement": 2
       },
       "row_derived_import_status_counts": {
-        "blocked_missing_cadence_import": 1,
+        "blocked_missing_scheduler_handoff": 1,
         "ready_for_import": 1
       },
       "row_derived_manifest_row_ids_by_import_status": {
-        "blocked_missing_cadence_import": ["cadence_import:plan_delta:dl_3:moved:2"],
-        "ready_for_import": ["cadence_import:plan_delta:dl_1:moved:1"]
+        "blocked_missing_scheduler_handoff": ["scheduler_handoff:plan_delta:dl_3:moved:2"],
+        "ready_for_import": ["scheduler_handoff:plan_delta:dl_1:moved:1"]
       },
       "row_derived_missing_import_count": 1,
       "row_derived_ready_count": 1,
@@ -66,7 +66,7 @@
       "row_derived_source_review_type_counts": {
         "plan_delta_review": 2
       },
-      "schema_contract": "cadence_import_manifest.v1",
+      "schema_contract": "scheduler_handoff_manifest.v1",
       "schema_version": 1,
       "source_artifact_id": "repair:fixture",
       "source_artifact_type": "campaign_repair.v2",
@@ -79,17 +79,17 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.cadence_import_manifest.v1",
+    "id": "fixture.artifact.scheduler_handoff_manifest.v1",
     "inputs": {
-      "artifact_path": "study_results/cadence_import_manifest_v1.json",
-      "contract": "cadence_import_manifest.v1"
+      "artifact_path": "study_results/scheduler_handoff_manifest_v1.json",
+      "contract": "scheduler_handoff_manifest.v1"
     },
     "known_limits": [
-      "internal checked-in artifact regression, not external Cadence API validation",
+      "internal checked-in artifact regression, not external scheduler API validation",
       "checks import manifest counts, handoff routing, and no-write authorization boundary only"
     ],
-    "model_id": "artifact.cadence_import_manifest.v1",
-    "reference_case": "checked-in Cadence import manifest artifact",
+    "model_id": "artifact.scheduler_handoff_manifest.v1",
+    "reference_case": "checked-in scheduler handoff manifest artifact",
     "tolerances": {
       "blocked_count": 0,
       "missing_import_count": 0,
@@ -256,8 +256,8 @@
       "ambiguous_timeline_feedback_count": 0,
       "ambiguous_timeline_match_count": 0,
       "boundary": "report_only_no_schedule_mutation",
-      "cadence_import_manifest_row_count": 4,
-      "cadence_import_status_counts": {
+      "scheduler_handoff_manifest_row_count": 4,
+      "scheduler_handoff_status_counts": {
         "missing": 1,
         "not_applicable": 2,
         "present": 1
@@ -299,7 +299,7 @@
       "row_derived_activity_ids_by_status": {
         "matched": ["burn_cleanup","cmd_repoint","downlink_equator","obs_feedback"]
       },
-      "row_derived_cadence_import_status_counts": {
+      "row_derived_scheduler_handoff_status_counts": {
         "missing": 1,
         "not_applicable": 2,
         "present": 1
@@ -349,7 +349,7 @@
     "tolerances": {
       "ambiguous_timeline_feedback_count": 0,
       "ambiguous_timeline_match_count": 0,
-      "cadence_import_manifest_row_count": 0,
+      "scheduler_handoff_manifest_row_count": 0,
       "duplicate_realized_feedback_count": 0,
       "duplicate_realized_match_count": 0,
       "execution_uncertainty_declared_count": 0,

@@ -485,7 +485,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
         "starts_at_s" => 10.0,
         "ends_at_s" => 70.0,
         "station_calendar_status" => "reserved",
-        "cadence_import_status" => "ready_for_import",
+        "scheduler_handoff_status" => "ready_for_import",
         "policy_classification" => "review_only",
         "required_capacity_fraction" => capacity_fraction,
         "provenance" => %{"trust_boundary" => "#{prefix}_contact_intent_boundary"}
@@ -703,7 +703,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
                "contact_generation" => "not_performed_by_summary",
                "contact_allocation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.contact_intent_replay_summary(candidate_source)
 

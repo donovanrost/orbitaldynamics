@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
           "minimum_elevation_deg" => event.metadata.minimum_elevation_deg
         }
         |> Map.merge(event_timing_metadata(event.metadata)),
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "observation",
         "external_id" => id
       }
@@ -235,8 +235,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
           "minimum_elevation_deg" => event.metadata.minimum_elevation_deg
         }
         |> Map.merge(event_timing_metadata(event.metadata)),
-      "cadence_import" => %{
-        "activity_type" => contact_candidate_cadence_import_type(type),
+      "scheduler_handoff" => %{
+        "activity_type" => contact_candidate_scheduler_handoff_type(type),
         "external_id" => id,
         "schema_contract" => "proposed_contact.v1"
       }
@@ -378,8 +378,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivityCandidate do
 
   defp contact_candidate_direction(_type), do: "downlink"
 
-  defp contact_candidate_cadence_import_type("command"), do: "command"
-  defp contact_candidate_cadence_import_type(_type), do: "contact"
+  defp contact_candidate_scheduler_handoff_type("command"), do: "command"
+  defp contact_candidate_scheduler_handoff_type(_type), do: "contact"
 
   defp duration_seconds(starts_at_s, ends_at_s) do
     with :ok <- validate_number(:starts_at_s, starts_at_s),

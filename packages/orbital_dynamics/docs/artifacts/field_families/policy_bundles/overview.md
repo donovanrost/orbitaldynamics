@@ -41,7 +41,7 @@ lower-bound inclusive and `valid_until` exclusive.
 
 When `Policy.decide/6` receives `authority_context_mode: :explicit`, valid
 context is copied into the decision and its campaign-strategy recommendation,
-operator-review package, and Cadence import manifest. Its evidence evaluation
+operator-review package, and scheduler handoff manifest. Its evidence evaluation
 does not override substantive policy classification: an already blocked
 decision and every downstream eligibility/import-readiness field remain
 blocked or non-eligible. Missing, malformed, not-yet-effective, or stale

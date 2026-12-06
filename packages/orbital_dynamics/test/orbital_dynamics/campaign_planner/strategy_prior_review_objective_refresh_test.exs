@@ -49,13 +49,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "objective_satisfaction_report.v1",
           "provenance" => %{"trust_boundary" => "cadence_objective_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:objective_satisfaction:downlink",
+              "id" => "scheduler_handoff:objective_satisfaction:downlink",
               "import_action" => "review_objective_satisfaction",
               "source_review_type" => "objective_satisfaction_review",
               "approval_status" => "operator_review_required",
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
               }
             },
             %{
-              "id" => "cadence_import:objective_satisfaction:downlink_flat",
+              "id" => "scheduler_handoff:objective_satisfaction:downlink_flat",
               "import_action" => "review_objective_satisfaction",
               "source_review_type" => "objective_satisfaction_review",
               "approval_status" => "operator_review_required",
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "planned_contacts" => 0,
              "required_downlink_mb" => 75.0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_objective_satisfaction",
+               "prior_plan.scheduler_handoff_manifest.rows.source_objective_satisfaction",
              "feedback_scope" => "objective_satisfaction",
              "objective_status" => "partial",
              "trust_boundary" => "cadence_objective_import_queue"
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "planned_contacts" => 0,
              "required_downlink_mb" => 55.0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.objective_satisfaction_review",
+               "prior_plan.scheduler_handoff_manifest.rows.objective_satisfaction_review",
              "feedback_scope" => "objective_satisfaction",
              "objective_status" => "partial",
              "trust_boundary" => "cadence_objective_import_queue"
@@ -333,13 +333,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v1",
           "source_artifact_type" => "objective_tradeoff_report.v1",
           "provenance" => %{"trust_boundary" => "cadence_tradeoff_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:objective_tradeoff:target_gap",
+              "id" => "scheduler_handoff:objective_tradeoff:target_gap",
               "import_action" => "review_objective_tradeoff",
               "source_review_type" => "objective_tradeoff_review",
               "approval_status" => "operator_review_required",
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
               }
             },
             %{
-              "id" => "cadence_import:objective_tradeoff:flat_target_gap",
+              "id" => "scheduler_handoff:objective_tradeoff:flat_target_gap",
               "import_action" => "review_objective_tradeoff",
               "source_review_type" => "objective_tradeoff_review",
               "approval_status" => "operator_review_required",
@@ -462,7 +462,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "required_observations" => 1,
              "planned_observations" => 0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_objective_tradeoff",
+               "prior_plan.scheduler_handoff_manifest.rows.source_objective_tradeoff",
              "feedback_scope" => "objective_tradeoff",
              "trust_boundary" => "cadence_tradeoff_import_queue"
            } = List.first(cadence_target_branch["events"])
@@ -478,7 +478,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "required_observations" => 1,
              "planned_observations" => 0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.objective_tradeoff_review",
+               "prior_plan.scheduler_handoff_manifest.rows.objective_tradeoff_review",
              "feedback_scope" => "objective_tradeoff",
              "trust_boundary" => "cadence_tradeoff_import_queue"
            } = List.first(flat_cadence_target_branch["events"])

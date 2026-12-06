@@ -24,7 +24,7 @@ Strategy recommendation risk-driver explanations preserve the same stable
 station, spacecraft, and target IDs plus numeric-or-boolean risk values as the
 underlying branch risks, so review adapters do not have to reopen branch risk
 arrays to route scoped availability or station evidence. Selected strategy
-recommendation review and Cadence import rows also aggregate risk-driver
+recommendation review and scheduler handoff rows also aggregate risk-driver
 direction, station-calendar entry IDs, and station-calendar directions from
 remaining risks for adapter queue routing.
 Downlink-completion objective-satisfaction rows and flattened branch-comparison
@@ -46,7 +46,7 @@ respects explicitly declared downlink data identity when evaluating
 objective-derived downlink gaps and latency windows.
 Standalone branch-comparison reports can be normalized into
 `operator_review_package.v1` strategy-tradeoff rows for artifact-only review
-workflows, and those rows plus Cadence import strategy-tradeoff gates preserve
+workflows, and those rows plus scheduler handoff strategy-tradeoff gates preserve
 top-level `risk_count`, `risk_types`, and `high_risk_types` alongside the
 resource-pressure status/type, first-pressure activity, station, calendar, and
 direction context plus repaired link-capacity requirement evidence for adapter
@@ -72,7 +72,7 @@ surface lintable without loading a full strategy artifact.
 `objective_satisfaction_report.v1` rows with partial, unmet,
 candidate-available, or no-candidate-window statuses can be normalized into
 `objective_satisfaction_review` operator-review rows and typed
-`review_objective_satisfaction` Cadence import gates. Met, selected, and
+`review_objective_satisfaction` scheduler handoff gates. Met, selected, and
 no-requirement rows remain report evidence and are not added to review queues.
 V1 campaign embedded objective-satisfaction reports use the same review/import
 surface for non-passing objective rows with campaign-source provenance.
@@ -103,7 +103,7 @@ timeline comparison rows: scenario ID, score, score delta from the selected
 timeline, activity count, optional selected observation/contact counts, score
 terms, activity ID lists, and typed score-term key arrays. Standalone reports
 can be normalized into `objective_tradeoff_review` operator-review rows and
-typed `review_objective_tradeoff` Cadence import gates while preserving the
+typed `review_objective_tradeoff` scheduler handoff gates while preserving the
 source tradeoff row. Executable validation treats optimizer candidate/selection
 counts plus objective-tradeoff ranking, row rank, and activity/contact counts as
 integers while objective scores and score deltas remain numeric, and checks
@@ -141,7 +141,7 @@ evidence; validation also checks report-level `model_limits` against
 `Optimizer.ranking_comparison_model_limits/0`. Ranking comparison reports can also be
 normalized into `operator_review_package.v1` `ranking_comparison_review` rows so
 import gates can review persisted search-result deltas without invoking a
-solver. Cadence import manifests preserve those rows as typed
+solver. scheduler handoff manifests preserve those rows as typed
 `review_ranking_comparison` gates with reason/source context, left and right
 rank/value evidence, rank/value deltas, and the original
 `source_ranking_comparison` row.
@@ -160,7 +160,7 @@ numeric strings remain missing objective evidence, and emitted row
 `Optimizer.pareto_frontier_model_limits/0`.
 Pareto frontier reports can be normalized into `operator_review_package.v1`
 `pareto_frontier_review` rows so import gates can review branch dominance
-context without invoking a solver. Cadence import manifests preserve the
+context without invoking a solver. scheduler handoff manifests preserve the
 frontier/dominated reason, source path, objective vector, dominance links, and
 original `source_pareto_frontier` row as typed `review_pareto_frontier` gates.
 

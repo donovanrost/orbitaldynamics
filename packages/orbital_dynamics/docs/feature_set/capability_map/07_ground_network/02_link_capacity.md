@@ -173,7 +173,7 @@ contention review, allocation, contact-intent generation, and link-capacity
 summaries rather than bypassing station rules.
 
 Station-calendar affected-contact rows preserve, through approval-policy
-context, operator-review rows, and Cadence-import rows:
+context, operator-review rows, and scheduler-handoff rows:
 
 - Schema-safe provider result labels from scalar, list-valued, or map-valued
   provider payloads.
@@ -187,7 +187,7 @@ matches, `policy_decision.v1` evidence, and matched policy-escalation
 authority/queue/role/SLA routing fields for reduced-capacity review boundaries.
 
 They also carry, through approval context, operator-review rows, and
-Cadence-import rows:
+scheduler-handoff rows:
 
 - Aggregate source contact/command success evidence.
 - Schema-safe provider result labels.
@@ -205,12 +205,12 @@ The report still avoids provider reservation writes or schedule mutation.
 
 Station-calendar provider-contention groups likewise expose reservation
 hold-expiration seconds through approval context, operator-review rows, and
-Cadence-import rows as artifact-only evidence.
+scheduler-handoff rows as artifact-only evidence.
 Station-reservation hold import-readiness summaries publish the validated
 `station_reservation_hold_import_readiness_summary.v1` contract so hold counts,
 review-only import classification, action/status/expiration/owner routing,
 contact routing, and readiness rows stay row-derived without provider or
-Cadence writes.
+scheduler writes.
 
 ### Reservation report facades
 
@@ -245,7 +245,7 @@ subset with owner/status routing, expiration routing, contact routing, and hold
 rows under the same no-provider-write boundary.
 
 `station_reservation_report.v1` also feeds `operator_review_package.v1`
-station-reservation review rows and `cadence_import_manifest.v1` review-only
+station-reservation review rows and `scheduler_handoff_manifest.v1` review-only
 rows through public facades, so compact reservation summaries can be handed to
 Cadence adapters without replaying the full station-calendar report.
 
@@ -259,7 +259,7 @@ start/end/duration timing deltas. This flows through:
 - Affected contacts.
 - Report counters.
 - Operator-review rows.
-- Cadence-import rows.
+- scheduler-handoff rows.
 - A standalone `provider_counteroffer_report.v1` derived from provider entries
   or station-calendar reports, with row-derived negotiation-state counts,
   cost-delta totals/counts, timing-delta evidence, and earliest lock-deadline
@@ -283,7 +283,7 @@ review status, deadline routing, and review rows remain row-derived.
 validated `provider_counteroffer_import_readiness_summary.v1` contract for the
 review-only import boundary, deriving readiness status, import classification,
 action/status/deadline counts, and counteroffer ID routing from rows without
-provider or Cadence writes.
+provider or scheduler writes.
 
 `StationCalendar.provider_counteroffer_plan_impact_summary/2` and
 `OrbitalDynamics.provider_counteroffer_plan_impact_summary/2` expose
@@ -383,7 +383,7 @@ contact-allocation, contact-contention, and link-capacity review/import
 handoffs, with nested derivation/unit/rate/duration/throughput fields covered
 by exported JSON Schema and executable validation. These rows carry applied
 `station_calendar_directions` into approval context, review rows, and
-Cadence-import rows.
+scheduler-handoff rows.
 
 ## Command-window capability advertisement
 
@@ -400,7 +400,7 @@ context. Link-capacity summaries preserve the same expiration aliases from
 wrapped `source_station_calendar_overlaps` rows emitted by upstream filtering,
 intent, or allocation handoffs. Command-window rows preserve singular and plural
 reservation expiration seconds through approval context, operator-review rows,
-and Cadence-import rows. `capacity_pack_capacity_fraction` evidence feeds the
+and scheduler-handoff rows. `capacity_pack_capacity_fraction` evidence feeds the
 same direct, source-activity, and source station-calendar capacity path metadata
 as canonical `capacity_fraction`.
 
@@ -456,7 +456,7 @@ downstream allocation and filtering consume that provider evidence.
 Selected-throughput totals require a selected contact ID to match exactly one
 candidate row, with duplicate candidate IDs and unmatched selected IDs excluded
 from selected capacity. Unmatched selected IDs are surfaced as review-gated
-operator-review and Cadence import rows instead of remaining top-level report
+operator-review and scheduler handoff rows instead of remaining top-level report
 metadata only.
 
 Terminal or approval-rejected downlinks are audited with zero available or
@@ -472,7 +472,7 @@ Selected realized downlink rows that carry `actual_throughput_mb`,
 provider-style actual-downlink, actual-data-volume, delivered/received aliases,
 or actual data-rate plus duration now reconcile limited actual delivery totals,
 actual throughput contact IDs, and actual downlink shortfall/status fields into
-link-capacity, operator-review, and Cadence-import rows.
+link-capacity, operator-review, and scheduler-handoff rows.
 Candidate-refresh storage/downlink pressure replay also preserves
 actual-throughput row counts and pressure flags from link-capacity provenance
 so actual delivery evidence remains visible even when no stable contact ID is
@@ -483,7 +483,7 @@ Link-capacity pressure recommendation rows preserve canonical risk type;
 ground-station, source-activity, and source-window identity; required/planned
 contact and downlink demand; start/end bounds; selected adjusted throughput and
 shortfall; actual throughput, completion ratio, and shortfall; and planned and
-actual requirement status across operator review, direct Cadence import, and
+actual requirement status across operator review, direct scheduler handoff, and
 review-derived import copies. Demand and completion sources, feedback source and
 scope, trust boundary, and derivation reasons preserve the evidence lineage for
 those values. Executable validation rejects missing or stale derived routing,
@@ -600,7 +600,7 @@ review/import actions, instead of synthesizing schema-invalid station rows or
 inflating throughput demand.
 
 Invalid link-capacity candidate and selected-input rows can carry
-approval-policy evidence through operator-review and Cadence-import handoffs.
+approval-policy evidence through operator-review and scheduler-handoff handoffs.
 
 ## Schema export model limits
 
@@ -611,7 +611,7 @@ non-Elixir import gates. Resource-filter scalar candidate counters export and
 validate as non-negative integers.
 
 The same exact export pattern covers policy, operator-review, maneuver-review,
-execution, Monte Carlo, benchmark, timeline, Cadence import, and planner
+execution, Monte Carlo, benchmark, timeline, scheduler handoff, and planner
 explanation report model-limit arrays.
 
 ## Campaign and repair integration
@@ -626,7 +626,7 @@ policy into that row-level classification.
 
 V3 branch repair link-capacity rows preserve low `actual_completion_fraction`
 and realized-throughput `actual_downlink_completion_ratio` evidence through
-ground-network policy review, operator-review packaging, and Cadence import
+ground-network policy review, operator-review packaging, and scheduler handoff
 handoff. Link-capacity-derived branch pressure now contributes to the dedicated
 V3 `link_capacity_pressure_penalty` score term instead of blending into generic
 `risk_penalty`, while preserving the same total one-risk-weight penalty per

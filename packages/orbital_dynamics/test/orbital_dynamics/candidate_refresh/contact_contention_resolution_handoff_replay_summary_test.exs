@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
              Schema.validate_artifact(artifact)
   end
 
-  test "replays contact contention resolution pressure from Cadence import manifests" do
+  test "replays contact contention resolution pressure from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "contact_contention_resolution_report.v1",
       "recommendations" => [
@@ -137,14 +137,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
       ]
     }
 
-    manifest = CadenceImport.from_contact_contention_resolution_report(report)
+    manifest = HandoffManifest.from_contact_contention_resolution_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
           "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
           "candidate_mutation" => "none",
           "operator_authority" => "not_granted_by_summary",
-          "cadence_write" => "not_performed_by_summary"
+          "scheduler_write" => "not_performed_by_summary"
         },
         "provenance" => %{"trust_boundary" => source}
       }
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     recommendation_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "contact_contention_recommendation"))
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionHandoffRep
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 

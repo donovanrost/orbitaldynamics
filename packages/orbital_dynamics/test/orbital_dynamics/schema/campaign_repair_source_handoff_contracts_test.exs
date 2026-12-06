@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
 
     readiness_import_rows =
       Enum.filter(
-        fixture["cadence_import_manifest"]["rows"],
+        fixture["scheduler_handoff_manifest"]["rows"],
         &(&1["import_action"] == "review_operational_readiness")
       )
 
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
              }
            ] =
              Enum.filter(
-               fixture["cadence_import_manifest"]["rows"],
+               fixture["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_quality_gate")
              )
   end
@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
         "type" => "ground_station_access"
       },
       "score_terms" => %{"contact_value" => 10.0},
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
         "schema_contract" => "proposed_contact.v1"
@@ -256,12 +256,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
       ],
       "evidence" => %{},
       "assumptions" => [
-        "classification_uses_declared_operator_review_and_cadence_import_manifest_evidence",
-        "cadence_import_manifest_rows_are_adapter_handoff_not_external_import_writes"
+        "classification_uses_declared_operator_review_and_scheduler_handoff_manifest_evidence",
+        "scheduler_handoff_manifest_rows_are_adapter_handoff_not_external_import_writes"
       ],
       "model_limits" => [
         "artifact_only",
-        "does_not_write_cadence",
+        "does_not_write_scheduler",
         "does_not_approve_operator_actions",
         "does_not_execute_commands",
         "uses_declared_review_and_import_evidence"

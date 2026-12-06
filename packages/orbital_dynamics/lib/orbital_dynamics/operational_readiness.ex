@@ -3,11 +3,11 @@ defmodule OrbitalDynamics.OperationalReadiness do
   Classifies artifact-only operational readiness from review/import evidence.
 
   The report is a gate summary over existing operator-review packages and
-  Cadence-import manifests. It does not approve work, mutate schedules, or call
+  scheduler-handoff manifests. It does not approve work, mutate schedules, or call
   external import APIs.
   """
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperationalReadiness.Capability
   alias OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummary
   alias OrbitalDynamics.OperationalReadiness.GateSummary
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
 
   @doc """
   Builds an `operational_readiness_report.v1` from an artifact, review package,
-  or Cadence import manifest.
+  or scheduler handoff manifest.
   """
   def report(artifact, opts \\ [])
 
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
 
   This helper derives its decision from `report/2` and returns only the
   classification, gate counts, non-passed gates, and boundary assumptions. It
-  does not write to Cadence, approve operator actions, or execute commands.
+  does not write to the scheduler, approve operator actions, or execute commands.
   """
   def import_eligibility(artifact, opts \\ []) do
     artifact
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
   Builds a compact gate-routing summary from readiness evidence.
 
   This helper keeps the full readiness gates visible while grouping gate IDs by
-  status and classification. It does not write to Cadence, approve operator
+  status and classification. It does not write to the scheduler, approve operator
   actions, or execute commands.
   """
   def gate_summary(artifact, opts \\ []) do
@@ -82,8 +82,8 @@ defmodule OrbitalDynamics.OperationalReadiness do
   Builds a compact execution-boundary summary from readiness evidence.
 
   This helper exposes whether a readiness result is import eligible while
-  keeping command execution, Cadence writes, and operator authority explicitly
-  out of scope. It does not write to Cadence, approve operator actions, or
+  keeping command execution, scheduler writes, and operator authority explicitly
+  out of scope. It does not write to the scheduler, approve operator actions, or
   execute commands.
   """
   def execution_boundary_summary(artifact, opts \\ []) do
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
 
   The report is a deterministic, row-oriented projection of readiness gates for
   adapters that need machine-readable gate routing without reopening the full
-  readiness report. It does not write to Cadence, approve operator actions, or
+  readiness report. It does not write to the scheduler, approve operator actions, or
   execute commands.
   """
   def quality_gate_report(artifact, opts \\ [])
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
 
   This helper accepts a `quality_gate_report.v1` directly or derives one from
   readiness evidence. It summarizes gate status/classification routing only; it
-  does not write to Cadence, approve operator actions, or execute commands.
+  does not write to the scheduler, approve operator actions, or execute commands.
   """
   def quality_gate_summary(artifact, opts \\ [])
 
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
 
   This helper accepts a `quality_gate_report.v1` directly or derives one from
   readiness evidence. It only summarizes artifact rows for review/import
-  routing; it does not write to Cadence, approve operator actions, or execute
+  routing; it does not write to the scheduler, approve operator actions, or execute
   commands.
   """
   def quality_gate_unavailable_resource_summary(artifact, opts \\ [])
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.OperationalReadiness do
   This helper accepts a `quality_gate_report.v1` directly or derives one from
   readiness evidence. It summarizes existing operator-training quality-gate
   role, training, certification, and qualification fields for review/import
-  routing only; it does not write to Cadence, approve operator actions, or
+  routing only; it does not write to the scheduler, approve operator actions, or
   execute commands.
   """
   def quality_gate_operator_training_summary(artifact, opts \\ [])
@@ -224,9 +224,9 @@ defmodule OrbitalDynamics.OperationalReadiness do
   Builds a compact schema-validation routing summary from quality-gate rows.
 
   This helper accepts a `quality_gate_report.v1` directly or derives one from
-  readiness evidence. It summarizes existing Cadence-import quality-gate
+  readiness evidence. It summarizes existing scheduler-handoff quality-gate
   schema-validation fields for review/import routing only; it does not write to
-  Cadence, approve operator actions, or execute commands.
+  the scheduler, approve operator actions, or execute commands.
   """
   def quality_gate_schema_validation_summary(artifact, opts \\ [])
 
@@ -256,9 +256,9 @@ defmodule OrbitalDynamics.OperationalReadiness do
   Builds a compact import-readiness routing summary from quality-gate rows.
 
   This helper accepts a `quality_gate_report.v1` directly or derives one from
-  readiness evidence. It summarizes existing Cadence-import quality-gate
+  readiness evidence. It summarizes existing scheduler-handoff quality-gate
   freshness and import-status fields for review/import routing only; it does not
-  write to Cadence, approve operator actions, or execute commands.
+  write to the scheduler, approve operator actions, or execute commands.
   """
   def quality_gate_import_readiness_summary(artifact, opts \\ [])
 
@@ -302,21 +302,21 @@ defmodule OrbitalDynamics.OperationalReadiness do
   defp review_package_for(%{"schema_contract" => "operator_review_package.v1"} = package),
     do: package
 
-  defp review_package_for(%{"schema_contract" => "cadence_import_manifest.v1"}), do: nil
+  defp review_package_for(%{"schema_contract" => "scheduler_handoff_manifest.v1"}), do: nil
 
   defp review_package_for(%{} = artifact),
     do: OrbitalDynamics.OperatorReview.from_artifact(artifact)
 
   defp import_manifest_for(
-         %{"schema_contract" => "cadence_import_manifest.v1"} = manifest,
+         %{"schema_contract" => "scheduler_handoff_manifest.v1"} = manifest,
          _package
        ),
        do: manifest
 
   defp import_manifest_for(_artifact, %{} = review_package),
-    do: CadenceImport.manifest(review_package)
+    do: HandoffManifest.manifest(review_package)
 
-  defp import_manifest_for(%{} = artifact, _package), do: CadenceImport.manifest(artifact)
+  defp import_manifest_for(%{} = artifact, _package), do: HandoffManifest.manifest(artifact)
 
   defp build_report(artifact, review_package, import_manifest, opts) do
     evidence = ReadinessEvidence.build(artifact, review_package, import_manifest)

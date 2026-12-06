@@ -489,8 +489,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StationReservationPressureReports do
         get_in(summary, ["assumptions", "execution_boundary"]),
       "station_reservation_hold_provider_write" =>
         get_in(summary, ["assumptions", "provider_write"]),
-      "station_reservation_hold_cadence_write" =>
-        get_in(summary, ["assumptions", "cadence_write"]),
+      "station_reservation_hold_scheduler_write" =>
+        get_in(summary, ["assumptions", "scheduler_write"]),
       "station_reservation_hold_reservation_acceptance" =>
         get_in(summary, ["assumptions", "reservation_acceptance"])
     }

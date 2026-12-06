@@ -49,7 +49,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not candidate selection validation",
-      "checks candidate-refresh replay of candidate-rejection provenance without candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of candidate-rejection provenance without candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of candidate-rejection source-report provenance",
@@ -136,7 +136,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not contact filtering validation",
-      "checks candidate-refresh replay of contact-filter provenance without contact allocation, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of contact-filter provenance without contact allocation, candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of contact-filter source-report provenance",

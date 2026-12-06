@@ -200,13 +200,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
              "branch_requires_operator_review" => true,
              "branch_requires_operator_review_count" => 1
            } =
-             artifact["cadence_import_manifest"]["rows"]
+             artifact["scheduler_handoff_manifest"]["rows"]
              |> Enum.find(
                &(&1["import_action"] == "import_strategy_recommendation" and
                    &1["selected"] == true)
              )
 
-    review_import = OrbitalDynamics.cadence_import_manifest(artifact["operator_review_package"])
+    review_import =
+      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     assert %{
              "import_action" => "review_strategy_recommendation",
@@ -476,7 +477,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
              "resource_pressure_types" => ["downlink_shortfall"],
              "first_resource_pressure_kinds" => ["downlink_shortfall"]
            } =
-             artifact["cadence_import_manifest"]["rows"]
+             artifact["scheduler_handoff_manifest"]["rows"]
              |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert "leo_1_downlink_equator_prime_1" in import_activity_ids

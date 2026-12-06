@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshContactFilterTes
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_suppression" and
                  &1["source_review_type"] == "contact_suppression" and
                  &1["activity_id"] == "contact_filter:dl_contact_blocked" and
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshContactFilterTes
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_suppression" and
                  &1["source_review_type"] == "contact_suppression" and
                  &1["activity_id"] == "dl_contact_bare_id_blocked")

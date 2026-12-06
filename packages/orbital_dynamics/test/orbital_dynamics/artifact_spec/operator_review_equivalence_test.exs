@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
   @moduledoc """
-  Equivalence of the C5g specs (operator review package, Cadence import manifest,
+  Equivalence of the C5g specs (operator review package, scheduler handoff manifest,
   operational readiness and quality gates, execution report, strategy recommendation, timeline
   feedback report) with the hand-written contracts they replaced.
 
@@ -12,12 +12,12 @@ defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
 
   use ExUnit.Case, async: true
 
-  # the cadence import manifest and operator review package corpora hold ~15,000 mutations each
+  # the scheduler handoff manifest and operator review package corpora hold ~15,000 mutations each
   @moduletag timeout: 900_000
 
   alias Orbital.Artifact.Spec.Equivalence
 
-  alias OrbitalDynamics.CadenceImport.ManifestSpec
+  alias OrbitalDynamics.HandoffManifest.ManifestSpec
 
   alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec
 
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs [
-    {"cadence_import_manifest.v1", ManifestSpec},
+    {"scheduler_handoff_manifest.v1", ManifestSpec},
     {"execution_report.v1", ExecutionReportSpec},
     {"operational_execution_boundary_summary.v1", ExecutionBoundarySummarySpec},
     {"operational_import_eligibility_summary.v1", ImportEligibilitySummarySpec},

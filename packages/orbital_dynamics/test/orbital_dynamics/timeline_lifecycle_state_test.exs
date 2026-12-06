@@ -911,7 +911,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
                "artifact_only" => true,
                "no_schedule_mutation" => true,
                "no_operator_authority_grant" => true,
-               "no_cadence_import" => true,
+               "no_scheduler_handoff" => true,
                "no_command_execution" => true
              }
            } = state = Timeline.activity_lifecycle_state(planned, realized)
@@ -1241,7 +1241,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              "assumptions" => %{
                "execution_boundary" => "artifact_only_no_schedule_mutation",
                "operator_authority" => "not_granted_by_summary",
-               "cadence_import" => "not_performed_by_summary",
+               "scheduler_handoff" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary"
              }
            } = summary = Timeline.lifecycle_state_summary(planned, realized)

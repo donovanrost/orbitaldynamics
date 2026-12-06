@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Communications.ContactFilter
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "declares contact filter capabilities" do
     assert %{
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            } = review_row
 
-    import = CadenceImport.from_contact_filter_report(report)
+    import = HandoffManifest.from_contact_filter_report(report)
     [import_row] = import["rows"]
 
     assert %{
@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -351,7 +351,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            } = review_row
 
-    import = CadenceImport.from_contact_filter_report(report)
+    import = HandoffManifest.from_contact_filter_report(report)
     [import_row] = import["rows"]
 
     assert %{
@@ -370,7 +370,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -541,7 +541,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              "source_contact_candidate" => %{"id" => "missing_station"}
            } = review_row
 
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
     import_row = Enum.find(manifest["rows"], &(&1["subject_id"] == "missing_station"))
 
     assert %{
@@ -621,7 +621,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_contact_filter_report(report)
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert %{
              "required_operator_action" => "review_invalid_contact_filter_input",
@@ -1754,7 +1754,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert [
              %{
@@ -1869,7 +1869,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert [
              %{
@@ -1946,7 +1946,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert report["invalid_contact_input_ids"] == ["dl_invalid_feedback"]
 
     review = OperatorReview.from_contact_filter_report(report)
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -2072,7 +2072,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
                  &1["duplicate_suppressed_candidate_id_collision"])
            ) == 2
 
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert Enum.count(
              manifest["rows"],
@@ -2330,7 +2330,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
 
     import_rows =
       report
-      |> CadenceImport.from_contact_filter_report()
+      |> HandoffManifest.from_contact_filter_report()
       |> Map.fetch!("rows")
       |> Map.new(&{&1["subject_id"], &1})
 
@@ -2752,7 +2752,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
 
     assert [
              %{
@@ -2767,7 +2767,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2830,7 +2830,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
              }
            } = review_row
 
-    manifest = CadenceImport.from_contact_filter_report(report)
+    manifest = HandoffManifest.from_contact_filter_report(report)
     [import_row] = manifest["rows"]
 
     assert %{
@@ -2846,7 +2846,7 @@ defmodule OrbitalDynamics.Communications.ContactFilterTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 

@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffSourceReportTest d
                "replay_scope" => "timeline_diff_candidate_source_report_summary_only",
                "timeline_mutation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.timeline_diff_replay_summary(candidate_source)
 

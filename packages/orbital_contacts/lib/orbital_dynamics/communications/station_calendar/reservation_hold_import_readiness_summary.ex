@@ -61,11 +61,11 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldImportRe
       "import_readiness_rows" => rows,
       "assumptions" =>
         %{
-          "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+          "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
           "source" => "station_reservation_report.v1",
           "operator_authority" => "not_granted_by_import_readiness_summary",
           "provider_write" => "not_performed_by_summary",
-          "cadence_write" => "not_performed_by_summary",
+          "scheduler_write" => "not_performed_by_summary",
           "reservation_acceptance" => "not_performed_by_summary",
           "deadline_evaluation" =>
             get_in(summary, ["assumptions", "deadline_evaluation"]) || "not_evaluated"

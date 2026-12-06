@@ -29,8 +29,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary
     {"handoff_only_count", "handoff_only", true},
     {"execution_allowed_count", "execution_allowed", true},
     {"execution_denied_count", "execution_allowed", false},
-    {"cadence_write_allowed_count", "cadence_write_allowed", true},
-    {"cadence_write_denied_count", "cadence_write_allowed", false},
+    {"scheduler_write_allowed_count", "scheduler_write_allowed", true},
+    {"scheduler_write_denied_count", "scheduler_write_allowed", false},
     {"operator_authority_granted_count", "operator_authority_granted", true},
     {"operator_authority_denied_count", "operator_authority_granted", false}
   ]
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary
     count: "manifest_review_required_count",
     count: "blocked_import_count",
     count: "missing_import_count",
-    count: "invalid_cadence_import_count",
+    count: "invalid_scheduler_handoff_count",
     count: "review_required_count",
     count: "current_freshness_count",
     count: "stale_freshness_count",
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary
     count_map: "freshness_status_counts",
     count_map: "schema_validation_status_counts",
     count_map: "import_status_counts",
-    count_map: "cadence_import_status_counts",
+    count_map: "scheduler_handoff_status_counts",
     count_map: "adapter_boundary_status_counts",
     count_map: "resource_availability_reason_counts",
     count_map: "resource_blocking_dimension_counts",

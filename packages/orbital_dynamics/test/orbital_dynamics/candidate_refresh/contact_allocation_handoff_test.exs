@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationHandoffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "operator review and import lift contact allocation summaries from candidate refresh artifacts" do
     summary_with_contact = fn source, contact_id ->
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationHandoffTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     allocation_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "contact_allocation_review"))
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationHandoffTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 

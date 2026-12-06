@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSummaryHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.StationCalendar
   alias OrbitalDynamics.Schema
@@ -15,14 +15,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_station_calendar_precedence_summary", source_summary)
 
     repair =
       Map.put(repair, "operator_review_package", OperatorReview.from_repair_artifact(repair))
 
     repair =
-      Map.put(repair, "cadence_import_manifest", CadenceImport.from_repair_artifact(repair))
+      Map.put(repair, "scheduler_handoff_manifest", HandoffManifest.from_repair_artifact(repair))
 
     expected_rows = StationCalendar.source_report_rows(source_summary, @source)
 
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
   test "keeps additive review packages and source copies optional", %{repair: repair} do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_source_copy/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_summary_row?(row) do
             row
@@ -91,11 +91,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -124,10 +124,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
          summary_count_path("operator_review_package", review_index, false),
          99
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_station_calendar_precedence_summary",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_station_calendar_precedence_summary",
        put_in(
          repair,
-         summary_count_path("cadence_import_manifest", import_index, true),
+         summary_count_path("scheduler_handoff_manifest", import_index, true),
          99
        )}
     ]
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
         &put_count_drift(&1, false)
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         &put_count_drift(&1, true)
       )
 
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -170,12 +170,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_station_calendar_precedence_summary",
        coordinated_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_station_calendar_precedence_summary",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_station_calendar_precedence_summary",
        coordinated_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -225,7 +225,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_summary_row?/1)
+    Enum.filter(get_in(repair, ["scheduler_handoff_manifest", "rows"]), &source_summary_row?/1)
   end
 
   defp source_review_index(repair) do
@@ -233,7 +233,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationCalendarPrecedenceSu
   end
 
   defp source_import_index(repair) do
-    Enum.find_index(get_in(repair, ["cadence_import_manifest", "rows"]), &source_summary_row?/1)
+    Enum.find_index(
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
+      &source_summary_row?/1
+    )
   end
 
   defp source_summary_row?(row) do

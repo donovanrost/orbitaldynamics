@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Checks do
     |> expect_number(path, planned, "ends_at_s")
     |> validate_interval(path, planned)
     |> expect_optional_type(path, planned, "timeline_identity", :map)
-    |> expect_optional_type(path, planned, "cadence_import", :map)
+    |> expect_optional_type(path, planned, "scheduler_handoff", :map)
   end
 
   defp validate_planned_source_identity(issues, path, planned, delta) do

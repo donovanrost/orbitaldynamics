@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshQualityGateContracts do
     |> validate_string_list_items(path, summary, "schema_validation_status_ids")
     |> validate_string_list_items(path, summary, "freshness_status_ids")
     |> validate_string_list_items(path, summary, "import_status_ids")
-    |> validate_string_list_items(path, summary, "cadence_import_status_ids")
+    |> validate_string_list_items(path, summary, "scheduler_handoff_status_ids")
   end
 
   defp validate_optional_stable_id_array_map(issues, path, map, field) do

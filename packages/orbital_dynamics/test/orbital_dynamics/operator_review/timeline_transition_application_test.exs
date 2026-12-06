@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
 
   test "candidate refresh source timeline transition application reports become operator review rows" do
     artifact = %{
@@ -328,10 +328,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
              ]
            } = package
 
-    manifest = CadenceImport.from_timeline_transition_application_report(report)
+    manifest = HandoffManifest.from_timeline_transition_application_report(report)
 
     assert %{
-             "schema_contract" => "cadence_import_manifest.v1",
+             "schema_contract" => "scheduler_handoff_manifest.v1",
              "review_required_count" => 1,
              "rows" => [
                %{
@@ -351,7 +351,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -502,7 +502,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     transition_rows =
       Enum.filter(
@@ -569,7 +569,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -645,7 +645,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
       }
 
       review = OperatorReview.from_candidate_refresh_artifact(artifact)
-      import = CadenceImport.from_candidate_refresh_artifact(artifact)
+      import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
       rows = Enum.filter(review["rows"], &(&1["source"] == source))
 
@@ -694,7 +694,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplicationTest do
         )
 
       review = OperatorReview.from_candidate_refresh_artifact(artifact)
-      import = CadenceImport.from_candidate_refresh_artifact(artifact)
+      import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
       assert [
                %{

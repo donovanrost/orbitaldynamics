@@ -73,9 +73,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
           }
         ],
         "assumptions" => %{
-          "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+          "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
           "provider_write" => "not_performed_by_summary",
-          "cadence_write" => "not_performed_by_summary",
+          "scheduler_write" => "not_performed_by_summary",
           "reservation_acceptance" => "not_performed_by_summary"
         },
         "provenance" => %{
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
              "branch_local_reservation_hold_import_readiness_pressure" => true,
              "assumptions" => %{
                "provider_reservation" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.station_reservation_replay_summary(candidate_source)
 
@@ -232,9 +232,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
              "station_reservation_hold_import_readiness_status" => "review_required",
              "station_reservation_hold_import_classification" => "review_only",
              "station_reservation_hold_import_execution_boundary" =>
-               "artifact_only_no_provider_or_cadence_writes",
+               "artifact_only_no_provider_or_scheduler_writes",
              "station_reservation_hold_provider_write" => "not_performed_by_summary",
-             "station_reservation_hold_cadence_write" => "not_performed_by_summary",
+             "station_reservation_hold_scheduler_write" => "not_performed_by_summary",
              "station_reservation_hold_reservation_acceptance" => "not_performed_by_summary",
              "required_operator_action" => "review_station_reservation_overlap",
              "feedback_source" =>

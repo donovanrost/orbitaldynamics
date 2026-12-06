@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
              "source" => "candidate_refresh.candidate_rejection_report.rows"
            } = Enum.find(review["rows"], &(&1["candidate_id"] == blocked_contact_id))
 
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_review_type" => "candidate_rejection_review",
@@ -320,7 +320,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(import)
   end
 
@@ -723,10 +723,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
       "blocked_quality_gate_row_ids" => [],
       "resource_availability_gate_ids" => ["resource_availability"],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "source" => "quality_gate_report.v1",
         "operator_authority" => "not_granted_by_unavailable_resource_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [

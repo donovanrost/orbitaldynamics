@@ -190,9 +190,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
               "resource_blocking_dimension_counts" => %{"communications" => 1}
             },
             %{
-              "id" => "quality_gate:activity_1:cadence_import:4",
+              "id" => "quality_gate:activity_1:scheduler_handoff:4",
               "rank" => 4,
-              "gate_id" => "cadence_import",
+              "gate_id" => "scheduler_handoff",
               "status" => "review_required",
               "classification" => "review_only",
               "reason" => "source freshness evidence is stale or unknown",
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
               "schema_validation_error_count" => 1,
               "schema_validation_status_counts" => %{"fail" => 1},
               "import_status_counts" => %{"ready_for_import" => 1},
-              "cadence_import_status_counts" => %{"present" => 1}
+              "scheduler_handoff_status_counts" => %{"present" => 1}
             }
           ],
           "provenance" => %{
@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
         "contact_allocation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_contact_contention_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -570,7 +570,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
              "schema_validation_error_count" => 1,
              "schema_validation_status_counts" => %{"fail" => 1},
              "import_status_counts" => %{"ready_for_import" => 1},
-             "cadence_import_status_counts" => %{"present" => 1},
+             "scheduler_handoff_status_counts" => %{"present" => 1},
              "adapter_context_count" => 1,
              "adapter_trust_boundary_declared_count" => 0,
              "adapter_trust_boundary_missing_count" => 0,

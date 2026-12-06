@@ -54,7 +54,7 @@ Implemented or partially implemented modules and artifacts include:
   lifecycle state helpers, transition-application reports and summaries,
   dependency/exclusivity integrity reports, timeline diffs, publication
   summaries, operational timeline reports, timeline feedback reports, and
-  Cadence-facing review/import handoffs preserve status, approval, lock,
+  scheduler-facing review/import handoffs preserve status, approval, lock,
   execution, source-window, station-calendar, resource, command, contact,
   observation, maneuver, and feedback evidence without granting schedule,
   approval, import, or execution authority.
@@ -134,7 +134,7 @@ Implemented or partially implemented modules and artifacts include:
   accepted-state covariance/source-identity authority summary so unsafe metadata
   is review-visible while remaining non-authoritative for candidate selection,
   branch ordering, recommendation, execution policy, covariance propagation,
-  external truth, and Cadence authorization; generated artifact/schema
+  external truth, and the scheduler authorization; generated artifact/schema
   convergence remains deferred.
   Explicit unavailable-resource contact IDs from canonical operational
   readiness evidence, the compact quality-gate summary, or row-derived
@@ -147,7 +147,7 @@ Implemented or partially implemented modules and artifacts include:
   `benchmark_results/`.
 
 The current implementation is strongest as a transparent LEO planning prototype.
-Its strongest Cadence-facing surfaces are artifact-only review/import contracts
+Its strongest scheduler-facing surfaces are artifact-only review/import contracts
 and branch-local refresh provenance with planner-visible branch scoring for many
 replayed review-pressure families. Its weakest areas are high-fidelity dynamics,
 frame/time transformations, resource simulation beyond declarative planning-grade

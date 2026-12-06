@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPackHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
 
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
@@ -17,14 +17,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_contact_allocation_report", source_report)
 
     repair =
       Map.put(repair, "operator_review_package", OperatorReview.from_repair_artifact(repair))
 
     repair =
-      Map.put(repair, "cadence_import_manifest", CadenceImport.from_repair_artifact(repair))
+      Map.put(repair, "scheduler_handoff_manifest", HandoffManifest.from_repair_artifact(repair))
 
     expected_rows =
       ContactAllocation.capacity_pack_rows(
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
   test "keeps additive review packages and source copies optional", %{repair: repair} do
     assert {:ok, %{"schema_version" => 2}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_source_copy/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_capacity_pack_row?(row) do
             row
@@ -97,11 +97,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -126,10 +126,18 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_contact_allocation_capacity_pack",
        put_in(repair, pack_status_path("operator_review_package", review_index, false), "legacy")},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_contact_allocation_capacity_pack",
-       put_in(repair, pack_status_path("cadence_import_manifest", import_index, false), "legacy")},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_contact_allocation_capacity_pack",
-       put_in(repair, pack_status_path("cadence_import_manifest", import_index, true), "legacy")}
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_contact_allocation_capacity_pack",
+       put_in(
+         repair,
+         pack_status_path("scheduler_handoff_manifest", import_index, false),
+         "legacy"
+       )},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_contact_allocation_capacity_pack",
+       put_in(
+         repair,
+         pack_status_path("scheduler_handoff_manifest", import_index, true),
+         "legacy"
+       )}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -151,7 +159,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
         &put_pack_status_drift(&1, false)
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         &put_pack_status_drift(&1, true)
       )
 
@@ -161,7 +169,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -170,12 +178,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_contact_allocation_capacity_pack",
        coordinated_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_contact_allocation_capacity_pack",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_contact_allocation_capacity_pack",
        coordinated_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -227,7 +235,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_capacity_pack_row?/1)
+    Enum.filter(
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
+      &source_capacity_pack_row?/1
+    )
   end
 
   defp source_review_index(repair) do
@@ -239,7 +250,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
 
   defp source_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &source_capacity_pack_row?/1
     )
   end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -14,14 +14,15 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummar
       |> Map.put("provenance", %{"trust_boundary" => "schema_validation_report"})
 
     package = OperatorReview.from_schema_validation_report(report)
-    manifest = CadenceImport.from_schema_validation_report(report)
+    manifest = HandoffManifest.from_schema_validation_report(report)
 
     for {source, expected_path, expected_trust_boundary_status, expected_trust_boundaries} <- [
           {%{"source_operator_review_package" => package},
            "source_operator_review_package.rows.source_schema_validation_report", "declared",
            ["schema_validation_report"]},
-          {%{"source_cadence_import_manifest" => manifest},
-           "source_cadence_import_manifest.rows.source_schema_validation_report", "missing", []}
+          {%{"source_scheduler_handoff_manifest" => manifest},
+           "source_scheduler_handoff_manifest.rows.source_schema_validation_report", "missing",
+           []}
         ] do
       artifact =
         result_set()

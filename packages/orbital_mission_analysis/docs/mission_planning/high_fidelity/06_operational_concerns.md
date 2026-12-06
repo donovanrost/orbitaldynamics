@@ -293,7 +293,7 @@ Feature areas:
   model, compact plan-impact summaries that expose timing-shift and cost-delta
   rows without accepting offers and with schema export pinning the artifact-only
   plan-impact summary model, operator review, CandidateRefresh source-report
-  replay, and Cadence-import handoffs; `ContactAllocation.capabilities/0` advertises
+  replay, and scheduler-handoff handoffs; `ContactAllocation.capabilities/0` advertises
   the exact provider-counteroffer handoff field list preserved through
   allocation review/import, and `ContactFilter.capabilities/0` advertises the
   same provider-counteroffer timing-delta handoff fields at suppression, while
@@ -307,14 +307,14 @@ Feature areas:
   by those artifact-only summaries)
 - reservation hold expiration (implemented as artifact-only evidence on
   station-calendar reservation-hold rows, reports, operator-review rows, and
-  Cadence-import handoffs; `StationCalendar.reservation_hold_summary/1`/`2`/`3`
+  scheduler-handoff handoffs; `StationCalendar.reservation_hold_summary/1`/`2`/`3`
   publishes validated `station_reservation_hold_summary.v1` hold-only
   owner/status/expiration routing without provider reservation authority, with
   schema export pinning the artifact-only hold-summary model and exact
   StationCalendar `model_limits` used by runtime validation;
   `StationCalendar.reservation_hold_import_readiness_summary/1`/`2`/`3`
   publishes validated `station_reservation_hold_import_readiness_summary.v1`
-  review-only import routing without provider writes, Cadence writes, or hold
+  review-only import routing without provider writes, scheduler writes, or hold
   acceptance, with schema export pinning the artifact-only import-readiness
   model and exact StationCalendar `model_limits` used by runtime validation;
   `ContactIntent.capabilities/0` advertises

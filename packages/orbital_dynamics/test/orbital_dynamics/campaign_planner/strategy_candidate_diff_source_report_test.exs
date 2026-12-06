@@ -583,7 +583,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateDiffSourceReportTest 
              "budget_dropped_candidate_ids" => ["obs_semantic"]
            } =
              Enum.find(
-               get_in(artifact, ["cadence_import_manifest", "rows"]),
+               get_in(artifact, ["scheduler_handoff_manifest", "rows"]),
                &(&1["source_review_type"] == "approval_requirement" and
                    Map.get(&1, "candidate_diff") == observe_addition["repair"]["candidate_diff"])
              )

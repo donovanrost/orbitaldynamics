@@ -13,7 +13,7 @@ Status: **`partial`**.
 ## Promoting and replaying provider-calendar evidence
 
 - Branch derivation can also promote prior station-calendar affected-contact rows into the same station outage, reservation, and reduced-capacity event path without requiring operators to re-enter provider calendar intervals by hand.
-- It can replay preserved provider-calendar contention groups into branch-local reservation/outage/reduced-capacity refresh events from their source calendar entries, whether they are still on the original station-calendar report or have already moved through operator-review or Cadence-import source rows.
+- It can replay preserved provider-calendar contention groups into branch-local reservation/outage/reduced-capacity refresh events from their source calendar entries, whether they are still on the original station-calendar report or have already moved through operator-review or scheduler-handoff source rows.
 
 ## Explicit resource summaries and branch events
 

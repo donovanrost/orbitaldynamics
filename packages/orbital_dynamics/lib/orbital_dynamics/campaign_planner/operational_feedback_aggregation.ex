@@ -30,11 +30,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackAggregation do
     maneuver_review_feedback =
       OperationalFeedbackSources.prior_plan_maneuver_review_operational_feedback(prior_plan)
 
-    cadence_import_source_feedback =
-      OperationalFeedbackSources.prior_plan_cadence_import_source_operational_feedback(prior_plan)
+    scheduler_handoff_source_feedback =
+      OperationalFeedbackSources.prior_plan_scheduler_handoff_source_operational_feedback(
+        prior_plan
+      )
 
-    cadence_import_feedback =
-      OperationalFeedbackSources.prior_plan_cadence_import_operational_feedback(prior_plan)
+    scheduler_handoff_feedback =
+      OperationalFeedbackSources.prior_plan_scheduler_handoff_operational_feedback(prior_plan)
 
     operator_review_source_feedback =
       OperationalFeedbackSources.prior_plan_operator_review_source_operational_feedback(
@@ -50,8 +52,8 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackAggregation do
     |> Normalization.normalize()
     |> then(&Normalization.merge(operator_review_feedback, &1))
     |> then(&Normalization.merge(operator_review_source_feedback, &1))
-    |> then(&Normalization.merge(cadence_import_feedback, &1))
-    |> then(&Normalization.merge(cadence_import_source_feedback, &1))
+    |> then(&Normalization.merge(scheduler_handoff_feedback, &1))
+    |> then(&Normalization.merge(scheduler_handoff_source_feedback, &1))
     |> then(&Normalization.merge(maneuver_review_feedback, &1))
     |> then(&Normalization.merge(command_window_feedback, &1))
     |> then(&Normalization.merge(operational_timeline_feedback, &1))
@@ -94,13 +96,15 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackAggregation do
     mission_maneuver_review_feedback =
       OperationalFeedbackSources.mission_state_maneuver_review_operational_feedback(mission_state)
 
-    mission_cadence_import_source_feedback =
-      OperationalFeedbackSources.mission_state_cadence_import_source_operational_feedback(
+    mission_scheduler_handoff_source_feedback =
+      OperationalFeedbackSources.mission_state_scheduler_handoff_source_operational_feedback(
         mission_state
       )
 
-    mission_cadence_import_feedback =
-      OperationalFeedbackSources.mission_state_cadence_import_operational_feedback(mission_state)
+    mission_scheduler_handoff_feedback =
+      OperationalFeedbackSources.mission_state_scheduler_handoff_operational_feedback(
+        mission_state
+      )
 
     mission_operator_review_source_feedback =
       OperationalFeedbackSources.mission_state_operator_review_source_operational_feedback(
@@ -119,8 +123,8 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackAggregation do
     |> then(&Normalization.merge(&1, mission_operational_timeline_feedback))
     |> then(&Normalization.merge(&1, mission_command_window_feedback))
     |> then(&Normalization.merge(&1, mission_maneuver_review_feedback))
-    |> then(&Normalization.merge(&1, mission_cadence_import_source_feedback))
-    |> then(&Normalization.merge(&1, mission_cadence_import_feedback))
+    |> then(&Normalization.merge(&1, mission_scheduler_handoff_source_feedback))
+    |> then(&Normalization.merge(&1, mission_scheduler_handoff_feedback))
     |> then(&Normalization.merge(&1, mission_operator_review_source_feedback))
     |> then(&Normalization.merge(&1, mission_operator_review_feedback))
     |> then(&Normalization.merge(&1, mission_report_feedback))

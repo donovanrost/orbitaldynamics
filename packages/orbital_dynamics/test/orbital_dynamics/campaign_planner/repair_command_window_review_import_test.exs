@@ -48,13 +48,13 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCommandWindowReviewImportTest do
 
     assert %{
              "rows" => import_rows
-           } = artifact["cadence_import_manifest"]
+           } = artifact["scheduler_handoff_manifest"]
 
     assert %{
              "import_action" => "review_command_window",
              "source_review_type" => "command_window_review",
              "activity_id" => "cmd_1",
-             "cadence_import_type" => "command_window"
+             "scheduler_handoff_type" => "command_window"
            } = Enum.find(import_rows, &(&1["source_review_type"] == "command_window_review"))
 
     assert {:ok, %{"schema_contract" => "command_window_report.v1", "status" => "pass"}} =

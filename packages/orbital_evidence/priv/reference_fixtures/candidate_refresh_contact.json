@@ -42,7 +42,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not provider schedule validation",
-      "checks candidate-refresh replay of contact-contention provenance without contact allocation, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of contact-contention provenance without contact allocation, candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of cross-station same-spacecraft contention challenge",
@@ -183,7 +183,7 @@
     },
     "known_limits": [
       "internal generated artifact regression, not provider schedule validation",
-      "checks candidate-refresh replay of contact-intent direction and capacity-pack provenance without contact generation, contact allocation, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of contact-intent direction and capacity-pack provenance without contact generation, contact allocation, candidate selection, import approval, or scheduler writes"
     ],
     "model_id": "artifact.candidate_refresh.v1",
     "reference_case": "generated candidate refresh replay of direction-scoped contact-intent capacity demand",

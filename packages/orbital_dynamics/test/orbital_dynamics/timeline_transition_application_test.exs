@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
 
   test "classifies reusable transition decisions for proposed activity changes" do
     source = %{
@@ -503,7 +503,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
 
     transition_report = Timeline.transition_application_report(source, replacement)
     review = OrbitalDynamics.operator_review_package(transition_report)
-    manifest = OrbitalDynamics.cadence_import_manifest(transition_report)
+    manifest = OrbitalDynamics.scheduler_handoff_manifest(transition_report)
 
     assert %{
              "source_artifact_type" => "timeline_transition_application_report.v1",
@@ -552,7 +552,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     assert OrbitalDynamics.timeline_transition_application_report(source, replacement) ==
@@ -1079,7 +1079,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            ]) == ["dl_clear"]
 
     duplicate_exclusivity_manifest =
-      CadenceImport.from_timeline_transition_application_report(duplicate_exclusivity_report)
+      HandoffManifest.from_timeline_transition_application_report(duplicate_exclusivity_report)
 
     assert [duplicate_exclusivity_manifest_row] = duplicate_exclusivity_manifest["rows"]
 
@@ -1098,10 +1098,10 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(duplicate_exclusivity_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(duplicate_exclusivity_manifest)
 
-    manifest = CadenceImport.from_timeline_transition_application_report(gated_report)
+    manifest = HandoffManifest.from_timeline_transition_application_report(gated_report)
 
     assert %{
              "row_count" => 1,
@@ -1123,7 +1123,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              ]
            } = manifest
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -1190,7 +1190,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              }
            } = review_row
 
-    manifest = CadenceImport.from_timeline_transition_application_report(report)
+    manifest = HandoffManifest.from_timeline_transition_application_report(report)
     manifest_row = Enum.find(manifest["rows"], &(&1["timeline_id"] == "timeline:obs_overlap"))
 
     assert %{
@@ -1217,7 +1217,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(manifest)
 
     group_obs_overlap = %{
@@ -1279,7 +1279,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              }
            } = group_review_row
 
-    group_manifest = CadenceImport.from_timeline_transition_application_report(group_report)
+    group_manifest = HandoffManifest.from_timeline_transition_application_report(group_report)
 
     group_manifest_row =
       Enum.find(group_manifest["rows"], &(&1["timeline_id"] == "timeline:group_obs_overlap"))
@@ -1305,7 +1305,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
     assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
              Schema.validate_artifact(group_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v1"}} =
              Schema.validate_artifact(group_manifest)
   end
 

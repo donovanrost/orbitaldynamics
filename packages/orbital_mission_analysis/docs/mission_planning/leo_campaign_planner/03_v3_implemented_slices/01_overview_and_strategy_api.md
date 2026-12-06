@@ -115,7 +115,7 @@ non-overlapping validated candidate windows first and uses an
   Mission-state collection-latency objectives use the same provider-shaped data
   identity selectors (`collection`, `product`/`data_product`, `products`,
   `payload`, and `instrument`) before branch-local refresh, and staged downlink
-  additions expose canonical identity fields for Cadence import routing. When
+  additions expose canonical identity fields for scheduler handoff routing. When
   the objective declares multiple products, branch events keep the matched
   source-observation product in `product_id` while preserving the full selector
   list in `product_ids`; downlink-completion events without a source
@@ -128,7 +128,7 @@ non-overlapping validated candidate windows first and uses an
   and plural objective IDs in their feasibility context plus approval and selected-recommendation
   handoff rows, including provider-shaped nested `collections`,
   `products`/`data_products`, `payloads`, and `instruments` object lists.
-  Operator-review and Cadence-import rows preserve those labels for handoff
+  Operator-review and scheduler-handoff rows preserve those labels for handoff
   audit. Top-level,
   mission-state, and branch-local success/throughput feedback factors are
   clamped to the same `[0, 1]` planning range used by refreshed candidate rows.
@@ -151,7 +151,7 @@ non-overlapping validated candidate windows first and uses an
   target-priority branch events carry that boundary for downstream review, with
   strategy branch-event schema validation covering the event-level
   `trust_boundary` and `provenance` fields. Branch-comparison,
-  operator-review, and Cadence-import rows summarize those event drivers with
+  operator-review, and scheduler-handoff rows summarize those event drivers with
   row-derived `branch_event_trust_boundary_status_counts` whose keys are
   limited to `declared` / `missing` and whose values must add up to
   `branch_event_count`.
@@ -159,7 +159,7 @@ non-overlapping validated candidate windows first and uses an
   `realized_state_snapshot.v1` activity rows now join planned-activity and
   operational-timeline rows as direct V3 replay inputs for branch-local
   contact-success, station-throughput, observation, command, and maneuver
-  pressure, so Cadence contact and execution-feedback exports can drive refresh
+  pressure, so the scheduler contact and execution-feedback exports can drive refresh
   comparisons without first being wrapped in a campaign artifact.
   Mission-state realized resource telemetry rows with spacecraft or scenario
   identity can feed the same operational feedback surface directly:
@@ -198,7 +198,7 @@ non-overlapping validated candidate windows first and uses an
   preserves explainable dominance over branch objective vectors, including
   repaired constraint warning/fail counts as minimization objectives, with
   frontier and dominated branch IDs carried into operator-review and
-  Cadence-import rows.
+  scheduler-handoff rows.
   Branch comparison, ranking comparison, and Pareto reports include top-level
   `model_limits` so downstream review/import gates can distinguish
   deterministic explanation products from solver output or autonomous execution.

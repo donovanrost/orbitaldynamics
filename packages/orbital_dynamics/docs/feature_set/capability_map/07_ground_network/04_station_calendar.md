@@ -53,7 +53,7 @@ Models availability/capacity intervals.
 - Provider-contention replay summaries preserve direction counts plus contention group, source-entry, and capacity-fraction maps by direction, so multi-provider pressure can be scoped to uplink/downlink/tracking families.
 - Case, whitespace, hyphen, atom, and outage/down/offline availability variants are canonicalized before branch-event typing, so provider-shaped station-calendar evidence cannot miss branch-local candidate refresh.
 - The default V3 approval policy classifies direct `ground_station_outage` risks and positive canonical unavailable/maintenance station-calendar replay counts as `station_calendar_unavailable_blocked`; reserved, reduced-capacity, and unknown provider-status replay remains reviewable.
-- Prior `operator_review_package.v1` `station_calendar_review` rows and `cadence_import_manifest.v1` `review_station_calendar` rows that preserve `source_station_calendar_review` evidence replay the same branch-local pressure derivation with review/import queue source paths and trust boundaries.
+- Prior `operator_review_package.v1` `station_calendar_review` rows and `scheduler_handoff_manifest.v1` `review_station_calendar` rows that preserve `source_station_calendar_review` evidence replay the same branch-local pressure derivation with review/import queue source paths and trust boundaries.
 
 ## Operator-review counters
 
@@ -66,7 +66,7 @@ Models availability/capacity intervals.
 - `StationCalendar.capabilities/0` advertises the concrete command-contact direction set.
 - Provider direction aliases (`direction`, `directions`, and `station_calendar_directions`) are schema-visible, including whitespace or hyphenated provider tokens such as `Down Link` and `Track-ing`.
 - These are normalized before station-calendar, candidate-refresh, contact-filter, and contact-intent matching, with `provider_direction_aliases` advertised in the relevant capabilities.
-- Contact intents preserve normalized `station_calendar_directions` through approval context, review rows, and Cadence import rows.
+- Contact intents preserve normalized `station_calendar_directions` through approval context, review rows, and scheduler handoff rows.
 
 ## Trust status and provider entry identity
 
@@ -132,7 +132,7 @@ Models availability/capacity intervals.
 
 - Same-priority overlapping station-calendar entries are marked as ambiguous, instead of choosing arbitrary capacity, reservation, or provider-entry metadata.
 - Campaign and repair-time embedded station-calendar reports reuse the same shared overlay path rather than carrying planner-local matching semantics.
-- V2 repair `source_station_calendar_report` affected contacts are lifted into top-level `station_calendar_review` and Cadence `review_station_calendar` rows with repair-source provenance and reservation metadata.
+- V2 repair `source_station_calendar_report` affected contacts are lifted into top-level `station_calendar_review` and the scheduler `review_station_calendar` rows with repair-source provenance and reservation metadata.
 - V1 campaign `station_calendar_report` affected contacts now use the same top-level review/import surface with campaign-source provenance.
 
 ## ID disambiguation

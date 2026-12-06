@@ -352,7 +352,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_link_capacity" and
                    &1["branch_id"] == "capacity_window")
              )
@@ -385,7 +385,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
              "value" => ^repair_term_value
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_score_term" and
                    &1["source"] ==
                      "campaign_strategy.branches.repair_result.score_term_report.rows" and
@@ -419,7 +419,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
              "score" => ^repair_tradeoff_score
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_objective_tradeoff" and
                    &1["source"] ==
                      "campaign_strategy.branches.repair_result.objective_tradeoff_report.tradeoffs" and
@@ -460,7 +460,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReducedCapacityBranchTest do
              "required_operator_action" => "review_activity_approval"
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "operational_timeline_review" and
                    &1["branch_id"] == "capacity_window" and
                    &1["activity_id"] == "planned_dl_2")

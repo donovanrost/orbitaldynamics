@@ -22,9 +22,9 @@ defmodule OrbitalDynamics.TimelineFeedback.ReconciliationRealizedIngressEvidence
       "invalid_realized_feedback_sections" =>
         value(realized, "invalid_realized_feedback_sections"),
       "unsupported_realized_status" => value(realized, "unsupported_realized_status"),
-      "invalid_cadence_import" => value(realized, "invalid_cadence_import"),
-      "invalid_cadence_import_reason" => value(realized, "invalid_cadence_import_reason"),
-      "source_cadence_import" => value(realized, "source_cadence_import")
+      "invalid_scheduler_handoff" => value(realized, "invalid_scheduler_handoff"),
+      "invalid_scheduler_handoff_reason" => value(realized, "invalid_scheduler_handoff_reason"),
+      "source_scheduler_handoff" => value(realized, "source_scheduler_handoff")
     }
   end
 

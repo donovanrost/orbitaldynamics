@@ -139,7 +139,7 @@ invocations exited 0 (`p1=1282`, `p2=1292`, `p3=2114`, `p4=1282`).
 - **Post-D3 repository-wide verification:** passed. All four exact-`28fd92e4`
   partitions exited 0, with the 5,970-test aggregate recorded above.
 - **External acceptance:** open. Named verification, operational-model/truth,
-  Cadence consumer, mission-operations/authority, product/architecture, and
+  scheduler consumer, mission-operations/authority, product/architecture, and
   program/resource approvals remain outside this implementation record.
 - **V4 activation:** gated. Only an exit-review decision satisfying the ADR can
   activate V4.

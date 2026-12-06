@@ -41,9 +41,9 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec do
     ]
   )
 
-  field(:cadence_import_status_counts, map_of(integer(min: 0)),
+  field(:scheduler_handoff_status_counts, map_of(integer(min: 0)),
     required: true,
-    keys: {OrbitalDynamics.Timeline, :capabilities, [], :cadence_import_statuses}
+    keys: {OrbitalDynamics.Timeline, :capabilities, [], :scheduler_handoff_statuses}
   )
 
   field(:planned_protection_decision_counts, map_of(integer(min: 0)),

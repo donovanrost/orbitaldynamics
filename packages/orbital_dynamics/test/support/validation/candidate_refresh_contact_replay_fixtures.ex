@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
           "starts_at_s" => 10.0,
           "ends_at_s" => 70.0,
           "station_calendar_status" => "reserved",
-          "cadence_import_status" => "ready_for_import",
+          "scheduler_handoff_status" => "ready_for_import",
           "policy_classification" => "review_only",
           "required_capacity_fraction" => 0.25,
           "capacity_pack_required_capacity_fraction" => 99.0,
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
           "starts_at_s" => 80.0,
           "ends_at_s" => 130.0,
           "station_availability" => "unavailable",
-          "cadence_import_status" => "blocked",
+          "scheduler_handoff_status" => "blocked",
           "policy_classification" => "blocked_by_policy",
           "capacity_model" => %{"station_capacity_requirement" => "0.4"},
           "provenance" => %{

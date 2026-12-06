@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationCalendarProviderSourceTes
            )
 
     refute Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(is_binary(&1["source"]) and
                  String.starts_with?(
                    &1["source"],

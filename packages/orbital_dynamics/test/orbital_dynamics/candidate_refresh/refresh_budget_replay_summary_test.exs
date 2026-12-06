@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
                "replay_scope" => "refresh_budget_source_report_provenance_only",
                "operator_authority" => "not_granted_by_refresh_budget_replay_summary",
                "import_approval" => "not_granted_by_refresh_budget_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.refresh_budget_replay_summary(refresh)

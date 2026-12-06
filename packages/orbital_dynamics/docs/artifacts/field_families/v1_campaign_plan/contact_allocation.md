@@ -8,7 +8,7 @@ ground-network contact filtering and station- or spacecraft-scoped contention
 resolution into
 deterministic allocated, deferred, and blocked contact rows with embedded
 source filter/contention reports. Allocation accepts native contact `type`
-fields and direction-only station rows so Cadence-facing command, tracking,
+fields and direction-only station rows so scheduler-facing command, tracking,
 health-check, and downlink windows do not have to invent a synthetic activity
 type before review. Health-check allocation policy boundaries emit
 `health_check_review` requirements rather than generic contact-schedule
@@ -24,7 +24,7 @@ Provider-shaped station/time contact rows without explicit `type` or
 link-capacity summaries. Nested provider `source_window`,
 `metadata.source_window`, or `activity_context.source_window` maps likewise
 derive canonical `source_window_id` and `source_window_type` evidence for
-allocation rows, approval-policy context, operator-review rows, Cadence-import
+allocation rows, approval-policy context, operator-review rows, scheduler-handoff
 rows, returned allocated contacts, and invalid-input review rows: valid rows can
 be allocated or blocked by station rules, and malformed rows stay on the invalid
 input review path. Contact allocation also parses clean numeric-string timing
@@ -55,13 +55,13 @@ reopening every allocation row.
 Contacts that are already terminal or approval-rejected retain that source
 status/approval allocation reason even when a station overlay also marks the
 interval unavailable or maintenance, while the station-calendar context still
-flows into allocation, operator-review, and Cadence-import rows. Policy-blocked
+flows into allocation, operator-review, and scheduler-handoff rows. Policy-blocked
 contacts without a more specific station block still report the policy block as
 the allocation reason.
 Downlink rows whose declared station reservation identity or owner matches the
 provider reservation pass through contact filtering into allocation review,
 while unmatched contacts in the same reserved interval are blocked. Allocation,
-operator-review, and Cadence-import rows preserve
+operator-review, and scheduler-handoff rows preserve
 `station_reservation_match_status` so adapters can distinguish owned reserved
 time from an overlap with another reservation. Contact-filter and allocation
 reports also summarize those rows in
@@ -71,7 +71,7 @@ Allocation rows normalize direct reservation aliases (`reservation_id`,
 `reserved_by`, `reservation_status`, and `reservation_match_status`) into the
 canonical station-reservation fields, so contacts selected by reservation-aware
 contention policy keep ownership evidence after allocation. Allocation
-operator-review and Cadence-import rows also flatten contention priority
+operator-review and scheduler-handoff rows also flatten contention priority
 evidence (`selected_priority`, `selected_priority_source`, and
 `deferred_contact_priorities`), custom priority-field numeric evidence coverage,
 and priority-override count/ID metadata, so import gates can route
@@ -103,7 +103,7 @@ also lifts the nested
 top-level `calendar_entry_trust_boundary_status_counts` so review/import queues
 can route declared provider state separately from missing-boundary station data,
 even when no allocation row overlaps the declared calendar entry. Operator
-review packages and Cadence import manifests derived from a contact-allocation
+review packages and scheduler handoff manifests derived from a contact-allocation
 report preserve those reservation summaries and the lifted count map at their
 own top level as source-report summary evidence, and V1 campaign,
 candidate-refresh, V2 repair, and V3 strategy wrappers aggregate the same
@@ -113,7 +113,7 @@ handoff. Allocation row validation now also checks provider-calendar direction
 lists, provenance object shape, and ambiguous-entry ID/count evidence directly
 instead of leaving those review-driving fields as untyped extensions.
 Provider-reservation request summaries route `request_ready` rows through
-`review_provider_reservation_request` operator-review and Cadence-import
+`review_provider_reservation_request` operator-review and scheduler-handoff
 actions, while `review_required` overlap rows remain on the generic
 `review_contact_allocation` queue. The handoff stays review-only: the summary
 does not execute provider reservations, grant operator authority, or mutate the
@@ -123,7 +123,7 @@ or nested `throughput_model` / `activity_context`: `required_downlink_mb`,
 `candidate_downlink_mb`, `downlink_completion_ratio`,
 `selected_downlink_shortfall_mb`, `downlink_requirement_status`,
 `downlink_completion_source`, and exact `downlink_completion_sources` lineage
-flow into allocation approval context, operator-review rows, and Cadence import
+flow into allocation approval context, operator-review rows, and scheduler handoff
 rows. This keeps requirement shortfall and source-lineage evidence attached to
 the contact-selection decision without turning contact allocation into a link
 budget or realized-provider reconciliation model. The allocation row schema and
@@ -131,7 +131,7 @@ executable validator also type the same downlink-completion fields, realized
 throughput/completion fields, and contact/command success evidence so adapter
 preflight cannot silently accept malformed review-driving feedback. When
 allocation derives `actual_throughput_mb` from actual data-rate plus duration,
-the row, approval context, operator-review row, and Cadence import row preserve
+the row, approval context, operator-review row, and scheduler handoff row preserve
 an `actual_data_rate_throughput_derivation` object with formula, rate unit,
 duration, and derived megabytes.
 Reduced-capacity station packing now emits a group-level ledger with capacity,
@@ -139,7 +139,7 @@ used/unused fractions, selected IDs, capacity-packed IDs, deferred IDs, and
 pack status. The ledger includes `capacity_requirement_rows` with each contact's
 capacity demand, source, allocation status, and pack decision so operators can
 audit the pack without recomputing demand from contact rows. Rows touched by the
-pack carry `capacity_pack_*` evidence, and operator-review plus Cadence-import
+pack carry `capacity_pack_*` evidence, and operator-review plus scheduler-handoff
 rows preserve that evidence. Returned allocated contacts also retain
 `capacity_pack_*` evidence, so planner handoff can explain contacts promoted by
 reduced-capacity packing without reopening the report rows. The exported row
@@ -163,7 +163,7 @@ comparison rows summarize that replayed demand with
 `capacity_pack_total_required_capacity_fraction`, and
 `capacity_pack_required_capacity_sources`, allowing strategy review to compare
 reduced-capacity pressure without reopening each branch event. Operator-review
-packages and Cadence import manifests flatten the same branch-comparison demand
+packages and scheduler handoff manifests flatten the same branch-comparison demand
 summaries on strategy tradeoff rows and selected strategy-recommendation
 review/import rows, while retaining the full
 `source_branch_comparison` row for audit.
@@ -181,7 +181,7 @@ lack explicit per-contact capacity requirements. Rows using the default carry
 `required_capacity_fraction_source: default_reduced_capacity_policy`, and the
 pack ledger records `default_required_capacity_fraction`; this remains a
 declared artifact policy, not a calibrated link-budget model. Operator-review
-and Cadence-import capacity-pack handoff rows now promote the same
+and scheduler-handoff capacity-pack handoff rows now promote the same
 `default_required_capacity_fraction` as a schema-visible unit-interval field,
 while retaining the full source pack row for audit.
 Allocation rows also promote contact/command feedback evidence from top-level
@@ -225,15 +225,15 @@ contacts into blocked allocation rows. Those rows preserve
 `resource_blocking_dimension`, source quality, trust-boundary status, margins,
 battery capacity, battery energy used, battery state of charge, spacecraft mode,
 availability flags, and `source_resource_suppression` through operator-review
-and Cadence-import rows. This is still a planning-grade availability/margin
+and scheduler-handoff rows. This is still a planning-grade availability/margin
 boundary, not a resource roll-forward or subsystem simulation.
 Allocated contacts that pass the optional resource filter also retain the
 matched `source_resource_summary` and resource evidence on the returned contact,
-allocation row, operator-review row, and Cadence-import row, so a usable contact
+allocation row, operator-review row, and scheduler-handoff row, so a usable contact
 can be audited against the external resource summary that made it eligible.
 Executable validation treats allocation summary and trust-boundary count fields
 as integer counts, matching the exported JSON Schema and avoiding float-shaped
-queue totals in Cadence-facing handoffs.
+queue totals in scheduler-facing handoffs.
 CandidateRefresh rebuilds preserved compact contact-allocation direction routes
 from the authoritative direction, station-pressure, reservation-conflict, and
 provider-reservation field maps at flattened-source and replay boundaries.
@@ -332,7 +332,7 @@ least the listed overlap IDs when broader overlap state is preserved, and
 duplicate suppressed-candidate collision rows require base candidate and
 group-consistent index/count evidence. Resource-filter suppression rows also
 preserve applied `station_calendar_directions` through approval context,
-operator-review rows, and Cadence-import rows.
+operator-review rows, and scheduler-handoff rows.
 It remains a review artifact: allocation rows
 do not reserve provider time, mutate schedules, approve contacts, or run a link
 budget. Duplicate contact IDs are blocked before station filtering and
@@ -364,7 +364,7 @@ contact reconciliation. Executable validation checks that
 schema lint instead of drifting through saved artifacts. When `approval_policy`
 is supplied, reviewable allocation rows also carry `approval_status`,
 `approval_requirements`, `approval_rule_matches`, and
-an embedded `policy_decision.v1` so Cadence can distinguish policy-blocked
+an embedded `policy_decision.v1` so the scheduler can distinguish policy-blocked
 contacts from operator-review allocation exceptions. Exported allocation,
 contact-filter, and resource-filter schemas reuse the canonical
 `policy_decision.v1` shape for direct row-level policy decisions and put the
@@ -383,7 +383,7 @@ resolution policy can also provide mission-specific contact priority overrides
 with `contact_priorities`, `contact_priority_overrides`, `priority_overrides`,
 or `priority_by_contact_id`; those overrides appear as
 `policy_contact_priority` evidence, with override counts and contact IDs carried
-through recommendations, operator-review rows, and Cadence-import rows; malformed
+through recommendations, operator-review rows, and scheduler-handoff rows; malformed
 override keys or nonnumeric values are preserved as ignored priority-override
 warning evidence at the same boundaries. The
 resolution contract schema exports those override fields and executable lint
@@ -437,14 +437,14 @@ link-capacity rows also preserve schema-safe provider result labels from scalar,
 list-valued, or map-valued provider payloads,
 contact/command success flags, feedback confidence factors, and source labels
 into policy
-`activity_context`, operator-review rows, and Cadence-import rows, so failed or
+`activity_context`, operator-review rows, and scheduler-handoff rows, so failed or
 low-confidence contact evidence remains reviewable after communications review without
 executing commands or reserving station time. Status-blocked or
 approval-policy-blocked realized contacts are blocked before station allocation
 and also preserve `actual_throughput_mb` or provider-style actual-downlink,
 delivered, and received aliases, actual data-rate plus duration, plus `completed_fraction` or provider-style
 completion aliases into the allocation row, approval context, operator-review
-row, and Cadence-import row, keeping delivered-throughput and partial-contact
+row, and scheduler-handoff row, keeping delivered-throughput and partial-contact
 evidence visible without treating allocation as a realized-provider
 reconciliation model. Out-of-range completion fractions and contact/command
 success factors become invalid contact-allocation inputs with the original
@@ -467,7 +467,7 @@ policy decisions so downstream planners do not have to rejoin against the
 report rows. They also expose row-derived
 `allocation_status_counts`, `effective_allocation_status_counts`, and
 `allocation_reason_counts` maps plus `station_reservation_match_status_counts`
-with executable validation, so Cadence-facing queues can route allocated,
+with executable validation, so scheduler-facing queues can route allocated,
 deferred, blocked, policy-blocked, matched-reservation, and
 reservation-overlap contacts without recounting report rows. The
 standalone `contact_allocation_report_v1.json` fixture exercises that policy

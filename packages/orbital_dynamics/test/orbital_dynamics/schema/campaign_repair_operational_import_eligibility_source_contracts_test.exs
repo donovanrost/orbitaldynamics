@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalImportEligibilitySourc
     artifact =
       artifact
       |> Map.put("source_operational_import_eligibility_summary", source_summary)
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     %{artifact: artifact}
   end
