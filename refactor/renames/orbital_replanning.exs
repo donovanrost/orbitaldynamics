@@ -243,5 +243,7 @@
   {"OrbitalDynamics.TimelineFeedback.ReportSpec.Checks", "Orbital.Replanning.TimelineFeedback.ReportSpec.Checks"},
   {"OrbitalDynamics.CampaignPlanner.BranchComparisonContextFieldValuesTest", "Orbital.Replanning.BranchComparisonContextFieldValuesTest"},
   {"OrbitalDynamics.CampaignPlanner.RepairSuppressedCandidateActivitiesTest", "Orbital.Replanning.RepairSuppressedCandidateActivitiesTest"},
-  {"OrbitalDynamics.CampaignPlanner.StrategyRiskIndicatorsTest", "Orbital.Replanning.StrategyRiskIndicatorsTest"}
+  {"OrbitalDynamics.CampaignPlanner.StrategyRiskIndicatorsTest", "Orbital.Replanning.StrategyRiskIndicatorsTest"},
+  {"OrbitalDynamics.Replanning", "Orbital.Replanning"},
+  {"OrbitalDynamics.Replanning.ArtifactCatalog", "Orbital.Replanning.ArtifactCatalog"}
 ]

@@ -299,5 +299,6 @@
   {"OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshFilterRejectionReplayFixtures"},
   {"OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshFreshnessBudgetReplayFixtures"},
   {"OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshPlanningFeedbackReplayFixtures"},
-  {"OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshStationAllocationReplayFixtures"}
+  {"OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshStationAllocationReplayFixtures"},
+  {"OrbitalDynamics.Campaign.ArtifactCatalog", "Orbital.Campaign.ArtifactCatalog"}
 ]
