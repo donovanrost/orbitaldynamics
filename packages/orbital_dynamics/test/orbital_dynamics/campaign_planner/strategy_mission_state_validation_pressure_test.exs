@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{Schema, Timeline}
+  alias OrbitalDynamics.Schema
 
   test "strategy derives branch refresh from mission-state candidate diff reports" do
     mission_state =
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
 
   test "strategy derives branch refresh from mission-state candidate rejection reports" do
     rejection_report =
-      Timeline.candidate_rejection_report(
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :dl_rejected,

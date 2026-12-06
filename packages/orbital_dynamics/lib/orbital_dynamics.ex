@@ -1473,7 +1473,10 @@ defmodule OrbitalDynamics do
   Builds an artifact-only candidate rejection explanation report.
   """
   def candidate_rejection_report(candidate_activities, opts \\ []) do
-    Timeline.candidate_rejection_report(candidate_activities, opts)
+    OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
+      candidate_activities,
+      opts
+    )
   end
 
   @doc """

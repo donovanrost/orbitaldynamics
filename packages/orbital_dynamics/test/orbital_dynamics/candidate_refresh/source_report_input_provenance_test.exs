@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
       |> Map.put("trust_boundary", "mission_state_maneuver_review_report")
 
     candidate_rejection_report =
-      Timeline.candidate_rejection_report(
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :dl_reserved,

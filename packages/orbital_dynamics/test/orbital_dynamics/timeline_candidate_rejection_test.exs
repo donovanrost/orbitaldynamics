@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Schema, Timeline}
+  alias OrbitalDynamics.Schema
 
   test "builds candidate rejection reports from declared and derived evidence" do
     report =
-      Timeline.candidate_rejection_report(
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :obs_clouded,
@@ -135,13 +135,18 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
     assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
              Schema.validate_artifact(report)
 
-    assert Timeline.candidate_rejection_report(report) == report
+    assert OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(report) ==
+             report
+
     assert OrbitalDynamics.candidate_rejection_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
-    assert Timeline.candidate_rejection_report(atom_keyed_report) == report
+    assert OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
+             atom_keyed_report
+           ) == report
+
     assert OrbitalDynamics.candidate_rejection_report(atom_keyed_report) == report
 
     assert OrbitalDynamics.candidate_rejection_report([%{id: :dl_reserved, type: :downlink}])[
@@ -151,7 +156,7 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
 
   test "derives candidate rejections from nested station-calendar capacity evidence" do
     report =
-      Timeline.candidate_rejection_report([
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report([
         %{
           id: :dl_source_capacity_pack,
           type: :downlink,
@@ -212,7 +217,7 @@ defmodule OrbitalDynamics.TimelineCandidateRejectionTest do
 
   test "derives candidate rejections from nested station-calendar availability evidence" do
     report =
-      Timeline.candidate_rejection_report([
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report([
         %{
           id: :dl_source_unavailable,
           type: :downlink,

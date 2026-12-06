@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.Activity.Normalize.ProductDeliveryContext do
     OrbitalDynamics.Activity.Normalize.ReferenceIdPolicy.normalize(
       value,
       map_keys,
-      &OrbitalDynamics.Timeline.StableIdentifierPolicy.valid?(&1, stable_id_validation)
+      &OrbitalDynamics.Timeline.Rows.valid?(&1, stable_id_validation)
     )
   end
 

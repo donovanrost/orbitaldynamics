@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     assert Orbital.Artifact.StableIdValidation.valid?(valid_id)
 
-    refute OrbitalDynamics.Timeline.StableIdentifierPolicy.valid?(
+    refute OrbitalDynamics.Timeline.Rows.valid?(
              valid_id,
              RejectingStableIdValidation
            )

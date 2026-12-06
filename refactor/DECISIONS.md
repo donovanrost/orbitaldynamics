@@ -687,3 +687,17 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Context: ResourceSummary called ResourceProjection (`flow_report`, `capabilities`), and ResourceProjection re-normalized summary input in a separate 597-line module with its own copies of the alias tables.
 - Choice: `ResourceProjection.roll_forward/3` and `ResourceProjection.summary_roll_forward_capabilities/0` replace `ResourceSummary.roll_forward/3` and the `roll_forward_*`/`public_facades` keys of `ResourceSummary.capabilities/0`. The top-package catalogue merges the two maps, so `capability_catalog` is unchanged. `ResourceSummary.alias_tables/0` is the single source of alias/token tables; `ResourceSummary.normalize_inputs/1` (non-raising) replaces `ResourceSummaryInput`.
 - Consequence: dependency direction is projection -> summary. Facade `OrbitalDynamics.resource_summary_roll_forward` unchanged.
+## DEC-F3-1: Timeline split by report family; shared helpers in Rows and Model; facade kept
+- Context: timeline.ex (3.7K lines, 231 functions) mixed nine report families plus shared row helpers.
+- Choice: `Timeline.{Report, Integrity, Diff (incl. dependency impact), Publication, Transition (single-activity lifecycle), TransitionApplication (reports/summaries), ActivityState, Preservation}`; helpers used by several families live in `Timeline.Rows`; vocabulary attributes shared by several modules and `capabilities/0` live in `Timeline.Model` (users re-declare `@x Model.x()`). `OrbitalDynamics.Timeline` stays as a delegating facade because about 600 call sites (mostly tests) use it. Mechanical split in `refactor/scripts/F3/split_timeline.exs`.
+- Consequence: F7 moves the modules as they are; the facade name is revisited in F8.
+
+## DEC-F3-2: candidate rejection vocabulary stays in planning
+- Context: the brief moves candidate rejection to the top package. `Timeline.capabilities/0` (declared rejection reasons/actions, station capacity fields) and `Activity.Normalize` (token normalization) use the vocabulary.
+- Choice: report building, derived reasons and summaries moved into `OrbitalDynamics.CampaignPlanner.CandidateRejection` (packages/orbital_dynamics); reason/condition/station vocabulary became `Timeline.CandidateRejectionVocabulary` in planning.
+- Consequence: F7/campaign nodes may move the capabilities entries up with the catalog; the facade no longer has `candidate_rejection_report/2`.
+
+## DEC-F3-3: callbacks left in place
+- Context: dropped every Timeline-owned and Lifecycle callback (`drop_callbacks.exs`, `drop_callback_keywords.exs`).
+- Left: `Timeline.*Checks` (spec validators receive Contracts validators as arguments; Contracts sit above), `Activity.Normalize.*` internal first_number/first_value/stable_activity_id? captures and `PreconditionContext` `callbacks` (F2c area).
+- Choice: out of scope for F3.

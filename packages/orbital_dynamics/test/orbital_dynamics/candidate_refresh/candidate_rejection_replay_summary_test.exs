@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.{CandidateRefresh, Schema}
 
   test "source report summary derives candidate rejection routing maps from rows" do
     refresh = %{
@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
   test "source report summary replays exact candidate rejection reports from result artifacts" do
     source_report =
-      Timeline.candidate_rejection_report(
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :exact_reserved_downlink,
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
       |> Map.put("provenance", %{"trust_boundary" => "exact_source_rejection_report"})
 
     result_report =
-      Timeline.candidate_rejection_report(
+      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :exact_unavailable_downlink,

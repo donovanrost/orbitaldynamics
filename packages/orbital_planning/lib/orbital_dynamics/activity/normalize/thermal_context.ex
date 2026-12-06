@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Activity.Normalize.ThermalContext do
     OrbitalDynamics.Activity.Normalize.FieldValuePolicy.first_stable_identifier(
       activity,
       keys,
-      &OrbitalDynamics.Timeline.StableIdentifierPolicy.valid?(&1, stable_id_validation)
+      &OrbitalDynamics.Timeline.Rows.valid?(&1, stable_id_validation)
     )
   end
 
