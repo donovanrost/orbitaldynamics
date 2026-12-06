@@ -6,11 +6,11 @@
   `StudyResultArtifact.write_json!/2`.
 - Benchmark artifact: `Benchmark.Artifact` and study benchmark artifacts.
 - V1 campaign plan: `campaign_plan` in a result artifact from
-  `CampaignPlanner.build/2` or `OrbitalDynamics.campaign_plan/2`.
+  `CampaignPlanner.build/2` or `OrbitalDynamics.CampaignPlanner.build/2`.
 - V2 repair artifact: result from `CampaignPlanner.repair/1` or
-  `OrbitalDynamics.campaign_repair/1`.
+  `OrbitalDynamics.Replanning.repair/1`.
 - V3 strategy artifact: result from `CampaignPlanner.strategy/1` or
-  `OrbitalDynamics.campaign_strategy/1`.
+  `OrbitalDynamics.Replanning.strategy/1`.
 
 ## Candidate Future Artifact Types
 
@@ -73,14 +73,14 @@
 - `OrbitalDynamics.capability_catalog/0` for public discovery of declared
   analysis, planning, operations, constraint, reporting, and
   environment-provider capability metadata.
-- `OrbitalDynamics.evaluate_artifact_metric_constraints/2` and
-  `OrbitalDynamics.artifact_metric_constraint_report/2` for reusable
+- `OrbitalDynamics.Constraints.ArtifactMetric.evaluate_all/2` and
+  `OrbitalDynamics.Constraints.ArtifactMetric.report/2` for reusable
   artifact-level constraint evaluation and review/import report generation.
-- `OrbitalDynamics.campaign_local_constraint_report/6` for reusable
+- `OrbitalDynamics.Constraints.CampaignLocal.report/6` for reusable
   campaign-local constraint reports over candidate activities, ranked timelines,
   and optional resource-projection/link-capacity summaries.
-- `OrbitalDynamics.task_chunking_recommendation/2` and
-  `OrbitalDynamics.resolve_task_chunk_size/2` for deterministic chunk-size
+- `Orbital.Astro.ScenarioRunner.task_chunking_recommendation/2` and
+  `Orbital.Astro.ScenarioRunner.resolve_task_chunk_size/2` for deterministic chunk-size
   guidance shared by direct scenario runs and study execution reports.
 - `Orbital.Astro.Environment` for current environment-model capability records
   and future ephemeris, solar, atmosphere, and model provider contracts, with
@@ -105,11 +105,11 @@
 - `Orbital.Contacts.ContactPlanning.ContactIntent` for contact intent,
   directionality, throughput estimates, station availability, conflict status,
   conservative station capacity context, source-window lineage, and scheduler handoff metadata, with top-level
-  `OrbitalDynamics.contact_intents_from_activities/2` and
-  `OrbitalDynamics.contact_intent_from_activity!/1` facades for artifact-only
+  `Orbital.Contacts.ContactPlanning.ContactIntent.from_activities/2` and
+  `Orbital.Contacts.ContactPlanning.ContactIntent.from_activity!/1` facades for artifact-only
   standalone conversion. Standalone `contact_intent.v2` rows can now flow
   directly through `OrbitalDynamics.operator_review_package/1` and
-  `OrbitalDynamics.scheduler_handoff_manifest/2` into `contact_intent_review` and
+  `OrbitalDynamics.HandoffManifest.manifest/2` into `contact_intent_review` and
   `review_contact_intent` gates when the row carries review-required policy
   evidence, preserving provider result labels as schema-safe row and approval
   context strings through review and import surfaces. Those handoff rows lift policy routing
@@ -135,7 +135,7 @@
   import rows without treating the intent as a link-budget or reservation
   model. Standalone `proposed_contact.v2` rows can also flow into
   V3 branch-local contact-success and station-throughput replay, and directly
-  into `OrbitalDynamics.scheduler_handoff_manifest/2` as `import_proposed_contact`
+  into `OrbitalDynamics.HandoffManifest.manifest/2` as `import_proposed_contact`
   adapter rows without requiring a surrounding campaign artifact. Mission-state
   standalone planned/proposed activity source fields now replay through the same
   branch-local feedback and operational-feedback merge path as prior-plan
@@ -149,7 +149,7 @@
   maps when those fields are present.
   Standalone `planned_activity.v2` rows can flow through
   `OrbitalDynamics.operator_review_package/1` and
-  `OrbitalDynamics.scheduler_handoff_manifest/2` by reusing operational-timeline
+  `OrbitalDynamics.HandoffManifest.manifest/2` by reusing operational-timeline
   classification, so command/contact review, approval review, conflict
   resolution, terminal-exception review, and missing scheduler handoff preparation
   are available without wrapping the row in a full report. Standalone
@@ -177,7 +177,7 @@
   ground-network filters and same-station contention recommendations.
 - `OrbitalDynamics.Validation` for model capability and evidence declarations,
   with top-level registry, policy, result-set record, and reference-fixture
-  verification facades, plus `OrbitalDynamics.dependency_policy/0` for
+  verification facades, plus `OrbitalDynamics.Validation.dependency_policy/0` for
   numerical-backend package policy.
 - `OrbitalDynamics.Schema` for manifest/artifact schema validation, linting, and
   JSON Schema export, with top-level validation and compatibility-schema

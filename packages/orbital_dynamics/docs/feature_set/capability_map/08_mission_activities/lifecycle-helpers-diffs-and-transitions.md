@@ -180,7 +180,7 @@ Executable validation and JSON Schema source export type the identity scheme,
 canonicalization version, content-ID formats, and report/row copy consistency.
 
 `Timeline.replay_transition_application_report/4` and
-`OrbitalDynamics.timeline_replay_transition_application_report/4` are pure
+`Orbital.Timeline.replay_transition_application_report/4` are pure
 replay boundaries. Given the prior report plus source and replacement activity
 lists, they rebuild the transition report with revision evidence and return:
 

@@ -78,8 +78,8 @@ capacity-fraction fields and provider percent aliases such as
 throughput/capacity/activity context variants, so contact-intent policy gates
 can route reduced-capacity handoffs without implying a provider reservation or
 link-budget model. The public
-`OrbitalDynamics.contact_intents_from_activities/2` and
-`OrbitalDynamics.contact_intent_from_activity!/1` facades expose the same
+`Orbital.Contacts.ContactPlanning.ContactIntent.from_activities/2` and
+`Orbital.Contacts.ContactPlanning.ContactIntent.from_activity!/1` facades expose the same
 artifact-only conversion outside a full campaign or candidate-refresh run.
 V1 campaign contact intents pass through the campaign approval policy, so
 initial contact-review artifacts preserve the same approval requirements,
@@ -88,7 +88,7 @@ rule matches, and `policy_decision.v2` evidence as refreshed contact intents.
 ## Contact Filter Facade
 
 `Orbital.Contacts.GroundNetwork.ContactFilter` and the public
-`OrbitalDynamics.filter_contact_candidates/3` and
+`Orbital.Contacts.GroundNetwork.ContactFilter.filter_candidates/3` and
 `OrbitalDynamics.contact_filter_report/3` facades expose the artifact-only
 ground-network availability model for standalone contact lists. They accept
 either normalized ground-network rows or singular/list-valued declared
@@ -119,7 +119,7 @@ commands, or cause otherwise available contacts to be suppressed.
 Reports emit schema-visible
 `model_limits` so import gates can inspect the model boundary directly.
 `Orbital.Resources.ResourceFilter`
-and the public `OrbitalDynamics.filter_resource_candidates/3` and
+and the public `Orbital.Resources.ResourceFilter.filter_candidates/3` and
 `OrbitalDynamics.resource_filter_report/3` facades expose that thin
 availability/margin model for standalone atom- or string-keyed candidate lists.
 The standalone contact filter now applies the same provider-shaped
@@ -167,7 +167,7 @@ status, and source station-calendar evidence flow through the feedback report,
 operator-review row, and scheduler handoff row.
 Standalone `contact_intent.v2` rows can also be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2`, producing
+`OrbitalDynamics.HandoffManifest.manifest/2`, producing
 `contact_intent_review` rows and `review_contact_intent` scheduler handoff gates
 when approval requirements, approval-rule matches, policy decisions, or
 review-required approval statuses are present. Those import gates expose
@@ -194,7 +194,7 @@ Standalone `planned_activity.v2` and `proposed_contact.v2` rows can be replayed
 by V3 strategy as branch-local operational-timeline, contact-success, and
 station-throughput feedback from either prior-plan or mission-state source
 fields, then normalized directly through
-`OrbitalDynamics.scheduler_handoff_manifest/2`, producing
+`OrbitalDynamics.HandoffManifest.manifest/2`, producing
 `import_proposed_contact` adapter rows without requiring a surrounding
 `campaign_plan.v2` artifact. Mission-state standalone planned/proposed rows
 preserve `mission_state.source_*` provenance and feed the same operational
@@ -230,7 +230,7 @@ no-schedule-mutation boundary. Malformed non-object proposed-contact
 scheduler handoff evidence instead of crashing the import manifest builder.
 Standalone `planned_activity.v2` rows can be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2`, reusing the operational-timeline
+`OrbitalDynamics.HandoffManifest.manifest/2`, reusing the operational-timeline
 classification model to produce `operational_timeline_review` and
 `review_operational_timeline` rows for command/contact review, approval review,
 conflict resolution, terminal-exception review, or missing scheduler handoff

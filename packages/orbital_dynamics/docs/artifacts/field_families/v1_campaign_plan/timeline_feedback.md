@@ -1,6 +1,6 @@
 # Timeline Feedback Report
 
-`OrbitalDynamics.reconcile_timeline_feedback/2` builds
+`OrbitalDynamics.TimelineFeedbackReport.reconcile/2` builds
 `timeline_feedback_report.v2` rows by comparing planned activity IDs with
 `realized_activity.v1` feedback. Realized feedback accepts completed, executed,
 partial, missed, failed, delayed, canceled/cancelled, and rejected provider
@@ -147,7 +147,7 @@ uncertainty maps from the realized feedback rows, plus observation
 target-priority overrides when provider feedback declares target priority and
 station-specific downlink demand when partial/failed downlink feedback carries
 required downlink evidence, so downstream planners do not have to reinterpret
-provider status semantics. `OrbitalDynamics.timeline_operational_feedback/1`
+provider status semantics. `Orbital.Timeline.Feedback.operational_feedback/1`
 accepts both string-keyed JSON artifacts and atom-keyed Elixir report maps for
 that handoff. Downlink-demand feedback also carries
 `downlink_demand_sources` keyed by the same station/default key, preserving the
@@ -458,7 +458,7 @@ report and context fields while preserving the original realized activity row.
 Standalone `realized_activity.v1` rows can be replayed directly by V3 strategy
 as branch-local contact, throughput, observation, command, or maneuver feedback,
 and can be normalized through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2`; without planned activity context
+`OrbitalDynamics.HandoffManifest.manifest/2`; without planned activity context
 they are reconciled as `realized_only` feedback and routed to
 `review_unplanned_realization` / `review_realized_feedback` rows.
 Standalone `realized_state_snapshot.v2` rows use the same replay and facade

@@ -71,7 +71,7 @@ The following expose bounded linear boundary-refinement helpers:
 - `EventDetectors.GroundTrackCrossings.refine_crossing_boundary/3`
 - Corresponding `OrbitalDynamics` public helpers.
 
-Access-window detection and `OrbitalDynamics.refine_access_boundary/4` also
+Access-window detection and `Orbital.Events.EventDetectors.AccessWindows.refine_aos_los_boundary/4` also
 accept `boundary_refinement: :bracketed_bisection`. Omitting the option, or
 passing `:linear_sample_crossing`, preserves the existing linear result and
 metadata.

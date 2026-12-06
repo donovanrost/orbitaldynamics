@@ -46,7 +46,7 @@ definitions under `$defs`, so import-gate consumers can inspect the declared
 row contracts without loading the full registry bundle.
 Standalone schema-validation reports and batch reports can also be normalized
 directly through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2`, producing typed
+`OrbitalDynamics.HandoffManifest.manifest/2`, producing typed
 `schema_validation_review` / `review_schema_validation` handoff rows that
 expose `schema_validation_gate=artifact_contract_validation`, gate status, and
 issue count while preserving the issue, remediation, full source validation

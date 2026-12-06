@@ -287,7 +287,7 @@ Feature areas:
 - record publication authority
 
 Current implementation note: `Timeline.dependency_impact_summary/3` and
-`OrbitalDynamics.timeline_dependency_impact_summary/3` provide the artifact-only
+`Orbital.Timeline.dependency_impact_summary/3` provide the artifact-only
 dependency-impact summary for source/replacement timelines. They identify
 activities whose dependencies or explicit exclusivity links still point at
 changed or removed source timeline identities and keep the result as review
@@ -300,7 +300,7 @@ impacted IDs without changing schedules. The generic
 `OrbitalDynamics.operator_review_package/1` facade routes those
 dependency-impact summaries to the same review package path.
 `Timeline.integrity_report/2` and
-`OrbitalDynamics.timeline_integrity_report/2` also expose row-derived routing
+`Orbital.Timeline.integrity_report/2` also expose row-derived routing
 IDs for dependency/exclusivity integrity review, including review activity and
 timeline IDs, invalid-input IDs, issue-type counts, and flattened missing,
 self, cycle, order, and exclusivity evidence IDs without mutating schedules.
@@ -310,7 +310,7 @@ source-artifact handoffs with `timeline_integrity_review` rows that preserve
 the source integrity row and dependency/exclusivity issue IDs without mutating
 schedules.
 `Timeline.publication_summary/2` and
-`OrbitalDynamics.timeline_publication_summary/2` also accept optional
+`Orbital.Timeline.publication_summary/2` also accept optional
 `timeline_diff_summary.v1` evidence so publication metadata can preserve
 changed-field counts, changed/review timeline IDs, and changed-field routing for
 audit and downstream invalidation decisions. The publication summary nests the
@@ -327,7 +327,7 @@ scenario compilation, including missing activity-ID and timeline-ID dependency
 checks.
 
 `Timeline.publication_summary/2` and
-`OrbitalDynamics.timeline_publication_summary/2` emit schema-backed
+`Orbital.Timeline.publication_summary/2` emit schema-backed
 `timeline_publication_summary.v2` metadata for publication handoff. The summary
 records deterministic publication ID and sequence, source artifact identity,
 superseded artifact IDs, downstream product IDs, invalidated downstream product
@@ -339,7 +339,7 @@ The same publication summary can be promoted through
 `OperatorReview.from_timeline_publication_summary/1`,
 `HandoffManifest.from_timeline_publication_summary/2`, and the public
 `OrbitalDynamics.operator_review_package/1` /
-`OrbitalDynamics.scheduler_handoff_manifest/2` facades as handoff-only
+`OrbitalDynamics.HandoffManifest.manifest/2` facades as handoff-only
 `timeline_publication_review` and `review_timeline_publication` rows. Those rows
 preserve publication ID/sequence/status/authority, supersession and downstream
 invalidation IDs, dependency-impact counts, changed-field audit routing, and the
@@ -347,7 +347,7 @@ nested source publication summary for review without publishing, notifying,
 importing, or mutating schedules.
 CandidateRefresh replay can also carry the same publication evidence through
 `CandidateRefresh.timeline_publication_replay_summary/1` and
-`OrbitalDynamics.candidate_refresh_timeline_publication_replay_summary/1`.
+`OrbitalDynamics.CandidateRefresh.timeline_publication_replay_summary/1`.
 The replay summary is branch-local and artifact-only: it preserves publication
 identity, source paths/counts, dependency-impact rollups, changed-field audit
 routing, downstream invalidation IDs, trust boundaries, and pressure booleans

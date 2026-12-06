@@ -151,7 +151,7 @@ stays visible without regenerating contention groups.
 - Embedded V1 campaign contention groups now lift into `contact_contention_review` and the scheduler `review_contact_contention` rows with campaign-source provenance.
 - The same standalone `ContactContention` public API.
 
-**Artifact-only facades** — `OrbitalDynamics.contact_contention_report/2`, `OrbitalDynamics.annotate_contact_contention/2`, and `OrbitalDynamics.contact_contention_resolution_report/3` / `contact_contention_resolution_summary/3` provide artifact-only contention review outside a full campaign build.
+**Artifact-only facades** — `OrbitalDynamics.contact_contention_report/2`, `Orbital.Contacts.ContactPlanning.ContactContention.annotate_contacts/2`, and `OrbitalDynamics.contact_contention_resolution_report/3` / `contact_contention_resolution_summary/3` provide artifact-only contention review outside a full campaign build.
 
 ### Counters and `ContactContention.capabilities/0`
 

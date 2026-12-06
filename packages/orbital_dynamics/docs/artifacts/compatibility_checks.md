@@ -107,7 +107,7 @@ report `source` field plus generated report/status `model_limits` lists export
 to match runtime validation.
 Focused schema-reference coverage exact-regenerates the checked-in
 `study_results/timeline_preservation_report_v1.json` fixture through
-`OrbitalDynamics.timeline_preservation_report/2` from deterministic mutable,
+`Orbital.Timeline.preservation_report/2` from deterministic mutable,
 locked, completed, and invalid activity inputs before schema validation,
 pinning protection count maps, preservation-sensitive routing, row evidence,
 and the artifact-only no-schedule-mutation boundary.
@@ -314,7 +314,7 @@ list, so stale activity preflight handoffs cannot widen their artifact-only
 boundary.
 The checked-in `study_results/timeline_lifecycle_state_summary_v1.json`
 fixture is refreshed from
-`OrbitalDynamics.timeline_lifecycle_state_summary/3` and exact-compared before
+`Orbital.Timeline.lifecycle_state_summary/3` and exact-compared before
 schema validation. The fixture preserves command-window context, duplicate
 timeline-identity review routing, record/preserve/review count maps,
 top-level and row-level model limits, invalid-input flags, and the
@@ -423,7 +423,7 @@ counts, run metadata, and payload metrics without treating the artifacts as
 external mission validation.
 
 Validation safety-case summaries are artifact-only rollups, not new authority
-grants. Use `OrbitalDynamics.validation_safety_case_summary/2` when a handoff
+grants. Use `OrbitalDynamics.Validation.safety_case_summary/2` when a handoff
 needs one compact view of model-acceptance, operational-readiness,
 quality-gate, schema-validation, schema-validation batch, and fixture evidence.
 A blocked or review-required summary means the evidence bundle needs review or
@@ -470,7 +470,7 @@ operator-review and scheduler-handoff containers, and
 `study_results/validation_reference_fixtures.json` verifies those blocked
 handoff evidence counts and duplicate schema-validation evidence references.
 Focused schema-reference coverage also regenerates the checked-in fixture
-exactly through `OrbitalDynamics.validation_safety_case_summary/2` from
+exactly through `OrbitalDynamics.Validation.safety_case_summary/2` from
 deterministic model-acceptance and schema-validation evidence before schema
 validation, pinning case identity, evidence status/reference routing, model and
 schema-validation row evidence, model limits, and the
@@ -600,7 +600,7 @@ validation-reference fixture for the base summary family. The fixture observes
 row-derived review and non-passed gate counts, status/classification routing,
 non-passed gate and row IDs, and the no-Cadence-write/no-authority assumptions.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.operational_quality_gate_summary/1` facade output from
+`OrbitalDynamics.OperationalReadiness.quality_gate_summary/1` facade output from
 `study_results/quality_gate_resource_pressure_v1.json` before schema
 validation.
 Executable validation rejects stale row-derived quality-gate classification,
@@ -643,7 +643,7 @@ quality-gate-row routing maps, and row-status counts before adapter queues can
 trust the compact summary.
 Focused schema-reference coverage also regenerates the checked-in fixture
 exactly through
-`OrbitalDynamics.operational_quality_gate_unavailable_resource_summary/2` from
+`OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary/2` from
 the checked-in `quality_gate_resource_pressure_v1.json` source report before
 schema validation, pinning source identity, unavailable-resource pressure
 counts, resource-availability row IDs, status routing, model limits, and the
@@ -676,7 +676,7 @@ no-authority assumptions, and executable verification rejects stale fail counts
 plus stale blocked-row evidence before adapter queues can trust the compact
 summary.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.operational_quality_gate_schema_validation_summary/1` facade
+`OrbitalDynamics.OperationalReadiness.quality_gate_schema_validation_summary/1` facade
 output from the deterministic planned-activity ready-import source with failed
 schema-validation evidence before schema validation.
 CandidateRefresh replay also derives reconstructed quality-gate row counts from
@@ -705,7 +705,7 @@ rejects stale requirement counts, stale role/training requirement routing keys,
 and stale review-row evidence before adapter queues can trust the compact
 summary.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.operational_quality_gate_operator_training_summary/1` facade
+`OrbitalDynamics.OperationalReadiness.quality_gate_operator_training_summary/1` facade
 output from the deterministic planned-activity ready-import source with
 operator-training requirements before schema validation.
 CandidateRefresh replay also derives reconstructed generic quality-gate row
@@ -733,7 +733,7 @@ boundaries, and the no-Cadence-write/no-authority assumptions, and executable
 verification rejects stale ready-for-import counts plus stale row-derived
 freshness evidence before adapter queues can trust the compact summary.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.operational_quality_gate_import_readiness_summary/1` facade
+`OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary/1` facade
 output from the deterministic planned-activity ready-import source with stale
 freshness evidence before schema validation.
 CandidateRefresh replay also derives reconstructed quality-gate status,
@@ -1203,7 +1203,7 @@ Timeline `model_limits` list, and schema export/runtime validation reject stale
 timeline execution-boundary assumptions.
 Focused validation and schema-reference coverage also regenerate the checked-in
 fixture exactly through
-`OrbitalDynamics.timeline_activity_precondition_summary/1` from deterministic
+`Orbital.Timeline.activity_precondition_summary/1` from deterministic
 activity input before schema validation, pinning payload, resource-block, and
 degraded-mode precondition rows plus the no schedule mutation/no-authority
 boundary.
@@ -1217,7 +1217,7 @@ row-derived match-strategy maps before compact activity-state handoffs can
 steer review/import adapters.
 Focused validation-reference and schema-reference coverage exact-regenerates the
 checked-in activity state fixture through
-`OrbitalDynamics.timeline_activity_state/3` from deterministic planned and
+`Orbital.Timeline.Feedback.activity_state/3` from deterministic planned and
 realized command inputs before schema validation, pinning lifecycle-derived
 status categories, lock/executed booleans, protection evidence, trust-boundary
 status, reconciliation rows, exact model limits, and the
@@ -1225,15 +1225,15 @@ no-schedule-mutation/no-authority/no-command boundary.
 Checked-in single-activity status, approval, and lifecycle-state fixtures are
 also exact-regenerated by validation-reference and schema-reference coverage
 through
-`OrbitalDynamics.timeline_activity_status_state/2`,
-`OrbitalDynamics.timeline_activity_approval_state/2`, and
-`OrbitalDynamics.timeline_activity_lifecycle_state/2` before schema validation.
+`Orbital.Timeline.activity_status_state/2`,
+`Orbital.Timeline.activity_approval_state/2`, and
+`Orbital.Timeline.activity_lifecycle_state/2` before schema validation.
 These fixture checks pin normalized transition decisions, review/import routing,
 planned and realized activity contexts, explicit `invalid_activity_input`
 evidence, and the artifact-only `no-schedule-mutation`, `no-authority`,
 `no-command`, and `no-Cadence-write` boundary for single-activity handoffs.
 The checked-in lifecycle-state summary fixture is likewise regenerated through
-`OrbitalDynamics.timeline_lifecycle_state_summary/3`, pinning duplicate-identity
+`Orbital.Timeline.lifecycle_state_summary/3`, pinning duplicate-identity
 review routing, record/preserve/review counts, and the summary-level
 no-import/no-command/no-authority boundary. Schema and validation-reference
 challenge coverage rejects stale lifecycle-summary operator-action reason count
@@ -1248,7 +1248,7 @@ assumptions. Executable validation rejects stale dependent-activity counts and
 stale row-derived operator-action reason maps before dependency-impact summaries
 can steer review/import routing.
 Focused schema-reference coverage also regenerates the checked-in fixture
-exactly through `OrbitalDynamics.timeline_dependency_impact_summary/3` from
+exactly through `Orbital.Timeline.dependency_impact_summary/3` from
 deterministic source/replacement activities before schema validation, pinning
 changed-source counts, dependent activity and timeline routing,
 dependency/exclusivity impact maps, explicit exclusivity timeline-ID routing,
@@ -1273,7 +1273,7 @@ check dependency/exclusivity review rows, issue-type counts, required-action and
 operator-reason maps, review activity/timeline routing, flattened
 dependency/exclusivity evidence IDs, and no-schedule-mutation assumptions.
 Focused validation and schema-reference coverage also exact-regenerate the
-checked-in fixture through `OrbitalDynamics.timeline_integrity_report/2` from
+checked-in fixture through `Orbital.Timeline.integrity_report/2` from
 deterministic dependency-order, missing-dependency, and exclusivity-overlap
 activities before schema validation, pinning row issue evidence and review
 routing to the public facade.
@@ -1317,7 +1317,7 @@ explicit downstream invalidation status, dependency-impact review routing,
 nested timeline-diff counts, changed-field maps, review timeline IDs, and
 no-schedule-mutation/no-authority assumptions.
 Focused schema-reference coverage also regenerates the checked-in fixture
-exactly through `OrbitalDynamics.timeline_publication_summary/2` from
+exactly through `Orbital.Timeline.publication_summary/2` from
 deterministic source/replacement timeline evidence, dependency-impact summary,
 and timeline-diff summary before schema validation, pinning publication status,
 downstream invalidation routing, nested impact/diff evidence, model limits, and
@@ -1328,7 +1328,7 @@ row-derived operational-kind, activity-status, approval-status,
 scheduler-handoff-status, required-action, timeline-integrity issue, and row-ID
 routing maps so stale timeline handoff summaries fail compatibility checks.
 Focused schema-reference coverage refreshes and exact-regenerates that checked-in
-fixture through `OrbitalDynamics.operational_timeline_report/2` from
+fixture through `Orbital.Timeline.operational_report/2` from
 deterministic mission-plan activities before schema validation, pinning
 precondition status/counts, invalid-activity counters, command-window context,
 timeline-integrity routing, operational-kind/import/action maps, and the
@@ -1343,7 +1343,7 @@ top-level required-action aggregates cannot steer branch-local feedback
 pressure.
 `study_results/timeline_feedback_report_v2.json` now feeds a curated
 validation-reference fixture and focused schema-reference coverage
-exact-regenerates it through `OrbitalDynamics.reconcile_timeline_feedback/3`
+exact-regenerates it through `OrbitalDynamics.TimelineFeedbackReport.reconcile/3`
 from deterministic planned/realized activity inputs before schema validation. The
 observations check planned/realized reconciliation counts, feedback kind and
 match strategy maps, execution-uncertainty counts, nested operator-review and
@@ -1437,7 +1437,7 @@ rows. Resource projection also review-gates stale explicit storage or battery
 state-of-charge margins in source `resource_summary.v1` inputs before they can
 influence roll-forward math.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.resource_projection_flow_summary/1` facade output from
+`Orbital.Resources.ResourceProjection.flow_summary/1` facade output from
 `study_results/resource_projection_report_v2.json` before schema validation,
 pinning the compact flow summary's activity/resource counts, pressure routing,
 energy/storage/downlink totals, actual data-volume evidence counts and
@@ -1484,8 +1484,8 @@ assumptions. Executable validation also rejects stale explicit storage or
 battery state-of-charge margins that disagree with supplied capacity/used
 evidence.
 Focused schema-reference coverage also round-trips the checked-in fixture
-exactly through `OrbitalDynamics.resource_summary_from_map!/1` and
-`OrbitalDynamics.resource_summary_to_map/1` before schema validation, pinning
+exactly through `Orbital.Resources.ResourceSummary.from_map!/1` and
+`Orbital.Resources.ResourceSummary.to_map/1` before schema validation, pinning
 spacecraft identity, mode, resource-margin evidence, availability/degraded
 flags, source quality, trust boundary, activity suppression/incompatibility
 lists, assumptions, and provenance without adding propagation or schedule
@@ -1857,7 +1857,7 @@ route counts, custody/latency/risk status maps, route IDs, source/relay/station
 ID sets, status-routed route ID maps, latency maxima, model-limit boundaries,
 and artifact-only no-relay-scheduling/no-custody-delivery assumptions.
 Focused schema-reference coverage also regenerates the checked-in fixture
-exactly through `OrbitalDynamics.relay_data_path_summary/2` from its checked-in
+exactly through `Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary/2` from its checked-in
 route rows and source before schema validation, pinning relay/direct row
 evidence, generated route ID stability, status routing, latency maxima, model
 limits, and the no-scheduling/no-custody-delivery/no-provider-reservation
@@ -1921,8 +1921,8 @@ track `OrbitalDynamics.Validation.reference_fixtures/0`.
 V1 campaign manifests plus V2 repair and V3 strategy request JSON files are
 executable request surfaces, not only documentation examples. Use the
 deterministic `mix orbital.studies.run` path for V1 result artifacts and
-`OrbitalDynamics.campaign_repair_from_file!/2` and
-`OrbitalDynamics.campaign_strategy_from_file!/2` to resolve `source_plan_ref`
+`OrbitalDynamics.Replanning.repair_from_file!/2` and
+`OrbitalDynamics.Replanning.strategy_from_file!/2` to resolve `source_plan_ref`
 and build artifacts from the checked-in request files.
 The checked-in V1 result's deterministic planning surface, plus the V2 repair
 and V3 strategy artifacts, are pinned in golden tests against those public paths

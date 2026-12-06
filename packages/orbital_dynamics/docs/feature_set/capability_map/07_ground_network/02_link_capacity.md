@@ -51,7 +51,7 @@ duration-times-data-rate estimates when explicit throughput MB is absent.
 
 ### Opt-in bounded downlink budget
 
-`OrbitalDynamics.downlink_link_budget/2` and
+`Orbital.Link.DownlinkLinkBudget.build/2` and
 `LinkCapacity.downlink_link_budget/2` build a deterministic
 `downlink_link_budget.v1` artifact for one one-way
 `fixed_single_carrier` downlink mode. This is additive: contacts without a
@@ -122,7 +122,7 @@ idempotent handoff inputs before any raw-contact capacity rows are derived.
 `relay_data_path_summary.v1` publishes artifact-only relay and
 store-and-forward route evidence for paths that are not direct ground contacts.
 `LinkCapacity.relay_data_path_summary/2` and
-`OrbitalDynamics.relay_data_path_summary/2` derive rows and top-level routing
+`Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary/2` derive rows and top-level routing
 from route inputs with source spacecraft, relay chain spacecraft, ground station,
 ground downlink contact, custody status, latency/limit, risk status/reasons,
 product IDs, and collection IDs.
@@ -270,7 +270,7 @@ This happens without accepting the offer or reserving station time.
 ### Counteroffer review and impact facades
 
 `StationCalendar.provider_counteroffer_review_summary/2` and
-`OrbitalDynamics.provider_counteroffer_review_summary/2` expose a compact
+`Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_review_summary/2` expose a compact
 artifact-only review-priority summary over the same report. They derive
 counteroffer counts, status maps, negotiation-state maps, and lock-deadline
 summaries from rows before classifying deadlines as declared, active, expired,
@@ -279,14 +279,14 @@ deadline status while preserving the no-provider-write boundary. These summaries
 publish the validated `provider_counteroffer_review_summary.v1` contract so
 review status, deadline routing, and review rows remain row-derived.
 `StationCalendar.provider_counteroffer_import_readiness_summary/2` and
-`OrbitalDynamics.provider_counteroffer_import_readiness_summary/2` publish the
+`Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_import_readiness_summary/2` publish the
 validated `provider_counteroffer_import_readiness_summary.v1` contract for the
 review-only import boundary, deriving readiness status, import classification,
 action/status/deadline counts, and counteroffer ID routing from rows without
 provider or scheduler writes.
 
 `StationCalendar.provider_counteroffer_plan_impact_summary/2` and
-`OrbitalDynamics.provider_counteroffer_plan_impact_summary/2` expose
+`Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_plan_impact_summary/2` expose
 artifact-only timing-shift and cost-delta impact rows for the same
 counteroffers. They derive impact counts and cost totals from rows and include
 counteroffer ID sets for timing shifts, cost deltas, and lock-deadline status

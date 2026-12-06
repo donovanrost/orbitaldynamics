@@ -8,11 +8,11 @@ deterministic orbital scenarios while keeping astrodynamics assumptions explicit
 
 - Cartesian orbital states carry position in kilometers, velocity in kilometers
   per second, an epoch, and a reference frame.
-- `OrbitalDynamics.orbital_elements/2` and
-  `OrbitalDynamics.state_from_orbital_elements/3` expose two-body osculating
+- `Orbital.Foundation.OrbitElements.from_state/2` and
+  `Orbital.Foundation.OrbitElements.to_state/3` expose two-body osculating
   classical element conversions without performing frame or time-system
   transformations.
-- `OrbitalDynamics.units_policy/0` documents the canonical suffix-based unit
+- `Orbital.Foundation.Units.policy/0` documents the canonical suffix-based unit
   contract used by public structs, manifests, and artifacts.
 - Mission scenarios bind a spacecraft, initial state, central body, duration,
   and output cadence.
@@ -74,7 +74,7 @@ scenario =
     central_body: earth
   )
 
-{:ok, trajectory} = OrbitalDynamics.propagate(scenario, max_step_s: 10.0)
+{:ok, trajectory} = Orbital.Astro.Propagators.TwoBody.propagate(scenario, max_step_s: 10.0)
 ```
 
 Mission plans can describe both dynamics and operations activities before
@@ -109,18 +109,18 @@ plan =
     metadata: %{objective: :checkout}
   )
 
-{:ok, scenario} = OrbitalDynamics.compile_plan(plan)
-{:ok, trajectory} = OrbitalDynamics.propagate(scenario, max_step_s: 10.0)
+{:ok, scenario} = Orbital.Studies.MissionPlan.to_scenario(plan)
+{:ok, trajectory} = Orbital.Astro.Propagators.TwoBody.propagate(scenario, max_step_s: 10.0)
 ```
 
 Those activities can also be summarized without compiling or mutating a
 schedule:
 
 ```elixir
-report = OrbitalDynamics.operational_timeline_report(plan.activities)
+report = Orbital.Timeline.operational_report(plan.activities)
 diff = OrbitalDynamics.timeline_diff_report(old_activities, plan.activities)
 command_windows = OrbitalDynamics.command_window_report(plan.activities)
-feedback = OrbitalDynamics.reconcile_timeline_feedback(plan.activities, realized_activities)
+feedback = OrbitalDynamics.TimelineFeedbackReport.reconcile(plan.activities, realized_activities)
 ```
 
 The report is an artifact-only `operational_timeline_report.v2` summary with
@@ -169,7 +169,7 @@ The report also emits normalized `operational_feedback` maps for V3
 strategy/candidate-refresh handoff, deriving contact success, station
 throughput, observation success, command success, and maneuver success from the
 realized feedback rows without mutating the source plan.
-`OrbitalDynamics.timeline_operational_feedback/1` derives the same maps from
+`Orbital.Timeline.Feedback.operational_feedback/1` derives the same maps from
 either string-keyed JSON artifacts or atom-keyed Elixir report maps.
 Standalone `realized_activity.v1` rows type the same execution feedback and
 provider/import provenance fields for import-gate validation; provider-shaped
@@ -200,7 +200,7 @@ This is not a precision flight dynamics tool yet. The default propagator assumes
 These limits are deliberate so tests can pin down behavior before adding more
 force models or native numerical kernels.
 
-The opt-in `OrbitalDynamics.propagate_j2_drag/2` facade does not change that
+The opt-in `Orbital.Astro.Propagators.J2Drag.propagate/2` facade does not change that
 default. It accepts Earth/J2000/TDB LEO scenarios for at most 24 hours, uses a
 10 s fixed-step default with a 30 s hard maximum, rejects maneuvers, and records
 spacecraft ballistic inputs plus atmosphere/rotation source, revision, and
@@ -596,7 +596,7 @@ study_results/leo_constellation_campaign_repair_v2.json
 JSON repair requests that carry `source_plan_ref` can be executed directly:
 
 ```elixir
-OrbitalDynamics.campaign_repair_from_file!("studies/leo_constellation_campaign_repair_v2.json")
+OrbitalDynamics.Replanning.repair_from_file!("studies/leo_constellation_campaign_repair_v2.json")
 ```
 
 or from the command line:
@@ -682,7 +682,7 @@ Strategy requests use the same file-backed boundary and resolve
 `source_plan_ref` before branch evaluation:
 
 ```elixir
-OrbitalDynamics.campaign_strategy_from_file!("studies/leo_constellation_campaign_strategy_v3.json")
+OrbitalDynamics.Replanning.strategy_from_file!("studies/leo_constellation_campaign_strategy_v3.json")
 ```
 
 or from the command line:
@@ -765,7 +765,7 @@ collapsing by ID. V2 repair and V3 branch repair preserve that report as
 `source_refresh_budget_report`, and V3 branch-generated refresh requests inherit
 `candidate_refresh_defaults.candidate_limit_policy`.
 `Orbital.Contacts.GroundNetwork.ContactFilter`,
-`OrbitalDynamics.filter_contact_candidates/3`, and
+`Orbital.Contacts.GroundNetwork.ContactFilter.filter_candidates/3`, and
 `OrbitalDynamics.contact_filter_report/3` expose the same artifact-only
 ground-network availability filter for standalone contact lists. It consumes
 declared station windows and can suppress unavailable, reserved, or zero-capacity
@@ -783,7 +783,7 @@ station outages from operator-review station reservations or severe capacity
 reductions. Contact allocation also accepts direction-only command/tracking
 station rows and blocks any contact direction when declared station availability
 is unavailable, maintenance, or zero-capacity.
-`Orbital.Resources.ResourceFilter`, `OrbitalDynamics.filter_resource_candidates/3`,
+`Orbital.Resources.ResourceFilter`, `Orbital.Resources.ResourceFilter.filter_candidates/3`,
 and `OrbitalDynamics.resource_filter_report/3` expose the same thin
 resource-summary availability/margin filter for standalone candidate lists.
 Suppressed resource candidate IDs are also disambiguated when duplicate IDs are
@@ -867,21 +867,21 @@ canonical units, frame/epoch binding, and deterministic normalized
 principal-minor support check pass locally.
 
 TLEs are intentionally handled as a separate preflight boundary:
-`OrbitalDynamics.inspect_tle/2` validates line checksums and catalog-number
+`Orbital.OrbitData.inspect_tle/2` validates line checksums and catalog-number
 consistency, rejects multi-object drops as ambiguous metadata preflight input,
 derives mean-element period, altitude, and coarse altitude-regime metadata for
 triage, and returns metadata marked as requiring `sgp4`. Those mean-element
 altitudes are preflight estimates, not propagated Cartesian state. TLE wrappers
-are not accepted by `OrbitalDynamics.import_orbit_data/2` because they cannot be
+are not accepted by `Orbital.OrbitData.import_orbit_data/2` because they cannot be
 converted into this project's Cartesian accepted-state contract without a
 separate SGP4 propagation regime. TLE metadata still carries the same external
 orbit-data trust-boundary provenance.
 CCSDS OMM KVN follows that same mean-element preflight rule:
-`OrbitalDynamics.inspect_ccsds_omm/2` parses object/catalog/frame/time-system
+`Orbital.OrbitData.inspect_ccsds_omm/2` parses object/catalog/frame/time-system
 and declared `MEAN_ELEMENT_THEORY` metadata, rejects duplicate single-value
 fields, derives mean-element period and altitude-regime triage, and marks the
 record as not compatible with `accepted_planning_state.v1`. OMM wrappers are
-likewise rejected by `OrbitalDynamics.import_orbit_data/2` with parsed metadata
+likewise rejected by `Orbital.OrbitData.import_orbit_data/2` with parsed metadata
 attached for review.
 
 ```bash
@@ -931,7 +931,7 @@ as ambiguous contact identity, and resolution reports with duplicate candidate
 IDs route to operator review without emitting a deterministic selected contact.
 `Orbital.Contacts.ContactPlanning.ContactContention` and the public
 `OrbitalDynamics.contact_contention_report/2`,
-`OrbitalDynamics.annotate_contact_contention/2`, and
+`Orbital.Contacts.ContactPlanning.ContactContention.annotate_contacts/2`, and
 `OrbitalDynamics.contact_contention_resolution_report/3` facades expose the same
 artifact-only behavior for standalone contact candidate lists.
 V1 campaign plans also emit `objective_tradeoff_report.v1`, which turns ranked
@@ -941,7 +941,7 @@ Planner-local V1/V2 constraints are summarized by
 `OrbitalDynamics.Constraints.CampaignLocal` as `constraint_report.v1` rows for
 active max-timeline-activity, minimum-duration, eclipse-avoidance,
 resource-projection margin, and fixed-rate link-capacity constraints. The
-top-level `OrbitalDynamics.campaign_local_constraint_report/6` facade exposes
+top-level `OrbitalDynamics.Constraints.CampaignLocal.report/6` facade exposes
 the same row model for callers that already have candidate activities, ranked
 timelines, and optional resource/link reports. V3 branch-comparison rows
 preserve the nested V2 repair constraint counts/statuses so strategy review can
@@ -977,7 +977,7 @@ breakers, and any unsupported requested policy evidence through operator-review
 and scheduler-handoff rows, so review queues can explain the recommendation without
 reopening the report-level policy object. Supplying an `approval_policy`
 classifies both contention groups and resolution recommendations with
-`policy_decision.v2` evidence. `OrbitalDynamics.organization_policy_bundle/3`
+`policy_decision.v2` evidence. `Orbital.Governance.Policy.organization_policy_bundle/3`
 can build schema-valid organization-specific policy bundles with adapter
 provenance; those bundles can be passed inline to the same decision path without
 executing approval workflows.
@@ -998,7 +998,7 @@ classifies reduced-capacity station rows with
 their approval policy into embedded link-capacity reports. This is a planning
 artifact, not a link-budget or reservation model.
 `Orbital.Contacts.ContactPlanning.ContactAllocation`,
-`OrbitalDynamics.allocate_contacts/3`, and
+`Orbital.Contacts.ContactPlanning.ContactAllocation.allocate_contacts/3`, and
 `OrbitalDynamics.contact_allocation_report/3` compose the declared
 ground-network filter and same-station contention recommendations into
 artifact-only allocated, deferred, and blocked contact rows. These rows are for
@@ -1102,7 +1102,7 @@ validation-level vocabulary, and the current rule that sampled event timing is
 bounded by maximum adjacent trajectory sample spacing rather than by a refined
 root solve. `OrbitalDynamics.Validation.backend_acceptance_policy/0` documents
 reference-default and experimental-accelerator backend acceptance tiers.
-`OrbitalDynamics.dependency_policy/0` records that Nx is required while
+`OrbitalDynamics.Validation.dependency_policy/0` records that Nx is required while
 Nx-backed modules compile unconditionally, while EXLA remains optional for
 experimental accelerator backends. The validation and backend policies have
 executable schema contracts and checked-in lintable examples.
@@ -1112,7 +1112,7 @@ detectors for standalone event analysis; longitude crossings default to the
 inertial trajectory frame and can opt into the same constant-rotation
 `frame: :body_fixed` approximation used by access geometry. Body-fixed requests
 may declare a constant `rotation_rate_rad_s`, `rotation_epoch_s`, and
-`rotation_angle_offset_rad`; `OrbitalDynamics.refine_ground_track_crossing_boundary/3`
+`rotation_angle_offset_rad`; `Orbital.Events.EventDetectors.GroundTrackCrossings.refine_crossing_boundary/3`
 exposes the same linear bracketed-sample interpolation for coarse timing
 handoffs. This is still an explicit approximation, not an
 Earth-orientation provider. Study manifests can also request

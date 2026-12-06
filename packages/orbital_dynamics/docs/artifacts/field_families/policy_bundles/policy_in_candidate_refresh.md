@@ -100,9 +100,9 @@ feedback-sourced resource state from unknown-boundary summaries. Feedback
 availability overrides can also supply `suppressed_activity_types` and
 `incompatible_activity_types`, which candidate refresh normalizes through the
 same `resource_summary.v1` facade before resource filtering. The public
-`OrbitalDynamics.resource_summary_from_map!/1`,
-`OrbitalDynamics.resource_summary_to_map/1`, and
-`OrbitalDynamics.resource_summaries_to_maps/1` facades expose the same
+`Orbital.Resources.ResourceSummary.from_map!/1`,
+`Orbital.Resources.ResourceSummary.to_map/1`, and
+`Orbital.Resources.ResourceSummary.to_maps/1` facades expose the same
 planning-grade normalization and `resource_summary.v1` row conversion outside a
 campaign or candidate-refresh run. Resource summaries normalize canonical and
 alias spacecraft identities into stable string IDs and reject unstable IDs before
@@ -387,7 +387,7 @@ handoff queues can inspect the artifact-only model boundary without resolving
 the parent refresh artifact. Standalone
 `candidate_diff_report.v1` artifacts can also be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.scheduler_handoff_manifest/2`, lifting invalidated candidates,
+`OrbitalDynamics.HandoffManifest.manifest/2`, lifting invalidated candidates,
 unpaired semantic or ambiguous new candidates, and retained semantic-change
 rows into `candidate_diff_review` and `review_candidate_diff` gates without
 requiring a full candidate-refresh wrapper; those review/import rows preserve
@@ -429,7 +429,7 @@ candidate IDs by row occurrence, so selecting one duplicate ID does not hide
 declaration, keeping refresh-trust and budget-gate imports explicit about their
 sampled-window, thin-filter, and artifact-only boundaries. They can
 also be normalized directly through `OrbitalDynamics.operator_review_package/1`
-and `OrbitalDynamics.scheduler_handoff_manifest/2`, producing the same
+and `OrbitalDynamics.HandoffManifest.manifest/2`, producing the same
 `freshness_review`/`review_refresh_freshness` and
 `refresh_budget_review`/`review_refresh_budget` gates without requiring a full
 candidate-refresh wrapper. The exported operator-review and scheduler-handoff row

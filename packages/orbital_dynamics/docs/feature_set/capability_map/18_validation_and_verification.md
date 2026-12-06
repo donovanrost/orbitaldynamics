@@ -384,12 +384,12 @@ This includes metadata-only OPM/OEM covariance preservation without propagation.
 
 The following top-level facades expose the same model-evidence and reference-check surfaces for application callers:
 
-- `OrbitalDynamics.validation_registry/0`
-- `OrbitalDynamics.validation_record/1`
-- `OrbitalDynamics.validation_records_for_result_set/1`
-- `OrbitalDynamics.validation_tolerance_policy/0`
-- `OrbitalDynamics.backend_acceptance_policy/0`
-- `OrbitalDynamics.backend_acceptance_evidence/1`
+- `OrbitalDynamics.Validation.registry/0`
+- `OrbitalDynamics.Validation.record/1`
+- `OrbitalDynamics.Validation.records_for_result_set/1`
+- `OrbitalDynamics.Validation.tolerance_policy/0`
+- `OrbitalDynamics.Validation.backend_acceptance_policy/0`
+- `OrbitalDynamics.Validation.backend_acceptance_evidence/1`
 - Validation-reference fixture facades.
 
 ## Backend-acceptance evidence wiring
@@ -423,7 +423,7 @@ The following top-level facades expose the same model-evidence and reference-che
 - Row-derived scalar and optional `status_counts` validation.
 - Deterministic model-ID maps grouped by acceptance status, validation level, and intended use.
 - Unknown-model blocking.
-- Facade access via `OrbitalDynamics.validation_model_acceptance_report/2`.
+- Facade access via `OrbitalDynamics.Validation.model_acceptance_report/2`.
 - Checked-in JSON Schema export.
 
 The validation-reference fixture set now includes an operational-import model-acceptance report case covering accepted, review-required, blocked, and unknown model rows, including fixture observations and stale-reference checks for model-ID routing maps. CandidateRefresh model-acceptance replay derives validation-level counts and model-ID routing maps from rows when rows are present, so stale top-level model-acceptance aggregates cannot steer branch-local review/blocking pressure. Compact no-row replay derives row/model counts, accepted/review/blocked counts, unknown-model counts, and validation-level counts from present model-ID routing maps before falling back to duplicated scalar counters.
@@ -432,7 +432,7 @@ The validation-reference fixture set now includes an operational-import model-ac
 
 Status: **implemented**.
 
-`Validation.safety_case_summary/2` and `OrbitalDynamics.validation_safety_case_summary/2` emit lintable `validation_safety_case_summary.v2` summaries: compact artifact-only safety-case rollups over model-acceptance, operational-readiness, quality-gate, single-artifact schema-validation, schema-validation batch, and validation-fixture reports. They preserve:
+`Validation.safety_case_summary/2` and `OrbitalDynamics.Validation.safety_case_summary/2` emit lintable `validation_safety_case_summary.v2` summaries: compact artifact-only safety-case rollups over model-acceptance, operational-readiness, quality-gate, single-artifact schema-validation, schema-validation batch, and validation-fixture reports. They preserve:
 
 - Blocked/review-required evidence counts.
 - Model-acceptance status and model-ID routing maps.

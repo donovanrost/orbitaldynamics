@@ -28,11 +28,11 @@ The following facades expose the same report-compatible realized feedback normal
 
 - `TimelineFeedback.normalize_realized_activity/2`
 - `TimelineFeedback.normalize_realized_activities/2`
-- `OrbitalDynamics.normalize_realized_timeline_activity/2`
-- `OrbitalDynamics.normalize_realized_timeline_activities/2`
+- `Orbital.Timeline.Feedback.normalize_realized_activity/2`
+- `Orbital.Timeline.Feedback.normalize_realized_activities/2`
 
 `TimelineFeedback.activity_state/3` and
-`OrbitalDynamics.timeline_activity_state/3` expose the compact
+`Orbital.Timeline.Feedback.activity_state/3` expose the compact
 `timeline_activity_state.v2` contract for callers that need a single
 planned/realized activity-state artifact. The contract validates the
 row-derived state status, row count, status/feedback/match/Cadence/protection
@@ -41,10 +41,10 @@ IDs, and artifact-only no-mutation/no-command assumptions
 against the embedded feedback rows. It also pins the timeline model-limit list
 in executable validation and JSON Schema export.
 `Timeline.dependency_impact_summary/3` and
-`OrbitalDynamics.timeline_dependency_impact_summary/3` publish the same
+`Orbital.Timeline.dependency_impact_summary/3` publish the same
 timeline model-limit list in executable validation and JSON Schema export for
 dependency/exclusivity impact handoffs.
-`Timeline.integrity_report/2` and `OrbitalDynamics.timeline_integrity_report/2`
+`Timeline.integrity_report/2` and `Orbital.Timeline.integrity_report/2`
 pin that same list for dependency/exclusivity integrity handoffs.
 
 ## Numeric-string normalization
@@ -133,7 +133,7 @@ Scoped downlink-completion context is flattened into branch risks, comparison ro
 
 ## Facade and provider source-quality
 
-- The top-level `OrbitalDynamics.timeline_operational_feedback/1` facade accepts both string-keyed JSON artifacts and atom-keyed Elixir report maps for that derived handoff.
+- The top-level `Orbital.Timeline.Feedback.operational_feedback/1` facade accepts both string-keyed JSON artifacts and atom-keyed Elixir report maps for that derived handoff.
 - Realized provider source-quality labels are normalized from `source_quality`, `quality`, or `quality_level` and preserved as `realized_source_quality` through timeline-feedback, operator-review, and scheduler-handoff rows.
 - Provider-supplied completion fractions and contact/command/observation/maneuver success factors are accepted only inside executable schema bounds, and provider feedback weights are accepted only when nonnegative.
 

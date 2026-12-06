@@ -133,3 +133,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## R2: rename barrier 2 (lineage, governance, activity, timeline, link, resources, contacts)
 - Artifacts affected: none. `tools/oracle check` is identical to the integration corpus (397 files); the `policy_bundles` job runs the renamed task `orbital.policy.export`; `study_mission_plan_checkout` still errors as on integration.
 - Change: module renames only; no artifact content embeds module names.
+
+## G4a: moved mix task names appear in two artifact texts
+- Artifacts affected: `study_results/campaign_request_lint_v1.json` (field `lint_task`) and any corpus artifact built by `campaign_request_validation_report` (oracle job `campaign_lint`); the checked-in `validation_reference_fixtures.json` and `packages/orbital_evidence/priv/reference_fixtures/campaign_planning.json` that quote it.
+- Change: `"mix orbital_dynamics.campaign.lint --type repair --request PATH"` is now `"mix orbital.replanning.lint --type repair --request PATH"` (DEC-G4a-2). Also the `lint_task` usage strings in `campaign_planner/request_io.ex`. Nothing else changes.

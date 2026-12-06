@@ -109,7 +109,7 @@ target degrees, frame, crossing direction, sampled/interpolated timing metadata,
 row-level detector capability labels, local boundary timing metadata, and
 coordinate-model assumptions.
 `EventDetectors.GroundTrackCrossings.refine_crossing_boundary/3` and
-`OrbitalDynamics.refine_ground_track_crossing_boundary/3` expose the same
+`Orbital.Events.EventDetectors.GroundTrackCrossings.refine_crossing_boundary/3` expose the same
 linear margin interpolation for a bracketed sample pair, including frame,
 coordinate-model, rotation, root-solved, and sample-cadence confidence
 assumptions.

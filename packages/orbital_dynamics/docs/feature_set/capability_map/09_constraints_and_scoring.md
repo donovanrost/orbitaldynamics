@@ -22,7 +22,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
 
 ### Top-level public APIs
 
-- `OrbitalDynamics.evaluate_artifact_metric_constraints/2`, `OrbitalDynamics.artifact_metric_constraint_report/2`, and `OrbitalDynamics.campaign_local_constraint_report/6` expose the reusable artifact-metric and campaign-local constraint behavior through top-level public APIs.
+- `OrbitalDynamics.Constraints.ArtifactMetric.evaluate_all/2`, `OrbitalDynamics.Constraints.ArtifactMetric.report/2`, and `OrbitalDynamics.Constraints.CampaignLocal.report/6` expose the reusable artifact-metric and campaign-local constraint behavior through top-level public APIs.
 
 ### Campaign-local (V1/V2 planner) constraints
 

@@ -154,7 +154,7 @@ The `study_manifest.v2` JSON Schema export includes nested coverage for:
   - persisted result/benchmark report capabilities,
   - and environment model/provider capability metadata.
 - **`OrbitalDynamics.capability_catalog_artifact/0`** exposes the same discovery payload as lintable `capability_catalog.v1`.
-- **`OrbitalDynamics.dependency_policy/0`** exposes the numerical backend package policy that keeps Nx required while Nx-backed modules compile unconditionally and leaves EXLA optional for experimental accelerator backends.
+- **`OrbitalDynamics.Validation.dependency_policy/0`** exposes the numerical backend package policy that keeps Nx required while Nx-backed modules compile unconditionally and leaves EXLA optional for experimental accelerator backends.
 
 ### Refresh and automation tasks
 
