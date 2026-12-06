@@ -2,9 +2,8 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanProvenanceContracts do
   @moduledoc false
 
   import Orbital.Artifact.PrimitiveValidation,
-    only: [error: 2, expect_optional_type: 5, require_fields: 4]
+    only: [error: 2]
 
-  @required_fields ["run_id", "manifest", "git_revision", "propagator", "propagator_opts"]
   @string_fields ["run_id", "git_revision", "propagator"]
   @sha256_regex ~r/^[0-9a-f]{64}$/
 
@@ -17,25 +16,19 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanProvenanceContracts do
 
   defp validate_provenance(issues, provenance) do
     issues
-    |> require_fields("$.provenance", provenance, @required_fields)
     |> validate_string_fields(provenance)
-    |> expect_optional_type("$.provenance", provenance, "manifest", :map)
-    |> expect_optional_type("$.provenance", provenance, "propagator_opts", :map)
     |> validate_manifest(Map.get(provenance, "manifest"))
   end
 
   defp validate_string_fields(issues, provenance) do
     Enum.reduce(@string_fields, issues, fn field, acc ->
       acc
-      |> expect_optional_type("$.provenance", provenance, field, :binary)
       |> validate_non_empty("$.provenance.#{field}", Map.get(provenance, field))
     end)
   end
 
   defp validate_manifest(issues, %{} = manifest) do
     issues
-    |> expect_optional_type("$.provenance.manifest", manifest, "path", :binary)
-    |> expect_optional_type("$.provenance.manifest", manifest, "sha256", :binary)
     |> validate_non_empty("$.provenance.manifest.path", Map.get(manifest, "path"))
     |> validate_sha256(Map.get(manifest, "sha256"))
   end
