@@ -7,7 +7,7 @@ Status: DONE
 - READMEs for all 28 packages (generator `refactor/scripts/M4b/readmes.py`; mission_reference and dynamics edited in place), root README package map with mermaid graph and layer table, stale test paths and layering text in the top package README fixed.
 - `refactor/milestones/M4b.md` note appended.
 ## Gate
-`tools/gate orbital_artifact`: see commit log / below.
+`tools/gate orbital_artifact`: PASS (113 steps, 518s), after deleting stale builds.
 ## Targeted tests
 `orbital_bench` command_delivery_test: 14 passed.
 ## Oracle

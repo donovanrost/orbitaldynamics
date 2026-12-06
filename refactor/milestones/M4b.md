@@ -140,3 +140,5 @@ graph TD
   orbital_workbench --> orbital_mission_analysis
   orbital_workbench --> orbital_mission_reference
 ```
+
+Gate: `tools/gate orbital_artifact` PASS (113 steps).
