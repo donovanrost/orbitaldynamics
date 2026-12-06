@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "derives removed downlink demand from timeline diff reports inside result artifacts" do
     diff_report =

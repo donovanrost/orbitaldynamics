@@ -9,38 +9,56 @@
      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
-       "orbital_dynamics/contracts",
-       "orbital_dynamics/timeline",
-       "orbital_dynamics/timeline_feedback"
+       "orbital/timeline",
+       "orbital/timeline/activity_precondition_summary_spec/checks",
+       "orbital/timeline/activity_state_spec/checks",
+       "orbital/timeline/dependency_impact_summary_spec/checks",
+       "orbital/timeline/diff_report_spec/checks",
+       "orbital/timeline/diff_summary_spec/checks",
+       "orbital/timeline/integrity_report_spec/checks",
+       "orbital/timeline/lifecycle_state_summary_spec/checks",
+       "orbital/timeline/operational_timeline_report_spec/checks",
+       "orbital/timeline/publication_summary_spec/checks",
+       "orbital/timeline/revision_spec/checks"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts, [paths: ["orbital_dynamics/contracts"]]},
+  {:contracts, [paths: []]},
   # Shared fragments the specs nest.
-  {:artifact_fragments, [paths: ["orbital_dynamics/planning/artifact_fragments"]]},
+  {:artifact_fragments,
+   [
+     paths: [
+       "orbital/timeline/artifact_fragments"
+     ]
+   ]},
   # Artifact specs.
   {:artifact_specs,
    [
      paths: [
-       "orbital_dynamics/timeline/activity_approval_state_spec",
-       "orbital_dynamics/timeline/activity_lifecycle_state_spec",
-       "orbital_dynamics/timeline/activity_precondition_summary_spec",
-       "orbital_dynamics/timeline/activity_state_spec",
-       "orbital_dynamics/timeline/activity_status_state_spec",
-       "orbital_dynamics/timeline/dependency_impact_summary_spec",
-       "orbital_dynamics/timeline/diff_report_spec",
-       "orbital_dynamics/timeline/diff_summary_spec",
-       "orbital_dynamics/timeline/integrity_report_spec",
-       "orbital_dynamics/timeline/lifecycle_state_summary_spec",
-       "orbital_dynamics/timeline/operational_timeline_report_spec",
-       "orbital_dynamics/timeline/preservation_report_spec",
-       "orbital_dynamics/timeline/preservation_status_spec",
-       "orbital_dynamics/timeline/publication_summary_spec",
-       "orbital_dynamics/timeline/revision_spec",
-       "orbital_dynamics/timeline/transition_application_report_spec",
-       "orbital_dynamics/timeline/transition_application_summary_spec"
+       "orbital/timeline/activity_approval_state_spec",
+       "orbital/timeline/activity_lifecycle_state_spec",
+       "orbital/timeline/activity_precondition_summary_spec",
+       "orbital/timeline/activity_state_spec",
+       "orbital/timeline/activity_status_state_spec",
+       "orbital/timeline/dependency_impact_summary_spec",
+       "orbital/timeline/diff_report_spec",
+       "orbital/timeline/diff_summary_spec",
+       "orbital/timeline/integrity_report_spec",
+       "orbital/timeline/lifecycle_state_summary_spec",
+       "orbital/timeline/operational_timeline_report_spec",
+       "orbital/timeline/preservation_report_spec",
+       "orbital/timeline/preservation_status_spec",
+       "orbital/timeline/publication_summary_spec",
+       "orbital/timeline/revision_spec",
+       "orbital/timeline/transition_application_report_spec",
+       "orbital/timeline/transition_application_summary_spec"
      ]
    ]},
   # The package catalogue lists every contract module above.
-  {:catalog, [paths: ["orbital_dynamics/timeline/artifact_catalog"]]}
+  {:catalog,
+   [
+     paths: [
+       "orbital/timeline/artifact_catalog"
+     ]
+   ]}
 ]

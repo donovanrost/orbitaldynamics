@@ -183,21 +183,21 @@ defmodule OrbitalDynamics.Schema.CandidateRejectionContractsTest do
              %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schema, ["properties", "rejection_reason_counts", "propertyNames", "enum"]) ==
-             OrbitalDynamics.Timeline.capabilities().candidate_rejection_reasons
+             Orbital.Timeline.capabilities().candidate_rejection_reasons
 
     assert get_in(schema, [
              "properties",
              "required_operator_action_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().candidate_rejection_actions
+           ]) == Orbital.Timeline.capabilities().candidate_rejection_actions
 
     assert get_in(schema, [
              "properties",
              "candidate_ids_by_required_operator_action",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().candidate_rejection_actions
+           ]) == Orbital.Timeline.capabilities().candidate_rejection_actions
 
     assert get_in(schema, [
              "properties",

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.BranchComparisonReportSpec.Checks do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.BranchComparisonRowContracts
+  alias Orbital.Activity.Contracts.BranchComparisonRowContracts
 
   import Orbital.Artifact.CollectionValidation,
     only: [validate_rows: 4]

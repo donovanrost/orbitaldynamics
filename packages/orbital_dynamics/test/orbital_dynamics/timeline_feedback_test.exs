@@ -1,8 +1,10 @@
 defmodule OrbitalDynamics.TimelineFeedbackTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Activity
-  alias OrbitalDynamics.{Schema, Timeline, TimelineFeedback}
+  alias Orbital.Activity
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
+  alias Orbital.Timeline.Feedback, as: TimelineFeedback
 
   defmodule RejectingStableIdValidation do
     @moduledoc false
@@ -15,12 +17,12 @@ defmodule OrbitalDynamics.TimelineFeedbackTest do
 
     assert Orbital.Artifact.StableIdValidation.valid?(valid_id)
 
-    refute OrbitalDynamics.Timeline.Rows.valid?(
+    refute Orbital.Activity.Timeline.Rows.valid?(
              valid_id,
              RejectingStableIdValidation
            )
 
-    refute OrbitalDynamics.TimelineFeedback.RealizedIdentity.stable?(
+    refute Orbital.Timeline.Feedback.RealizedIdentity.stable?(
              valid_id,
              RejectingStableIdValidation
            )

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ContactAllocationContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Communications.ContactAllocation
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation
   alias OrbitalDynamics.Schema
 
   test "validates checked-in contact allocation summary fixture" do

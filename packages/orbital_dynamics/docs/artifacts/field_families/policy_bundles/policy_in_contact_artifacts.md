@@ -4,7 +4,7 @@
 
 `contact_intent.v2` exports timeline identity, nested approval-requirement, and
 approval-rule-match arrays, plus schema-visible `model_limits` copied from
-`OrbitalDynamics.Communications.ContactIntent.capabilities/0`, so contact
+`Orbital.Contacts.ContactPlanning.ContactIntent.capabilities/0`, so contact
 approval metadata follows the same policy, model-boundary, and timeline-link
 row shapes; executable validation checks those limits against the same
 capability metadata so standalone intent artifacts cannot drift from the
@@ -87,7 +87,7 @@ rule matches, and `policy_decision.v2` evidence as refreshed contact intents.
 
 ## Contact Filter Facade
 
-`OrbitalDynamics.Communications.ContactFilter` and the public
+`Orbital.Contacts.GroundNetwork.ContactFilter` and the public
 `OrbitalDynamics.filter_contact_candidates/3` and
 `OrbitalDynamics.contact_filter_report/3` facades expose the artifact-only
 ground-network availability model for standalone contact lists. They accept
@@ -118,7 +118,7 @@ but it does not create provider reservations, mutate schedules, execute
 commands, or cause otherwise available contacts to be suppressed.
 Reports emit schema-visible
 `model_limits` so import gates can inspect the model boundary directly.
-`OrbitalDynamics.ResourceFilter`
+`Orbital.Resources.ResourceFilter`
 and the public `OrbitalDynamics.filter_resource_candidates/3` and
 `OrbitalDynamics.resource_filter_report/3` facades expose that thin
 availability/margin model for standalone atom- or string-keyed candidate lists.

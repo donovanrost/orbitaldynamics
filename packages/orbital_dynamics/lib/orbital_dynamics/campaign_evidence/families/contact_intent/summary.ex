@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary do
   alias __MODULE__.DirectionRouting
   alias __MODULE__.Report
   alias Orbital.Lineage.Aggregate
-  alias OrbitalDynamics.Communications.ContactIntent, as: CommunicationsContactIntent
+  alias Orbital.Contacts.ContactPlanning.ContactIntent, as: CommunicationsContactIntent
 
   # Capacity pack demand copied from the raw intents' contact intent summary:
   # {summary field, demand field, normalization}.

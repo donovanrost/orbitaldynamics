@@ -5,7 +5,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "strategy carries mission-state timeline activity-precondition summaries into branch refresh requests" do
     precondition_summary =

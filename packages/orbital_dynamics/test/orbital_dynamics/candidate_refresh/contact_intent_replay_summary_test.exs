@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplaySummaryTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema}
-  alias OrbitalDynamics.Communications.ContactIntent
+  alias Orbital.Contacts.ContactPlanning.ContactIntent
 
   test "source report summary replays compact contact intent summaries" do
     direct_summary =

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendarTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
   alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "declares station calendar provider capabilities" do

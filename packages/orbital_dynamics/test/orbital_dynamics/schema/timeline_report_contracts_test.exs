@@ -438,35 +438,35 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
              "diff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_diff_statuses
+           ]) == Orbital.Timeline.capabilities().timeline_diff_statuses
 
     assert get_in(schema, [
              "properties",
              "required_operator_action_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_diff_required_operator_actions
+           ]) == Orbital.Timeline.capabilities().timeline_diff_required_operator_actions
 
     assert get_in(schema, [
              "properties",
              "transition_decision_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().transition_decisions
+           ]) == Orbital.Timeline.capabilities().transition_decisions
 
     assert get_in(schema, [
              "properties",
              "status_transition_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().lifecycle_transition_types
+           ]) == Orbital.Timeline.capabilities().lifecycle_transition_types
 
     assert get_in(schema, [
              "properties",
              "approval_transition_category_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().approval_transition_categories
+           ]) == Orbital.Timeline.capabilities().approval_transition_categories
 
     assert get_in(schema, [
              "properties",
@@ -577,7 +577,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
           "protection_reason" => "activity is mutable"
         }
       ],
-      "model_limits" => OrbitalDynamics.Timeline.model_limits(),
+      "model_limits" => Orbital.Timeline.model_limits(),
       "applications" => [
         Map.merge(source_diff, %{
           "transition_decision" => "review",
@@ -1453,21 +1453,21 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
     assert get_in(schema, ["properties", "source", "type"]) == "string"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, [
              "properties",
              "application_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().transition_application_statuses
+           ]) == Orbital.Timeline.capabilities().transition_application_statuses
 
     assert get_in(schema, [
              "properties",
              "transition_decision_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().transition_decisions
+           ]) == Orbital.Timeline.capabilities().transition_decisions
 
     assert get_in(schema, [
              "properties",
@@ -1475,14 +1475,14 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
              "propertyNames",
              "enum"
            ]) ==
-             OrbitalDynamics.Timeline.capabilities().transition_decision_required_operator_actions
+             Orbital.Timeline.capabilities().transition_decision_required_operator_actions
 
     assert get_in(schema, [
              "properties",
              "status_transition_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().lifecycle_transition_types
+           ]) == Orbital.Timeline.capabilities().lifecycle_transition_types
 
     assert get_in(schema, [
              "properties",
@@ -1506,7 +1506,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
              "selected_timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(schema, ["properties", "source_activity_count"]) ==
              %{"type" => "integer", "minimum" => 0}
@@ -1592,7 +1592,7 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
              "properties",
              "approval_status",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().approval_statuses
+           ]) == Orbital.Timeline.capabilities().approval_statuses
 
     assert get_in(schema, [
              "properties",

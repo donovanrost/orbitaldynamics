@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Communications.ContactIntent
+  alias Orbital.Contacts.ContactPlanning.ContactIntent
   alias OrbitalDynamics.Schema
 
   test "strategy carries mission-state contact intent summaries into branch refresh requests" do

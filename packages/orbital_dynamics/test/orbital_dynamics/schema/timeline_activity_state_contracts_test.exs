@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
              Enum.map(
-               OrbitalDynamics.TimelineFeedback.capabilities().known_limits,
+               Orbital.Timeline.Feedback.capabilities().known_limits,
                &Atom.to_string/1
              )
 
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
              "timeline_feedback_report.v2"
            ]
 
-    capabilities = OrbitalDynamics.TimelineFeedback.capabilities()
+    capabilities = Orbital.Timeline.Feedback.capabilities()
 
     assert get_in(schema, ["properties", "state_status", "enum"]) ==
              ["empty", "review_required" | capabilities.report_statuses]
@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
       metadata: %{timeline_id: :"timeline:downlink_equator"}
     }
 
-    valid_state = OrbitalDynamics.TimelineFeedback.activity_state(planned, realized)
+    valid_state = Orbital.Timeline.Feedback.activity_state(planned, realized)
 
     assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
              Schema.validate_artifact(valid_state)
@@ -434,10 +434,10 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     assert get_in(schema, ["properties", "validation_level", "const"]) == "artifact_contract"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert_timeline_activity_state_assumptions_schema(
       schema,
@@ -445,7 +445,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     )
 
     assert get_in(schema, ["properties", "transition_decision", "enum"]) ==
-             OrbitalDynamics.Timeline.capabilities().transition_decisions
+             Orbital.Timeline.capabilities().transition_decisions
 
     assert get_in(schema, ["properties", "operator_action_reason", "type"]) == "string"
     assert get_in(schema, ["properties", "planned_status_category", "type"]) == "string"
@@ -567,10 +567,10 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     assert get_in(schema, ["properties", "validation_level", "const"]) == "artifact_contract"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert_timeline_activity_state_assumptions_schema(
       schema,
@@ -578,7 +578,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     )
 
     assert get_in(schema, ["properties", "transition_decision", "enum"]) ==
-             OrbitalDynamics.Timeline.capabilities().transition_decisions
+             Orbital.Timeline.capabilities().transition_decisions
 
     assert get_in(schema, ["properties", "operator_action_reason", "type"]) == "string"
     assert get_in(schema, ["properties", "planned_approval_category", "type"]) == "string"
@@ -720,13 +720,13 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     )
 
     assert get_in(schema, ["properties", "transition_decision", "enum"]) ==
-             OrbitalDynamics.Timeline.capabilities().transition_decisions
+             Orbital.Timeline.capabilities().transition_decisions
 
     assert get_in(schema, ["properties", "status_transition_decision", "enum"]) ==
-             OrbitalDynamics.Timeline.capabilities().transition_decisions
+             Orbital.Timeline.capabilities().transition_decisions
 
     assert get_in(schema, ["properties", "approval_transition_decision", "enum"]) ==
-             OrbitalDynamics.Timeline.capabilities().transition_decisions
+             Orbital.Timeline.capabilities().transition_decisions
 
     assert get_in(schema, ["properties", "planned_status_category", "type"]) == "string"
     assert get_in(schema, ["properties", "realized_status_category", "type"]) == "string"
@@ -926,7 +926,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     assert get_in(schema, ["properties", "validation_level", "const"]) == "artifact_contract"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.Timeline.model_limits()
+             Orbital.Timeline.model_limits()
 
     assert get_in(schema, ["properties", "source", "type"]) == "string"
 
@@ -1021,7 +1021,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
       }
     ]
 
-    summary = OrbitalDynamics.Timeline.lifecycle_state_summary(planned, realized)
+    summary = Orbital.Timeline.lifecycle_state_summary(planned, realized)
 
     assert {:ok, %{"schema_contract" => "timeline_lifecycle_state_summary.v1"}} =
              Schema.validate_artifact(summary)
@@ -1260,7 +1260,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
              }
            } = summary
 
-    assert model_limits == OrbitalDynamics.Timeline.model_limits()
+    assert model_limits == Orbital.Timeline.model_limits()
 
     assert [
              %{

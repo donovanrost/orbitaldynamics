@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "source report summary replays compact timeline transition application summaries" do
     source = [

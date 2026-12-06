@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "builds timeline transition application import rows for review gated changes" do
     source = [
@@ -56,7 +58,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
     ]
 
     report =
-      OrbitalDynamics.Timeline.transition_application_report(source, replacement,
+      Orbital.Timeline.transition_application_report(source, replacement,
         source: "timeline_transition_application_report"
       )
 
@@ -450,7 +452,7 @@ defmodule OrbitalDynamics.SchedulerHandoffTimelineTransitionTest do
 
     manifest =
       source
-      |> OrbitalDynamics.Timeline.transition_application_report(replacement,
+      |> Orbital.Timeline.transition_application_report(replacement,
         source: "timeline_transition_application_report"
       )
       |> HandoffManifest.from_timeline_transition_application_report()

@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanScoreContracts do
     ]
 
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization
-  alias OrbitalDynamics.Contracts.ActivityContracts
+  alias Orbital.Activity.Contracts.ActivityContracts
   alias Orbital.Artifact.StableIdValidation
 
   @required_aggregate_terms ~w(activity_score activity_count_penalty)

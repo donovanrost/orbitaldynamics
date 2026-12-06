@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Checks do
       issues,
       path,
       artifact,
-      OrbitalDynamics.Timeline.FeedbackVocabulary.model_limits(),
+      Orbital.Timeline.FeedbackVocabulary.model_limits(),
       fn acc, _package -> acc end
     )
   end

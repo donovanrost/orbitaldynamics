@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceWindowLineageSpec do
   # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
-      OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_source_window_lineage_semantics(
+      Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_source_window_lineage_semantics(
         [],
         path,
         artifact

@@ -536,7 +536,7 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
         path,
         %{} = summary
       ) do
-    OrbitalDynamics.Timeline.PublicationSummarySpec.Checks.validate(
+    Orbital.Timeline.PublicationSummarySpec.Checks.validate(
       issues,
       path,
       summary

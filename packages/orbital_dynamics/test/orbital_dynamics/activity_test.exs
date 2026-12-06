@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.ActivityTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Foundation.Frame
-  alias OrbitalDynamics.Activity
+  alias Orbital.Activity
 
   test "declares typed activity capabilities" do
     assert %{
@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.ActivityTest do
     activity_status_values = Enum.map(activity_statuses, &Atom.to_string/1)
 
     assert MapSet.subset?(
-             MapSet.new(OrbitalDynamics.Timeline.capabilities().activity_statuses),
+             MapSet.new(Orbital.Timeline.capabilities().activity_statuses),
              MapSet.new(activity_status_values)
            )
   end

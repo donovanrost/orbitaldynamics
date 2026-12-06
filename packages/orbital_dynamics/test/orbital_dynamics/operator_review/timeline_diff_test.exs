@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "builds review package from operator-relevant timeline diff rows" do
     report = %{

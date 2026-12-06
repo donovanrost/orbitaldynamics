@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Validation.RuntimeObservations.DownlinkLinkBudget do
   @moduledoc "Observations of the `downlink_link_budget` artifact contract that need runtime domain code."
 
-  alias OrbitalDynamics.Communications.DownlinkLinkBudget
+  alias Orbital.Link.DownlinkLinkBudget
 
   def build(%{} = artifact) do
     artifact = stringify_keys(artifact)

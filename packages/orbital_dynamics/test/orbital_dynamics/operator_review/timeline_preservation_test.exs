@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.OperatorReview.TimelinePreservationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "timeline preservation artifacts become operator review rows" do
     activities = [

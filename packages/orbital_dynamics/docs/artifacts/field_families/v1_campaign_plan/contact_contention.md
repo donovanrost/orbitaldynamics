@@ -30,7 +30,7 @@ single-station overlaps on the existing station-contention path. When a contact
 does not declare `spacecraft_id`, the planner-native `scenario_id` is used as
 the spacecraft scope for this artifact-only contention check. The same behavior
 is available through
-`OrbitalDynamics.Communications.ContactContention` and the public
+`Orbital.Contacts.ContactPlanning.ContactContention` and the public
 `OrbitalDynamics.contact_contention_report/2`,
 `OrbitalDynamics.annotate_contact_contention/2`, and
 `OrbitalDynamics.contact_contention_resolution_report/3` facades for
@@ -148,7 +148,7 @@ keeping review/import queue totals discrete. It also cross-checks
 counts, invalid-contact IDs, and `recommendation_count` against the emitted
 group, invalid-input, and recommendation rows.
 Executable validation also checks both report-level `model_limits` arrays
-against `OrbitalDynamics.Communications.ContactContention.capabilities/0`, so
+against `Orbital.Contacts.ContactPlanning.ContactContention.capabilities/0`, so
 saved contention and advisory-resolution artifacts stay aligned with the shared
 artifact-only model boundary.
 For deterministic resolution recommendations, executable validation also

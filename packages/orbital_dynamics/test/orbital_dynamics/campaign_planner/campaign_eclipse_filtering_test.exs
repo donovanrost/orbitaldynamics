@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "eclipse filtering only compares windows within the candidate scenario" do
     result_set =

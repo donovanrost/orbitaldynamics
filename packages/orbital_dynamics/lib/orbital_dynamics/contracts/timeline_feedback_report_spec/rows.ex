@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Rows do
 
   field :activity_id, :stable_id, required: true
 
-  field :status, enum({OrbitalDynamics.TimelineFeedback, :capabilities, [], :report_statuses}),
+  field :status, enum({Orbital.Timeline.Feedback, :capabilities, [], :report_statuses}),
     required: true
 
   field :actual_data_rate_throughput_derivation, :object do
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Rows do
   field :execution_uncertainty_status, :string
 
   field :feedback_kind,
-        enum({OrbitalDynamics.TimelineFeedback, :capabilities, [], :feedback_kinds})
+        enum({Orbital.Timeline.Feedback, :capabilities, [], :feedback_kinds})
 
   field :frame_loss_rate, :number, min: 0.0, max: 1.0
   field :ground_station_id, :stable_id
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Rows do
   field :maneuver_success_factor_source, :string
 
   field :match_strategy,
-        enum({OrbitalDynamics.TimelineFeedback, :capabilities, [], :match_strategies})
+        enum({Orbital.Timeline.Feedback, :capabilities, [], :match_strategies})
 
   field :mode, :string
   field :mode_match_status, :string
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.Rows do
   field :planned_protection_category, :string
 
   field :planned_protection_decision,
-        enum({OrbitalDynamics.TimelineFeedback, :capabilities, [], :planned_protection_decisions})
+        enum({Orbital.Timeline.Feedback, :capabilities, [], :planned_protection_decisions})
 
   field :planned_protection_reason, :string
   field :planned_required_authority, :string

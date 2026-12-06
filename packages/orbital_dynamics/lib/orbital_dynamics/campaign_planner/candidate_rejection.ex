@@ -5,8 +5,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
 
   alias Orbital.Artifact.Encoding
 
-  @candidate_rejection_schema_contract OrbitalDynamics.Timeline.Model.candidate_rejection_schema_contract()
-  @candidate_rejection_reasons OrbitalDynamics.Timeline.Model.candidate_rejection_reasons()
+  @candidate_rejection_schema_contract Orbital.Activity.Timeline.Model.candidate_rejection_schema_contract()
+  @candidate_rejection_reasons Orbital.Activity.Timeline.Model.candidate_rejection_reasons()
 
   @doc """
   Builds a `candidate_rejection_report.v2` from candidate activities.
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
       "candidate_ids_by_required_operator_action" =>
         candidate_ids_by_required_operator_action(rows),
       "required_operator_action_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(rows, "required_operator_action"),
+        Orbital.Activity.Timeline.Rows.count_by(rows, "required_operator_action"),
       "model_limits" => [
         "artifact_only",
         "does_not_select_candidates",
@@ -95,10 +95,9 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
 
   defp candidate_rejection_row({candidate, sequence}) do
     {activity, timeline_row} =
-      case OrbitalDynamics.Activity.Normalize.activity_input_to_map(candidate, sequence) do
+      case Orbital.Activity.Normalize.activity_input_to_map(candidate, sequence) do
         {:ok, activity} ->
-          {activity,
-           OrbitalDynamics.Activity.Normalize.operational_timeline_row(activity, sequence)}
+          {activity, Orbital.Activity.Normalize.operational_timeline_row(activity, sequence)}
 
         {:error, row} ->
           {%{}, row}
@@ -126,17 +125,17 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
       "reviewable" => reviewable,
       "required_operator_action" => action,
       "violated_constraint" =>
-        OrbitalDynamics.Activity.Normalize.first_scalar_string(activity, [
+        Orbital.Activity.Normalize.first_scalar_string(activity, [
           "violated_constraint",
           "constraint"
         ]),
       "required_margin" =>
-        OrbitalDynamics.Activity.Normalize.first_number(activity, [
+        Orbital.Activity.Normalize.first_number(activity, [
           "required_margin",
           "required_margin_value"
         ]),
       "actual_margin" =>
-        OrbitalDynamics.Activity.Normalize.first_number(activity, [
+        Orbital.Activity.Normalize.first_number(activity, [
           "actual_margin",
           "observed_margin"
         ]),
@@ -148,7 +147,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
 
   defp candidate_id(activity, timeline_row, sequence) do
     [
-      OrbitalDynamics.Activity.Normalize.first_scalar_string(activity, [
+      Orbital.Activity.Normalize.first_scalar_string(activity, [
         "candidate_id",
         "id",
         "activity_id"
@@ -156,7 +155,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
       timeline_row["activity_id"],
       "candidate:#{sequence}"
     ]
-    |> Enum.find(&(is_binary(&1) and OrbitalDynamics.Activity.Normalize.stable_activity_id?(&1)))
+    |> Enum.find(&(is_binary(&1) and Orbital.Activity.Normalize.stable_activity_id?(&1)))
   end
 
   defp candidate_rejection_reasons(activity, timeline_row) do
@@ -167,20 +166,20 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
   end
 
   defp declared_candidate_rejection_reasons(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.declared(
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.declared(
       activity,
       @candidate_rejection_reasons
     )
   end
 
   defp declared_rejection_reason_values(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.declared_values(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.declared_values(activity)
   end
 
   defp candidate_reviewable?(_activity, []), do: false
 
   defp candidate_reviewable?(activity, _reasons) do
-    case OrbitalDynamics.Activity.Normalize.first_boolean(activity, [
+    case Orbital.Activity.Normalize.first_boolean(activity, [
            "reviewable",
            "candidate_reviewable"
          ]) do
@@ -221,47 +220,47 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRejection do
   defp maybe_add_reason(reasons, _condition, _reason), do: reasons
 
   defp station_unavailable?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.station_unavailable?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.station_unavailable?(activity)
   end
 
   defp station_reserved?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.station_reserved?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.station_reserved?(activity)
   end
 
   defp station_capacity_reduced?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.station_capacity_reduced?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.station_capacity_reduced?(activity)
   end
 
   defp locked_overlap?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.locked_overlap?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.locked_overlap?(activity)
   end
 
   defp negative_margin?(activity, fields) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.negative_margin?(activity, fields)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.negative_margin?(activity, fields)
   end
 
   defp contact_too_short?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.contact_too_short?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.contact_too_short?(activity)
   end
 
   defp policy_blocked?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.policy_blocked?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.policy_blocked?(activity)
   end
 
   defp stale_state?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.stale_state?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.stale_state?(activity)
   end
 
   defp model_incompatible?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.model_incompatible?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.model_incompatible?(activity)
   end
 
   defp quality_gate_failed?(activity) do
-    OrbitalDynamics.Timeline.CandidateRejectionVocabulary.quality_gate_failed?(activity)
+    Orbital.Activity.Timeline.CandidateRejectionVocabulary.quality_gate_failed?(activity)
   end
 
   defp first_boolean(activity, fields) do
-    OrbitalDynamics.Activity.Normalize.BooleanPolicy.first_boolean(activity, fields)
+    Orbital.Activity.Normalize.BooleanPolicy.first_boolean(activity, fields)
   end
 
   defp reason_counts(rows) do

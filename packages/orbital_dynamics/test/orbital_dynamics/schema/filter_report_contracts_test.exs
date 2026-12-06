@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Communications.ContactFilter, ResourceFilter, Schema}
+  alias Orbital.Contacts.GroundNetwork.ContactFilter
+  alias Orbital.Resources.ResourceFilter
+  alias OrbitalDynamics.Schema
 
   test "validates standalone contact and resource filter report fixtures" do
     contact_filter_report = read_json!("study_results/contact_filter_report_v2.json")

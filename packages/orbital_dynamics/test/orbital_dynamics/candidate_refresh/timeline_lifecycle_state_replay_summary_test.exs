@@ -1,7 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "source report summary replays timeline lifecycle-state summaries" do
     planned = [

@@ -3,7 +3,10 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.{Communications.StationCalendar, OperationalReadiness, Schema, Validation}
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
+  alias OrbitalDynamics.OperationalReadiness
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Validation
 
   test "exports nested validation reference fixture report schemas" do
     assert {:ok, schema} = Schema.json_schema("validation_reference_fixture_report.v1")

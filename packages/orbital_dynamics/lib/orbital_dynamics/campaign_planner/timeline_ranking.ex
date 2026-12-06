@@ -11,8 +11,8 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelineRanking do
     ScalarValues
   }
 
-  alias OrbitalDynamics.ResourceProjection
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Resources.ResourceProjection
+  alias Orbital.Timeline
 
   def ranked_timeline(scenario_id, candidates, constraints, policy, campaign) do
     max_activities =

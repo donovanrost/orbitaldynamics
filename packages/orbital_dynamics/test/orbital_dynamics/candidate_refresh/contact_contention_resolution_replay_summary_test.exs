@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
 
   alias OrbitalDynamics.{CandidateRefresh, Schema}
 
-  alias OrbitalDynamics.Communications.ContactContention
+  alias Orbital.Contacts.ContactPlanning.ContactContention
 
   test "contact contention resolution replay preserves direct compact summaries as source provenance" do
     resolution_summary = %{

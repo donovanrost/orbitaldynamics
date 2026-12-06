@@ -1,4 +1,4 @@
-defmodule Orbital.Foundation.ContactDirection do
+defmodule Orbital.Activity.ContactDirection do
   @moduledoc """
   Contact direction vocabulary shared by communications planning, activities,
   resource planning and candidate refresh.

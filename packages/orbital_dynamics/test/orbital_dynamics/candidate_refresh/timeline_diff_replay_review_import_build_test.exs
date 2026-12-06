@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "replays timeline diff rows from operator review packages" do
     diff_report =

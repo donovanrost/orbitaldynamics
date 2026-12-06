@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
 
   alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
   alias Orbital.Studies.MissionPlan
-  alias OrbitalDynamics.Activity
+  alias Orbital.Activity
 
   alias Orbital.Foundation.CentralBody
   alias Orbital.Foundation.Epoch
@@ -695,7 +695,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert delta_v_km_s == [0.0, 0.01, 0.0]
 
     assert recommendation_model_limits ==
-             OrbitalDynamics.ManeuverReview.recommendation_model_limits()
+             Orbital.Governance.ManeuverReview.recommendation_model_limits()
 
     assert %{
              "schema_contract" => "maneuver_review_report.v2",

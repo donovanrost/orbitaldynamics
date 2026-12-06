@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFeedbackSchedulerHandoffRepla
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
-  alias OrbitalDynamics.ResourceFilter
+  alias Orbital.Resources.ResourceFilter
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
 

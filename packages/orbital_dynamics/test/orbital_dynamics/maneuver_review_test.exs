@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.ManeuverReviewTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, ManeuverReview, OperatorReview, Schema}
+  alias OrbitalDynamics.HandoffManifest
+  alias Orbital.Governance.ManeuverReview
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
   alias Orbital.Artifact.JsonSafety
 
   test "declares artifact-only maneuver review capabilities" do

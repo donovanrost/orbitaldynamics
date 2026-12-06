@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Studies.MissionPlan
-  alias OrbitalDynamics.Activity
+  alias Orbital.Activity
 
   alias Orbital.{
     Foundation.Epoch,
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              "collection_latency_objective_types" => ["max latency", "customer_delivery"]
            } = Activity.to_artifact_map(activity)
 
-    report = OrbitalDynamics.Timeline.operational_report([activity])
+    report = Orbital.Timeline.operational_report([activity])
 
     assert %{
              "activity_context" => %{
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              "observation_objective_types" => ["target coverage", "image_quality"]
            } = Activity.to_artifact_map(activity)
 
-    report = OrbitalDynamics.Timeline.operational_report([activity])
+    report = Orbital.Timeline.operational_report([activity])
 
     assert %{
              "activity_context" => %{
@@ -277,7 +277,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              "capacity_pack_capacity_fraction" => 0.4
            } = Activity.to_artifact_map(activity)
 
-    report = OrbitalDynamics.Timeline.operational_report([activity])
+    report = Orbital.Timeline.operational_report([activity])
 
     assert %{
              "activity_context" => %{
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              "station_calendar_trust_boundary_status" => "declared"
            } = Activity.to_artifact_map(activity)
 
-    report = OrbitalDynamics.Timeline.operational_report([activity])
+    report = Orbital.Timeline.operational_report([activity])
 
     assert %{
              "activity_context" => %{
@@ -385,7 +385,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = Activity.to_artifact_map(activity)
 
-    report = OrbitalDynamics.Timeline.operational_report([activity])
+    report = Orbital.Timeline.operational_report([activity])
 
     assert %{
              "activity_context" => %{
@@ -438,7 +438,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              "station_reservation_match_status" => "owner_matched"
            } = Activity.to_artifact_map(activity)
 
-    report = OrbitalDynamics.Timeline.operational_report([activity])
+    report = Orbital.Timeline.operational_report([activity])
 
     assert %{
              "activity_context" => %{
@@ -530,7 +530,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              "station_contention_status" => "Reserved Overlap"
            } = Activity.to_artifact_map(activity)
 
-    report = OrbitalDynamics.Timeline.operational_report([activity])
+    report = Orbital.Timeline.operational_report([activity])
 
     assert %{
              "activity_context" => %{
@@ -605,7 +605,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              "station_calendar_reservation_statuses" => ["Confirmed", "pending_review"]
            } = Activity.to_artifact_map(activity)
 
-    report = OrbitalDynamics.Timeline.operational_report([activity])
+    report = Orbital.Timeline.operational_report([activity])
 
     assert %{
              "activity_context" => %{

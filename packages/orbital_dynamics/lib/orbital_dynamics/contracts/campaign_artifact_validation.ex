@@ -1,28 +1,26 @@
 defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{
-    SchedulerHandoffValidation,
-    CampaignDecisionSupportValidation,
-    CampaignPlanContracts,
-    CampaignRepairContracts,
-    CampaignStrategyContracts,
-    CandidateRefreshReportContracts,
-    CommandWindowValidation,
-    ContactIntentValidation,
-    DecisionSupportValidation,
-    OperationalTimelineValidation,
-    OperatorReviewValidation,
-    PolicyValidation,
-    ProviderCounterofferValidation,
-    RealizedStateValidation,
-    ResourceValidation,
-    SchemaOperationsValidation,
-    TimelineArtifactValidation,
-    TimelineContextValidation,
-    TimelineSourceValidation,
-    ValidationArtifactValidation
-  }
+  alias OrbitalDynamics.Contracts.SchedulerHandoffValidation
+  alias OrbitalDynamics.Contracts.CampaignDecisionSupportValidation
+  alias OrbitalDynamics.Contracts.CampaignPlanContracts
+  alias OrbitalDynamics.Contracts.CampaignRepairContracts
+  alias OrbitalDynamics.Contracts.CampaignStrategyContracts
+  alias OrbitalDynamics.Contracts.CandidateRefreshReportContracts
+  alias OrbitalDynamics.Contracts.CommandWindowValidation
+  alias OrbitalDynamics.Contracts.ContactIntentValidation
+  alias OrbitalDynamics.Contracts.DecisionSupportValidation
+  alias Orbital.Timeline.Contracts.OperationalTimelineValidation
+  alias OrbitalDynamics.Contracts.OperatorReviewValidation
+  alias Orbital.Governance.Contracts.PolicyValidation
+  alias OrbitalDynamics.Contracts.ProviderCounterofferValidation
+  alias OrbitalDynamics.Contracts.RealizedStateValidation
+  alias Orbital.Resources.Contracts.ResourceValidation
+  alias OrbitalDynamics.Contracts.SchemaOperationsValidation
+  alias OrbitalDynamics.Contracts.TimelineArtifactValidation
+  alias Orbital.Timeline.Contracts.TimelineContextValidation
+  alias OrbitalDynamics.Contracts.TimelineSourceValidation
+  alias OrbitalDynamics.Contracts.ValidationArtifactValidation
 
   @campaign_plan "campaign_plan.v2"
   @strategy_recommendation "strategy_recommendation.v2"
@@ -87,8 +85,8 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       issues,
       path,
       recommendation,
-      &OrbitalDynamics.Contracts.BranchEventContracts.validate_summary_fields/3,
-      &OrbitalDynamics.Contracts.ScopedDownlinkContextContracts.validate/3
+      &Orbital.Activity.Contracts.BranchEventContracts.validate_summary_fields/3,
+      &Orbital.Activity.Contracts.ScopedDownlinkContextContracts.validate/3
     )
   end
 
@@ -100,11 +98,11 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       expect_type: &Orbital.Artifact.PrimitiveValidation.expect_type/5,
       expect_optional_type: &Orbital.Artifact.PrimitiveValidation.expect_optional_type/5,
       validate_optional_contact_contention_report:
-        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_contention_report/2,
+        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_contention_report/2,
       validate_optional_contact_contention_resolution_report:
-        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_contention_resolution_report/2,
+        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_contention_resolution_report/2,
       validate_optional_station_calendar_report:
-        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_calendar_report/2,
+        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_calendar_report/2,
       validate_optional_objective_tradeoff_report:
         &CampaignDecisionSupportValidation.validate_optional_objective_tradeoff_report/2,
       validate_optional_objective_satisfaction_report:
@@ -112,7 +110,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_operational_timeline_report:
         &OperationalTimelineValidation.validate_optional_report/2,
       validate_optional_timeline_transition_application_report:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_report/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_report/3,
       validate_optional_operator_review_package:
         &OperatorReviewValidation.validate_optional_package/2,
       validate_optional_operational_readiness_report:
@@ -124,13 +122,13 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_constraint_report:
         &CampaignDecisionSupportValidation.validate_optional_constraint_report/2,
       validate_optional_contact_allocation_report:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_report/2,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_report/2,
       validate_optional_scheduler_handoff_manifest:
         &SchedulerHandoffValidation.validate_optional_manifest/2,
       validate_optional_command_window_report:
         &CommandWindowValidation.validate_optional_report/2,
       validate_optional_link_capacity_report:
-        &OrbitalDynamics.Communications.LinkCapacity.Checks.validate_optional_report/2,
+        &Orbital.Contacts.ContactPlanning.LinkCapacity.Checks.validate_optional_report/2,
       validate_optional_resource_projection_report:
         &ResourceValidation.validate_optional_resource_projection_report/3,
       validate_optional_resource_projection_flow_summary:
@@ -144,11 +142,11 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_score_term_report:
         &CampaignDecisionSupportValidation.validate_optional_score_term_report/2,
       validate_rows: &Orbital.Artifact.CollectionValidation.validate_rows/4,
-      validate_activity: &OrbitalDynamics.Contracts.ActivityContracts.validate/3,
+      validate_activity: &Orbital.Activity.Contracts.ActivityContracts.validate/3,
       validate_proposed_contact: &OrbitalDynamics.Contracts.ProposedContactContracts.validate/3,
       validate_contact_intent: &OrbitalDynamics.Contracts.ContactIntentContracts.validate/3,
       validate_optional_contact_filter_report:
-        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_filter_report/2
+        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_filter_report/2
     ]
   end
 
@@ -178,16 +176,16 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
         &RealizedStateValidation.validate_optional_snapshot/3,
       validate_rows: &Orbital.Artifact.CollectionValidation.validate_rows/4,
       validate_optional_rows: &Orbital.Artifact.CollectionValidation.validate_optional_rows/4,
-      validate_activity: &OrbitalDynamics.Contracts.ActivityContracts.validate/3,
+      validate_activity: &Orbital.Activity.Contracts.ActivityContracts.validate/3,
       validate_candidate_activity:
         &OrbitalDynamics.CandidateRefresh.CandidateActivitySpec.Checks.validate/3,
       validate_policy_rule_match: &PolicyValidation.validate_rule_match/3,
       validate_contact_intent: &OrbitalDynamics.Contracts.ContactIntentContracts.validate/3,
       validate_optional_contact_intent_summary:
         &ContactIntentValidation.validate_optional_summary/3,
-      validate_resource_summary: &OrbitalDynamics.ResourceSummary.ReportSpec.Checks.validate/3,
+      validate_resource_summary: &Orbital.Resources.ResourceSummary.ReportSpec.Checks.validate/3,
       validate_optional_contact_filter_report:
-        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_filter_report/3,
+        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_filter_report/3,
       validate_optional_resource_filter_report:
         &ResourceValidation.validate_optional_resource_filter_report/3,
       validate_optional_resource_filter_summary:
@@ -225,9 +223,9 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_operational_timeline_report:
         &OperationalTimelineValidation.validate_optional_report/2,
       validate_optional_timeline_transition_application_report:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_report/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_report/3,
       validate_optional_timeline_transition_application_summary_source:
-        &OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
+        &Orbital.Timeline.TransitionApplicationChecks.validate_optional_timeline_transition_application_summary_source/3,
       validate_optional_source_command_window_report:
         &CommandWindowValidation.validate_optional_report_at_path/3,
       validate_optional_source_maneuver_review_report:
@@ -285,19 +283,19 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_source_objective_satisfaction_report:
         &CampaignDecisionSupportValidation.validate_optional_objective_satisfaction_report_at/3,
       validate_optional_contact_allocation_report:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_report/2,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_report/2,
       validate_optional_score_term_report:
         &CampaignDecisionSupportValidation.validate_optional_score_term_report/2,
       validate_optional_source_score_term_report:
         &CampaignDecisionSupportValidation.validate_optional_score_term_report_at/3,
       validate_optional_link_capacity_report:
-        &OrbitalDynamics.Communications.LinkCapacity.Checks.validate_optional_report/2,
+        &Orbital.Contacts.ContactPlanning.LinkCapacity.Checks.validate_optional_report/2,
       validate_optional_source_link_capacity_report:
-        &OrbitalDynamics.Communications.LinkCapacity.Checks.validate_optional_report_at/3,
+        &Orbital.Contacts.ContactPlanning.LinkCapacity.Checks.validate_optional_report_at/3,
       validate_optional_source_link_capacity_summary:
-        &OrbitalDynamics.Communications.LinkCapacity.Checks.validate_optional_summary_at/3,
+        &Orbital.Contacts.ContactPlanning.LinkCapacity.Checks.validate_optional_summary_at/3,
       validate_optional_source_relay_data_path_summary:
-        &OrbitalDynamics.Communications.LinkCapacity.Checks.validate_optional_relay_data_path_summary_at/3,
+        &Orbital.Contacts.ContactPlanning.LinkCapacity.Checks.validate_optional_relay_data_path_summary_at/3,
       validate_optional_candidate_diff_report:
         &OrbitalDynamics.CandidateRefresh.DiffChecks.validate_optional_report/3,
       validate_optional_candidate_refresh_provenance:
@@ -305,7 +303,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_validation_records:
         &ValidationArtifactValidation.validate_optional_validation_records/3,
       validate_optional_source_window_lineage:
-        &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/3,
+        &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_optional_source_window_lineage/3,
       validate_optional_source_refreshed_windows:
         &OrbitalDynamics.CandidateRefresh.WindowChecks.validate_optional_refreshed_windows/3,
       validate_optional_candidate_rejection_report:
@@ -315,47 +313,47 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
       validate_optional_refresh_budget_report:
         &OrbitalDynamics.CandidateRefresh.RefreshBudgetReportSpec.Checks.validate_optional/3,
       validate_optional_source_contact_allocation_report:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_report_at/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_report_at/3,
       validate_optional_source_contact_allocation_summary:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_summary/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_summary/3,
       validate_optional_source_contact_allocation_summaries:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_summaries/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_summaries/3,
       validate_optional_source_contact_allocation_station_pressure_summary:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_station_pressure_summary/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_station_pressure_summary/3,
       validate_optional_source_contact_allocation_station_pressure_summaries:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_station_pressure_summaries/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_station_pressure_summaries/3,
       validate_optional_source_contact_allocation_reservation_conflict_summary:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_reservation_conflict_summary/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_reservation_conflict_summary/3,
       validate_optional_source_contact_allocation_reservation_conflict_summaries:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_reservation_conflict_summaries/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_reservation_conflict_summaries/3,
       validate_optional_source_contact_allocation_capacity_pack_summary:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_capacity_pack_summary/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_capacity_pack_summary/3,
       validate_optional_source_contact_allocation_capacity_pack_summaries:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_capacity_pack_summaries/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_capacity_pack_summaries/3,
       validate_optional_source_contact_allocation_provider_reservation_request_summary:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_provider_reservation_request_summary/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_provider_reservation_request_summary/3,
       validate_optional_source_contact_allocation_provider_reservation_request_summaries:
-        &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_provider_reservation_request_summaries/3,
+        &Orbital.Contacts.ContactPlanning.ContactAllocation.Checks.validate_optional_provider_reservation_request_summaries/3,
       validate_optional_source_contact_contention_report:
-        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_contention_report/3,
+        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_contention_report/3,
       validate_optional_source_contact_contention_resolution_report:
-        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_contention_resolution_report/3,
+        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_contention_resolution_report/3,
       validate_optional_source_contact_contention_resolution_summary:
-        &OrbitalDynamics.Communications.ContactContention.Checks.validate_optional_contention_resolution_summary/3,
+        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_contention_resolution_summary/3,
       validate_optional_source_station_reservation_report:
-        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_report/3,
+        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_report/3,
       validate_optional_source_station_reservation_review_summary:
-        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_review_summary/3,
+        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_review_summary/3,
       validate_optional_source_station_reservation_hold_import_readiness_summary:
-        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_hold_import_readiness_summary/3,
+        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_hold_import_readiness_summary/3,
       validate_optional_source_station_reservation_hold_summary:
-        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_hold_summary/3,
+        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_hold_summary/3,
       validate_optional_source_station_calendar_precedence_summary:
-        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_calendar_precedence_summary/3,
+        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_calendar_precedence_summary/3,
       validate_optional_source_station_calendar_provider:
-        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_calendar_provider/3,
+        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_calendar_provider/3,
       validate_optional_station_calendar_report:
-        &OrbitalDynamics.Communications.StationCalendar.Checks.validate_optional_calendar_report/3,
+        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_calendar_report/3,
       validate_plan_delta: &OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Checks.validate/3,
       validate_approval_requirement: &PolicyValidation.validate_approval_requirement/3,
       validate_policy_decision: &PolicyValidation.validate_decision/3,

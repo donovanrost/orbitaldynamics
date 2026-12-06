@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ReportSpec.RealizedActivity do
   field :id, :stable_id, required: true
 
   field :status,
-        enum({OrbitalDynamics.TimelineFeedback, :capabilities, [], :supported_realized_statuses}),
+        enum({Orbital.Timeline.Feedback, :capabilities, [], :supported_realized_statuses}),
         required: true
 
   field :activity_type, :string

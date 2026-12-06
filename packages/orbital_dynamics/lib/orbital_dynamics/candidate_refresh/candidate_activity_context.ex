@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.CandidateActivityContext do
   @moduledoc false
 
-  alias OrbitalDynamics.Activity.Normalize
+  alias Orbital.Activity.Normalize
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common
 
   @objective_context_fields [

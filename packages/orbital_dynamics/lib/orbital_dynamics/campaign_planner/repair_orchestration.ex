@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairOrchestration do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.{ContactAllocation, LinkCapacity}
+  alias Orbital.Contacts.ContactPlanning.{ContactAllocation, LinkCapacity}
   alias OrbitalDynamics.Constraints.CampaignLocal, as: CampaignLocalConstraint
 
   alias OrbitalDynamics.CampaignPlanner.{
@@ -21,7 +21,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOrchestration do
     StrategyPolicyNormalization
   }
 
-  alias OrbitalDynamics.{Policy, ResourceProjection, Timeline, TimelineFeedbackReport}
+  alias Orbital.Governance.Policy
+  alias Orbital.Resources.ResourceProjection
+  alias Orbital.Timeline
+  alias OrbitalDynamics.TimelineFeedbackReport
 
   def run(%{} = request) do
     prior_plan = request.prior_plan

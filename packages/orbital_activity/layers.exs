@@ -9,25 +9,31 @@
      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
-       "orbital/activity/contact_direction",
-       "orbital_dynamics/activity",
-       "orbital_dynamics/activity_template_catalog",
-       "orbital_dynamics/contracts",
-       "orbital_dynamics/timeline"
+       "orbital/activity"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts, [paths: ["orbital_dynamics/contracts"]]},
+  {:contracts, [paths: []]},
   # Shared fragments the specs nest.
-  {:artifact_fragments, [paths: ["orbital_dynamics/planning/artifact_fragments"]]},
+  {:artifact_fragments,
+   [
+     paths: [
+       "orbital/activity/artifact_fragments"
+     ]
+   ]},
   # Artifact specs.
   {:artifact_specs,
    [
      paths: [
-       "orbital_dynamics/activity/planned_activity_spec",
-       "orbital_dynamics/activity_template_catalog/template_spec"
+       "orbital/activity/planned_activity_spec",
+       "orbital/activity/template_catalog/template_spec"
      ]
    ]},
   # The package catalogue lists every contract module above.
-  {:catalog, [paths: ["orbital_dynamics/activity/artifact_catalog"]]}
+  {:catalog,
+   [
+     paths: [
+       "orbital/activity/artifact_catalog"
+     ]
+   ]}
 ]

@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackReviewImpo
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "replays operational timeline feedback rows from operator review packages" do
     report =

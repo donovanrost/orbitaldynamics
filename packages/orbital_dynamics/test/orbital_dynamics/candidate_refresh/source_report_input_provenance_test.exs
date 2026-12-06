@@ -3,14 +3,12 @@ Code.ensure_loaded!(OrbitalDynamics.CandidateRefresh.SourceReportInputProvenance
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{
-    CandidateRefresh,
-    Schema,
-    Timeline,
-    Validation
-  }
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
+  alias OrbitalDynamics.Validation
 
-  alias OrbitalDynamics.Communications.CommandWindow
+  alias Orbital.Contacts.ContactPlanning.CommandWindow
   import OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceFixture
 
   test "preserves candidate refresh source report input provenance" do

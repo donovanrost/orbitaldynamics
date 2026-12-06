@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CapabilitiesTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Communications.{ContactAllocation, ContactFilter}
+  alias Orbital.Contacts.{ContactPlanning.ContactAllocation, GroundNetwork.ContactFilter}
 
   alias Orbital.{
     Astro.Propagators.J2,
@@ -13,7 +13,8 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     PropagatorsNx.TwoBodyNxCompiled
   }
 
-  alias OrbitalDynamics.{ResourceFilter, Schema}
+  alias Orbital.Resources.ResourceFilter
+  alias OrbitalDynamics.Schema
 
   test "public capability catalog exposes declared model metadata by product area" do
     catalog = OrbitalDynamics.capability_catalog()
@@ -98,7 +99,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert :contact_intent_from_activity! in catalog.operations.contact_intent.public_facades
     assert :contact_intent_summary in catalog.operations.contact_intent.public_facades
     assert :resource_filter_policy in catalog.operations.resource_filter.public_facades
-    assert catalog.operations.policy == OrbitalDynamics.Policy.capabilities()
+    assert catalog.operations.policy == Orbital.Governance.Policy.capabilities()
     assert catalog.operations.scheduler_handoff == OrbitalDynamics.HandoffManifest.capabilities()
 
     assert catalog.constraints.artifact_metric ==
@@ -241,7 +242,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
            ]
 
     supported_activity_types =
-      OrbitalDynamics.Timeline.capabilities().supported_activity_types
+      Orbital.Timeline.capabilities().supported_activity_types
       |> MapSet.new()
 
     for template <- templates do

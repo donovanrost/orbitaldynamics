@@ -5,7 +5,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineTransitionApplicationS
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "strategy carries mission-state timeline transition-application summaries into branch refresh requests" do
     protected_source = %{

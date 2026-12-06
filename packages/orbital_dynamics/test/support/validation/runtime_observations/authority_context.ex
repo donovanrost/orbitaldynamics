@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Validation.RuntimeObservations.AuthorityContext do
   @moduledoc "Observations of the `authority_context` artifact contract that need runtime domain code."
 
-  alias OrbitalDynamics.AuthorityContext
+  alias Orbital.Governance.AuthorityContext
 
   def build(%{} = artifact) do
     artifact = stringify_keys(artifact)

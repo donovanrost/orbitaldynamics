@@ -20,7 +20,7 @@ defmodule OrbitalContacts.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      env: [artifact_catalogs: [OrbitalDynamics.Contacts.ArtifactCatalog]]
+      env: [artifact_catalogs: [Orbital.Contacts.ArtifactCatalog]]
     ]
   end
 

@@ -215,21 +215,21 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
     assert schema["properties"]["id"]["pattern"]
 
     assert schema["properties"]["activity_type"]["enum"] ==
-             OrbitalDynamics.Timeline.capabilities().supported_activity_types
+             Orbital.Timeline.capabilities().supported_activity_types
 
     assert schema["properties"]["template_version"]["minimum"] == 1
     assert schema["properties"]["validation_level"]["const"] == "artifact_contract"
 
     assert schema["properties"]["precondition_hints"]["items"]["properties"][
              "precondition_type"
-           ]["enum"] == OrbitalDynamics.Timeline.capabilities().activity_precondition_types
+           ]["enum"] == Orbital.Timeline.capabilities().activity_precondition_types
 
     assert schema["properties"]["subsystem_state_hints"]["properties"]["required_states"][
              "items"
            ]["required"] == ["subsystem", "state"]
 
     assert schema["properties"]["lifecycle_defaults"]["properties"]["status"]["enum"] ==
-             OrbitalDynamics.Timeline.capabilities().activity_statuses
+             Orbital.Timeline.capabilities().activity_statuses
 
     template = %{
       "schema_contract" => "activity_template.v1",

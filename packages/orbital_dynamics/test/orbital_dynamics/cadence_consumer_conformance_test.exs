@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   use ExUnit.Case, async: false
 
-  alias OrbitalDynamics.AuthorityContext
+  alias Orbital.Governance.AuthorityContext
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.Cadence
   alias OrbitalDynamics.Cadence.Adapter

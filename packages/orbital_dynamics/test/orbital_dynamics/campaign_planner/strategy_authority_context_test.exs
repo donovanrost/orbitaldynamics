@@ -5,7 +5,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{AuthorityContext, Policy, Schema}
+  alias Orbital.Governance.AuthorityContext
+  alias Orbital.Governance.Policy
+  alias OrbitalDynamics.Schema
 
   test "authority_context.v1 is deterministic, schema-valid, and revision-sensitive" do
     attrs = authority_attrs("authority-revision-17")

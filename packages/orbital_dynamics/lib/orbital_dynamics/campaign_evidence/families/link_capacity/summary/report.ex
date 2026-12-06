@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Summary.Report 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Counts
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
-  alias OrbitalDynamics.Communications.LinkCapacity, as: CommunicationsLinkCapacity
+  alias Orbital.Contacts.ContactPlanning.LinkCapacity, as: CommunicationsLinkCapacity
 
   @link_capacity_summary "link_capacity_summary.v2"
   @relay_data_path_summary "relay_data_path_summary.v1"

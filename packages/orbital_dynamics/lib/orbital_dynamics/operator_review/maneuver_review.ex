@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverReview do
 
   def recommendation_rows(recommendation, source \\ "maneuver_recommendation") do
     report =
-      OrbitalDynamics.ManeuverReview.report([recommendation],
+      Orbital.Governance.ManeuverReview.report([recommendation],
         source: source,
         source_artifact_id:
           Map.get(recommendation, "id") || Map.get(recommendation, "maneuver_id")
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverReview do
       []
     else
       recommendations
-      |> OrbitalDynamics.ManeuverReview.report(
+      |> Orbital.Governance.ManeuverReview.report(
         source: "result_artifact.maneuver_recommendations",
         source_artifact_id: result_artifact_id(artifact)
       )

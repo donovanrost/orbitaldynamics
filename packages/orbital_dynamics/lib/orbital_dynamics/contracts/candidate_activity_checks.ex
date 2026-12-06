@@ -22,8 +22,8 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivitySpec.Checks do
 
   def validate(issues, path, activity) do
     issues
-    |> OrbitalDynamics.Contracts.ActivityContracts.validate(path, activity)
-    |> OrbitalDynamics.Contracts.SchemaContractField.validate_optional(
+    |> Orbital.Activity.Contracts.ActivityContracts.validate(path, activity)
+    |> Orbital.Governance.Contracts.SchemaContractField.validate_optional(
       path,
       activity,
       "candidate_activity.v2"

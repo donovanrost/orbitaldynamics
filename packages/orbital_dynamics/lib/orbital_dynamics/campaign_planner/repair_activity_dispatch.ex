@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairActivityDispatch do
     RepairReplacementTransitions
   }
 
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   @realized_preserved_executed_statuses ~w(completed executed partial)
   @realized_failure_statuses ~w(missed failed canceled cancelled rejected)

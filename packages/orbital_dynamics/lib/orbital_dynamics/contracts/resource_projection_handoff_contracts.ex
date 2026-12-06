@@ -345,22 +345,22 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionHandoffContracts do
   defp battery_handoff_flow_values(flow_rows) do
     %{
       "total_battery_energy_consumed_wh" =>
-        OrbitalDynamics.Contracts.ResourceProjectionNumericContracts.sum_flow_number(
+        Orbital.Resources.Contracts.ResourceProjectionNumericContracts.sum_flow_number(
           flow_rows,
           "battery_energy_consumed_wh"
         ),
       "total_battery_energy_generated_wh" =>
-        OrbitalDynamics.Contracts.ResourceProjectionNumericContracts.sum_flow_number(
+        Orbital.Resources.Contracts.ResourceProjectionNumericContracts.sum_flow_number(
           flow_rows,
           "battery_energy_generated_wh"
         ),
       "net_battery_energy_delta_wh" =>
-        OrbitalDynamics.Contracts.ResourceProjectionNumericContracts.sum_flow_number(
+        Orbital.Resources.Contracts.ResourceProjectionNumericContracts.sum_flow_number(
           flow_rows,
           "battery_energy_delta_wh"
         ),
       "peak_battery_overuse_wh" =>
-        OrbitalDynamics.Contracts.ResourceProjectionNumericContracts.max_flow_number(
+        Orbital.Resources.Contracts.ResourceProjectionNumericContracts.max_flow_number(
           flow_rows,
           "battery_overuse_wh"
         )

@@ -17,7 +17,7 @@ defmodule Orbital.Studies.Manifest do
   alias Orbital.Foundation.Epoch
   alias Orbital.Foundation.SurfaceSite
   alias Orbital.Astro.Scenario
-  alias OrbitalDynamics.ResourceSummary
+  alias Orbital.Resources.ResourceSummary
   alias Orbital.Foundation.Spacecraft
   alias Orbital.Foundation.StateVector
   alias Orbital.Studies.Study

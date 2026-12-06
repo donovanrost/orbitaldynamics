@@ -24,8 +24,8 @@ defmodule OrbitalDynamics.CandidateRefresh.DiffChecks do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Contracts.ChangeFieldContracts
-  alias OrbitalDynamics.Contracts.ScopedContextFieldContracts
+  alias Orbital.Activity.Contracts.ChangeFieldContracts
+  alias Orbital.Activity.Contracts.ScopedContextFieldContracts
   alias Orbital.Artifact.CollectionAggregation
 
   def validate_optional_report(issues, _path, nil), do: issues
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DiffChecks do
       path <> ".source_window_lineage",
       Map.get(report, "source_window_lineage"),
       fn acc, row_path, row ->
-        OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_source_window_lineage(
+        Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_source_window_lineage(
           acc,
           row_path,
           row
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DiffChecks do
       path <> ".source_window_lineage",
       Map.get(report, "source_window_lineage"),
       fn acc, row_path, row ->
-        OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_source_window_lineage_semantics(
+        Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_source_window_lineage_semantics(
           acc,
           row_path,
           row

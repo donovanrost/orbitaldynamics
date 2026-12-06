@@ -160,7 +160,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
              &(&1["path"] == "$.mission_plans.[].activities.[].activity_type")
            )["enum"] ==
              Enum.map(
-               OrbitalDynamics.Activity.capabilities().activity_types,
+               Orbital.Activity.capabilities().activity_types,
                &to_string/1
              )
              |> Enum.sort()

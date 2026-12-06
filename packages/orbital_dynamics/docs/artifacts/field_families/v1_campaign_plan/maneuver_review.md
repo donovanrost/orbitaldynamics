@@ -7,7 +7,7 @@ magnitude, approval status, required operator action, source recommendation,
 declared/missing execution-uncertainty metadata, optional maneuver-success
 confidence factors, and the no-command-execution boundary. Executable
 validation checks report-level `model_limits` against
-`OrbitalDynamics.ManeuverReview.capabilities/0`, so standalone maneuver review
+`Orbital.Governance.ManeuverReview.capabilities/0`, so standalone maneuver review
 tables cannot drift from the no-command-execution/no-schedule-mutation
 boundary while still passing schema lint. Report-level maneuver, review-required,
 invalid-recommendation, and declared/missing uncertainty counts are now checked

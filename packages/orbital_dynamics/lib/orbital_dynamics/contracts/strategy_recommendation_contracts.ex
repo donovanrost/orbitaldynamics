@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.SchemaContractField
+  alias Orbital.Governance.Contracts.SchemaContractField
 
   import Orbital.Artifact.CollectionValidation, only: [validate_optional_rows: 4]
 
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Contracts.StrategyRecommendationContracts do
     |> expect_optional_type(path, recommendation, "authority_context_evaluation", :map)
     |> expect_optional_type(path, recommendation, "eligibility_status", :binary)
     |> expect_optional_type(path, recommendation, "counterfactual", :map)
-    |> OrbitalDynamics.AuthorityContext.ContextSpec.Checks.validate_recommendation_boundary(
+    |> Orbital.Governance.AuthorityContext.ContextSpec.Checks.validate_recommendation_boundary(
       path,
       recommendation
     )

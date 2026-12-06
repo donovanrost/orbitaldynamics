@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackBuildTest 
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "derives contact and throughput feedback from source operational timeline reports" do
     report =

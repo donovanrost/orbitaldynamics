@@ -85,7 +85,7 @@ counts.
 - Row-level `timeline_integrity_issue_count` values follow the same non-negative
   integer executable contract as the exported row schema.
 - Report-level `model_limits` runtime validation and JSON Schema exports pin
-  the exact list from `OrbitalDynamics.Timeline.model_limits/0`.
+  the exact list from `Orbital.Timeline.model_limits/0`.
 
 ## Timeline diff report
 
@@ -106,7 +106,7 @@ timelines.
 - Non-negative bounds apply to transition/diff scalar counters and duplicate
   timeline-identity counters.
 - Report-level `model_limits` runtime validation and JSON Schema exports pin
-  the exact list from `OrbitalDynamics.Timeline.model_limits/0`.
+  the exact list from `Orbital.Timeline.model_limits/0`.
 
 ### Diff summary triage surface
 

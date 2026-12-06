@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
     activity = stringify_keys(activity || %{})
 
     report =
-      OrbitalDynamics.Timeline.operational_report([activity],
+      Orbital.Timeline.operational_report([activity],
         source: "planned_activity",
         source_assumption: "standalone planned_activity.v2 row"
       )

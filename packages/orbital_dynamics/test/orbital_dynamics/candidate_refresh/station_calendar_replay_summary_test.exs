@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarReplaySummaryTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
 
   test "station calendar replay preserves direct precedence summaries as station-calendar provenance" do
     contacts = [

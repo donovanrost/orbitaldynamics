@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtures do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.Communications.ContactContention
+  alias Orbital.Contacts.ContactPlanning.ContactContention
 
   def contact_filter_report_fixture_observations do
     "contact_filter_report.v2"

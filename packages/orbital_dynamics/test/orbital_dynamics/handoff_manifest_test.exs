@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.HandoffManifestTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Policy
+  alias Orbital.Governance.Policy
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "declares artifact-only import manifest capabilities" do
     assert %{

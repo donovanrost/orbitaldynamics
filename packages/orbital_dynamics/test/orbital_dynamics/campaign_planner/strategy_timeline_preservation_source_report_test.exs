@@ -5,7 +5,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreservationSourceRepo
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{Schema, Timeline}
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "strategy derives branch pressure from timeline preservation reports and statuses" do
     preservation_report = fn prefix, trust_boundary ->

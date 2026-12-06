@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.ContactIntentRoutingContracts
+  alias Orbital.Contacts.Contracts.ContactIntentRoutingContracts
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [

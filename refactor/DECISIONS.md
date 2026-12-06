@@ -745,3 +745,21 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Tests that used a stale `X.v2` as an invalid mutation of a `.v1` artifact (`contact_intent.v2`, `timeline_diff_report.v2`, `schema_version 2`) now use `.v1` / `1`.
 - `test/fixtures/equivalence/operational_readiness_report.v2.json` was re-recorded from the spec validator (`refactor/scripts/F8/rerecord_readiness_snapshot.exs`): the evenly spaced sample of base artifacts (found in `study_results`) changed with the regenerated study results, so the retired validator's per-base outcomes no longer line up. The mutation outcomes are unchanged in kind. The spec was proven equivalent in C5g; this snapshot no longer is an independent check for that one contract.
 - `study_manifest.v2` (JSON-schema family of the manifest) keeps the manifest input `schema_version` at 1: that number versions the user-authored manifest, not the exported schema.
+
+## DEC-R2-1: mix task names after rename barrier 2
+- Only task in the seven R2 packages: `orbital_dynamics.policy.export` (orbital_governance, module `Mix.Tasks.OrbitalDynamics.Policy.Export`) -> `orbital.policy.export` (module `Mix.Tasks.Orbital.Policy.Export`, file `lib/mix/tasks/orbital.policy.export.ex`). References updated in the oracle job (`policy_bundles`), oracle README, dynamics README and docs. Its test stays in orbital_dynamics (file renamed to `orbital.policy.export_test.exs`, module name unchanged), as with the R1 lint test.
+  | old | new |
+  |---|---|
+  | orbital_dynamics.policy.export | orbital.policy.export |
+
+## DEC-R2-2: R2 map corrections and identity entries
+- `orbital_governance.exs` had two junk entries from a bad regex in F7 (`Orbital.Governance -> Orbital.Governance.ce`, `UnsupportedEvidence -> Orbital.Governance.nce`): removed; the nested `AuthorityContext.UnsupportedEvidence` is covered by the `AuthorityContext` prefix.
+- Four test modules (`*ArtifactSpecsTest`, `ResourceContractsEquivalenceTest`) and `CommandDeliveryTest` (the orbital_contacts test that lived under `MissionAnalysis.Scheduling`, renamed to `Orbital.Contacts.CommandDeliveryTest`) got entries.
+- The eight `Communications.*Test` modules still in orbital_dynamics (command window, contact allocation/contention/filter/intent, downlink link budget, link capacity, station calendar) had F5/F7 map entries that would have renamed top-package tests into `Orbital.Contacts.*`/`Orbital.Link.*`. They were removed from the maps and `keep.exs` now holds identity entries for them plus `OrbitalDynamics.TimelineFeedback.ReportSpec` (top-package specs under the renamed `TimelineFeedback` prefix). R1's four keep entries no longer apply and were dropped. Drop the new ones in R3.
+- Files whose path did not follow their module (spec `x_spec/x_spec.ex`, `x_checks.ex` holding `X.Checks`) were moved to the path of their new module (`refactor/scripts/R2/move_mismatched.py`, 75 files).
+
+## DEC-R2-3: governance policy bundles resolved with `Application.app_dir/2`
+- `Orbital.Governance.Policy` read `priv/policy_bundles` at compile time through `Path.expand("../../priv/...", __DIR__)`, which broke when the file moved one level deeper. It now uses `Application.app_dir(:orbital_governance, "priv/policy_bundles")` (works at compile time because the app's `_build` dir is on the code path). No other `__DIR__`/`priv` path in lib/ of the seven packages. One test fixture path in orbital_resources (`../fixtures` -> `../../fixtures`) moved with its test.
+
+## DEC-R2-4: layers.exs rewrite
+- `refactor/scripts/R2/rewrite_layers.py` (R1's script with rename detection at 10%, ties resolved to the first layer like the checker, and entries kept when another layer has a path between them and their cover). Result: `Checks` files that moved under `*_spec/` keep their old layer through explicit paths; the `contracts` layer in activity/contacts/governance/resources/timeline, which was a dead duplicate of an `ops_planning` path (the first layer wins ties), is now an empty `paths: []` (behaviour unchanged; a later node can give contracts their own layer).

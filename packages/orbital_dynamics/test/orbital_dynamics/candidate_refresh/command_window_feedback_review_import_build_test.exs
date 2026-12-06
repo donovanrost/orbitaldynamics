@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
 
-  alias OrbitalDynamics.Communications.CommandWindow
+  alias Orbital.Contacts.ContactPlanning.CommandWindow
 
   test "replays command window feedback rows from scheduler handoff manifests" do
     report =

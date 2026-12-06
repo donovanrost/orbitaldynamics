@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffRowHandoffCallbacks do
       validate_scheduler_handoff_source_review_score_term_handoff_matches:
         &OrbitalDynamics.Contracts.OptimizationHandoffContracts.validate_scheduler_handoff_source_review_score_term_matches/3,
       validate_scheduler_handoff_source_review_station_calendar_handoff_matches:
-        &OrbitalDynamics.Contracts.StationCalendarHandoffContracts.validate_scheduler_handoff_source_review_matches/3,
+        &Orbital.Contacts.Contracts.StationCalendarHandoffContracts.validate_scheduler_handoff_source_review_matches/3,
       validate_scheduler_handoff_source_review_strategy_recommendation_handoff_matches:
         &OrbitalDynamics.Contracts.StrategyHandoffContracts.validate_scheduler_handoff_source_review_strategy_recommendation_matches/3,
       validate_scheduler_handoff_source_review_strategy_tradeoff_handoff_matches:
@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.Contracts.SchedulerHandoffRowHandoffCallbacks do
       validate_source_quality_gate_row_handoff_matches:
         &OrbitalDynamics.Contracts.QualityGateHandoffContracts.validate_row_matches_source/3,
       validate_station_calendar_handoff_matches_source:
-        &OrbitalDynamics.Contracts.StationCalendarHandoffContracts.validate_matches_source/3,
+        &Orbital.Contacts.Contracts.StationCalendarHandoffContracts.validate_matches_source/3,
       validate_strategy_branch_comparison_handoff_matches_source:
         &OrbitalDynamics.Contracts.StrategyHandoffContracts.validate_branch_comparison_matches_source/3,
       validate_strategy_recommendation_handoff_matches_source:

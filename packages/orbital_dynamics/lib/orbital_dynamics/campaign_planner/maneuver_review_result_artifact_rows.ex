@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverReviewResultArtifactRows do
 
       recommendations ->
         recommendations
-        |> OrbitalDynamics.ManeuverReview.report(
+        |> Orbital.Governance.ManeuverReview.report(
           source: "result_artifact.maneuver_recommendations",
           source_artifact_id: source_id(artifact)
         )

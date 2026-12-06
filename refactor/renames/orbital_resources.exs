@@ -62,5 +62,6 @@
   {"OrbitalDynamics.Contracts.ResourceValidation", "Orbital.Resources.Contracts.ResourceValidation"},
   {"OrbitalDynamics.Contracts.SourceWindowLineageContracts", "Orbital.Resources.Contracts.SourceWindowLineageContracts"},
   {"OrbitalDynamics.Contracts.SuppressedCandidateContracts", "Orbital.Resources.Contracts.SuppressedCandidateContracts"},
-  {"OrbitalDynamics.Resources.ArtifactCatalog", "Orbital.Resources.ArtifactCatalog"}
+  {"OrbitalDynamics.Resources.ArtifactCatalog", "Orbital.Resources.ArtifactCatalog"},
+  {"OrbitalDynamics.ResourceContractsEquivalenceTest", "Orbital.Resources.ResourceContractsEquivalenceTest"}
 ]

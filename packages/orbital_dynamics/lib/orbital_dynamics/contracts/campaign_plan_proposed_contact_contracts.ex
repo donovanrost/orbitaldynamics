@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanProposedContactContracts do
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   alias OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization
-  alias OrbitalDynamics.Contracts.ActivityContracts
+  alias Orbital.Activity.Contracts.ActivityContracts
 
   def validate(issues, artifact) when is_map(artifact) do
     candidates = Map.get(artifact, "candidate_activities")

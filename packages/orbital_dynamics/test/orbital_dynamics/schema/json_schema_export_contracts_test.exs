@@ -1447,10 +1447,10 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
              "string"
 
     assert get_in(row_schema, ["properties", "diff_status", "enum"]) ==
-             OrbitalDynamics.Timeline.capabilities().timeline_diff_statuses
+             Orbital.Timeline.capabilities().timeline_diff_statuses
 
     assert get_in(row_schema, ["properties", "transition_decision", "enum"]) ==
-             OrbitalDynamics.Timeline.capabilities().transition_decisions
+             Orbital.Timeline.capabilities().transition_decisions
   end
 
   test "exports nested objective tradeoff report row schema" do

@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary do
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
-  alias OrbitalDynamics.Communications.ContactAllocation, as: CommunicationsContactAllocation
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation, as: CommunicationsContactAllocation
 
   import OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common,
     only: [

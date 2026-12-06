@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.TimelineRevisionReplayTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "identical replay returns the same named replacement revision" do
     {source, replacement} = timeline_pair()

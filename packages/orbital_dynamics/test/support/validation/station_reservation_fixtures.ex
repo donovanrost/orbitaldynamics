@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Validation.StationReservationFixtures do
   alias Orbital.Evidence
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
 
   def station_calendar_report_fixture_observations do
     "station_calendar_report.v2"

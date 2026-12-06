@@ -1,7 +1,7 @@
 # Link Capacity Report
 
 `link_capacity_report.v2` is available through
-`OrbitalDynamics.Communications.LinkCapacity` and the public
+`Orbital.Contacts.ContactPlanning.LinkCapacity` and the public
 `OrbitalDynamics.link_capacity_report/3` facade for standalone atom- or
 string-keyed contact inputs. It groups native `downlink` rows and
 `planned_contact` rows whose direction is `downlink` by station, preserves
@@ -130,7 +130,7 @@ the compact handoff. None of this treats feedback, station-calendar capacity
 context, or reservation context as a
 link-budget model, provider reservation write, or schedule mutation.
 Executable validation checks report-level `model_limits` against
-`OrbitalDynamics.Communications.LinkCapacity.capabilities/0`, keeping saved
+`Orbital.Contacts.ContactPlanning.LinkCapacity.capabilities/0`, keeping saved
 artifacts aligned with the producer's declared fixed-rate summary boundary.
 Executable validation treats link-capacity contact/selection/actual-throughput
 cardinality fields as integer counts, cross-checks count fields against their

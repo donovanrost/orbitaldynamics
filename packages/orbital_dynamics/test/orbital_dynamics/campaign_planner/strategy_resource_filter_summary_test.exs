@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceFilterSummaryTest do
           %{"resource_summary_id" => "#{prefix}_bad_resource_summary"}
         ]
       }
-      |> OrbitalDynamics.ResourceFilter.summary()
+      |> Orbital.Resources.ResourceFilter.summary()
       |> Map.put("provenance", %{"trust_boundary" => trust_boundary})
     end
 

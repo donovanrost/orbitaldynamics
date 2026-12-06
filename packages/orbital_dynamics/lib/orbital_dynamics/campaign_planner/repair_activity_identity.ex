@@ -5,9 +5,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairActivityIdentity do
 
   alias OrbitalDynamics.CampaignPlanner.{ActivityTiming, DownlinkActivityNormalization}
 
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
-  def context(activity), do: OrbitalDynamics.Activity.Normalize.activity_context(activity)
+  def context(activity), do: Orbital.Activity.Normalize.activity_context(activity)
 
   def timeline_link(source_activity, replacement_activity),
     do: Timeline.timeline_link(source_activity, replacement_activity)

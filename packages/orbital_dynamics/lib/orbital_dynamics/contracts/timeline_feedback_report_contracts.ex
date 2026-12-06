@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Contracts.TimelineFeedbackReportContracts do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{OperationalFeedbackContracts, ReconciliationRowContracts}
+  alias OrbitalDynamics.Contracts.OperationalFeedbackContracts
+  alias Orbital.Timeline.Contracts.ReconciliationRowContracts
 
   import Orbital.Artifact.CollectionAggregation, only: [frequency_map: 2]
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]

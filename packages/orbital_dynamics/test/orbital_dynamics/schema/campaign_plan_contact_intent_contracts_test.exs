@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Communications.ContactIntent
+  alias Orbital.Contacts.ContactPlanning.ContactIntent
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Contracts.CampaignPlanContactIntentContracts
 

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFiltering do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.{ResourceFilter, ResourceSummary}
+  alias Orbital.Resources.{ResourceFilter, ResourceSummary}
 
   def summary_inputs(refresh, operational_feedback) do
     {summaries, invalid_summaries} =

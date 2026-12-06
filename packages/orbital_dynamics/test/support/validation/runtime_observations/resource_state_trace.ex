@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Validation.RuntimeObservations.ResourceStateTrace do
   @moduledoc "Observations of the `resource_state_trace` artifact contract that need runtime domain code."
 
-  alias OrbitalDynamics.ResourceStateTrace
+  alias Orbital.Resources.ResourceStateTrace
 
   def build(%{} = artifact) do
     artifact = stringify_keys(artifact)

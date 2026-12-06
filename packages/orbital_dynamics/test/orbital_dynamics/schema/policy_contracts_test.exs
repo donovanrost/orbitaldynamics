@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Schema.PolicyContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Policy, Schema}
+  alias Orbital.Governance.Policy
+  alias OrbitalDynamics.Schema
 
   test "validates checked-in operational policy examples" do
     policy_bundle = read_json!("study_results/policy_bundle_v2.json")

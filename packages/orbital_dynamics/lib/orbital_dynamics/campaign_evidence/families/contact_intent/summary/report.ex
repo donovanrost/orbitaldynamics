@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary.Report
   alias OrbitalDynamics.CandidateRefresh.StationAvailability
   alias OrbitalDynamics.CandidateRefresh.StationCapacity
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding
-  alias OrbitalDynamics.Communications.ContactIntent, as: CommunicationsContactIntent
+  alias Orbital.Contacts.ContactPlanning.ContactIntent, as: CommunicationsContactIntent
 
   ## Raw contact intents
 

@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRejectionReportContracts do
       validate_string_list_items: 4
     ]
 
-  alias OrbitalDynamics.Contracts.ActivityContextContracts
+  alias Orbital.Activity.Contracts.ActivityContextContracts
   alias Orbital.Artifact.CollectionAggregation
 
   def validate(issues, path, report, candidate_rejection_report_model_limits)
@@ -437,13 +437,13 @@ defmodule OrbitalDynamics.Contracts.CandidateRejectionReportContracts do
   end
 
   defp candidate_rejection_reasons,
-    do: OrbitalDynamics.Timeline.capabilities().candidate_rejection_reasons
+    do: Orbital.Timeline.capabilities().candidate_rejection_reasons
 
   defp candidate_rejection_actions,
-    do: OrbitalDynamics.Timeline.capabilities().candidate_rejection_actions
+    do: Orbital.Timeline.capabilities().candidate_rejection_actions
 
   defp operational_kinds,
-    do: OrbitalDynamics.Timeline.capabilities().operational_kinds
+    do: Orbital.Timeline.capabilities().operational_kinds
 
   defp validate_optional_activity_context(issues, path, map, field),
     do: ActivityContextContracts.validate_optional(issues, path, map, field)

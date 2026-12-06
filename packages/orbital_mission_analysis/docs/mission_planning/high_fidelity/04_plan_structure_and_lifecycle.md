@@ -224,7 +224,7 @@ rows, separating ready-to-record preservation evidence from review-required
 invalid or changed protected activity evidence. Generated preservation reports
 and single-activity statuses also carry the timeline model-limit list, and
 runtime validation plus schema export pin that list against
-`OrbitalDynamics.Timeline.model_limits/0`.
+`Orbital.Timeline.model_limits/0`.
 Single-activity lifecycle-state helpers provide a smaller review/import
 preflight for adapters that only need normalized planned/realized status,
 approval, lock, executed, and protection evidence without applying a repair plan

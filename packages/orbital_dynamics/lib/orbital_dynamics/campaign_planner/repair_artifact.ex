@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.RepairArtifact do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.CommandWindow
+  alias Orbital.Contacts.ContactPlanning.CommandWindow
 
   alias OrbitalDynamics.CampaignPlanner.{
     RepairCandidateDiff,
@@ -13,7 +13,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairArtifact do
     StrategyPolicyNormalization
   }
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Timeline
 
   @schema_version 3
 

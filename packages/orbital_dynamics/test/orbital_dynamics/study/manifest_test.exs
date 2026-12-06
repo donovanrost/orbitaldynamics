@@ -200,19 +200,19 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            }
 
     assert Enum.sort(mission_plan_activity_properties["type"]["enum"]) ==
-             OrbitalDynamics.Activity.capabilities().activity_types
+             Orbital.Activity.capabilities().activity_types
              |> Enum.map(&Atom.to_string/1)
              |> Enum.sort()
 
     assert Enum.sort(mission_plan_activity_properties["activity_type"]["enum"]) ==
-             OrbitalDynamics.Activity.capabilities().activity_types
+             Orbital.Activity.capabilities().activity_types
              |> Enum.map(&Atom.to_string/1)
              |> Enum.sort()
 
     direction_enum = mission_plan_activity_properties["direction"]["enum"]
 
     assert Enum.all?(
-             OrbitalDynamics.Activity.capabilities().contact_directions,
+             Orbital.Activity.capabilities().contact_directions,
              &(Atom.to_string(&1) in direction_enum)
            )
 

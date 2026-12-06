@@ -20,7 +20,7 @@ such as `contact_result`, `command_result`, `observation_result`, and
 schema-typed review rows; scheduler handoff builders apply the same normalization
 to schema-typed import rows and activity-context handoffs.
 Executable validation checks `operational_timeline_report.v2` report-level
-`model_limits` against `OrbitalDynamics.Timeline.model_limits/0`, keeping the
+`model_limits` against `Orbital.Timeline.model_limits/0`, keeping the
 no-mutation and no-command-execution boundary machine-checkable.
 Executable validation checks `operator_review_package.v2` package-level
 `model_limits` against `OrbitalDynamics.OperatorReview.capabilities/0`, so
@@ -302,7 +302,7 @@ benchmarks, timeline reports, scheduler handoff manifests, and planner explanati
 reports follow the same export rule where their executable contracts already
 check exact model-limit values.
 `contact_filter_report.v2` also emits top-level `model_limits` copied from
-`OrbitalDynamics.Communications.ContactFilter.capabilities/0`, making its
+`Orbital.Contacts.GroundNetwork.ContactFilter.capabilities/0`, making its
 externally supplied ground-network, no-provider-reservation,
 no-schedule-mutation, and no-link-budget boundaries visible to import gates;
 executable validation checks the field against that capability metadata so

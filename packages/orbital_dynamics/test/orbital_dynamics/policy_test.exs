@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.PolicyTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Policy, Schema}
+  alias Orbital.Governance.Policy
+  alias OrbitalDynamics.Schema
 
   defmodule StructBackedPolicy do
     defstruct policy_bundle_id: "ground_network_allocation_v1"

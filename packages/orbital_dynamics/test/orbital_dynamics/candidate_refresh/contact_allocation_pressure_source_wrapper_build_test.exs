@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
 
-  alias OrbitalDynamics.Communications.ContactAllocation
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation
 
   test "replays contact allocation pressure from result artifact wrappers" do
     report = %{

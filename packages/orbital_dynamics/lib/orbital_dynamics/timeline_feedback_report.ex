@@ -2,13 +2,15 @@ defmodule OrbitalDynamics.TimelineFeedbackReport do
   @moduledoc """
   Builds the complete `timeline_feedback_report.v2` artifact.
 
-  `OrbitalDynamics.TimelineFeedback.reconciliation/3` matches planned and
+  `Orbital.Timeline.Feedback.reconciliation/3` matches planned and
   realized activities. The report hands its rows on to operator review and
   scheduler handoff, so it also carries the operator review package built from it
   and the scheduler handoff manifest built from that package.
   """
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, TimelineFeedback}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Timeline.Feedback, as: TimelineFeedback
 
   @doc "Reconciles planned with realized activities and adds the review and import handoffs."
   def reconcile(planned_activities, realized_activities, opts \\ []) do

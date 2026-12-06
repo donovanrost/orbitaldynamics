@@ -8,16 +8,14 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Rows do
   field :rejection_status, enum(["rejected", "not_rejected"]), required: true
 
   field :rejection_reasons,
-        list_of(
-          enum({OrbitalDynamics.Timeline, :capabilities, [], :candidate_rejection_reasons})
-        ),
+        list_of(enum({Orbital.Timeline, :capabilities, [], :candidate_rejection_reasons})),
         required: true
 
   field :reason_count, :integer, required: true, min: 0
   field :reviewable, :boolean, required: true
 
   field :required_operator_action,
-        enum({OrbitalDynamics.Timeline, :capabilities, [], :candidate_rejection_actions}),
+        enum({Orbital.Timeline, :capabilities, [], :candidate_rejection_actions}),
         required: true
 
   field :activity_context,
@@ -42,7 +40,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Rows do
         ])
 
   field :primary_rejection_reason,
-        enum({OrbitalDynamics.Timeline, :capabilities, [], :candidate_rejection_reasons})
+        enum({Orbital.Timeline, :capabilities, [], :candidate_rejection_reasons})
 
   field :required_margin, :number
   field :source_window_id, :stable_id

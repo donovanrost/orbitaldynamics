@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackBuildTest do
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
 
-  alias OrbitalDynamics.Communications.CommandWindow
+  alias Orbital.Contacts.ContactPlanning.CommandWindow
 
   test "derives command success feedback from source command window reports" do
     report =

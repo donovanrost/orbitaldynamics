@@ -128,7 +128,7 @@ Campaign and repair-time embedded station-calendar reports pass their approval
 policy into the same affected-row classification used by the standalone API and
 reuse the same overlap, ambiguity, reservation-list, and duplicate-row
 semantics. Executable validation checks report-level `model_limits` against
-`OrbitalDynamics.Communications.StationCalendar.capabilities/0`, so standalone
+`Orbital.Contacts.GroundNetwork.StationCalendar.capabilities/0`, so standalone
 and embedded overlays stay aligned with the declared provider-only boundary.
 Station-calendar operator-review rows lift the matched policy
 escalation queue, role, authority, and SLA from policy decisions, and the scheduler

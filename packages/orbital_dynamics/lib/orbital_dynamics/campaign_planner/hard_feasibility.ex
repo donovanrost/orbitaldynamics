@@ -11,8 +11,8 @@ defmodule OrbitalDynamics.CampaignPlanner.HardFeasibility do
   @behaviour Orbital.Optimization.LocalSearch.Feasibility
 
   alias Orbital.Artifact.Contract, as: ArtifactContract
-  alias OrbitalDynamics.ResourceStateTrace
-  alias OrbitalDynamics.Communications.DownlinkLinkBudget
+  alias Orbital.Resources.ResourceStateTrace
+  alias Orbital.Link.DownlinkLinkBudget
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
   alias Orbital.Artifact.JsonSafety
 

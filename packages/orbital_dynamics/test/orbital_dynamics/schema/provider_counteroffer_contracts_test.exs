@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.Schema.ProviderCounterofferContractsTest do
              "propertyNames",
              "enum"
            ]) ==
-             OrbitalDynamics.Communications.StationCalendar.capabilities().provider_counteroffer_actions
+             Orbital.Contacts.GroundNetwork.StationCalendar.capabilities().provider_counteroffer_actions
 
     row_schema = get_in(schema, ["properties", "rows", "items"])
 

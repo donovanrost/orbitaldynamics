@@ -60,7 +60,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportManeuverReviewTest do
   end
 
   defp maneuver_review_report_model_limits do
-    OrbitalDynamics.ManeuverReview.capabilities()
+    Orbital.Governance.ManeuverReview.capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end

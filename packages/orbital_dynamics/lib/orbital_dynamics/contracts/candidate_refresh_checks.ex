@@ -10,8 +10,8 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
   alias OrbitalDynamics.Contracts.ContactFilterReportContracts
   alias OrbitalDynamics.Contracts.ContactIntentContracts
   alias OrbitalDynamics.Contracts.OperationalFeedbackContracts
-  alias OrbitalDynamics.Contracts.ResourceFilterReportContracts
-  alias OrbitalDynamics.Contracts.SuppressedCandidateContracts
+  alias Orbital.Resources.Contracts.ResourceFilterReportContracts
+  alias Orbital.Resources.Contracts.SuppressedCandidateContracts
   alias OrbitalDynamics.Contracts.ValidationRecordContracts
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
     |> validate_rows(
       "$.resource_summaries",
       Map.get(artifact, "resource_summaries", []),
-      &OrbitalDynamics.ResourceSummary.ReportSpec.Checks.validate/3
+      &Orbital.Resources.ResourceSummary.ReportSpec.Checks.validate/3
     )
     |> validate_optional_resource_filter_report(Map.get(artifact, "resource_filter_report"))
     |> OrbitalDynamics.CandidateRefresh.DiffChecks.validate_optional_report(
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.Checks do
     |> validate_rows(
       "$.source_window_lineage",
       Map.get(artifact, "source_window_lineage", []),
-      &OrbitalDynamics.Contracts.SourceWindowLineageContracts.validate_source_window_lineage/3
+      &Orbital.Resources.Contracts.SourceWindowLineageContracts.validate_source_window_lineage/3
     )
     |> OrbitalDynamics.CandidateRefresh.CandidateRefreshExecutionSpec.Checks.validate_optional(
       artifact

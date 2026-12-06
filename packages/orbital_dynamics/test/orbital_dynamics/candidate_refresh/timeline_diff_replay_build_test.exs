@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayBuildTest do
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "replays timeline diff rows from timeline transition application reports" do
     report =

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactGate do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.{ContactAllocation, ContactFilter}
+  alias Orbital.Contacts.{ContactPlanning.ContactAllocation, GroundNetwork.ContactFilter}
 
   def filter_candidates(candidates, refresh, refresh_ground_network) do
     ContactFilter.filter_candidates(

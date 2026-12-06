@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.HandoffManifest.Capability do
   @moduledoc false
 
-  alias OrbitalDynamics.Communications.ProviderResult
+  alias Orbital.Contacts.ProviderResult
   alias OrbitalDynamics.OperatorReview
 
   @schema_contract "scheduler_handoff_manifest.v2"
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.HandoffManifest.Capability do
   )
   def schema_contract, do: @schema_contract
   def schema_version, do: @schema_version
-  def accepted_statuses, do: OrbitalDynamics.Timeline.capabilities().scheduler_handoff_statuses
+  def accepted_statuses, do: Orbital.Timeline.capabilities().scheduler_handoff_statuses
 
   @doc """
   Declares the artifact-only import-manifest model and known limits.

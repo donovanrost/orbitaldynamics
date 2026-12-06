@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Schema, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "source report summary aggregates timeline diff feedback routing maps" do
     refresh = %{

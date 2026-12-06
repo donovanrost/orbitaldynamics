@@ -2,12 +2,12 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperationalReadiness
-  alias OrbitalDynamics.ResourceProjection
+  alias Orbital.Resources.ResourceProjection
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Timeline
+  alias Orbital.Timeline
 
   test "declares artifact-only readiness capability metadata" do
     capabilities = OperationalReadiness.capabilities()

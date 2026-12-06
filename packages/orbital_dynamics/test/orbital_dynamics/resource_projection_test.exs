@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.ResourceProjectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, ResourceProjection, Schema}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Resources.ResourceProjection
+  alias OrbitalDynamics.Schema
 
   test "declares resource projection capabilities" do
     assert %{
@@ -687,13 +690,13 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     ]
 
     assert ["leo_1"] ==
-             OrbitalDynamics.ResourceSummary.projection_scope_ids(
+             Orbital.Resources.ResourceSummary.projection_scope_ids(
                %{id: :obs_1, type: :observe, scenario_id: :leo_1},
                summaries
              )
 
     assert [] ==
-             OrbitalDynamics.ResourceSummary.projection_scope_ids(
+             Orbital.Resources.ResourceSummary.projection_scope_ids(
                %{id: :obs_2, type: :observe, scenario_id: :leo_2},
                summaries
              )
@@ -4600,13 +4603,13 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     ]
 
     assert ["leo_1"] ==
-             OrbitalDynamics.ResourceSummary.projection_scope_ids(
+             Orbital.Resources.ResourceSummary.projection_scope_ids(
                hd(activities),
                summaries
              )
 
     assert ["leo_2"] ==
-             OrbitalDynamics.ResourceSummary.projection_scope_ids(
+             Orbital.Resources.ResourceSummary.projection_scope_ids(
                List.last(activities),
                summaries
              )
@@ -4693,7 +4696,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
       )
 
     assert ["all_spacecraft"] ==
-             OrbitalDynamics.ResourceSummary.projection_scope_ids(
+             Orbital.Resources.ResourceSummary.projection_scope_ids(
                %{id: :obs_1, type: :observe, scenario_id: :leo_1, spacecraft_id: :sat_1},
                summaries
              )

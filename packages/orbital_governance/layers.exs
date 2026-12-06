@@ -9,31 +9,51 @@
      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
-       "orbital/governance",
-       "orbital_dynamics/authority_context",
-       "orbital_dynamics/contracts",
-       "orbital_dynamics/maneuver_review",
-       "orbital_dynamics/policy"
+       "orbital/governance/authority_context",
+       "orbital/governance/authority_context/context_spec/checks",
+       "orbital/governance/contracts",
+       "orbital/governance/maneuver_review",
+       "orbital/governance/maneuver_review/recommendation_spec/checks",
+       "orbital/governance/maneuver_review/report_spec/checks",
+       "orbital/governance/policy",
+       "orbital/governance/policy/approval_requirement_spec/checks",
+       "orbital/governance/policy/policy_bundle_spec/checks",
+       "orbital/governance/policy/policy_decision_spec/checks"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts, [paths: ["orbital_dynamics/contracts"]]},
+  {:contracts, [paths: []]},
   # Shared fragments the specs nest.
-  {:artifact_fragments, [paths: ["orbital_dynamics/planning/artifact_fragments"]]},
+  {:artifact_fragments,
+   [
+     paths: [
+       "orbital/governance/artifact_fragments"
+     ]
+   ]},
   # Artifact specs.
   {:artifact_specs,
    [
      paths: [
-       "orbital_dynamics/authority_context/context_spec",
-       "orbital_dynamics/maneuver_review/recommendation_spec",
-       "orbital_dynamics/maneuver_review/report_spec",
-       "orbital_dynamics/policy/approval_requirement_spec",
-       "orbital_dynamics/policy/policy_bundle_spec",
-       "orbital_dynamics/policy/policy_decision_spec"
+       "orbital/governance/authority_context/context_spec",
+       "orbital/governance/maneuver_review/recommendation_spec",
+       "orbital/governance/maneuver_review/report_spec",
+       "orbital/governance/policy/approval_requirement_spec",
+       "orbital/governance/policy/policy_bundle_spec",
+       "orbital/governance/policy/policy_decision_spec"
      ]
    ]},
   # The package catalogue lists every contract module above.
-  {:catalog, [paths: ["orbital_dynamics/governance/artifact_catalog"]]},
+  {:catalog,
+   [
+     paths: [
+       "orbital/governance/artifact_catalog"
+     ]
+   ]},
   # Policy export mix task.
-  {:tasks, [paths: ["mix"]]}
+  {:tasks,
+   [
+     paths: [
+       "mix"
+     ]
+   ]}
 ]

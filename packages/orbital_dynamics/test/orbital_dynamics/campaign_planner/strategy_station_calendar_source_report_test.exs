@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationCalendarSourceReportTes
 
     direct_summary =
       contacts
-      |> OrbitalDynamics.Communications.StationCalendar.precedence_summary(provider,
+      |> Orbital.Contacts.GroundNetwork.StationCalendar.precedence_summary(provider,
         source: "ops_calendar"
       )
       |> Map.put("provenance", %{"trust_boundary" => "direct_precedence_summary"})

@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
 
     direct_summary =
       link_capacity_report
-      |> OrbitalDynamics.Communications.LinkCapacity.summary()
+      |> Orbital.Contacts.ContactPlanning.LinkCapacity.summary()
       |> Map.put("provenance", %{"trust_boundary" => "direct_link_capacity_summary"})
 
     canonical_summary =
@@ -472,7 +472,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
 
     stale_summary =
       %{"schema_contract" => "link_capacity_report.v2", "rows" => rows}
-      |> OrbitalDynamics.Communications.LinkCapacity.summary()
+      |> Orbital.Contacts.ContactPlanning.LinkCapacity.summary()
       |> Map.put("rows", rows)
       |> Map.put("provenance", %{"trust_boundary" => "stale_strategy_link_capacity_summary"})
       |> Map.merge(%{

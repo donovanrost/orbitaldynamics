@@ -10,7 +10,7 @@ The current V3 feature-completeness pass keeps that artifact-first boundary but
 turns the strategy layer into a more useful mission-orchestration slice. It can
 derive default branches from mission state, feed mission-state spacecraft
 degradations into V2 repair, score thin resource and operational-feedback
-models, classify approvals through `OrbitalDynamics.Policy`, emit
+models, classify approvals through `Orbital.Governance.Policy`, emit
 `policy_decision.v2` records for each branch, accept branch-specific
 `candidate_refresh.v2` artifacts or executable `candidate_refresh_request`
 manifests when different futures need different candidate sets,

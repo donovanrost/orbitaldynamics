@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
   alias Orbital.Evidence
-  alias OrbitalDynamics.{CandidateRefresh, Timeline}
+  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Timeline
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
     only: [result_set: 1]

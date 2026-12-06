@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactFilterTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Communications.ContactFilter
+  alias Orbital.Contacts.GroundNetwork.ContactFilter
   alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "declares contact filter capabilities" do

@@ -9,30 +9,35 @@
      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
-       "orbital/resources",
-       "orbital_dynamics/contracts",
-       "orbital_dynamics/resource_filter",
-       "orbital_dynamics/resource_projection",
-       "orbital_dynamics/resource_state_trace",
-       "orbital_dynamics/resource_summary",
-       "orbital_dynamics/subsystem_model"
+       "orbital/resources/contracts",
+       "orbital/resources/resource_filter",
+       "orbital/resources/resource_projection",
+       "orbital/resources/resource_state_trace",
+       "orbital/resources/resource_summary",
+       "orbital/resources/resource_summary/report_spec/checks",
+       "orbital/resources/subsystem_model"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts, [paths: ["orbital_dynamics/contracts"]]},
+  {:contracts, [paths: []]},
   # Artifact specs.
   {:artifact_specs,
    [
      paths: [
-       "orbital_dynamics/resource_filter/report_spec",
-       "orbital_dynamics/resource_filter/summary_spec",
-       "orbital_dynamics/resource_projection/flow_summary_spec",
-       "orbital_dynamics/resource_projection/report_spec",
-       "orbital_dynamics/resource_state_trace/trace_spec",
-       "orbital_dynamics/resource_summary/report_spec",
-       "orbital_dynamics/subsystem_model/capability_spec"
+       "orbital/resources/resource_filter/report_spec",
+       "orbital/resources/resource_filter/summary_spec",
+       "orbital/resources/resource_projection/flow_summary_spec",
+       "orbital/resources/resource_projection/report_spec",
+       "orbital/resources/resource_state_trace/trace_spec",
+       "orbital/resources/resource_summary/report_spec",
+       "orbital/resources/subsystem_model/capability_spec"
      ]
    ]},
   # The package catalogue lists every contract module above.
-  {:catalog, [paths: ["orbital_dynamics/resources/artifact_catalog"]]}
+  {:catalog,
+   [
+     paths: [
+       "orbital/resources/artifact_catalog"
+     ]
+   ]}
 ]

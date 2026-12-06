@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchEvaluation do
     StrategyRiskIndicators
   }
 
-  alias OrbitalDynamics.{Policy, ResourceProjection}
+  alias Orbital.{Governance.Policy, Resources.ResourceProjection}
 
   def evaluate(branch, request, repair_fun) when is_function(repair_fun, 1) do
     prior_plan = BranchEventApplication.apply_plan(request.prior_plan, branch)

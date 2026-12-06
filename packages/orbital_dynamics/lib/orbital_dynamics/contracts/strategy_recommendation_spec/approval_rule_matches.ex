@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec.ApprovalRul
         )
 
   field :capacity_fraction, :number
-  field :classification, enum({OrbitalDynamics.Policy, :capabilities, [], :classifications})
+  field :classification, enum({Orbital.Governance.Policy, :capabilities, [], :classifications})
   field :command_result, :string
   field :command_results, list_of(:string)
   field :command_success, :boolean
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec.ApprovalRul
   field :planned_protection_decisions, list_of(:string)
 
   field :policy_classification,
-        enum({OrbitalDynamics.Policy, :capabilities, [], :classifications})
+        enum({Orbital.Governance.Policy, :capabilities, [], :classifications})
 
   field :policy_classifications, list_of(:string)
   field :priority_field_without_numeric_evidence, :string

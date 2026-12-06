@@ -103,11 +103,11 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
     )
 
     provider_reservation_request_statuses =
-      OrbitalDynamics.Communications.ContactAllocation.capabilities()
+      Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities()
       |> Map.fetch!(:provider_reservation_request_statuses)
 
     station_reservation_match_statuses =
-      OrbitalDynamics.Communications.ContactAllocation.capabilities()
+      Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities()
       |> Map.fetch!(:station_reservation_match_statuses)
 
     for schema <- [cadence_schema, operator_review_schema] do
@@ -382,7 +382,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(cadence_row_schema, [
              "properties",
@@ -455,7 +455,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "properties",
              "primary_rejection_reason",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().candidate_rejection_reasons
+           ]) == Orbital.Timeline.capabilities().candidate_rejection_reasons
 
     assert get_in(cadence_row_schema, [
              "properties",
@@ -994,7 +994,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(operator_review_row_schema, [
              "properties",
@@ -1049,7 +1049,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "properties",
              "transition_decision",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().transition_decisions
+           ]) == Orbital.Timeline.capabilities().transition_decisions
 
     assert get_in(operator_review_row_schema, [
              "properties",
@@ -1883,7 +1883,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "timeline_integrity_issue_types",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().timeline_integrity_issue_types
+           ]) == Orbital.Timeline.capabilities().timeline_integrity_issue_types
 
     assert get_in(cadence_row_schema, [
              "properties",
@@ -1954,7 +1954,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "properties",
              "primary_rejection_reason",
              "enum"
-           ]) == OrbitalDynamics.Timeline.capabilities().candidate_rejection_reasons
+           ]) == Orbital.Timeline.capabilities().candidate_rejection_reasons
 
     assert get_in(cadence_row_schema, [
              "properties",
@@ -2081,7 +2081,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "allocation_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.Communications.ContactAllocation.capabilities().row_statuses
+           ]) == Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().row_statuses
 
     assert get_in(allocation_schema, ["properties", "input_contact_count"]) == %{
              "type" => "integer",
@@ -2099,7 +2099,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "propertyNames",
              "enum"
            ]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().effective_row_statuses
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().effective_row_statuses
 
     assert get_in(allocation_schema, [
              "properties",
@@ -2145,10 +2145,10 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
     )
 
     assert get_in(row_schema, ["properties", "allocation_status", "enum"]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().row_statuses
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().row_statuses
 
     assert get_in(row_schema, ["properties", "effective_allocation_status", "enum"]) ==
-             OrbitalDynamics.Communications.ContactAllocation.capabilities().effective_row_statuses
+             Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities().effective_row_statuses
 
     assert get_in(row_schema, ["properties", "required_capacity_fraction"]) == %{
              "type" => "number",

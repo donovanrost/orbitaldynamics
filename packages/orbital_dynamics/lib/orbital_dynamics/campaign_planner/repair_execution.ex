@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairExecution do
 
   alias Orbital.Artifact.Encoding
 
-  alias OrbitalDynamics.Communications.StationCalendar
+  alias Orbital.Contacts.GroundNetwork.StationCalendar
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,

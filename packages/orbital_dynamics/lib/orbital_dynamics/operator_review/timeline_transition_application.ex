@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineTransitionApplication do
 
   defp apply_review_row_policy(rows, approval_policy, context_id) do
     {_status, enriched_rows, rule_matches, policy_decision} =
-      OrbitalDynamics.Policy.decide(
+      Orbital.Governance.Policy.decide(
         rows,
         [],
         %{"id" => context_id, "events" => []},

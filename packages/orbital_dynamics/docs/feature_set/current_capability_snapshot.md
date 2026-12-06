@@ -45,7 +45,7 @@ Implemented or partially implemented modules and artifacts include:
   Sun and constant Earth-rotation capability records in result artifacts and
   exposes provider capability boundaries for fixed Sun, constant Earth rotation,
   and a reference exponential atmosphere-density interface.
-- Subsystem model registry: `OrbitalDynamics.SubsystemModel` now exposes a
+- Subsystem model registry: `Orbital.Resources.SubsystemModel` now exposes a
   schema-validated `subsystem_model_capability.v1` record set for
   planning-grade battery energy storage and data-recorder storage buffering,
   giving resource-flow evidence an explicit model identity/provenance boundary

@@ -84,7 +84,7 @@ planner and scheduler-handoff artifacts:
 
 ```elixir
 alias Orbital.Studies.MissionPlan
-alias OrbitalDynamics.Activity
+alias Orbital.Activity
 
 plan =
   MissionPlan.new!(:ops_checkout, spacecraft, state,
@@ -653,7 +653,7 @@ catalogs apply the same rule to ground-station geometry. Branch generation can
 also optionally synthesize a combined mission-state branch from the individual
 derived what-ifs for joint-case review. It scores resource and feedback
 tradeoffs, classifies action-specific approval boundaries through
-`OrbitalDynamics.Policy`, records `policy_decision.v2` branch artifacts and
+`Orbital.Governance.Policy`, records `policy_decision.v2` branch artifacts and
 urgent-target feasibility, and emits probability-explicit branch comparison rows
 with raw score, branch probability, expected score, and projected
 storage/downlink margins when branch resource summaries are available, promoting
@@ -718,8 +718,8 @@ flow into source resource summaries plus branch resource-projection rows.
 Policy bundle fixtures can be refreshed without hand-written scripts:
 
 ```bash
-mix orbital_dynamics.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
-mix orbital_dynamics.policy.export --all --directory study_results
+mix orbital.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
+mix orbital.policy.export --all --directory study_results
 ```
 
 Candidate refresh V1 starts from either an `accepted_planning_state.v1` snapshot
@@ -764,7 +764,7 @@ budget accounts for kept and dropped rows by artifact occurrence instead of
 collapsing by ID. V2 repair and V3 branch repair preserve that report as
 `source_refresh_budget_report`, and V3 branch-generated refresh requests inherit
 `candidate_refresh_defaults.candidate_limit_policy`.
-`OrbitalDynamics.Communications.ContactFilter`,
+`Orbital.Contacts.GroundNetwork.ContactFilter`,
 `OrbitalDynamics.filter_contact_candidates/3`, and
 `OrbitalDynamics.contact_filter_report/3` expose the same artifact-only
 ground-network availability filter for standalone contact lists. It consumes
@@ -783,7 +783,7 @@ station outages from operator-review station reservations or severe capacity
 reductions. Contact allocation also accepts direction-only command/tracking
 station rows and blocks any contact direction when declared station availability
 is unavailable, maintenance, or zero-capacity.
-`OrbitalDynamics.ResourceFilter`, `OrbitalDynamics.filter_resource_candidates/3`,
+`Orbital.Resources.ResourceFilter`, `OrbitalDynamics.filter_resource_candidates/3`,
 and `OrbitalDynamics.resource_filter_report/3` expose the same thin
 resource-summary availability/margin filter for standalone candidate lists.
 Suppressed resource candidate IDs are also disambiguated when duplicate IDs are
@@ -794,7 +794,7 @@ suppressions and margin-pressure suppressions with the same policy-decision
 evidence used by downstream review/import rows; V1 campaign and candidate
 refresh artifacts pass their approval policy into embedded resource-filter
 reports.
-`OrbitalDynamics.ResourceProjection` and
+`Orbital.Resources.ResourceProjection` and
 `OrbitalDynamics.resource_projection_report/3` expose the same selected-activity
 storage/downlink projection report outside a campaign build while preserving
 the planning-only resource model boundary. Single spacecraft-specific summaries
@@ -929,7 +929,7 @@ action, approval status, optional approval-policy evidence, and provenance for
 review/import queues. Duplicate contact IDs inside a conflict group are counted
 as ambiguous contact identity, and resolution reports with duplicate candidate
 IDs route to operator review without emitting a deterministic selected contact.
-`OrbitalDynamics.Communications.ContactContention` and the public
+`Orbital.Contacts.ContactPlanning.ContactContention` and the public
 `OrbitalDynamics.contact_contention_report/2`,
 `OrbitalDynamics.annotate_contact_contention/2`, and
 `OrbitalDynamics.contact_contention_resolution_report/3` facades expose the same
@@ -981,7 +981,7 @@ classifies both contention groups and resolution recommendations with
 can build schema-valid organization-specific policy bundles with adapter
 provenance; those bundles can be passed inline to the same decision path without
 executing approval workflows.
-`OrbitalDynamics.Communications.LinkCapacity` and
+`Orbital.Contacts.ContactPlanning.LinkCapacity` and
 `OrbitalDynamics.link_capacity_report/3` expose the same fixed-rate
 `link_capacity_report.v2` summary for standalone contact lists, including
 station-capacity-adjusted throughput from declared capacity fractions and
@@ -997,7 +997,7 @@ classifies reduced-capacity station rows with
 `policy_decision.v2` evidence, and V1 campaign plus V2 repair artifacts pass
 their approval policy into embedded link-capacity reports. This is a planning
 artifact, not a link-budget or reservation model.
-`OrbitalDynamics.Communications.ContactAllocation`,
+`Orbital.Contacts.ContactPlanning.ContactAllocation`,
 `OrbitalDynamics.allocate_contacts/3`, and
 `OrbitalDynamics.contact_allocation_report/3` compose the declared
 ground-network filter and same-station contention recommendations into

@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.OperatorReview.TimelinePublicationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.HandoffManifest
+  alias OrbitalDynamics.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Timeline
 
   test "timeline publication summaries become operator review rows" do
     source = [

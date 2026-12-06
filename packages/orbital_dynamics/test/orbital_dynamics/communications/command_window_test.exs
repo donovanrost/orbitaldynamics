@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Communications.CommandWindowTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Communications.CommandWindow
+  alias Orbital.Contacts.ContactPlanning.CommandWindow
   alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Activity
+  alias Orbital.Activity
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
 

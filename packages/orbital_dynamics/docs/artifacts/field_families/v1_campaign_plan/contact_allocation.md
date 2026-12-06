@@ -1,7 +1,7 @@
 # Contact Allocation Report
 
 `contact_allocation_report.v2` is available through
-`OrbitalDynamics.Communications.ContactAllocation` and the public
+`Orbital.Contacts.ContactPlanning.ContactAllocation` and the public
 `OrbitalDynamics.allocate_contacts/3` plus
 `OrbitalDynamics.contact_allocation_report/3` facades. It composes declared
 ground-network contact filtering and station- or spacecraft-scoped contention

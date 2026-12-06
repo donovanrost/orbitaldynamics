@@ -4,7 +4,7 @@ defmodule Orbital.Studies.Manifest.ActivityInput do
   import Orbital.Studies.Manifest.SchemaProperty, only: [enum_property: 1]
 
   alias Orbital.Foundation.Frame
-  alias OrbitalDynamics.Activity
+  alias Orbital.Activity
   alias Orbital.Studies.Manifest.InputField
 
   def activities(spec) do

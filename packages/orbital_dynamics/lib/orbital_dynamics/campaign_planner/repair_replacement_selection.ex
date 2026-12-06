@@ -5,8 +5,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairReplacementSelection do
 
   alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
-  alias OrbitalDynamics.Communications.LinkCapacity
-  alias OrbitalDynamics.ResourceProjection
+  alias Orbital.Contacts.ContactPlanning.LinkCapacity
+  alias Orbital.Resources.ResourceProjection
 
   alias OrbitalDynamics.CampaignPlanner.{
     ActivityIdentity,
