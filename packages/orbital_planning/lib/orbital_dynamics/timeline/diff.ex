@@ -203,31 +203,31 @@ defmodule OrbitalDynamics.Timeline.Diff do
       "approval_transition_category_counts" =>
         report["approval_transition_category_counts"] || %{},
       "added_timeline_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(rows, "added"),
+        OrbitalDynamics.Timeline.Integrity.timeline_diff_status_ids(rows, "added"),
       "removed_timeline_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(
+        OrbitalDynamics.Timeline.Integrity.timeline_diff_status_ids(
           rows,
           "removed"
         ),
       "changed_timeline_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(
+        OrbitalDynamics.Timeline.Integrity.timeline_diff_status_ids(
           rows,
           "changed"
         ),
       "unchanged_timeline_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(
+        OrbitalDynamics.Timeline.Integrity.timeline_diff_status_ids(
           rows,
           "unchanged"
         ),
       "duplicate_timeline_identity_ids" =>
         rows
         |> Enum.filter(&(&1["timeline_identity_collision"] == true))
-        |> OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_row_ids("timeline_id"),
+        |> OrbitalDynamics.Timeline.Integrity.timeline_row_ids("timeline_id"),
       "invalid_source_activity_input_ids" => report["invalid_source_activity_input_ids"] || [],
       "invalid_replacement_activity_input_ids" =>
         report["invalid_replacement_activity_input_ids"] || [],
       "review_timeline_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_row_ids(
+        OrbitalDynamics.Timeline.Integrity.timeline_row_ids(
           review_rows,
           "timeline_id"
         ),

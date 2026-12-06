@@ -833,7 +833,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   end
 
   defp maybe_preserve_transition_application_provenance(row, activity) do
-    OrbitalDynamics.Timeline.TransitionApplicationActivityPolicy.maybe_preserve_transition_application_provenance(
+    OrbitalDynamics.Timeline.Transition.maybe_preserve_transition_application_provenance(
       row,
       activity
     )
@@ -841,7 +841,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
 
   @doc false
   def annotate_duplicate_timeline_identity_rows(rows) do
-    OrbitalDynamics.Timeline.DuplicateTimelineIdentityAnnotation.annotate(rows)
+    OrbitalDynamics.Timeline.IntegrityAnnotation.annotate(rows)
   end
 
   @doc false
@@ -854,7 +854,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
 
   @doc false
   def issue(type, fields) do
-    OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(type, fields)
+    OrbitalDynamics.Timeline.Integrity.issue(type, fields)
   end
 
   defp operational_kind(activity) do

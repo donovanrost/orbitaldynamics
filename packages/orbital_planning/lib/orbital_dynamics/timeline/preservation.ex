@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Timeline.Preservation do
       "review_change_activity_count" => review_count,
       "preservation_sensitive_activity_count" => preserve_count + review_count,
       "timeline_preservation_status" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.preservation_status_from_counts(
+        preservation_status_from_counts(
           preserve_count,
           review_count
         ),
@@ -72,31 +72,31 @@ defmodule OrbitalDynamics.Timeline.Preservation do
         OrbitalDynamics.Timeline.Rows.count_by(rows, "protection_category"),
       "protection_reason_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "reason"),
       "preserve_activity_ids" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+        protection_decision_ids(
           rows,
           "preserve",
           "activity_id"
         ),
       "preserve_timeline_ids" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+        protection_decision_ids(
           rows,
           "preserve",
           "timeline_id"
         ),
       "review_change_activity_ids" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+        protection_decision_ids(
           rows,
           "review_change",
           "activity_id"
         ),
       "review_change_timeline_ids" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+        protection_decision_ids(
           rows,
           "review_change",
           "timeline_id"
         ),
       "mutable_activity_ids" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
+        protection_decision_ids(
           rows,
           "mutable",
           "activity_id"
@@ -110,33 +110,32 @@ defmodule OrbitalDynamics.Timeline.Preservation do
         |> Enum.map(& &1["timeline_id"])
         |> OrbitalDynamics.Timeline.Rows.sorted_uniq(),
       "activity_id_sets_by_protection_decision" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+        protection_id_sets_by_field(
           rows,
           "protection_decision",
           "activity_id"
         ),
       "timeline_id_sets_by_protection_decision" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+        protection_id_sets_by_field(
           rows,
           "protection_decision",
           "timeline_id"
         ),
-      "activity_id_sets_by_protection_category" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_category_activity_ids(rows),
+      "activity_id_sets_by_protection_category" => protection_category_activity_ids(rows),
       "timeline_id_sets_by_protection_category" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+        protection_id_sets_by_field(
           rows,
           "protection_category",
           "timeline_id"
         ),
       "activity_id_sets_by_protection_reason" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+        protection_id_sets_by_field(
           rows,
           "reason",
           "activity_id"
         ),
       "timeline_id_sets_by_protection_reason" =>
-        OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
+        protection_id_sets_by_field(
           rows,
           "reason",
           "timeline_id"
@@ -246,4 +245,35 @@ defmodule OrbitalDynamics.Timeline.Preservation do
         end
     end
   end
+
+  defp protection_decision_ids(rows, decision, field) do
+    rows
+    |> Enum.filter(&(&1["protection_decision"] == decision))
+    |> Enum.map(& &1[field])
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
+  end
+
+  defp protection_category_activity_ids(rows) do
+    protection_id_sets_by_field(
+      rows,
+      "protection_category",
+      "activity_id"
+    )
+  end
+
+  defp protection_id_sets_by_field(rows, group_field, id_field) do
+    rows
+    |> Enum.reject(&(is_nil(&1[group_field]) or is_nil(&1[id_field])))
+    |> Enum.group_by(& &1[group_field], & &1[id_field])
+    |> Enum.sort_by(fn {group, _ids} -> group end)
+    |> Map.new(fn {group, ids} -> {group, OrbitalDynamics.Timeline.Rows.sorted_uniq(ids)} end)
+  end
+
+  defp preservation_status_from_counts(_preserve_count, review_count) when review_count > 0,
+    do: "review_required"
+
+  defp preservation_status_from_counts(preserve_count, _review_count) when preserve_count > 0,
+    do: "preservation_required"
+
+  defp preservation_status_from_counts(_preserve_count, _review_count), do: "clear"
 end

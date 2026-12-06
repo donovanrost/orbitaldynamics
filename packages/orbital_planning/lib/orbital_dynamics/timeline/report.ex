@@ -90,28 +90,27 @@ defmodule OrbitalDynamics.Timeline.Report do
           &OrbitalDynamics.Timeline.Rows.integrity_review?/1
         ),
       "timeline_integrity_issue_count" =>
-        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(rows),
-      "dependency_issue_count" =>
-        OrbitalDynamics.Timeline.IntegrityCountPolicy.dependency_issue_count(rows),
+        OrbitalDynamics.Timeline.Integrity.timeline_integrity_issue_count(rows),
+      "dependency_issue_count" => OrbitalDynamics.Timeline.Integrity.dependency_issue_count(rows),
       "exclusivity_issue_count" =>
-        OrbitalDynamics.Timeline.IntegrityCountPolicy.exclusivity_issue_count(rows),
+        OrbitalDynamics.Timeline.Integrity.exclusivity_issue_count(rows),
       "duplicate_dependency_activity_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+        OrbitalDynamics.Timeline.Integrity.timeline_integrity_row_list_ids(
           rows,
           "duplicate_dependency_activity_ids"
         ),
       "duplicate_dependency_timeline_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+        OrbitalDynamics.Timeline.Integrity.timeline_integrity_row_list_ids(
           rows,
           "duplicate_dependency_timeline_ids"
         ),
       "duplicate_exclusivity_activity_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+        OrbitalDynamics.Timeline.Integrity.timeline_integrity_row_list_ids(
           rows,
           "duplicate_exclusivity_activity_ids"
         ),
       "duplicate_exclusivity_timeline_ids" =>
-        OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
+        OrbitalDynamics.Timeline.Integrity.timeline_integrity_row_list_ids(
           rows,
           "duplicate_exclusivity_timeline_ids"
         ),

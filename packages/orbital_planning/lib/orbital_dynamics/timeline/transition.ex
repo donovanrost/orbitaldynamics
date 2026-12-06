@@ -89,13 +89,13 @@ defmodule OrbitalDynamics.Timeline.Transition do
       {:error, transition}
     else
       replacement_activity
-      |> OrbitalDynamics.Timeline.TransitionApplicationPolicy.put_provenance(
+      |> put_provenance(
         "transition_activity_status",
         "status",
         transition
       )
       |> OrbitalDynamics.Activity.Normalize.normalize_activity()
-      |> OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.validate(opts)
+      |> OrbitalDynamics.Timeline.TransitionIntegrity.validate(opts)
     end
   end
 
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_status_error!(transition)
+        OrbitalDynamics.Timeline.TransitionIntegrity.raise_status_error!(transition)
     end
   end
 
@@ -168,13 +168,13 @@ defmodule OrbitalDynamics.Timeline.Transition do
       {:error, transition}
     else
       replacement_activity
-      |> OrbitalDynamics.Timeline.TransitionApplicationPolicy.put_provenance(
+      |> put_provenance(
         "transition_activity_approval_status",
         "approval_status",
         transition
       )
       |> OrbitalDynamics.Activity.Normalize.normalize_activity()
-      |> OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.validate(opts)
+      |> OrbitalDynamics.Timeline.TransitionIntegrity.validate(opts)
     end
   end
 
@@ -193,9 +193,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_approval_status_error!(
-          transition
-        )
+        OrbitalDynamics.Timeline.TransitionIntegrity.raise_approval_status_error!(transition)
     end
   end
 
@@ -246,7 +244,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
          ) do
       nil ->
         replacement_activity
-        |> OrbitalDynamics.Timeline.TransitionApplicationPolicy.put_provenance(
+        |> put_provenance(
           "apply_lifecycle_event",
           OrbitalDynamics.Activity.Lifecycle.EventPolicy.provenance_field(
             status_transition,
@@ -258,7 +256,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
           )
         )
         |> OrbitalDynamics.Activity.Normalize.normalize_activity()
-        |> OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.validate(opts)
+        |> OrbitalDynamics.Timeline.TransitionIntegrity.validate(opts)
 
       transition ->
         {:error, transition}
@@ -281,9 +279,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
         activity
 
       {:error, transition} ->
-        OrbitalDynamics.Timeline.TransitionHelperIntegrityPolicy.raise_lifecycle_event_error!(
-          transition
-        )
+        OrbitalDynamics.Timeline.TransitionIntegrity.raise_lifecycle_event_error!(transition)
     end
   end
 
@@ -297,8 +293,8 @@ defmodule OrbitalDynamics.Timeline.Transition do
   """
   def transition_decision(source_activity, replacement_activity, opts \\ []) do
     source_activity
-    |> OrbitalDynamics.Timeline.TransitionDecisionPolicy.build(replacement_activity, opts)
-    |> OrbitalDynamics.Timeline.TransitionDecisionIntegrityPolicy.gate(
+    |> build(replacement_activity, opts)
+    |> OrbitalDynamics.Timeline.TransitionIntegrity.gate(
       source_activity,
       replacement_activity,
       opts
@@ -315,33 +311,33 @@ defmodule OrbitalDynamics.Timeline.Transition do
   """
   def transition_application(source_activity, replacement_activity, opts \\ []) do
     decision =
-      OrbitalDynamics.Timeline.TransitionDecisionPolicy.build(
+      build(
         source_activity,
         replacement_activity,
         opts
       )
 
     source =
-      OrbitalDynamics.Timeline.TransitionApplicationActivityPolicy.transition_application_activity(
+      transition_application_activity(
         source_activity,
         opts
       )
 
     replacement =
-      OrbitalDynamics.Timeline.TransitionApplicationActivityPolicy.transition_application_activity(
+      transition_application_activity(
         replacement_activity,
         opts
       )
 
     decision
     |> Map.merge(
-      OrbitalDynamics.Timeline.TransitionApplicationPolicy.selection(
+      selection(
         Map.get(decision, "transition_decision"),
         source,
         replacement
       )
     )
-    |> OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy.gate_single(opts)
+    |> OrbitalDynamics.Timeline.TransitionIntegrity.gate_single(opts)
     |> Encoding.compact_map()
   end
 
@@ -412,15 +408,13 @@ defmodule OrbitalDynamics.Timeline.Transition do
       |> annotate_transition_selected_activities(opts)
 
     applications =
-      OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy.put_batch(
+      OrbitalDynamics.Timeline.TransitionIntegrity.put_batch(
         applications,
         selected_activities
       )
 
     selected_integrity_issue_types =
-      OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_types(
-        selected_activities
-      )
+      OrbitalDynamics.Timeline.Integrity.timeline_integrity_issue_types(selected_activities)
 
     %{
       "schema_contract" => @transition_application_schema_contract,
@@ -476,9 +470,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
           &OrbitalDynamics.Timeline.Rows.integrity_review?/1
         ),
       "selected_timeline_integrity_issue_count" =>
-        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(
-          selected_activities
-        ),
+        OrbitalDynamics.Timeline.Integrity.timeline_integrity_issue_count(selected_activities),
       "selected_timeline_integrity_issue_types" => selected_integrity_issue_types,
       "selected_activities" => selected_activities,
       "applications" => applications,
@@ -592,13 +584,9 @@ defmodule OrbitalDynamics.Timeline.Transition do
           &OrbitalDynamics.Timeline.Rows.integrity_review?/1
         ),
       "selected_timeline_integrity_issue_count" =>
-        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_count(
-          selected_activities
-        ),
+        OrbitalDynamics.Timeline.Integrity.timeline_integrity_issue_count(selected_activities),
       "selected_timeline_integrity_issue_types" =>
-        OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_types(
-          selected_activities
-        ),
+        OrbitalDynamics.Timeline.Integrity.timeline_integrity_issue_types(selected_activities),
       "application_status_counts" =>
         OrbitalDynamics.Timeline.Rows.count_by(applications, "application_status"),
       "transition_decision_counts" =>
@@ -775,7 +763,7 @@ defmodule OrbitalDynamics.Timeline.Transition do
       "replacement_duplicate_activities"
     ])
     |> Map.merge(
-      OrbitalDynamics.Timeline.TransitionApplicationPolicy.selection(
+      selection(
         row["transition_decision"],
         source,
         replacement
@@ -783,5 +771,186 @@ defmodule OrbitalDynamics.Timeline.Transition do
     )
     |> Map.put("source_timeline_diff", row)
     |> Encoding.compact_map()
+  end
+
+  def transition_application_activity(nil, _opts), do: nil
+
+  def transition_application_activity(activity, opts) do
+    OrbitalDynamics.Activity.Normalize.normalize_activity(activity, opts)
+  end
+
+  def maybe_preserve_transition_application_provenance(row, activity) do
+    case Map.get(activity, "transition_application_provenance") do
+      %{} = provenance -> Map.put(row, "transition_application_provenance", provenance)
+      _other -> row
+    end
+  end
+
+  def selection("preserve_source", source, _replacement) when is_map(source) do
+    %{
+      "application_status" => "source_preserved_pending_review",
+      "selected_activity_source" => "source",
+      "selected_activity" => source
+    }
+    |> maybe_put_selected_provenance(source)
+  end
+
+  def selection("record", _source, replacement) when is_map(replacement) do
+    %{
+      "application_status" => "replacement_recorded",
+      "selected_activity_source" => "replacement",
+      "selected_activity" => replacement
+    }
+    |> maybe_put_selected_provenance(replacement)
+  end
+
+  def selection("none", source, _replacement) when is_map(source) do
+    %{
+      "application_status" => "source_unchanged",
+      "selected_activity_source" => "source",
+      "selected_activity" => source
+    }
+    |> maybe_put_selected_provenance(source)
+  end
+
+  def selection("none", _source, replacement) when is_map(replacement) do
+    %{
+      "application_status" => "replacement_unchanged",
+      "selected_activity_source" => "replacement",
+      "selected_activity" => replacement
+    }
+    |> maybe_put_selected_provenance(replacement)
+  end
+
+  def selection("none", _source, _replacement) do
+    %{"application_status" => "no_activity"}
+  end
+
+  def selection("review", _source, _replacement) do
+    %{"application_status" => "operator_review_required"}
+  end
+
+  def selection(_decision, _source, _replacement) do
+    %{"application_status" => "operator_review_required"}
+  end
+
+  defp put_provenance(activity, helper, field, transition) do
+    Map.put(
+      activity,
+      "transition_application_provenance",
+      provenance(helper, field, transition)
+    )
+  end
+
+  defp provenance(helper, field, nil) do
+    %{
+      "helper" => helper,
+      "field" => field,
+      "transition_type" => "unchanged",
+      "requires_operator_review" => false,
+      "operator_action_reason" => no_change_reason(field)
+    }
+  end
+
+  defp provenance(helper, field, transition) when is_map(transition) do
+    transition
+    |> Map.take([
+      "field",
+      "transition_type",
+      "from",
+      "to",
+      "transition_category",
+      "requires_operator_review",
+      "operator_action_reason"
+    ])
+    |> Map.put("helper", helper)
+    |> Map.put_new("field", field)
+    |> Map.put_new("requires_operator_review", false)
+    |> Orbital.Artifact.Encoding.compact_map()
+  end
+
+  defp no_change_reason("approval_status"), do: "no_approval_status_change"
+  defp no_change_reason(_field), do: "no_status_change"
+
+  defp maybe_put_selected_provenance(application, selected_activity) do
+    case Map.get(selected_activity, "transition_application_provenance") do
+      %{} = provenance -> Map.put(application, "transition_application_provenance", provenance)
+      _other -> application
+    end
+  end
+
+  defp build(source_activity, replacement_activity, opts) do
+    source_activities = if is_nil(source_activity), do: [], else: [source_activity]
+    replacement_activities = if is_nil(replacement_activity), do: [], else: [replacement_activity]
+
+    source_activities
+    |> transition_decision_report(
+      replacement_activities,
+      opts
+    )
+    |> summarize_transition_decision_rows()
+  end
+
+  defp transition_decision_report([], [], _opts) do
+    %{"rows" => []}
+  end
+
+  defp transition_decision_report(source_activities, replacement_activities, opts) do
+    OrbitalDynamics.Timeline.Diff.diff_report(source_activities, replacement_activities, opts)
+  end
+
+  defp summarize_transition_decision_rows(%{"rows" => []}) do
+    %{
+      "transition_decision" => "none",
+      "transition_decision_reason" => "no_source_or_replacement_activity",
+      "diff_status" => "unchanged",
+      "requires_operator_review" => false,
+      "changed_fields" => []
+    }
+  end
+
+  defp summarize_transition_decision_rows(%{"rows" => [row]}) do
+    row
+    |> Map.take([
+      "timeline_id",
+      "diff_status",
+      "transition_decision",
+      "transition_decision_reason",
+      "requires_operator_review",
+      "required_operator_action",
+      "reason",
+      "changed_fields",
+      "status_transition",
+      "approval_transition",
+      "source_activity_id",
+      "replacement_activity_id",
+      "source_activity_type",
+      "replacement_activity_type",
+      "source_status",
+      "replacement_status",
+      "source_approval_status",
+      "replacement_approval_status",
+      "source_locked",
+      "replacement_locked",
+      "source_protection_decision",
+      "replacement_protection_decision",
+      "source_timeline_identity",
+      "replacement_timeline_identity"
+    ])
+    |> Orbital.Artifact.Encoding.compact_map()
+  end
+
+  defp summarize_transition_decision_rows(%{"rows" => rows})
+       when is_list(rows) do
+    %{
+      "transition_decision" => "review",
+      "transition_decision_reason" => "activity_transition_changes_timeline_identity",
+      "diff_status" => "changed",
+      "requires_operator_review" => true,
+      "required_operator_action" => "review_activity_transition",
+      "changed_fields" => ["timeline_identity"],
+      "transition_row_count" => length(rows),
+      "transition_rows" => Enum.map(rows, &summarize_transition_decision_rows(%{"rows" => [&1]}))
+    }
   end
 end

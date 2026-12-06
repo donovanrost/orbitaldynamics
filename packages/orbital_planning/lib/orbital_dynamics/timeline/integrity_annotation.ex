@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
          cond do
            dependency_id == row["activity_id"] ->
              [
-               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+               OrbitalDynamics.Timeline.Integrity.issue(
                  "self_dependency_activity",
                  %{
                    "self_dependency_activity_id" => dependency_id
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
 
            validate_missing_dependencies? and not Map.has_key?(by_activity_id, dependency_id) ->
              [
-               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+               OrbitalDynamics.Timeline.Integrity.issue(
                  "missing_dependency_activity",
                  %{
                    "missing_dependency_activity_id" => dependency_id
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
 
            dependency_cycle?(by_activity_dependency, dependency_id, row["activity_id"]) ->
              [
-               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+               OrbitalDynamics.Timeline.Integrity.issue(
                  "dependency_cycle",
                  %{
                    "dependency_cycle_activity_id" => dependency_id
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
            Map.has_key?(by_activity_id, dependency_id) and
                dependency_order_violation?(Map.fetch!(by_activity_id, dependency_id), row) ->
              [
-               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+               OrbitalDynamics.Timeline.Integrity.issue(
                  "dependency_order_violation",
                  %{
                    "dependency_order_violation_activity_id" => dependency_id
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
          cond do
            dependency_id == row["timeline_id"] ->
              [
-               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+               OrbitalDynamics.Timeline.Integrity.issue(
                  "self_dependency_timeline",
                  %{
                    "self_dependency_timeline_id" => dependency_id
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
 
            validate_missing_dependencies? and not Map.has_key?(by_timeline_id, dependency_id) ->
              [
-               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+               OrbitalDynamics.Timeline.Integrity.issue(
                  "missing_dependency_timeline",
                  %{
                    "missing_dependency_timeline_id" => dependency_id
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
 
            dependency_cycle?(by_timeline_dependency, dependency_id, row["timeline_id"]) ->
              [
-               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+               OrbitalDynamics.Timeline.Integrity.issue(
                  "dependency_cycle",
                  %{
                    "dependency_cycle_timeline_id" => dependency_id
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
            Map.has_key?(by_timeline_id, dependency_id) and
                dependency_order_violation?(Map.fetch!(by_timeline_id, dependency_id), row) ->
              [
-               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+               OrbitalDynamics.Timeline.Integrity.issue(
                  "dependency_order_violation",
                  %{
                    "dependency_order_violation_timeline_id" => dependency_id
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
            other ->
              if overlap?(row, other) do
                [
-                 OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+                 OrbitalDynamics.Timeline.Integrity.issue(
                    "exclusivity_overlap",
                    %{
                      "exclusivity_violation_activity_id" => exclusive_id,
@@ -337,7 +337,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
            other ->
              if overlap?(row, other) do
                [
-                 OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+                 OrbitalDynamics.Timeline.Integrity.issue(
                    "exclusivity_overlap",
                    %{
                      "exclusivity_violation_activity_id" => other["activity_id"],
@@ -356,7 +356,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
     row
     |> OrbitalDynamics.Activity.Normalize.list_value(row_field)
     |> Enum.map(fn duplicate_id ->
-      OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(issue_type, %{
+      OrbitalDynamics.Timeline.Integrity.issue(issue_type, %{
         issue_field => duplicate_id
       })
     end)
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
         )
         |> Enum.filter(&overlap?(row, &1))
         |> Enum.map(fn other ->
-          OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
+          OrbitalDynamics.Timeline.Integrity.issue(
             "exclusivity_group_overlap",
             %{
               "exclusivity_violation_activity_id" => other["activity_id"],
@@ -414,5 +414,41 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
   defp issue_value(issues, field) do
     issues
     |> Enum.find_value(&Map.get(&1, field))
+  end
+
+  alias Orbital.Artifact.Encoding
+
+  def annotate(rows) do
+    duplicate_by_timeline =
+      rows
+      |> OrbitalDynamics.Timeline.Rows.rows_by_timeline_id()
+      |> Map.filter(fn {_timeline_id, matches} -> length(matches) > 1 end)
+
+    Enum.map(rows, fn row ->
+      case Map.get(duplicate_by_timeline, row["timeline_id"]) do
+        nil ->
+          row
+
+        matches ->
+          annotate_duplicate_timeline_identity_row(row, matches)
+      end
+    end)
+  end
+
+  defp annotate_duplicate_timeline_identity_row(row, matches) do
+    activity_ids = Enum.map(matches, & &1["activity_id"])
+
+    row
+    |> Map.merge(%{
+      "timeline_identity_collision" => true,
+      "duplicate_timeline_identity_activity_count" => length(matches),
+      "duplicate_timeline_identity_activity_ids" => activity_ids,
+      "duplicate_timeline_identity_activities" => matches,
+      "superseded_required_operator_action" => row["required_operator_action"],
+      "superseded_operator_action_reason" => row["operator_action_reason"],
+      "required_operator_action" => "review_duplicate_timeline_identity",
+      "operator_action_reason" => "duplicate_timeline_identity_collision"
+    })
+    |> Encoding.compact_map()
   end
 end
