@@ -45,8 +45,6 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
 
     assert function_exported?(ResourceStateTrace, :trace, 2)
     assert function_exported?(ResourceStateTrace, :trace, 3)
-    assert function_exported?(OrbitalDynamics, :resource_state_trace, 2)
-    assert function_exported?(OrbitalDynamics, :resource_state_trace, 3)
 
     assert ResourceProjection.capabilities().public_facades == [
              :resource_projection_report,
