@@ -12,11 +12,11 @@ defmodule Orbital.CampaignEvidence.TimelineDiffPressureEvents do
   alias Orbital.CampaignEvidence.TimelineDiffCollectionLatency, as: Latency
   alias Orbital.CampaignEvidence.TimelineDiffCommandFeedbackEvents, as: Command
   alias Orbital.CampaignEvidence.TimelineDiffContactCommandIdentity, as: Identity
-  alias Orbital.CampaignEvidence.TimelineDiffContactFeedbackEvents, as: Contact
+  alias Orbital.CampaignEvidence.TimelineDiffContact.FeedbackEvents, as: Contact
   alias Orbital.CampaignEvidence.TimelineDiffDownlinkFeedbackEvents, as: Downlink
-  alias Orbital.CampaignEvidence.TimelineDiffLinkQuality, as: LinkQuality
+  alias Orbital.CampaignEvidence.TimelineDiffContact.LinkQuality, as: LinkQuality
   alias Orbital.CampaignEvidence.TimelineDiffManeuverFeedbackEvents, as: Maneuver
-  alias Orbital.CampaignEvidence.TimelineDiffObservationFeedbackEvents, as: Observation
+  alias Orbital.CampaignEvidence.TimelineDiffObservation.FeedbackEvents, as: Observation
   alias Orbital.CampaignEvidence.TimelineDiffRemovedFeedbackEvents, as: Removed
   alias Orbital.CampaignEvidence.TimelineDiffResourceEvents, as: Resources
 

@@ -6,7 +6,7 @@ defmodule Orbital.CampaignEvidence.Families.ScoreTerm.Summary do
 
   alias Orbital.Lineage.Aggregate
   alias Orbital.CampaignEvidence.Families.SourceRows
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.ScoreTerm
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.ScoreTerm
 
   @doc "The summary declaration."
   def declaration do

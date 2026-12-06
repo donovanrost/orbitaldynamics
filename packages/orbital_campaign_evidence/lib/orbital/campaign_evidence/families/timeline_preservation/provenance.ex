@@ -6,13 +6,13 @@ defmodule Orbital.CampaignEvidence.Families.TimelinePreservation.Provenance do
   them as data: the input is `%{"package" => review package, "branch_package" => review package
   or nil}` (`operator_review_package.v2` maps; the branch package is the one built from the
   candidate source of a refresh). Building the packages is the caller's job
-  (`Orbital.CampaignEvidence.CandidateRefresh.TimelinePreservationInput`), so this module has no code
+  (`Orbital.CampaignEvidence.Families.TimelinePreservation.Input`), so this module has no code
   dependency on operator review.
   """
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
   # {output field, row field}: normalized token counts over the review rows
   @count_fields [

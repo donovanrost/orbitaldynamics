@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.TimelineDiffRemovedFeedbackEvents do
   alias Orbital.CampaignEvidence.{
     ProviderResultValues,
     ScalarValues,
-    ScoreTermIdentifiers,
+    ObjectivePressure.ScoreTermIdentifiers,
     TimelineDiffFields
   }
 

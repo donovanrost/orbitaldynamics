@@ -3,7 +3,10 @@ defmodule Orbital.CampaignEvidence.StrategyBranchEventAliases do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{BranchOperationalFeedback, ScalarValues}
+  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.OperationalFeedback,
+    as: BranchOperationalFeedback
+
+  alias Orbital.CampaignEvidence.ScalarValues
 
   alias Orbital.CampaignEvidence.Feedback.Normalization
 

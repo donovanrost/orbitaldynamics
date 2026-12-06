@@ -5,11 +5,11 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summary.Report 
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.NumericValue
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2, sorted_string_values: 1]
 
   # The first of these that holds any row maps holds the report's rows.

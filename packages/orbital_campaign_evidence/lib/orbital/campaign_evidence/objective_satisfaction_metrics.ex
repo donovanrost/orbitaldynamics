@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.ObjectiveSatisfactionMetrics do
 
   alias Orbital.CampaignEvidence.ObjectiveContactIdentifiers
   alias Orbital.CampaignEvidence.FeedbackNumericValues
-  alias Orbital.CampaignEvidence.ObjectivePressureContexts
+  alias Orbital.CampaignEvidence.ObjectivePressure.Contexts, as: ObjectivePressureContexts
   alias Orbital.CampaignEvidence.ScalarValues
   alias Orbital.CampaignEvidence.ScoreTermValues
 

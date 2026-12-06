@@ -1,7 +1,7 @@
 defmodule Orbital.Campaign.CandidateRefresh.BuildOperationalFeedback do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
 
   def maybe_put(artifact, refresh, operational_feedback) do
     feedback = operational_feedback.(refresh)

@@ -3,18 +3,18 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one link capacity input: a `link_capacity_report.v2` report or a
   # `link_capacity_summary.v2` / `relay_data_path_summary.v1` summary. Values come from
   # the report's rows (the report itself when it has none) and fall back to the
   # report's own fields; a link capacity summary is read from its fields.
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [merge_count_maps: 1, merge_string_list_maps: 1]
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
   alias Orbital.Contacts.ContactPlanning.LinkCapacity, as: CommunicationsLinkCapacity
 
   @link_capacity_summary "link_capacity_summary.v2"

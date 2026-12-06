@@ -5,11 +5,11 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2, sorted_string_values: 1]
 
   # Reads the invalid contact inputs of a contact contention report.
@@ -30,9 +30,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Report do
       report
       |> rows()
       |> Enum.map(&EncodedValue.stringify_keys/1)
-      |> Enum.map(
-        &Encoding.stable_id_or_nil(&1["contact_id"] || &1["id"] || &1["subject_id"])
-      )
+      |> Enum.map(&Encoding.stable_id_or_nil(&1["contact_id"] || &1["id"] || &1["subject_id"]))
 
     sorted_string_values(explicit_ids ++ row_ids)
   end

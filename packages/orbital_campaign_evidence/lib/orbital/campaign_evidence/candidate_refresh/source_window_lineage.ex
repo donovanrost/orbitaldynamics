@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
 
   def build(candidates) do
     candidates

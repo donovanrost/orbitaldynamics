@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.Families.CommandWindow.Collect do
   """
 
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
 
   @row_defaults ~w(activity_type command_success command_result command_success_factor
                    command_success_factor_source)

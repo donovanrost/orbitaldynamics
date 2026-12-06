@@ -3,17 +3,17 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one `resource_projection_report.v2`: its counts, invalid inputs
   # and trust boundaries, and the identities, pressure and direction each projected
   # resource row carries. Rows name the same entity in several places (direct
   # fields, the first pressure, the source activity or contact, nested entities),
   # tried in a fixed order.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       count_source_report_values: 1,
       normalize_trust_boundaries: 1,

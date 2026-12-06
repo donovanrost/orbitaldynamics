@@ -5,15 +5,18 @@ defmodule Orbital.CampaignEvidence.TimelineDiffCollectionLatency do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{
-    ScalarValues,
-    ScoreTermIdentifiers,
-    ScoreTermPressureBranches,
-    TimelineDiffContactFeedbackEvents,
-    TimelineDiffDownlinkFeedbackEvents,
-    TimelineDiffFields,
-    TimelineDiffObservationFeedbackEvents
-  }
+  alias Orbital.CampaignEvidence.ScalarValues
+  alias Orbital.CampaignEvidence.ObjectivePressure.ScoreTermIdentifiers
+  alias Orbital.CampaignEvidence.ScoreTermPressureBranches
+
+  alias Orbital.CampaignEvidence.TimelineDiffContact.FeedbackEvents,
+    as: TimelineDiffContactFeedbackEvents
+
+  alias Orbital.CampaignEvidence.TimelineDiffDownlinkFeedbackEvents
+  alias Orbital.CampaignEvidence.TimelineDiffFields
+
+  alias Orbital.CampaignEvidence.TimelineDiffObservation.FeedbackEvents,
+    as: TimelineDiffObservationFeedbackEvents
 
   defp routed?(row) do
     evidence = evidence(row)

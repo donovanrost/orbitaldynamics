@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.SchemaValidationSourceReports do
   @moduledoc false
 
   alias __MODULE__.PressureRows
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def schema_validation_reports(mission_state),
     do: SourceEntries.mission_state(:schema_validation, mission_state)

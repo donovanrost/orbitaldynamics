@@ -1,7 +1,7 @@
 defmodule Orbital.Campaign.CandidateRefresh.StationThroughput do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   def factor(
         _refresh,

@@ -1,12 +1,13 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairContactIntentPressureContracts do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{
-    ActivityIdentity,
-    ContactIntentPressureBranches,
-    DownlinkActivityNormalization,
-    ScalarValues
-  }
+  alias Orbital.CampaignEvidence.ActivityIdentity
+
+  alias Orbital.CampaignEvidence.ContactIntentRows.PressureBranches,
+    as: ContactIntentPressureBranches
+
+  alias Orbital.CampaignEvidence.DownlinkActivityNormalization
+  alias Orbital.CampaignEvidence.ScalarValues
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 

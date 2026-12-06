@@ -12,11 +12,11 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary do
 
   alias __MODULE__.Correlation
   alias __MODULE__.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.NumericValue
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2, sorted_string_values: 1]
 
   @doc "The summary declaration."

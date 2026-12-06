@@ -8,9 +8,9 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary 
   alias Orbital.Artifact.Encoding
 
   alias __MODULE__.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, numeric_report_count: 2]
 
   # Contact id maps keep only the keys a report's lineage vouches for, and only

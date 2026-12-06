@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.DirectionR
   @moduledoc false
 
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.StableIds
+  alias Orbital.CampaignEvidence.Common.SourceReport.StableIds
 
   def direction_counts(%{} = counts) do
     Enum.reduce(counts, %{}, fn {direction, count}, normalized ->

@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.StrategyCandidateSource do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary
+  alias Orbital.CampaignEvidence.Families.SourceReportSummary
 
   def branch_source(branch, request, repair_result, derive_refresh_request_fun) do
     base_source =

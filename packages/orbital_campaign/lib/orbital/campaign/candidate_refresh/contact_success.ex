@@ -1,7 +1,7 @@
 defmodule Orbital.Campaign.CandidateRefresh.ContactSuccess do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   def factor(refresh, ground_station_id, operational_feedback) do
     rates =

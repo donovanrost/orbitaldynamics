@@ -2,16 +2,16 @@ defmodule Orbital.CampaignEvidence.Families.OperationalReadiness.Summary.Report 
   @moduledoc false
 
   alias Orbital.CampaignEvidence.AvailabilityReasons
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.StationAvailability
+  alias Orbital.CampaignEvidence.Common.SourceReport.StationAvailability
   # Values read from one `operational_readiness_report.v2`: its readiness flags, the
   # counts and ids its `evidence` map carries, its gates' analysis modes and
   # resource availability reasons, and its non-passed gates grouped by status and
   # classification. Explicit report fields are used when gates do not provide a value.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       count_source_report_values: 1,
       merge_count_maps: 1,

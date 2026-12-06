@@ -1,12 +1,13 @@
 defmodule Orbital.CampaignEvidence.RepairReadinessPressure do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{
-    OperationalReadinessPressureEvents,
-    OperationalReadinessSourceReports,
-    QualityGatePressureEvents,
-    QualityGateSourceReports
-  }
+  alias Orbital.CampaignEvidence.OperationalReadinessPressureEvents
+
+  alias Orbital.CampaignEvidence.Families.OperationalReadiness.SourceReports,
+    as: OperationalReadinessSourceReports
+
+  alias Orbital.CampaignEvidence.QualityGatePressureEvents
+  alias Orbital.CampaignEvidence.QualityGateSourceReports
 
   def operational_count(report),
     do: operational_count(report, &OperationalReadinessPressureEvents.reviewable?/1)

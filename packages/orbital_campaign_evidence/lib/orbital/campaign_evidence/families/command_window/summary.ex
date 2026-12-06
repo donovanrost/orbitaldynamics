@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.Families.CommandWindow.Summary do
 
   alias __MODULE__.Report
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
 
   @doc "The summary declaration."
   def declaration do

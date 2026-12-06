@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.ObjectiveSatisfactionTargets do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.ObjectivePressureContexts
+  alias Orbital.CampaignEvidence.ObjectivePressure.Contexts, as: ObjectivePressureContexts
   alias Orbital.CampaignEvidence.ObjectiveSatisfactionMetrics
   alias Orbital.CampaignEvidence.ObjectiveTargetIdentifiers
   alias Orbital.CampaignEvidence.ScalarValues

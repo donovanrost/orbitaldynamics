@@ -3,18 +3,18 @@ defmodule Orbital.CampaignEvidence.Families.ResourceFilter.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one `resource_filter_report.v2`: its counts, invalid inputs and
   # trust boundaries, and the suppressed candidates grouped by reason, spacecraft,
   # resource, blocking dimension and direction. A suppressed candidate row also
   # stands for the source contacts it carries; reports whose rows give no pairs fall
   # back to the grouped maps they already record.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.ObjectiveSatisfaction
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveSatisfaction
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       count_source_report_values: 1,
       normalize_trust_boundaries: 1,

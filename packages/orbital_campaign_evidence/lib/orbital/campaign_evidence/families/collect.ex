@@ -25,7 +25,7 @@ defmodule Orbital.CampaignEvidence.Families.Collect do
   """
 
   alias Orbital.Lineage.{Collect, Profile}
-  alias Orbital.CampaignEvidence.CandidateRefresh.ResultArtifactTrustBoundary
+  alias Orbital.CampaignEvidence.Common.ResultArtifactTrustBoundary
 
   @families %{
     scheduler_handoff_manifest:

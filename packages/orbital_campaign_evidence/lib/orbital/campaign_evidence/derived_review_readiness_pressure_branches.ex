@@ -1,26 +1,27 @@
 defmodule Orbital.CampaignEvidence.DerivedReviewReadinessPressureBranches do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{
-    CandidateDiffPressureEvents,
-    CandidateRejectionPressureEvents,
-    CandidateReviewSourceReports,
-    ModelAcceptancePressureEvents,
-    ModelAcceptanceSourceReports,
-    OperationalReadinessPressureEvents,
-    OperationalReadinessSourceReports,
-    ProviderCounterofferPressureEvents,
-    ProviderCounterofferSourceReports,
-    QualityGatePressureEvents,
-    QualityGateSourceReports,
-    RefreshBudgetPressureEvents,
-    RefreshFreshnessPressureEvents,
-    RefreshSourceReports,
-    SchemaValidationPressureEvents,
-    SchemaValidationSourceReports,
-    ValidationSafetyCasePressureEvents,
-    ValidationSafetyCaseSourceReports
-  }
+  alias Orbital.CampaignEvidence.CandidateDiffPressureEvents
+  alias Orbital.CampaignEvidence.CandidateRejectionPressureEvents
+  alias Orbital.CampaignEvidence.CandidateReviewSourceReports
+  alias Orbital.CampaignEvidence.ModelAcceptancePressureEvents
+  alias Orbital.CampaignEvidence.ModelAcceptanceSourceReports
+  alias Orbital.CampaignEvidence.OperationalReadinessPressureEvents
+
+  alias Orbital.CampaignEvidence.Families.OperationalReadiness.SourceReports,
+    as: OperationalReadinessSourceReports
+
+  alias Orbital.CampaignEvidence.ProviderCounterofferPressureEvents
+  alias Orbital.CampaignEvidence.ProviderCounterofferSourceReports
+  alias Orbital.CampaignEvidence.QualityGatePressureEvents
+  alias Orbital.CampaignEvidence.QualityGateSourceReports
+  alias Orbital.CampaignEvidence.RefreshBudgetPressureEvents
+  alias Orbital.CampaignEvidence.RefreshFreshnessPressureEvents
+  alias Orbital.CampaignEvidence.RefreshSourceReports
+  alias Orbital.CampaignEvidence.SchemaValidationPressureEvents
+  alias Orbital.CampaignEvidence.SchemaValidationSourceReports
+  alias Orbital.CampaignEvidence.ValidationSafetyCasePressureEvents
+  alias Orbital.CampaignEvidence.ValidationSafetyCaseSourceReports
 
   def build(prior_plan, mission_state) do
     []

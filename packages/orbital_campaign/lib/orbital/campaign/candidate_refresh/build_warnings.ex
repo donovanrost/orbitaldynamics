@@ -3,17 +3,17 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildWarnings do
 
   alias Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidenceAuthority
   alias Orbital.Campaign.CandidateRefresh.BuildContext
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Assembly,
+  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Assembly,
     as: OperationalFeedbackAssembly
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Input
+  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Input
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.Provenance,
+  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Provenance,
     as: OperationalFeedbackProvenance
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback.SourceReports
+  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.SourceReports
 
   alias Orbital.Campaign.CandidateRefresh.ResourceFiltering
 
@@ -26,7 +26,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildWarnings do
   alias Orbital.CampaignEvidence.Families.ResourceProjection.Summary.Report,
     as: ResourceProjectionReport
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [sum_report_count: 2]
 
   def build(context) do

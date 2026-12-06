@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary do
 
   alias __MODULE__.ProviderContention
   alias __MODULE__.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   @ids ~w(contact_ids station_calendar_entry_ids station_reservation_ids)
 

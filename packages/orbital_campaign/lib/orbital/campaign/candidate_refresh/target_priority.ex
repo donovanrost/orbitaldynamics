@@ -2,7 +2,7 @@ defmodule Orbital.Campaign.CandidateRefresh.TargetPriority do
   @moduledoc false
 
   alias Orbital.Campaign.CandidateRefresh.ObservationObjectives
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
   def resolve(
         refresh,

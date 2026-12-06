@@ -3,15 +3,15 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one `station_reservation_report.v2`: its affected-contact and
   # provider-contention rows, the reservations, owners, expirations and directions
   # they carry, and the reservation hold import readiness the report records.
   # Explicit report fields are used when rows do not provide a value.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
   @contact_id_fields ["contact_id", "source_contact_id", "candidate_id"]
 

@@ -11,10 +11,10 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.CapacityPa
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2]
 
   import Report, only: [group_key: 2, grouped_ids: 1, non_empty_map: 1, summary_contact_id: 1]

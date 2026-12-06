@@ -3,11 +3,9 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactIntentStationFeedback do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.{
-    StationAvailability,
-    StationCapacity,
-    ValueEncoding
-  }
+  alias Orbital.CampaignEvidence.Common.StationAvailability
+  alias Orbital.CampaignEvidence.Common.StationCapacity
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
   def entries(source_contact_intents) do
     source_contact_intents

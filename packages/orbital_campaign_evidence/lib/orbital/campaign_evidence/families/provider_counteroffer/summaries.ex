@@ -8,7 +8,7 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Summaries do
   # counteroffer review, import readiness and plan impact summaries. Counts come
   # from the summary's rows, falling back to the summary's own counts.
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, count_values: 1, numeric_report_count: 2, sorted_string_values: 1]
 
   @summaries [

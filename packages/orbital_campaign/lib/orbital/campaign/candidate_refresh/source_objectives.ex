@@ -12,7 +12,7 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives do
     ResourceProjection
   }
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.{
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.{
     Constraint,
     ObjectiveSatisfaction,
     ObjectiveTradeoff,

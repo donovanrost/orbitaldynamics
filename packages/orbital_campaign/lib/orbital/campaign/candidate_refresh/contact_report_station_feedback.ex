@@ -3,7 +3,8 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactReportStationFeedback do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.{StationAvailability, ValueEncoding}
+  alias Orbital.CampaignEvidence.Common.StationAvailability
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
   def contact_filter_entries(source_contact_filter_reports) do
     source_contact_filter_reports

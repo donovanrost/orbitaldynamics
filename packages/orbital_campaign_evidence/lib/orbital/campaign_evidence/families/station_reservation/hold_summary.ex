@@ -8,13 +8,13 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.HoldSummary do
   #
   # Summaries are key-stringified, so their rows are too.
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, sorted_string_values: 1]
 
   alias Orbital.Artifact.Encoding
 
   alias Orbital.Lineage.Aggregate
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
   @contact_id_fields ["contact_id", "source_contact_id", "candidate_id"]
   @reservation_id_fields [

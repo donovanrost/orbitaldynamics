@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.OutcomeIdentityCorrelation do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.StableIds
+  alias Orbital.CampaignEvidence.Common.SourceReport.StableIds
 
   @field_specs [
     {"allocated_contact_count", "allocated_contact_ids",

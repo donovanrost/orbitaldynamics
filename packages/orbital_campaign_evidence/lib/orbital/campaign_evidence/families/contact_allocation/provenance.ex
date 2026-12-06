@@ -24,7 +24,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Provenance do
 
   alias Orbital.Lineage.Project
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [merge_nested_string_list_maps: 1]
 
   # Copied fields are declared as {field, how}: `:map` defaults to `%{}`, `:value`

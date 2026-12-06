@@ -6,9 +6,9 @@ defmodule Orbital.CampaignEvidence.Families.ContactContention.Summary.Correlatio
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [compact_map: 1, sorted_string_values: 1]
 
   # Correlates contact contention direction counts, contact ids by direction and contact

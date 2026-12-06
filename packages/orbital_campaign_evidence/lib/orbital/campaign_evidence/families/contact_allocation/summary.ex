@@ -31,10 +31,10 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary do
     StationReservationReport
   }
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
   alias Orbital.Contacts.ContactPlanning.ContactAllocation, as: CommunicationsContactAllocation
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       compact_map: 1,
       merge_nested_string_list_maps: 1,

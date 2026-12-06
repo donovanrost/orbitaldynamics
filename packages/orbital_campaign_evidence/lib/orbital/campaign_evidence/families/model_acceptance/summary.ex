@@ -5,9 +5,9 @@ defmodule Orbital.CampaignEvidence.Families.ModelAcceptance.Summary do
   model id maps, or else from the counts it declares.
   """
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1]
 
   # The model id maps a compact report may count its models from, in order.

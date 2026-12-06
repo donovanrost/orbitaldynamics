@@ -7,12 +7,12 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.{OperationalFeedback}
+  alias Orbital.CampaignEvidence.Common.{OperationalFeedback}
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.TimelineDiff,
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.TimelineDiff,
     as: SourceObjectives
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1, numeric_report_count: 2, source_rows: 1]
 
   # Activity ids by side: the report's fallback count map and the row fields (or

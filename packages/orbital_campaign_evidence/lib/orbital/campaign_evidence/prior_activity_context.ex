@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.PriorActivityContext do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   alias Orbital.CampaignEvidence.CollectionLatencyMaps
   alias Orbital.CampaignEvidence.RealizedFeedbackContext

@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationPre
 
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.StableIds
+  alias Orbital.CampaignEvidence.Common.SourceReport.StableIds
 
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.OutcomeIdentityCorrelation
 

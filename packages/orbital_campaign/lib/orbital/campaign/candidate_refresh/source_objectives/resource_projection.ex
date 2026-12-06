@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives.ResourceProjection 
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
   def objectives(source_reports) when is_list(source_reports) do
     Enum.flat_map(source_reports, fn {path, report} ->

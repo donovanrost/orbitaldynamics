@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary.
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one `contact_contention_resolution_report.v2`: its
   # recommendations, the selected and deferred contacts they name, their
   # directions and ground stations, and the station capacity those contacts

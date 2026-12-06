@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.ObjectiveTradeoffTargets do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.ObjectivePressureContexts
+  alias Orbital.CampaignEvidence.ObjectivePressure.Contexts, as: ObjectivePressureContexts
   alias Orbital.CampaignEvidence.ObjectiveTargetIdentifiers
   alias Orbital.CampaignEvidence.ScalarValues
   alias Orbital.CampaignEvidence.ScoreTermValues

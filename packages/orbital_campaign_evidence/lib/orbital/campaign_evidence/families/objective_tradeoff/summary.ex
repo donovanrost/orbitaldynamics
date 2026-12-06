@@ -5,7 +5,7 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveTradeoff.Summary do
   """
 
   alias Orbital.CampaignEvidence.Families.SourceRows
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.ObjectiveTradeoff
+  alias Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveTradeoff
 
   @doc "The summary declaration."
   def declaration do

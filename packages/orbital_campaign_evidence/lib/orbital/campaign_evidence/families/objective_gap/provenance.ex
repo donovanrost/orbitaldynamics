@@ -9,7 +9,7 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveGap.Provenance do
 
   alias Orbital.Lineage.Project
   alias Orbital.CampaignEvidence.Families.Provenance
-  alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
   @gap_row_fields ~w(downlink_gap_row_count target_gap_row_count collection_latency_gap_row_count)
 

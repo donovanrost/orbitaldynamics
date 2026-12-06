@@ -15,7 +15,7 @@ defmodule Orbital.CampaignEvidence.ObjectiveSatisfactionPressureBranches do
     ObservationQualityValues,
     ProviderResultValues,
     ScalarValues,
-    ScoreTermIdentifiers
+    ObjectivePressure.ScoreTermIdentifiers
   }
 
   alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType

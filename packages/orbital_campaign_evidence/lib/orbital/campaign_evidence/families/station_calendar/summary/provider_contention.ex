@@ -3,12 +3,12 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderCont
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from the provider calendar contention groups of one station calendar
   # (or station reservation) report: their providers, ground stations, directions,
   # source calendar entries and capacity fractions.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
   alias Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report
 
   import Report, only: [nested_station_id: 1, normalize_number_list: 1]

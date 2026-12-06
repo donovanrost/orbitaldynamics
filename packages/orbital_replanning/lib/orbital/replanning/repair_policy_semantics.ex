@@ -3,7 +3,11 @@ defmodule Orbital.Replanning.RepairPolicySemantics do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.{BranchOperationalFeedback, RepairPolicy, ScalarValues}
+  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.OperationalFeedback,
+    as: BranchOperationalFeedback
+
+  alias Orbital.CampaignEvidence.RepairPolicy
+  alias Orbital.CampaignEvidence.ScalarValues
 
   @command_health_activity_types ~w(command health_check)
 

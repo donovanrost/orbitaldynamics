@@ -10,7 +10,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary do
   alias __MODULE__.Report
   alias Orbital.CampaignEvidence.Families.StationCalendar.Summary.ProviderContention
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2, report_count: 1]
 
   # Hold identifiers the reports carry as explicit fields: {summary field, merge, report field}.

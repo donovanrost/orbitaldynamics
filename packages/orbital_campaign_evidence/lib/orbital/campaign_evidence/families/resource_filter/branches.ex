@@ -12,7 +12,11 @@ defmodule Orbital.CampaignEvidence.Families.ResourceFilter.Branches do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.{Branch, Rows}
   alias Orbital.CampaignEvidence.Families.BranchRows
-  alias Orbital.CampaignEvidence.{OperationalReadinessSourceReports, ScalarValues}
+
+  alias Orbital.CampaignEvidence.Families.OperationalReadiness.SourceReports,
+    as: OperationalReadinessSourceReports
+
+  alias Orbital.CampaignEvidence.ScalarValues
 
   @prefix "derived_resource_filter_pressure_"
 

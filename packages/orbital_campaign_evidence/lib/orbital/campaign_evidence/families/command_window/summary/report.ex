@@ -3,15 +3,15 @@ defmodule Orbital.CampaignEvidence.Families.CommandWindow.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Reads values out of one `command_window_report.v2` or `maneuver_review_report.v2`
   # input: its feedback rows and the directions its activities and windows route.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NumericValue
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1, sorted_string_values: 1]
 
   @window_type_directions %{

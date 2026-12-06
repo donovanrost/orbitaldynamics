@@ -5,7 +5,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelineDiff.Summary do
   """
 
   alias __MODULE__.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
 
   # {summary field, change}: changed-row counts; a timeline diff report's operational feedback
   # source carries them with a "source_" prefix.

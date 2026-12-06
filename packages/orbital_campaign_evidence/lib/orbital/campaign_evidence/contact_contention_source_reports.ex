@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.ContactContentionSourceReports do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def contention_reports(mission_state),
     do: SourceEntries.mission_state(:contact_contention, mission_state)

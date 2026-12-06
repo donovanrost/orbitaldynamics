@@ -8,9 +8,9 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2]
 
   import Report,
@@ -252,8 +252,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationRes
       rows ->
         rows
         |> Enum.map(fn row ->
-          {group_key(row, row_field),
-           Encoding.stable_id_or_nil(row["station_reservation_id"])}
+          {group_key(row, row_field), Encoding.stable_id_or_nil(row["station_reservation_id"])}
         end)
         |> grouped_ids()
     end

@@ -6,7 +6,7 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Collect do
 
   alias Orbital.Artifact.Encoding
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
 
   @pressure_fields ~w(resource_pressure_status resource_pressure_types
                       resource_pressure_ground_station_ids_by_type

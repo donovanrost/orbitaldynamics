@@ -3,16 +3,16 @@ defmodule Orbital.CampaignEvidence.Families.StationCalendar.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one `station_calendar_report.v2`: its affected contact rows and
   # the stations, availabilities, directions, reservations and capacities they carry.
   # Provider calendar contention groups are read by `StationCalendar.ProviderContention`.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
-  alias Orbital.CampaignEvidence.CandidateRefresh.StationAvailability
-  alias Orbital.CampaignEvidence.CandidateRefresh.StationCapacity
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
+  alias Orbital.CampaignEvidence.Common.StationAvailability
+  alias Orbital.CampaignEvidence.Common.StationCapacity
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [merge_count_maps: 1, merge_string_list_maps: 1, sorted_string_values: 1]
 
   @contact_id_fields ["contact_id", "source_contact_id", "candidate_id"]

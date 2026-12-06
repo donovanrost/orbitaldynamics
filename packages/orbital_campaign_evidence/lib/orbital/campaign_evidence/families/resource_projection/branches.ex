@@ -13,7 +13,11 @@ defmodule Orbital.CampaignEvidence.Families.ResourceProjection.Branches do
   alias Orbital.Lineage.{Branch, Rows}
   alias Orbital.CampaignEvidence.Families.BranchRows
 
-  alias Orbital.CampaignEvidence.{ResourceProjectionRisk, ScalarValues, ScoreTermIdentifiers}
+  alias Orbital.CampaignEvidence.{
+    ResourceProjectionRisk,
+    ScalarValues,
+    ObjectivePressure.ScoreTermIdentifiers
+  }
 
   @unavailability ~w(spacecraft_unavailable payload_unavailable spacecraft_degraded_payload_unavailable
                      activity_type_suppressed_by_resource_summary

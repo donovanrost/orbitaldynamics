@@ -3,9 +3,9 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateBudget do
 
   alias Orbital.CampaignEvidence.CandidateRefresh.ModelLimits
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NumericValue
+  alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.NumericValue
 
   def apply(candidates, refresh) do
     policy = candidate_limit_policy(refresh)

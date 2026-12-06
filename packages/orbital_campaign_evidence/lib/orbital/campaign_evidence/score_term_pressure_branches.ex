@@ -5,11 +5,11 @@ defmodule Orbital.CampaignEvidence.ScoreTermPressureBranches do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.ObjectivePressureContexts
+  alias Orbital.CampaignEvidence.ObjectivePressure.Contexts, as: ObjectivePressureContexts
   alias Orbital.CampaignEvidence.ObjectivePressureRows
   alias Orbital.CampaignEvidence.ObjectiveTargetIdentifiers
   alias Orbital.CampaignEvidence.ScalarValues
-  alias Orbital.CampaignEvidence.ScoreTermIdentifiers
+  alias Orbital.CampaignEvidence.ObjectivePressure.ScoreTermIdentifiers
   alias Orbital.CampaignEvidence.ScoreTermPressureMetrics
   alias Orbital.CampaignEvidence.ScoreTermValues
 

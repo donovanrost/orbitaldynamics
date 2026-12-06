@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Contracts.CandidateRefreshCommunicationPressureContra
 
   alias Orbital.CampaignEvidence.Families.ContactContention.Summary.Correlation
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
 
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.DirectionRouting,
     as: ContactAllocationDirectionRouting

@@ -6,7 +6,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelinePublication.Collect do
 
   alias Orbital.Artifact.Encoding
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.CandidateRefresh.ResultArtifactTrustBoundary
+  alias Orbital.CampaignEvidence.Common.ResultArtifactTrustBoundary
 
   @handoff_row_types %{
     "operator_review_package" => "timeline_publication_review",

@@ -3,11 +3,11 @@ defmodule Orbital.CampaignEvidence.Families.OperationalTimeline.Summary.Report d
   # Values read from one `operational_timeline_report.v2` input: its activity rows,
   # the operational feedback they carry and their timeline integrity issues.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.OperationalFeedback
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.EncodedValue
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.StableIds
+  alias Orbital.CampaignEvidence.Common.OperationalFeedback
+  alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
+  alias Orbital.CampaignEvidence.Common.SourceReport.StableIds
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [count_source_report_values: 1, numeric_report_count: 2]
 
   # Rows counted as operational feedback: {feedback, row predicate}.

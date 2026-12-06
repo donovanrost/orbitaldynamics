@@ -2,14 +2,14 @@ defmodule Orbital.CampaignEvidence.Families.QualityGate.Summary.Report do
   @moduledoc false
 
   alias Orbital.CampaignEvidence.AvailabilityReasons
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.StationAvailability
+  alias Orbital.CampaignEvidence.Common.SourceReport.StationAvailability
   # Values read from one `quality_gate_report.v2`. Most values come from the
   # report's map rows when it has any, and from the report's own aggregate fields
   # otherwise; the `list/2` and `id_map/2` readers only read the aggregate fields.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.NormalizedToken
+  alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
 
-  import Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common,
+  import Orbital.CampaignEvidence.Common.SourceReport,
     only: [
       count_source_report_values: 1,
       merge_count_maps: 1,

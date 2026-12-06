@@ -28,7 +28,7 @@ defmodule Orbital.CampaignEvidence.Families.Provenance do
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.Families.Summary
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary
+  alias Orbital.CampaignEvidence.Families.SourceReportSummary
   alias Orbital.Lineage.Provenance
 
   @families %{

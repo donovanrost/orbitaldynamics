@@ -3,12 +3,12 @@ defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Common.Direction
+  alias Orbital.CampaignEvidence.Common.SourceReport.Direction
   # Values read from one `contact_filter_report.v2`: suppressed candidate rows,
   # their contacts, directions and suppression reasons, and the ground-station
   # suppression they imply. Explicit report fields are used when rows are absent.
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceReportSummary.Counts
+  alias Orbital.CampaignEvidence.Common.SourceReport.Counts
 
   @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 

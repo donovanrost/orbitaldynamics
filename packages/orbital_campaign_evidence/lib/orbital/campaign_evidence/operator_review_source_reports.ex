@@ -2,7 +2,7 @@ defmodule Orbital.CampaignEvidence.OperatorReviewSourceReports do
   @moduledoc false
 
   alias __MODULE__.{Rows, SourceMetadata}
-  alias Orbital.CampaignEvidence.SourceEntries
+  alias Orbital.CampaignEvidence.Families.SourceEntries
 
   def operator_review_packages(mission_state),
     do: SourceEntries.mission_state(:operator_review_package, mission_state)
