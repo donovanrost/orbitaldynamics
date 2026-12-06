@@ -62,7 +62,7 @@ defmodule Orbital.MissionAnalysis.NativeResultsTest do
             good
             | checks: [%CheckResult{id: "x", status: :supported, details: %{status: :safe}}]
           },
-          %{good | metrics: %Orbital.MissionAnalysis.ReportData.Completed{value: :forged}}
+          %{good | metrics: %Orbital.MissionAnalysis.NativeData.Completed{value: :forged}}
         ],
         do: assert_raise(ArgumentError, fn -> Result.validate!(bad) end)
   end
@@ -75,8 +75,8 @@ defmodule Orbital.MissionAnalysis.NativeResultsTest do
           %{pid: self()},
           %{text: <<255>>},
           %{text: String.duplicate("x", 4_194_305)},
-          %{nested: %ReportData.Completed{value: :forged}},
-          %{nested: %ReportData.Pending{value: :forged, label: "forged"}}
+          %{nested: %NativeData.Completed{value: :forged}},
+          %{nested: %NativeData.Pending{value: :forged, label: "forged"}}
         ] do
       value = %{good | metrics: metrics}
       assert Result.validate!(value) === value

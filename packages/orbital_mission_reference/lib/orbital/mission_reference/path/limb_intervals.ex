@@ -1,6 +1,6 @@
 defmodule Orbital.MissionReference.Path.LimbIntervals do
   @moduledoc false
-  alias Orbital.MissionReference.RefinedScreen
+  alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
   alias Orbital.Foundation.Quaternion
   alias Orbital.MissionAnalysis.Path.{Checks.Angular, Clearance}
 

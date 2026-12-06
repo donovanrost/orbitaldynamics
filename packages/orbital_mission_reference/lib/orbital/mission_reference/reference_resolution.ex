@@ -35,7 +35,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
 
       {state_at, screen, limb_lookup, subset} =
         if screen? do
-          Orbital.MissionReference.RefinedScreen.projectable!(
+          Orbital.MissionReference.ReferenceResolution.RefinedScreen.projectable!(
             p.assets,
             h,
             p.context,
@@ -99,7 +99,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
            asset_separation_s: config["asset_separation_s"],
            window_refinement: %{
              policy
-             | screening: Orbital.MissionReference.RefinedScreen,
+             | screening: Orbital.MissionReference.ReferenceResolution.RefinedScreen,
                reference_screen: screen,
                limb_lookup: limb_lookup,
                discovery_shard: shard

@@ -8,10 +8,10 @@ defmodule Orbital.MissionAnalysis.NativeData do
   end
 
   @doc "Check a computational container without recursively inspecting its diagnostic fields."
-  def container!(%Orbital.MissionAnalysis.ReportData.Completed{}, label),
+  def container!(%Orbital.MissionAnalysis.NativeData.Completed{}, label),
     do: raise(ArgumentError, "#{label} cannot be an internal report object")
 
-  def container!(%Orbital.MissionAnalysis.ReportData.Pending{}, label),
+  def container!(%Orbital.MissionAnalysis.NativeData.Pending{}, label),
     do: raise(ArgumentError, "#{label} cannot be an internal report object")
 
   def container!(value, _) when is_map(value), do: value
@@ -44,10 +44,10 @@ defmodule Orbital.MissionAnalysis.NativeData do
     walk(Tuple.to_list(v), label, depth + 1, budget)
   end
 
-  defp walk(%Orbital.MissionAnalysis.ReportData.Completed{}, label, _, _),
+  defp walk(%Orbital.MissionAnalysis.NativeData.Completed{}, label, _, _),
     do: raise(ArgumentError, "#{label} cannot contain internal completed-report partitions")
 
-  defp walk(%Orbital.MissionAnalysis.ReportData.Pending{}, label, _, _),
+  defp walk(%Orbital.MissionAnalysis.NativeData.Pending{}, label, _, _),
     do: raise(ArgumentError, "#{label} cannot contain internal pending-report payloads")
 
   defp walk(v, label, depth, {nodes, bytes}) when is_map(v) do

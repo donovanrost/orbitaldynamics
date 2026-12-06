@@ -1,4 +1,4 @@
-defmodule Orbital.MissionReference.RefinedScreen do
+defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   @moduledoc """
   The reference `Screening` for J2-sampled Earth missions over a source-bound environment.
 
@@ -13,7 +13,7 @@ defmodule Orbital.MissionReference.RefinedScreen do
   alias Orbital.MissionReference.J2Sampler
   alias Orbital.{MissionAnalysis.Path.Check, MissionReference.Path.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
-  alias Orbital.MissionReference.Resource.IdleBattery
+  alias Orbital.MissionReference.ReferenceResolution.IdleBattery
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.{PairScreen, SampledScreen}
   alias Orbital.Astro.Environment.CachedEnvironment

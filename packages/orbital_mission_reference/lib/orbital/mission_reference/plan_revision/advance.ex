@@ -156,7 +156,7 @@ defmodule Orbital.MissionReference.PlanRevision.Advance do
       |> Map.put("planning_attempt", attempt)
 
     result =
-      case Orbital.MissionReference.PlanRevision.HorizonExtension.apply(
+      case Orbital.MissionReference.PlanRevision.HorizonApplication.apply(
              inputs,
              snapshot,
              u["horizon_extension"]
