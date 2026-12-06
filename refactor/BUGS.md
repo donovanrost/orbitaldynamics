@@ -333,3 +333,10 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Node: R3  | Tags: orbital_assurance, orbital_astro, orbital_evidence
 - Symptom: 4 artifact-visible strings (see DEC-R3-3) plus 2 Scenario error messages still say `OrbitalDynamics.*`; they need a content-change node that regenerates fixtures.
 - Status: open
+
+## BUG-BF5b-1: lighting_summary_consumer_totality_test reads a pre-rename source path
+- Node: BF5b  | Tags: orbital_campaign, [test]
+- Symptom: `packages/orbital_campaign/test/orbital/campaign/candidate_refresh/lighting_summary_consumer_totality_test.exs:333` fails with `File.read!("lib/orbital_dynamics/candidate_refresh/observation_candidate.ex")` (file not found). Not caused by BF5b (path predates it).
+- Suspected cause: test lists source files by old `lib/orbital_dynamics/...` paths.
+- Files: the test above
+- Status: open
