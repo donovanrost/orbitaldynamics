@@ -300,7 +300,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
     replacement_rows =
       OrbitalDynamics.Activity.Normalize.normalize_activities(replacement_activities, opts)
 
-    OrbitalDynamics.Timeline.DependencyImpactSummaryPolicy.build(
+    build(
       diff_report,
       source_rows,
       replacement_rows,
@@ -362,5 +362,258 @@ defmodule OrbitalDynamics.Timeline.Diff do
         }
         |> Encoding.compact_map()
     end
+  end
+
+  defp build(scope, rows, impacted) do
+    rows
+    |> Enum.flat_map(fn row ->
+      activity_impacts =
+        intersection(
+          OrbitalDynamics.Timeline.Rows.list_value(row, "dependency_activity_ids"),
+          impacted.activity_ids
+        )
+
+      timeline_impacts =
+        intersection(
+          OrbitalDynamics.Timeline.Rows.list_value(row, "dependency_timeline_ids"),
+          impacted.timeline_ids
+        )
+
+      exclusive_activity_impacts =
+        intersection(
+          OrbitalDynamics.Timeline.Rows.list_value(row, "exclusive_with_activity_ids"),
+          impacted.activity_ids
+        )
+
+      exclusive_timeline_impacts =
+        intersection(
+          OrbitalDynamics.Timeline.Rows.list_value(row, "exclusive_with_timeline_ids"),
+          impacted.timeline_ids
+        )
+
+      if dependency_impact_row?(
+           row,
+           activity_impacts,
+           timeline_impacts,
+           exclusive_activity_impacts,
+           exclusive_timeline_impacts,
+           impacted
+         ) do
+        [
+          %{
+            "id" => dependency_impact_row_id(scope, row),
+            "scope" => scope,
+            "dependency_impact_status" => "review_required",
+            "required_operator_action" => "review_timeline_integrity",
+            "operator_action_reason" =>
+              dependency_impact_operator_action_reason(
+                activity_impacts,
+                timeline_impacts,
+                exclusive_activity_impacts,
+                exclusive_timeline_impacts
+              ),
+            "activity_id" => row["activity_id"],
+            "timeline_id" => row["timeline_id"],
+            "activity_type" => row["activity_type"],
+            "status" => row["status"],
+            "approval_status" => row["approval_status"],
+            "dependency_activity_ids" =>
+              OrbitalDynamics.Timeline.Rows.list_value(row, "dependency_activity_ids"),
+            "dependency_timeline_ids" =>
+              OrbitalDynamics.Timeline.Rows.list_value(row, "dependency_timeline_ids"),
+            "exclusive_with_activity_ids" =>
+              OrbitalDynamics.Timeline.Rows.list_value(row, "exclusive_with_activity_ids"),
+            "exclusive_with_timeline_ids" =>
+              OrbitalDynamics.Timeline.Rows.list_value(row, "exclusive_with_timeline_ids"),
+            "impacted_dependency_activity_ids" => activity_impacts,
+            "impacted_dependency_timeline_ids" => timeline_impacts,
+            "impacted_exclusive_with_activity_ids" => exclusive_activity_impacts,
+            "impacted_exclusive_with_timeline_ids" => exclusive_timeline_impacts
+          }
+          |> Encoding.compact_map()
+        ]
+      else
+        []
+      end
+    end)
+  end
+
+  defp dependency_impact_row?(
+         row,
+         activity_impacts,
+         timeline_impacts,
+         exclusive_activity_impacts,
+         exclusive_timeline_impacts,
+         impacted
+       ) do
+    (activity_impacts != [] or timeline_impacts != [] or exclusive_activity_impacts != [] or
+       exclusive_timeline_impacts != []) and
+      row["activity_id"] not in impacted.activity_ids and
+      row["timeline_id"] not in impacted.timeline_ids
+  end
+
+  defp dependency_impact_operator_action_reason(
+         activity_impacts,
+         timeline_impacts,
+         exclusive_activity_impacts,
+         exclusive_timeline_impacts
+       ) do
+    dependency? = activity_impacts != [] or timeline_impacts != []
+    exclusivity? = exclusive_activity_impacts != [] or exclusive_timeline_impacts != []
+
+    case {dependency?, exclusivity?} do
+      {true, true} -> "dependency_and_exclusivity_changed_or_removed_source_activity"
+      {true, false} -> "dependency_changed_or_removed_source_activity"
+      {false, true} -> "exclusivity_changed_or_removed_source_activity"
+      {false, false} -> "dependency_changed_or_removed_source_activity"
+    end
+  end
+
+  defp dependency_impact_row_id(scope, row) do
+    row_id = row["timeline_id"] || row["activity_id"] || "unknown"
+    "dependency_impact:#{scope}:#{row_id}"
+  end
+
+  defp intersection(left, right) do
+    right = MapSet.new(right)
+
+    left
+    |> Enum.filter(&MapSet.member?(right, &1))
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
+  end
+
+  defp build(
+         diff_report,
+         source_rows,
+         replacement_rows,
+         schema_contract,
+         model_limits
+       ) do
+    impacted = source_identities(diff_report)
+
+    impact_rows =
+      build(
+        "source",
+        source_rows,
+        impacted
+      ) ++
+        build(
+          "replacement",
+          replacement_rows,
+          impacted
+        )
+
+    %{
+      "schema_contract" => schema_contract,
+      "model" => "artifact_only_timeline_dependency_impact_summary",
+      "validation_level" => "artifact_contract",
+      "source" => "timeline_diff_report.v1",
+      "source_activity_count" => diff_report["source_activity_count"],
+      "replacement_activity_count" => diff_report["replacement_activity_count"],
+      "changed_source_activity_count" => length(impacted.activity_ids),
+      "changed_source_timeline_count" => length(impacted.timeline_ids),
+      "dependency_impact_status" => if(impact_rows == [], do: "clear", else: "review_required"),
+      "dependent_activity_count" => length(impact_rows),
+      "source_dependent_activity_count" => Enum.count(impact_rows, &(&1["scope"] == "source")),
+      "replacement_dependent_activity_count" =>
+        Enum.count(impact_rows, &(&1["scope"] == "replacement")),
+      "impacted_source_activity_ids" => impacted.activity_ids,
+      "impacted_source_timeline_ids" => impacted.timeline_ids,
+      "dependent_activity_ids" =>
+        impact_rows
+        |> Enum.map(& &1["activity_id"])
+        |> OrbitalDynamics.Timeline.Rows.sorted_uniq(),
+      "dependent_timeline_ids" =>
+        impact_rows
+        |> Enum.map(& &1["timeline_id"])
+        |> OrbitalDynamics.Timeline.Rows.sorted_uniq(),
+      "source_dependent_activity_ids" =>
+        scope_ids(
+          impact_rows,
+          "source",
+          "activity_id"
+        ),
+      "source_dependent_timeline_ids" =>
+        scope_ids(
+          impact_rows,
+          "source",
+          "timeline_id"
+        ),
+      "replacement_dependent_activity_ids" =>
+        scope_ids(
+          impact_rows,
+          "replacement",
+          "activity_id"
+        ),
+      "replacement_dependent_timeline_ids" =>
+        scope_ids(
+          impact_rows,
+          "replacement",
+          "timeline_id"
+        ),
+      "impacted_dependency_activity_ids" =>
+        row_ids(
+          impact_rows,
+          "impacted_dependency_activity_ids"
+        ),
+      "impacted_dependency_timeline_ids" =>
+        row_ids(
+          impact_rows,
+          "impacted_dependency_timeline_ids"
+        ),
+      "impacted_exclusive_with_activity_ids" =>
+        row_ids(
+          impact_rows,
+          "impacted_exclusive_with_activity_ids"
+        ),
+      "impacted_exclusive_with_timeline_ids" =>
+        row_ids(
+          impact_rows,
+          "impacted_exclusive_with_timeline_ids"
+        ),
+      "dependency_impact_rows" => impact_rows,
+      "assumptions" => %{
+        "execution_boundary" => "artifact_only_no_schedule_mutation",
+        "source" => "timeline_diff_report.v1",
+        "operator_authority" => "not_granted_by_summary"
+      },
+      "model_limits" => model_limits
+    }
+  end
+
+  defp source_identities(diff_report) do
+    rows =
+      diff_report
+      |> Map.get("rows", [])
+      |> Enum.filter(&(&1["diff_status"] in ["changed", "removed"]))
+
+    %{
+      activity_ids:
+        rows
+        |> Enum.flat_map(fn row ->
+          [
+            row["source_activity_id"]
+            | OrbitalDynamics.Timeline.Rows.list_value(row, "source_duplicate_activity_ids")
+          ]
+        end)
+        |> OrbitalDynamics.Timeline.Rows.sorted_uniq(),
+      timeline_ids:
+        rows
+        |> Enum.map(& &1["timeline_id"])
+        |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
+    }
+  end
+
+  defp scope_ids(rows, scope, field) do
+    rows
+    |> Enum.filter(&(&1["scope"] == scope))
+    |> Enum.map(& &1[field])
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
+  end
+
+  defp row_ids(rows, field) do
+    rows
+    |> Enum.flat_map(&OrbitalDynamics.Timeline.Rows.list_value(&1, field))
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
   end
 end

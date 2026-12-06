@@ -45,37 +45,37 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "replacement_timeline_identity" => first_present(replacement_matches, "timeline_identity")
     }
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(
+      dependency(
         "source",
         first_row(source_matches)
       )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(
+      dependency(
         "replacement",
         first_row(replacement_matches)
       )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule(
+      schedule(
         "source",
         first_row(source_matches)
       )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule(
+      schedule(
         "replacement",
         first_row(replacement_matches)
       )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build(
+      protection(
         "source",
         first_row(source_matches)
       )
     )
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build(
+      protection(
         "replacement",
         first_row(replacement_matches)
       )
@@ -115,19 +115,15 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "replacement_timeline_identity" => replacement["timeline_identity"]
     }
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(
+      dependency(
         "replacement",
         replacement
       )
     )
+    |> Map.merge(schedule("replacement", replacement))
+    |> Map.merge(protection("replacement", replacement))
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule("replacement", replacement)
-    )
-    |> Map.merge(
-      OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build("replacement", replacement)
-    )
-    |> Map.merge(
-      OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build(
+      invalid_input(
         "replacement",
         replacement
       )
@@ -165,14 +161,10 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "source_activity_context" => diff_activity_context(source),
       "source_timeline_identity" => source["timeline_identity"]
     }
-    |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency("source", source)
-    )
-    |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule("source", source)
-    )
-    |> Map.merge(OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build("source", source))
-    |> Map.merge(OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build("source", source))
+    |> Map.merge(dependency("source", source))
+    |> Map.merge(schedule("source", source))
+    |> Map.merge(protection("source", source))
+    |> Map.merge(invalid_input("source", source))
     |> Orbital.Artifact.Encoding.compact_map()
   end
 
@@ -265,28 +257,20 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "source_timeline_identity" => source["timeline_identity"],
       "replacement_timeline_identity" => replacement["timeline_identity"]
     }
+    |> Map.merge(dependency("source", source))
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency("source", source)
-    )
-    |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.dependency(
+      dependency(
         "replacement",
         replacement
       )
     )
+    |> Map.merge(schedule("source", source))
+    |> Map.merge(schedule("replacement", replacement))
+    |> Map.merge(protection("source", source))
+    |> Map.merge(protection("replacement", replacement))
+    |> Map.merge(invalid_input("source", source))
     |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule("source", source)
-    )
-    |> Map.merge(
-      OrbitalDynamics.Timeline.DiffRelationshipContextPolicy.schedule("replacement", replacement)
-    )
-    |> Map.merge(OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build("source", source))
-    |> Map.merge(
-      OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build("replacement", replacement)
-    )
-    |> Map.merge(OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build("source", source))
-    |> Map.merge(
-      OrbitalDynamics.Timeline.DiffInvalidInputContextPolicy.build(
+      invalid_input(
         "replacement",
         replacement
       )
@@ -353,11 +337,11 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          changed_fields
        ) do
     {
-      OrbitalDynamics.Timeline.DiffPresentationPolicy.required_operator_action(
+      required_operator_action(
         "unchanged",
         false
       ),
-      OrbitalDynamics.Timeline.DiffPresentationPolicy.reason(
+      reason(
         "unchanged",
         source,
         replacement,
@@ -396,11 +380,11 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
 
       true ->
         {
-          OrbitalDynamics.Timeline.DiffPresentationPolicy.required_operator_action(
+          required_operator_action(
             "changed",
             true
           ),
-          OrbitalDynamics.Timeline.DiffPresentationPolicy.reason(
+          reason(
             "changed",
             source,
             replacement,
@@ -412,8 +396,8 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
 
   defp changed_activity_review("changed", false, source, replacement, changed_fields) do
     {
-      OrbitalDynamics.Timeline.DiffPresentationPolicy.required_operator_action("changed", false),
-      OrbitalDynamics.Timeline.DiffPresentationPolicy.reason(
+      required_operator_action("changed", false),
+      reason(
         "changed",
         source,
         replacement,
@@ -658,5 +642,75 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       {false, true} -> "replacement"
       {false, false} -> "none"
     end
+  end
+
+  defp invalid_input(_prefix, row) when row == %{}, do: %{}
+
+  defp invalid_input(prefix, %{"invalid_activity_input" => true} = row) do
+    %{
+      "#{prefix}_invalid_activity_input" => true,
+      "#{prefix}_invalid_activity_input_reason" => row["invalid_activity_input_reason"],
+      "#{prefix}_activity" => row["source_activity"]
+    }
+  end
+
+  defp invalid_input(_prefix, _row), do: %{}
+  defp required_operator_action("unchanged", _requires_review), do: "none"
+  defp required_operator_action("changed", true), do: "review_timeline_change"
+  defp required_operator_action("changed", false), do: "record_timeline_change"
+
+  defp reason("unchanged", source, _replacement, _changed_fields),
+    do: "timeline activity #{source["activity_id"]} is unchanged"
+
+  defp reason("changed", source, replacement, changed_fields) do
+    "timeline activity #{source["activity_id"]} changes to #{replacement["activity_id"]}: #{Enum.join(changed_fields, ",")}"
+  end
+
+  defp protection(_prefix, nil), do: %{}
+  defp protection(_prefix, row) when row == %{}, do: %{}
+
+  defp protection(prefix, row) do
+    decision =
+      row
+      |> Map.put("id", row["activity_id"])
+      |> OrbitalDynamics.Timeline.Preservation.protection_decision()
+
+    %{
+      "#{prefix}_protection_decision" => decision,
+      "#{prefix}_protection_category" => decision["protection_category"],
+      "#{prefix}_protection_reason" => decision["reason"]
+    }
+  end
+
+  defp dependency(prefix, row) do
+    %{
+      "#{prefix}_dependency_activity_ids" => row["dependency_activity_ids"],
+      "#{prefix}_dependency_timeline_ids" => row["dependency_timeline_ids"],
+      "#{prefix}_timeline_integrity_status" => row["timeline_integrity_status"],
+      "#{prefix}_timeline_integrity_issue_count" => row["timeline_integrity_issue_count"],
+      "#{prefix}_timeline_integrity_issue_types" => row["timeline_integrity_issue_types"],
+      "#{prefix}_timeline_integrity_issues" => row["timeline_integrity_issues"],
+      "#{prefix}_missing_dependency_activity_ids" => row["missing_dependency_activity_ids"],
+      "#{prefix}_missing_dependency_timeline_ids" => row["missing_dependency_timeline_ids"],
+      "#{prefix}_self_dependency_activity_ids" => row["self_dependency_activity_ids"],
+      "#{prefix}_self_dependency_timeline_ids" => row["self_dependency_timeline_ids"],
+      "#{prefix}_dependency_cycle_activity_ids" => row["dependency_cycle_activity_ids"],
+      "#{prefix}_dependency_cycle_timeline_ids" => row["dependency_cycle_timeline_ids"],
+      "#{prefix}_dependency_order_violation_activity_ids" =>
+        row["dependency_order_violation_activity_ids"],
+      "#{prefix}_dependency_order_violation_timeline_ids" =>
+        row["dependency_order_violation_timeline_ids"],
+      "#{prefix}_exclusive_with_activity_ids" => row["exclusive_with_activity_ids"],
+      "#{prefix}_exclusive_with_timeline_ids" => row["exclusive_with_timeline_ids"],
+      "#{prefix}_exclusivity_violation_activity_ids" => row["exclusivity_violation_activity_ids"],
+      "#{prefix}_exclusivity_violation_timeline_ids" => row["exclusivity_violation_timeline_ids"],
+      "#{prefix}_exclusivity_violation_group" => row["exclusivity_violation_group"]
+    }
+  end
+
+  defp schedule(prefix, row) do
+    %{
+      "#{prefix}_allow_overlap" => row["allow_overlap"]
+    }
   end
 end
