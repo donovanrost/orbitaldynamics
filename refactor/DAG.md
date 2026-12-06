@@ -860,11 +860,15 @@ package's API instead of the facade.
 
 Each runs its moved tests.
 
+## G4b4: Finish test retargeting · M · deps: G4b3, C6u2 (added by the orchestrator)
+Move the campaign aggregator specs out of `CentralCatalog` into their packages, re-move the 262
+tests G4b3 moved back, retarget the remaining FacadeCompat callers and delete the shim (BUG-G4a-1).
+
 ## G5: Workbench repair (optional) · M · deps: G4a
 Point `apps/orbital_workbench` at the new packages and get it compiling and booting. Resolve its
 `workbench`-tagged bugs.
 
-## R3: Rename barrier 3 ■ · M · deps: G4b1, G4b2, G4b3
+## R3: Rename barrier 3 ■ · M · deps: G4b1, G4b2, G4b3, G4b4
 1. Apply the renames maps for campaign, campaign_evidence, replanning, review, cadence and
    evidence, and tidy the remaining `OrbitalDynamics.*` modules in the top package.
 2. **Done when** `grep -r "OrbitalDynamics\." packages/*/lib` hits only `packages/orbital_dynamics`.
