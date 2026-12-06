@@ -126,7 +126,7 @@ defmodule Orbital.Artifact.Catalog do
   end
 
   defp infer_with(catalog, artifact, opts) do
-    if function_exported?(catalog, :infer, 2) do
+    if Code.ensure_loaded?(catalog) and function_exported?(catalog, :infer, 2) do
       case catalog.infer(artifact, opts) do
         :pass -> nil
         result -> result

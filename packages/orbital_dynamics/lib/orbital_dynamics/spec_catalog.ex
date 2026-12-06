@@ -19,13 +19,17 @@ defmodule OrbitalDynamics.SpecCatalog do
   end
 
   @impl true
-  def infer(artifact, opts) when is_map(artifact),
-    do:
-      OrbitalDynamics.Contracts.Inference.resolve(
-        artifact,
-        opts,
-        Orbital.Artifact.Catalog.contracts()
-      )
+  def infer(artifact, opts) when is_map(artifact) do
+    case OrbitalDynamics.Contracts.Inference.resolve(
+           artifact,
+           opts,
+           Orbital.Artifact.Catalog.contracts()
+         ) do
+      # Not recognised here: let the other catalogues (which own the campaign plan family) try.
+      {:error, "could not infer schema contract from artifact"} -> :pass
+      result -> result
+    end
+  end
 
   def infer(_artifact, _opts), do: :pass
 end
