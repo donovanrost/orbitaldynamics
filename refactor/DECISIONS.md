@@ -775,3 +775,17 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-G1-4: the G1 checker resolves `__MODULE__`
 - `refactor/scripts/G1/campaign_split_check` is D4's checker plus `alias __MODULE__.Foo` resolution and nested `defmodule` names. D4's version missed 112 file edges; D4's counts are not comparable with G1's.
+
+## DEC-ORCH-2: campaign split order and carve sequence (G1 review)
+- Accepted G1's recommended order evidence <- review <- campaign <- replanning, cadence on review,
+  dynamics on top: 9 residual cuts vs 17 (plain inversion) and 31 (planned). Review reads plan
+  artifacts as data and is called by the planners, so it belongs below them.
+- Carve sequence: G2 evidence, G3 review+cadence, new G3b campaign+replanning, then G4a.
+- Evidence at ~94K lines (2x PLAN estimate) is accepted for now; a further seam (e.g. per-family
+  sub-packages) is a follow-up after M4, not a blocker.
+- The 28 contract files placed above their artifact's owner follow the move map; G3b lists them as
+  follow-ups to push down once their upward calls are removed.
+- U3 behaviour `Orbital.CampaignEvidence.ReviewServices` registered via app env: approved.
+- `CandidateRefresh.ValueEncoding` (private copy of Artifact.Encoding, float-returning
+  `numeric_value/1`) is a BF candidate requiring an oracle run.
+

@@ -811,16 +811,35 @@ Same procedure as M1. Report in `refactor/milestones/M3.md`.
 
 **STOP:** the orchestrator reviews the design.
 
-## G2: Carve campaign / campaign_evidence / replanning · L · deps: G1
-Create the three packages, apply the move map plus the listed untanglings, move the tests, and
-write the renames maps.
+## G2: Carve campaign_evidence · L · deps: G1 (re-planned by the orchestrator after G1, DEC-ORCH-2)
+Follow `refactor/analysis/G1_split_report.md` and `refactor/analysis/campaign_move_map.exs`.
+Order is evidence <- review <- campaign <- replanning; cadence on review; dynamics on top.
+1. Create `orbital_campaign_evidence` (deps per report section 7) and move into it every module the
+   move map assigns to it, including the 83 "moved down" helpers and the evidence contracts.
+2. Untangling U2: the evidence-side callers of `CandidateRefresh` facade delegates call the delegates.
+3. Untangling U3: define behaviour `Orbital.CampaignEvidence.ReviewServices` and an app-env
+   registration key (like `:artifact_catalogs`); evidence calls review services through it. Until
+   orbital_review exists, the top package registers the implementation.
+4. Move the tests the map assigns to the package; write `refactor/renames/orbital_campaign_evidence.exs`
+   (do not apply it), update packages.exs, layers.exs.
+Re-run `refactor/scripts/G1/split_model.py --write` first: C6u2 may have changed contract files.
 
 ## G3: Carve review and cadence · M · deps: G2
 1. Create orbital_review (OperatorReview, OperationalReadiness, ManeuverReview, HandoffManifest,
-   TimelineFeedbackReport) and orbital_cadence (from `OrbitalDynamics.Cadence`).
+   HandoffGate, TimelineFeedbackReport, the review contracts and the 53 family row specs) and
+   orbital_cadence (from `OrbitalDynamics.Cadence`). orbital_review implements and registers
+   `ReviewServices` (U3).
 2. Move the tests and write the renames maps.
 
-## G4a: Thin the top package · L · deps: G3
+## G3b: Carve campaign and replanning · L · deps: G3
+1. Untangling U1: split the `CampaignPlanner` facade; V2/V3 entry points (repair, strategy) move to
+   `Orbital.Replanning`; the facade keeps V1; `strategy_orchestration.ex` stops calling
+   `CampaignPlanner.repair/1`.
+2. Create orbital_campaign and orbital_replanning per the move map (contracts follow the map,
+   including the 28 that sit above their artifact's owner: leave a follow-up list), ManifestSection.
+3. Move the tests and write the renames maps.
+
+## G4a: Thin the top package · L · deps: G3b
 1. `orbital_dynamics.ex` (280 public functions) becomes a thin `OrbitalDynamics`:
    `validate_artifact`, `capability_catalog`, `run_study`, schema export, and the catalogue
    aggregation.
