@@ -1,24 +1,27 @@
 defmodule OrbitalDynamics.Timeline.TransitionDecisionPolicy do
   @moduledoc false
 
-  def build(source_activity, replacement_activity, opts, diff_report, compact_map) do
+  def build(source_activity, replacement_activity, opts) do
     source_activities = if is_nil(source_activity), do: [], else: [source_activity]
     replacement_activities = if is_nil(replacement_activity), do: [], else: [replacement_activity]
 
     source_activities
-    |> transition_decision_report(replacement_activities, opts, diff_report)
-    |> summarize_transition_decision_rows(compact_map)
+    |> transition_decision_report(
+      replacement_activities,
+      opts
+    )
+    |> summarize_transition_decision_rows()
   end
 
-  defp transition_decision_report([], [], _opts, _diff_report) do
+  defp transition_decision_report([], [], _opts) do
     %{"rows" => []}
   end
 
-  defp transition_decision_report(source_activities, replacement_activities, opts, diff_report) do
-    diff_report.(source_activities, replacement_activities, opts)
+  defp transition_decision_report(source_activities, replacement_activities, opts) do
+    OrbitalDynamics.Timeline.Diff.diff_report(source_activities, replacement_activities, opts)
   end
 
-  defp summarize_transition_decision_rows(%{"rows" => []}, _compact_map) do
+  defp summarize_transition_decision_rows(%{"rows" => []}) do
     %{
       "transition_decision" => "none",
       "transition_decision_reason" => "no_source_or_replacement_activity",
@@ -28,7 +31,7 @@ defmodule OrbitalDynamics.Timeline.TransitionDecisionPolicy do
     }
   end
 
-  defp summarize_transition_decision_rows(%{"rows" => [row]}, compact_map) do
+  defp summarize_transition_decision_rows(%{"rows" => [row]}) do
     row
     |> Map.take([
       "timeline_id",
@@ -56,10 +59,10 @@ defmodule OrbitalDynamics.Timeline.TransitionDecisionPolicy do
       "source_timeline_identity",
       "replacement_timeline_identity"
     ])
-    |> compact_map.()
+    |> Orbital.Artifact.Encoding.compact_map()
   end
 
-  defp summarize_transition_decision_rows(%{"rows" => rows}, compact_map)
+  defp summarize_transition_decision_rows(%{"rows" => rows})
        when is_list(rows) do
     %{
       "transition_decision" => "review",
@@ -69,8 +72,7 @@ defmodule OrbitalDynamics.Timeline.TransitionDecisionPolicy do
       "required_operator_action" => "review_activity_transition",
       "changed_fields" => ["timeline_identity"],
       "transition_row_count" => length(rows),
-      "transition_rows" =>
-        Enum.map(rows, &summarize_transition_decision_rows(%{"rows" => [&1]}, compact_map))
+      "transition_rows" => Enum.map(rows, &summarize_transition_decision_rows(%{"rows" => [&1]}))
     }
   end
 end

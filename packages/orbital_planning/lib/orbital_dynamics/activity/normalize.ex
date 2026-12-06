@@ -848,10 +848,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   def annotate_timeline_integrity_rows(rows, validate_missing_dependencies?) do
     OrbitalDynamics.Timeline.IntegrityAnnotation.annotate(
       rows,
-      validate_missing_dependencies?,
-      issue: &issue/2,
-      list_value: &list_value/2,
-      compact_map: &Encoding.compact_map/1
+      validate_missing_dependencies?
     )
   end
 
@@ -867,8 +864,7 @@ defmodule OrbitalDynamics.Activity.Normalize do
   defp cadence_import_status(activity, operational_kind) do
     OrbitalDynamics.Timeline.OperationalActionPolicy.cadence_import_status(
       activity,
-      operational_kind,
-      &invalid_cadence_import?/1
+      operational_kind
     )
   end
 
@@ -878,17 +874,12 @@ defmodule OrbitalDynamics.Activity.Normalize do
       operational_kind,
       cadence_import_status,
       @terminal_exception_statuses,
-      @executed_statuses,
-      &OrbitalDynamics.Activity.Lifecycle.row_status/1,
-      &OrbitalDynamics.Activity.Lifecycle.row_approval_status/1,
-      &activity_schedule_conflict_status/1,
-      &provider_execution_failure_reason/2,
-      &cadence_import_issue/1,
-      &activity_locked?/1
+      @executed_statuses
     )
   end
 
-  defp provider_execution_failure_reason(activity, kind) do
+  @doc false
+  def provider_execution_failure_reason(activity, kind) do
     OrbitalDynamics.Activity.Facet.ProviderResult.execution_failure_reason(
       activity,
       kind,
@@ -904,39 +895,27 @@ defmodule OrbitalDynamics.Activity.Normalize do
   end
 
   defp cadence_import(activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.cadence_import(
-      activity,
-      &stable_activity_id?/1
-    )
+    OrbitalDynamics.Timeline.CadenceImportPolicy.cadence_import(activity)
   end
 
-  defp invalid_cadence_import?(activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.invalid_cadence_import?(
-      activity,
-      &stable_activity_id?/1
-    )
+  @doc false
+  def invalid_cadence_import?(activity) do
+    OrbitalDynamics.Timeline.CadenceImportPolicy.invalid_cadence_import?(activity)
   end
 
   defp invalid_cadence_import_context(activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.invalid_cadence_import_context(
-      activity,
-      &stable_activity_id?/1,
-      &Encoding.encode_scalar/1
-    )
+    OrbitalDynamics.Timeline.CadenceImportPolicy.invalid_cadence_import_context(activity)
   end
 
-  defp cadence_import_issue(cadence_import) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.cadence_import_issue(
-      cadence_import,
-      &stable_activity_id?/1
-    )
+  @doc false
+  def cadence_import_issue(cadence_import) do
+    OrbitalDynamics.Timeline.CadenceImportPolicy.cadence_import_issue(cadence_import)
   end
 
   defp drop_invalid_activity_context_cadence_import(context, activity) do
     OrbitalDynamics.Timeline.CadenceImportPolicy.drop_invalid_activity_context_cadence_import(
       context,
-      activity,
-      &stable_activity_id?/1
+      activity
     )
   end
 
@@ -972,18 +951,16 @@ defmodule OrbitalDynamics.Activity.Normalize do
   end
 
   defp normalize_source_window(activity) do
-    OrbitalDynamics.Timeline.SourceWindowNormalizationPolicy.normalize(
-      activity,
-      &put_new_present/3
-    )
+    OrbitalDynamics.Timeline.SourceWindowNormalizationPolicy.normalize(activity)
   end
 
-  defp put_new_present(activity, key, value) do
+  @doc false
+  def put_new_present(activity, key, value) do
     OrbitalDynamics.Activity.Normalize.RowAliasPolicy.put_new_present(activity, key, value)
   end
 
   defp normalize_cadence_import(activity) do
-    OrbitalDynamics.Timeline.CadenceImportPolicy.normalize(activity, &put_new_present/3)
+    OrbitalDynamics.Timeline.CadenceImportPolicy.normalize(activity)
   end
 
   defp normalize_station_calendar_status_fields(activity) do
@@ -1051,19 +1028,17 @@ defmodule OrbitalDynamics.Activity.Normalize do
     OrbitalDynamics.Activity.Normalize.BooleanPolicy.allow_overlap(activity)
   end
 
-  defp activity_approved?(activity) do
+  @doc false
+  def activity_approved?(activity) do
     OrbitalDynamics.Activity.Normalize.BooleanPolicy.approved?(activity)
   end
 
   defp protected_by_lock_or_approval?(activity) do
-    OrbitalDynamics.Timeline.ApprovalProtectionPolicy.protected_by_lock_or_approval?(
-      activity,
-      &activity_locked?/1,
-      &activity_approved?/1
-    )
+    OrbitalDynamics.Timeline.ApprovalProtectionPolicy.protected_by_lock_or_approval?(activity)
   end
 
-  defp activity_schedule_conflict_status(activity) do
+  @doc false
+  def activity_schedule_conflict_status(activity) do
     OrbitalDynamics.Timeline.ScheduleConflictPolicy.status(activity)
   end
 

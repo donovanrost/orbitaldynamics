@@ -367,9 +367,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
           timeline_id,
           rank,
           Map.get(planned_by_timeline, timeline_id, []),
-          Map.get(realized_by_timeline, timeline_id, []),
-          &activity_lifecycle_state/2,
-          &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+          Map.get(realized_by_timeline, timeline_id, [])
         )
       end)
 
@@ -379,8 +377,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
       realized_rows,
       source,
       @lifecycle_state_summary_schema_contract,
-      OrbitalDynamics.Timeline.Model.model_limits(),
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      OrbitalDynamics.Timeline.Model.model_limits()
     )
   end
 
@@ -389,12 +386,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
     do: raise(ArgumentError, "planned and realized activities must be lists")
 
   defp lifecycle_state_input_groups(activities) do
-    OrbitalDynamics.Activity.Lifecycle.StateInputPolicy.groups(
-      activities,
-      &OrbitalDynamics.Activity.Normalize.activity_input_to_map/2,
-      &OrbitalDynamics.Activity.Normalize.activity_to_map/1,
-      &OrbitalDynamics.Activity.Normalize.activity_timeline_id/1
-    )
+    OrbitalDynamics.Activity.Lifecycle.StateInputPolicy.groups(activities)
   end
 
   @doc false
@@ -472,9 +464,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
   def optional_activity_state_input(activity, sequence) do
     OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
       activity,
-      sequence,
-      &OrbitalDynamics.Activity.Normalize.activity_to_map/1,
-      &OrbitalDynamics.Activity.Normalize.activity_input_to_map/2
+      sequence
     )
   end
 
@@ -495,38 +485,29 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
   defp invalid_activity_state_reasons(planned_activity, realized_activity) do
     OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.invalid_reasons(
       planned_activity,
-      realized_activity,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      realized_activity
     )
   end
 
   defp state_activity_id(activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(
-      activity,
-      &OrbitalDynamics.Activity.Normalize.activity_id/1
-    )
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_activity_id(activity)
   end
 
   defp state_timeline_id(activity) do
-    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(
-      activity,
-      &OrbitalDynamics.Activity.Normalize.activity_timeline_id/1
-    )
+    OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.state_timeline_id(activity)
   end
 
   defp status_state_activity_id(planned_activity, realized_activity) do
     OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_activity_id(
       planned_activity,
-      realized_activity,
-      &OrbitalDynamics.Activity.Normalize.activity_id/1
+      realized_activity
     )
   end
 
   defp status_state_timeline_id(planned_activity, realized_activity) do
     OrbitalDynamics.Activity.Lifecycle.InvalidStateInputPolicy.status_state_timeline_id(
       planned_activity,
-      realized_activity,
-      &OrbitalDynamics.Activity.Normalize.activity_timeline_id/1
+      realized_activity
     )
   end
 
@@ -588,8 +569,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
       status_state,
       approval_state,
       protections,
-      transition_decision,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      transition_decision
     )
   end
 
@@ -604,8 +584,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
     OrbitalDynamics.Activity.Lifecycle.StatePolicy.lifecycle_state_operator_action_reasons(
       status_state,
       approval_state,
-      protections,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      protections
     )
   end
 end

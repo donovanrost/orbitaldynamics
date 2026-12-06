@@ -9,8 +9,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy do
         realized_rows,
         source,
         schema_contract,
-        model_limits,
-        sorted_uniq
+        model_limits
       ) do
     review_rows = Enum.filter(rows, &(&1["review_required"] == true))
 
@@ -44,50 +43,44 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy do
       "recordable_timeline_ids" =>
         lifecycle_state_timeline_ids(
           rows,
-          &(&1["transition_decision"] == "record"),
-          sorted_uniq
+          &(&1["transition_decision"] == "record")
         ),
       "preserved_timeline_ids" =>
         lifecycle_state_timeline_ids(
           rows,
-          &(&1["transition_decision"] == "none"),
-          sorted_uniq
+          &(&1["transition_decision"] == "none")
         ),
       "review_timeline_ids" =>
-        lifecycle_state_timeline_ids(review_rows, fn _row -> true end, sorted_uniq),
-      "review_activity_ids" => lifecycle_state_activity_ids(review_rows, sorted_uniq),
-      "invalid_activity_input_ids" =>
-        lifecycle_state_activity_ids(
-          Enum.filter(rows, &(&1["invalid_activity_input"] == true)),
-          sorted_uniq
+        lifecycle_state_timeline_ids(
+          review_rows,
+          fn _row -> true end
         ),
+      "review_activity_ids" => lifecycle_state_activity_ids(review_rows),
+      "invalid_activity_input_ids" =>
+        lifecycle_state_activity_ids(Enum.filter(rows, &(&1["invalid_activity_input"] == true))),
       "review_timeline_ids_by_required_operator_action" =>
         timeline_ids_by(
           review_rows,
           & &1["required_operator_action"],
-          &(&1["review_required"] == true),
-          sorted_uniq
+          &(&1["review_required"] == true)
         ),
       "review_timeline_ids_by_operator_action_reason" =>
         timeline_ids_by_each(
           review_rows,
           &list_value(&1, "operator_action_reasons"),
-          &(&1["review_required"] == true),
-          sorted_uniq
+          &(&1["review_required"] == true)
         ),
       "review_timeline_ids_by_status_transition_category" =>
         timeline_ids_by(
           review_rows,
           &get_in(&1, ["status_transition", "transition_category"]),
-          &(&1["review_required"] == true),
-          sorted_uniq
+          &(&1["review_required"] == true)
         ),
       "review_timeline_ids_by_approval_transition_category" =>
         timeline_ids_by(
           review_rows,
           &get_in(&1, ["approval_transition", "transition_category"]),
-          &(&1["review_required"] == true),
-          sorted_uniq
+          &(&1["review_required"] == true)
         ),
       "rows" => rows,
       "review_rows" => review_rows,
@@ -112,43 +105,36 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StateSummaryPolicy do
 
   defp lifecycle_state_operator_action_reason_counts(rows) do
     OrbitalDynamics.Activity.Lifecycle.StateSummaryMetricsPolicy.lifecycle_state_operator_action_reason_counts(
-      rows,
-      &OrbitalDynamics.Timeline.CollectionValuePolicy.list_value/2,
-      &OrbitalDynamics.Timeline.CountSummaryPolicy.sort_count_map/1
+      rows
     )
   end
 
-  defp lifecycle_state_timeline_ids(rows, predicate, sorted_uniq) do
+  defp lifecycle_state_timeline_ids(rows, predicate) do
     OrbitalDynamics.Activity.Lifecycle.StateSummaryMetricsPolicy.lifecycle_state_timeline_ids(
       rows,
-      predicate,
-      sorted_uniq
+      predicate
     )
   end
 
-  defp lifecycle_state_activity_ids(rows, sorted_uniq) do
+  defp lifecycle_state_activity_ids(rows) do
     OrbitalDynamics.Activity.Lifecycle.StateSummaryMetricsPolicy.lifecycle_state_activity_ids(
-      rows,
-      &OrbitalDynamics.Timeline.CollectionValuePolicy.list_value/2,
-      sorted_uniq
+      rows
     )
   end
 
-  defp timeline_ids_by(rows, key_fun, predicate, sorted_uniq) do
+  defp timeline_ids_by(rows, key_fun, predicate) do
     OrbitalDynamics.Timeline.IdentityGroupingPolicy.timeline_ids_by(
       rows,
       key_fun,
-      predicate,
-      sorted_uniq
+      predicate
     )
   end
 
-  defp timeline_ids_by_each(rows, values_fun, predicate, sorted_uniq) do
+  defp timeline_ids_by_each(rows, values_fun, predicate) do
     OrbitalDynamics.Timeline.IdentityGroupingPolicy.timeline_ids_by_each(
       rows,
       values_fun,
-      predicate,
-      sorted_uniq
+      predicate
     )
   end
 

@@ -1,13 +1,13 @@
 defmodule OrbitalDynamics.Timeline.PublicationScalarInputPolicy do
   @moduledoc false
 
-  def publication_source_artifact_type(source_artifact, encode_value) do
+  def publication_source_artifact_type(source_artifact) do
     [
       source_artifact["schema_contract"],
       source_artifact["artifact_type"],
       source_artifact["model"]
     ]
-    |> Enum.map(encode_value)
+    |> Enum.map(&Orbital.Artifact.Encoding.encode_scalar/1)
     |> Enum.find(&(&1 not in [nil, ""]))
     |> case do
       nil -> "unknown_artifact"

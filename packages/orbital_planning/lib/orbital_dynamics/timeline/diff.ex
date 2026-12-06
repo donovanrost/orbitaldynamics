@@ -276,8 +276,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
       source_rows,
       replacement_rows,
       @dependency_impact_summary_schema_contract,
-      OrbitalDynamics.Timeline.Model.model_limits(),
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      OrbitalDynamics.Timeline.Model.model_limits()
     )
   end
 
@@ -290,8 +289,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
     OrbitalDynamics.Timeline.IdentityGroupingPolicy.timeline_ids_by(
       rows,
       key_fun,
-      predicate,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      predicate
     )
   end
 
@@ -299,8 +297,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
     OrbitalDynamics.Timeline.IdentityGroupingPolicy.timeline_ids_by_each(
       rows,
       values_fun,
-      predicate,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      predicate
     )
   end
 
@@ -343,10 +340,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
   end
 
   defp changed_field_counts(rows) do
-    OrbitalDynamics.Timeline.CountSummaryPolicy.changed_field_counts(
-      rows,
-      &OrbitalDynamics.Activity.Normalize.list_value/2
-    )
+    OrbitalDynamics.Timeline.CountSummaryPolicy.changed_field_counts(rows)
   end
 
   @doc false
@@ -360,47 +354,17 @@ defmodule OrbitalDynamics.Timeline.Diff do
   end
 
   defp timeline_diff_row(timeline_id, rank, source_matches, replacement_matches) do
-    OrbitalDynamics.Timeline.DiffRow.build(
-      timeline_id,
-      rank,
-      source_matches,
-      replacement_matches,
-      diff_row_callbacks()
-    )
+    OrbitalDynamics.Timeline.DiffRow.build(timeline_id, rank, source_matches, replacement_matches)
   end
 
   defp put_transition_decision(row) do
-    OrbitalDynamics.Timeline.DiffRow.put_transition_decision(row, diff_row_callbacks())
-  end
-
-  defp diff_row_callbacks do
-    [
-      activity_context: &OrbitalDynamics.Activity.Normalize.activity_context/1,
-      approval_protected?: &OrbitalDynamics.Timeline.Rows.approval_protected?/1,
-      approval_transition: &OrbitalDynamics.Timeline.Transition.approval_transition/2,
-      changed_fields: &OrbitalDynamics.Timeline.Rows.changed_fields/2,
-      compact_map: &Encoding.compact_map/1,
-      delta: &OrbitalDynamics.Activity.Normalize.delta/2,
-      diff_dependency_context: &diff_dependency_context/2,
-      diff_invalid_activity_input_context: &diff_invalid_activity_input_context/2,
-      diff_protection_context: &diff_protection_context/2,
-      diff_schedule_context: &diff_schedule_context/2,
-      preservation_sensitive_source?:
-        &OrbitalDynamics.Timeline.Rows.preservation_sensitive_source?/1,
-      review_significant_change?: &OrbitalDynamics.Timeline.Rows.review_significant_change?/1,
-      status_transition: &OrbitalDynamics.Timeline.Transition.status_transition/2,
-      timeline_integrity_review?: &OrbitalDynamics.Timeline.Rows.timeline_integrity_review?/1,
-      diff_required_operator_action: &diff_required_operator_action/2,
-      diff_reason: &diff_reason/4,
-      transition_requires_operator_review?: &transition_requires_operator_review?/1
-    ]
+    OrbitalDynamics.Timeline.DiffRow.put_transition_decision(row)
   end
 
   defp timeline_diff_status_ids(rows, status) do
     OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_diff_status_ids(
       rows,
-      status,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      status
     )
   end
 
@@ -415,8 +379,7 @@ defmodule OrbitalDynamics.Timeline.Diff do
   defp diff_protection_context(prefix, row) do
     OrbitalDynamics.Timeline.DiffProtectionContextPolicy.build(
       prefix,
-      row,
-      &OrbitalDynamics.Timeline.Preservation.protection_decision/1
+      row
     )
   end
 

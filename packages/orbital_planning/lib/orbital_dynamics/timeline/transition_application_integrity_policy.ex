@@ -3,17 +3,17 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy do
 
   def gate_single(
         %{"selected_activity" => %{} = selected_activity} = application,
-        opts,
-        annotate_transition_selected_activities,
-        gate_selected_activity_integrity
+        opts
       ) do
     [selected_activity]
-    |> annotate_transition_selected_activities.(opts)
+    |> OrbitalDynamics.Timeline.Transition.annotate_transition_selected_activities(opts)
     |> case do
       [%{} = selected_with_integrity] ->
         application
         |> Map.put("selected_activity", selected_with_integrity)
-        |> gate_selected_activity_integrity.(selected_with_integrity)
+        |> OrbitalDynamics.Timeline.Transition.maybe_gate_selected_activity_integrity(
+          selected_with_integrity
+        )
 
       _other ->
         application
@@ -22,16 +22,13 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy do
 
   def gate_single(
         application,
-        _opts,
-        _annotate_transition_selected_activities,
-        _gate_selected_activity_integrity
+        _opts
       ),
       do: application
 
   def put_batch(
         applications,
-        selected_activities,
-        gate_selected_activity_integrity
+        selected_activities
       ) do
     selected_by_timeline_id = Map.new(selected_activities, &{&1["timeline_id"], &1})
 
@@ -45,7 +42,9 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationIntegrityPolicy do
             selected_with_integrity ->
               application
               |> Map.put("selected_activity", selected_with_integrity)
-              |> gate_selected_activity_integrity.(selected_with_integrity)
+              |> OrbitalDynamics.Timeline.Transition.maybe_gate_selected_activity_integrity(
+                selected_with_integrity
+              )
           end
 
         _other ->

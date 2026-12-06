@@ -3,37 +3,41 @@ defmodule OrbitalDynamics.Timeline.SelectedIntegrityPolicy do
 
   def gate_application(
         application,
-        selected_activity,
-        timeline_integrity_review?,
-        list_value,
-        compact_map
+        selected_activity
       ) do
-    if timeline_integrity_review?.(selected_activity) do
-      issue_types = list_value.(selected_activity, "timeline_integrity_issue_types")
+    if OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(selected_activity) do
+      issue_types =
+        OrbitalDynamics.Activity.Normalize.list_value(
+          selected_activity,
+          "timeline_integrity_issue_types"
+        )
 
       application
       |> Map.put("requires_operator_review", true)
       |> put_selected_integrity_review_action()
       |> put_selected_integrity_application_status()
-      |> Map.merge(context(selected_activity, list_value))
+      |> Map.merge(context(selected_activity))
       |> Map.update("reason", reason(issue_types), fn reason ->
         if reason in [nil, "no_timeline_change"],
           do: reason(issue_types),
           else: reason
       end)
-      |> compact_map.()
+      |> Orbital.Artifact.Encoding.compact_map()
     else
       application
     end
   end
 
-  def context(selected_activity, list_value) do
+  def context(selected_activity) do
     %{
       "selected_timeline_integrity_status" => selected_activity["timeline_integrity_status"],
       "selected_timeline_integrity_issue_count" =>
         selected_activity["timeline_integrity_issue_count"],
       "selected_timeline_integrity_issue_types" =>
-        list_value.(selected_activity, "timeline_integrity_issue_types"),
+        OrbitalDynamics.Activity.Normalize.list_value(
+          selected_activity,
+          "timeline_integrity_issue_types"
+        ),
       "selected_timeline_integrity_issues" => selected_activity["timeline_integrity_issues"],
       "selected_missing_dependency_activity_ids" =>
         selected_activity["missing_dependency_activity_ids"],

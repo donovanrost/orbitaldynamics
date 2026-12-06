@@ -16,19 +16,16 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
   def put_revision_evidence(
         report,
         source_activities,
-        opts,
-        normalize_activities
+        opts
       )
-      when is_map(report) and is_list(source_activities) and is_list(opts) and
-             is_function(normalize_activities, 2) do
+      when is_map(report) and is_list(source_activities) and is_list(opts) do
     if Keyword.get(opts, :timeline_revision?, false) do
       evidence =
         revision_evidence(
           source_activities,
           Map.get(report, "applications", []),
           Map.get(report, "selected_activities", []),
-          opts,
-          normalize_activities
+          opts
         )
 
       report
@@ -45,18 +42,18 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
         source_activities,
         replacement_activities,
         replay_report,
-        opts,
-        report_builder,
-        normalize_activities
+        opts
       )
-      when is_list(source_activities) and is_list(replacement_activities) and is_list(opts) and
-             is_function(report_builder, 3) and is_function(normalize_activities, 2) do
+      when is_list(source_activities) and is_list(replacement_activities) and is_list(opts) do
     with {:ok, expected} <- replay_evidence(replay_report),
          actual_prior_revision_id <-
-           revision_id(source_activities, opts, normalize_activities),
+           revision_id(
+             source_activities,
+             opts
+           ),
          :ok <- prior_revision_matches(expected, actual_prior_revision_id),
          actual_report <-
-           report_builder.(
+           OrbitalDynamics.Timeline.Transition.transition_application_report(
              source_activities,
              replacement_activities,
              Keyword.put(opts, :timeline_revision?, true)
@@ -72,9 +69,7 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
         _source_activities,
         _replacement_activities,
         _replay_report,
-        _opts,
-        _builder,
-        _normalizer
+        _opts
       ) do
     {:error,
      %{
@@ -88,14 +83,13 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
         source_activities,
         applications,
         selected_activities,
-        opts,
-        normalize_activities
+        opts
       ) do
     %{
       "schema_contract" => @schema_contract,
       "identity_scheme" => @identity_scheme,
       "canonicalization" => @canonicalization,
-      "prior_revision_id" => revision_id(source_activities, opts, normalize_activities),
+      "prior_revision_id" => revision_id(source_activities, opts),
       "transition_batch_id" =>
         content_id(@batch_id_prefix, canonical_timeline_order(applications)),
       "replacement_revision_id" =>
@@ -137,9 +131,9 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
   def replay_evidence(_value),
     do: invalid_evidence("transition_application_report_must_be_an_object", "$")
 
-  defp revision_id(activities, opts, normalize_activities) do
+  defp revision_id(activities, opts) do
     activities
-    |> normalize_activities.(opts)
+    |> OrbitalDynamics.Activity.Normalize.normalize_activities(opts)
     |> canonical_timeline_order()
     |> then(&content_id(@revision_id_prefix, &1))
   end

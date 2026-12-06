@@ -51,8 +51,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StatePolicy do
         status_state,
         approval_state,
         protections,
-        transition_decision,
-        sorted_uniq
+        transition_decision
       ) do
     actions =
       [
@@ -63,7 +62,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StatePolicy do
     actions =
       actions
       |> Enum.reject(&(&1 in [nil, "none"]))
-      |> sorted_uniq.()
+      |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
 
     case {transition_decision, actions} do
       {"none", []} -> ["none"]
@@ -89,8 +88,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StatePolicy do
   def lifecycle_state_operator_action_reasons(
         status_state,
         approval_state,
-        protections,
-        sorted_uniq
+        protections
       ) do
     [
       Map.get(status_state, "operator_action_reason"),
@@ -98,7 +96,7 @@ defmodule OrbitalDynamics.Activity.Lifecycle.StatePolicy do
     ]
     |> Kernel.++(lifecycle_state_protection_reasons(protections))
     |> Enum.reject(&(&1 in [nil, "no_status_change", "no_approval_status_change"]))
-    |> sorted_uniq.()
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
     |> case do
       [] -> nil
       reasons -> reasons

@@ -141,32 +141,25 @@ defmodule OrbitalDynamics.Timeline.Integrity do
   def integrity_report(_activities, _opts),
     do: raise(ArgumentError, "activities must be a list")
 
-  defp sort_count_map(counts) do
+  @doc false
+  def sort_count_map(counts) do
     OrbitalDynamics.Timeline.CountSummaryPolicy.sort_count_map(counts)
   end
 
   @doc false
   def timeline_integrity_issue_types(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_types(
-      rows,
-      &OrbitalDynamics.Activity.Normalize.list_value/2
-    )
+    OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_types(rows)
   end
 
   defp timeline_integrity_issue_type_counts(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_type_counts(
-      rows,
-      &OrbitalDynamics.Activity.Normalize.list_value/2,
-      &sort_count_map/1
-    )
+    OrbitalDynamics.Timeline.IntegrityCountPolicy.timeline_integrity_issue_type_counts(rows)
   end
 
   @doc false
   def timeline_row_ids(rows, field) do
     OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_row_ids(
       rows,
-      field,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      field
     )
   end
 
@@ -174,18 +167,14 @@ defmodule OrbitalDynamics.Timeline.Integrity do
     OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_scope_ids(
       rows,
       issue_type_fragment,
-      field,
-      &OrbitalDynamics.Activity.Normalize.list_value/2,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      field
     )
   end
 
   defp timeline_integrity_ids_by_issue_type(rows, id_field) do
     OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_issue_type(
       rows,
-      id_field,
-      &OrbitalDynamics.Activity.Normalize.list_value/2,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      id_field
     )
   end
 
@@ -193,8 +182,7 @@ defmodule OrbitalDynamics.Timeline.Integrity do
     OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_ids_by_field(
       rows,
       group_field,
-      id_field,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      id_field
     )
   end
 
@@ -202,25 +190,17 @@ defmodule OrbitalDynamics.Timeline.Integrity do
   def timeline_integrity_row_list_ids(rows, field) do
     OrbitalDynamics.Timeline.IntegrityIdGroupingPolicy.timeline_integrity_row_list_ids(
       rows,
-      field,
-      &OrbitalDynamics.Activity.Normalize.list_value/2,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      field
     )
   end
 
   @doc false
   def dependency_issue_count(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.dependency_issue_count(
-      rows,
-      &OrbitalDynamics.Activity.Normalize.list_value/2
-    )
+    OrbitalDynamics.Timeline.IntegrityCountPolicy.dependency_issue_count(rows)
   end
 
   @doc false
   def exclusivity_issue_count(rows) do
-    OrbitalDynamics.Timeline.IntegrityCountPolicy.exclusivity_issue_count(
-      rows,
-      &OrbitalDynamics.Activity.Normalize.list_value/2
-    )
+    OrbitalDynamics.Timeline.IntegrityCountPolicy.exclusivity_issue_count(rows)
   end
 end

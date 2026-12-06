@@ -49,15 +49,15 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationPolicy do
     %{"application_status" => "operator_review_required"}
   end
 
-  def put_provenance(activity, helper, field, transition, compact_map) do
+  def put_provenance(activity, helper, field, transition) do
     Map.put(
       activity,
       "transition_application_provenance",
-      provenance(helper, field, transition, compact_map)
+      provenance(helper, field, transition)
     )
   end
 
-  defp provenance(helper, field, nil, _compact_map) do
+  defp provenance(helper, field, nil) do
     %{
       "helper" => helper,
       "field" => field,
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationPolicy do
     }
   end
 
-  defp provenance(helper, field, transition, compact_map) when is_map(transition) do
+  defp provenance(helper, field, transition) when is_map(transition) do
     transition
     |> Map.take([
       "field",
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationPolicy do
     |> Map.put("helper", helper)
     |> Map.put_new("field", field)
     |> Map.put_new("requires_operator_review", false)
-    |> compact_map.()
+    |> Orbital.Artifact.Encoding.compact_map()
   end
 
   defp no_change_reason("approval_status"), do: "no_approval_status_change"

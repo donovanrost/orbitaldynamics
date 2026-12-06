@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Timeline.IdentityGroupingPolicy do
   @moduledoc false
 
-  def normalized_activity_groups(activities, opts, normalize_activities) do
+  def normalized_activity_groups(activities, opts) do
     activities
-    |> normalize_activities.(opts)
+    |> OrbitalDynamics.Activity.Normalize.normalize_activities(opts)
     |> Enum.group_by(& &1["timeline_id"])
   end
 
@@ -22,23 +22,23 @@ defmodule OrbitalDynamics.Timeline.IdentityGroupingPolicy do
     end)
   end
 
-  def application_timeline_ids(applications, predicate, sorted_uniq)
+  def application_timeline_ids(applications, predicate)
       when is_list(applications) do
     applications
     |> Enum.filter(predicate)
     |> Enum.map(& &1["timeline_id"])
-    |> sorted_uniq.()
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
   end
 
-  def application_activity_ids(applications, predicate, sorted_uniq)
+  def application_activity_ids(applications, predicate)
       when is_list(applications) do
     applications
     |> Enum.filter(predicate)
     |> Enum.flat_map(&[&1["source_activity_id"], &1["replacement_activity_id"]])
-    |> sorted_uniq.()
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
   end
 
-  def timeline_ids_by(rows, key_fun, predicate, sorted_uniq) when is_list(rows) do
+  def timeline_ids_by(rows, key_fun, predicate) when is_list(rows) do
     rows
     |> Enum.filter(predicate)
     |> Enum.reduce(%{}, fn row, grouped ->
@@ -51,12 +51,14 @@ defmodule OrbitalDynamics.Timeline.IdentityGroupingPolicy do
         Map.update(grouped, key, [timeline_id], &[timeline_id | &1])
       end
     end)
-    |> Enum.map(fn {key, timeline_ids} -> {key, sorted_uniq.(timeline_ids)} end)
+    |> Enum.map(fn {key, timeline_ids} ->
+      {key, OrbitalDynamics.Timeline.Rows.sorted_uniq(timeline_ids)}
+    end)
     |> Enum.sort_by(fn {key, _timeline_ids} -> key end)
     |> Map.new()
   end
 
-  def timeline_ids_by_each(rows, values_fun, predicate, sorted_uniq) when is_list(rows) do
+  def timeline_ids_by_each(rows, values_fun, predicate) when is_list(rows) do
     rows
     |> Enum.filter(predicate)
     |> Enum.reduce(%{}, fn row, grouped ->
@@ -74,7 +76,9 @@ defmodule OrbitalDynamics.Timeline.IdentityGroupingPolicy do
         end)
       end
     end)
-    |> Enum.map(fn {key, timeline_ids} -> {key, sorted_uniq.(timeline_ids)} end)
+    |> Enum.map(fn {key, timeline_ids} ->
+      {key, OrbitalDynamics.Timeline.Rows.sorted_uniq(timeline_ids)}
+    end)
     |> Enum.sort_by(fn {key, _timeline_ids} -> key end)
     |> Map.new()
   end

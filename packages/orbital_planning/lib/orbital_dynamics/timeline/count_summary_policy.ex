@@ -23,9 +23,9 @@ defmodule OrbitalDynamics.Timeline.CountSummaryPolicy do
     |> sort_count_map()
   end
 
-  def changed_field_counts(rows, list_value) do
+  def changed_field_counts(rows) do
     rows
-    |> Enum.flat_map(&list_value.(&1, "changed_fields"))
+    |> Enum.flat_map(&OrbitalDynamics.Activity.Normalize.list_value(&1, "changed_fields"))
     |> Enum.frequencies()
     |> sort_count_map()
   end

@@ -149,15 +149,13 @@ defmodule OrbitalDynamics.Timeline.Publication do
   defp publication_source_artifact_id(source_artifact, opts) do
     OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_source_artifact_id(
       source_artifact,
-      opts,
-      &OrbitalDynamics.Activity.Normalize.stable_id_value/1
+      opts
     )
   end
 
   defp publication_source_artifact_type(source_artifact) do
     OrbitalDynamics.Timeline.PublicationScalarInputPolicy.publication_source_artifact_type(
-      source_artifact,
-      &Encoding.encode_scalar/1
+      source_artifact
     )
   end
 
@@ -168,16 +166,13 @@ defmodule OrbitalDynamics.Timeline.Publication do
   defp publication_stable_id_list(opts, key) do
     OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_stable_id_list(
       opts,
-      key,
-      &OrbitalDynamics.Activity.Normalize.stable_id_value/1,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      key
     )
   end
 
   defp publication_dependency_impact_summary(summary) do
     OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_dependency_impact_summary(
       summary,
-      &Encoding.stringify_keys/1,
       @dependency_impact_summary_schema_contract
     )
   end
@@ -191,7 +186,6 @@ defmodule OrbitalDynamics.Timeline.Publication do
   defp publication_timeline_diff_summary(summary) do
     OrbitalDynamics.Timeline.PublicationSourceSummaryPolicy.publication_timeline_diff_summary(
       summary,
-      &Encoding.stringify_keys/1,
       @diff_summary_schema_contract
     )
   end
@@ -203,19 +197,11 @@ defmodule OrbitalDynamics.Timeline.Publication do
   end
 
   defp publication_id_list(values) do
-    OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_list(
-      values,
-      &OrbitalDynamics.Activity.Normalize.stable_id_value/1,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
-    )
+    OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_list(values)
   end
 
   defp publication_id_array_map(values) do
-    OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_array_map(
-      values,
-      &OrbitalDynamics.Activity.Normalize.stable_id_value/1,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
-    )
+    OrbitalDynamics.Timeline.PublicationIdentifierPolicy.publication_id_array_map(values)
   end
 
   defp publication_invalidation_ids(

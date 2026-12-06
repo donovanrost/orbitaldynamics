@@ -3,35 +3,31 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactRowPolicy do
 
   alias Orbital.Artifact.Encoding
 
-  def build(scope, rows, impacted, sorted_uniq) do
+  def build(scope, rows, impacted) do
     rows
     |> Enum.flat_map(fn row ->
       activity_impacts =
         intersection(
           list_value(row, "dependency_activity_ids"),
-          impacted.activity_ids,
-          sorted_uniq
+          impacted.activity_ids
         )
 
       timeline_impacts =
         intersection(
           list_value(row, "dependency_timeline_ids"),
-          impacted.timeline_ids,
-          sorted_uniq
+          impacted.timeline_ids
         )
 
       exclusive_activity_impacts =
         intersection(
           list_value(row, "exclusive_with_activity_ids"),
-          impacted.activity_ids,
-          sorted_uniq
+          impacted.activity_ids
         )
 
       exclusive_timeline_impacts =
         intersection(
           list_value(row, "exclusive_with_timeline_ids"),
-          impacted.timeline_ids,
-          sorted_uniq
+          impacted.timeline_ids
         )
 
       if dependency_impact_row?(
@@ -113,12 +109,12 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactRowPolicy do
     "dependency_impact:#{scope}:#{row_id}"
   end
 
-  defp intersection(left, right, sorted_uniq) do
+  defp intersection(left, right) do
     right = MapSet.new(right)
 
     left
     |> Enum.filter(&MapSet.member?(right, &1))
-    |> sorted_uniq.()
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
   end
 
   defp list_value(value, key) do

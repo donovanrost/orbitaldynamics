@@ -37,23 +37,42 @@ end
 
 info = for {f, {ast, _}} <- parsed, into: %{}, do: {f, %{mod: module_of.(ast), amap: alias_map.(ast)}}
 
-# collect capture call sites
+# collect capture call sites (remote calls, local calls and piped calls)
+cap_args = fn args, start, me, amap ->
+  args |> Enum.with_index(start) |> Enum.flat_map(fn
+    {{:&, _, [{:/, _, [{{:., _, [{:__aliases__, _, cm}, cf]}, _, _}, {:__block__, _, [ar]}]}]}, i} -> [{i, {resolve_alias.(cm, amap), cf, ar}}]
+    {{:&, _, [{:/, _, [{cf, _, ctx}, {:__block__, _, [ar]}]}]}, i} when is_atom(cf) and is_atom(ctx) -> [{i, {me, cf, ar}}]
+    _ -> []
+  end)
+end
+local_skip = Map.new([:apply, :def, :defp, :fn, :for, :with, :case, :if, :unless, :cond, :raise, :=, :|>, :&, :., :__block__, :{}, :%{}, :@, :when, :->, :<<>>], &{&1, true})
+
 sites =
   for {f, {ast, _}} <- parsed, reduce: [] do
     acc ->
       %{mod: me, amap: amap} = info[f]
-      {_, found} = Macro.prewalk(ast, acc, fn
-        {{:., _, [{:__aliases__, _, p}, fun]}, _m, args} = n, a when is_list(args) and is_atom(fun) ->
+      {_, found} = Macro.prewalk(ast, [], fn
+        {:|>, _, [_lhs, {{:., _, [{:__aliases__, _, p}, fun]}, fm, args}]} = n, a when is_list(args) and is_atom(fun) ->
           callee = resolve_alias.(p, amap)
-          caps = args |> Enum.with_index() |> Enum.flat_map(fn
-            {{:&, _, [{:/, _, [{{:., _, [{:__aliases__, _, cm}, cf]}, _, _}, {:__block__, _, [ar]}]}]}, i} -> [{i, {resolve_alias.(cm, amap), cf, ar}}]
-            {{:&, _, [{:/, _, [{cf, _, ctx}, {:__block__, _, [ar]}]}]}, i} when is_atom(cf) and is_atom(ctx) -> [{i, {me, cf, ar}}]
-            _ -> [] end)
-          if caps != [] and in_scope?.(callee), do: {n, [{callee, fun, length(args), caps} | a]}, else: {n, a}
+          caps = cap_args.(args, 1, me, amap)
+          a = [{:skip, fm[:line], fm[:column]} | a]
+          if caps != [] and in_scope?.(callee), do: {n, [{callee, fun, length(args) + 1, caps} | a]}, else: {n, a}
+        {:|>, _, [_lhs, {fun, fm, args}]} = n, a when is_atom(fun) and is_list(args) and not is_map_key(local_skip, fun) ->
+          caps = cap_args.(args, 1, me, amap)
+          a = [{:skip, fm[:line], fm[:column]} | a]
+          if caps != [] and in_scope?.(me), do: {n, [{me, fun, length(args) + 1, caps} | a]}, else: {n, a}
+        {{:., _, [{:__aliases__, _, p}, fun]}, m, args} = n, a when is_list(args) and is_atom(fun) ->
+          callee = resolve_alias.(p, amap)
+          caps = cap_args.(args, 0, me, amap)
+          if {:skip, m[:line], m[:column]} in a or caps == [] or not in_scope?.(callee), do: {n, a}, else: {n, [{callee, fun, length(args), caps} | a]}
+        {fun, m, args} = n, a when is_atom(fun) and is_list(args) and args != [] and not is_map_key(local_skip, fun) ->
+          caps = cap_args.(args, 0, me, amap)
+          if {:skip, m[:line], m[:column]} in a or caps == [] or not in_scope?.(me), do: {n, a}, else: {n, [{me, fun, length(args), caps} | a]}
         n, a -> {n, a}
       end)
-      found
+      Enum.reject(found, &match?({:skip, _, _}, &1)) ++ acc
   end
+sites = Enum.reject(sites, &match?({:skip, _, _}, &1))
 
 targets =
   Enum.reduce(sites, %{}, fn {callee, fun, ar, caps}, acc ->
@@ -105,15 +124,28 @@ transform = fn f, ast ->
     {k, _, [_, _]} = n when k in [:def, :defp] -> rewrite_def.(n)
     n -> n
   end)
-  # Pass 2: drop arguments at call sites.
+  # Pass 2: drop arguments at call sites (pipe aware; positions of piped calls are shifted by one).
+  drop_piped = fn args, posmap -> drop_at.(args, Enum.map(Map.keys(posmap), &(&1 - 1))) end
   Macro.prewalk(ast, fn
+    {:|>, pm, [lhs, {{:., dm, [{:__aliases__, am, p}, fun]}, m, args}]} = n when is_list(args) and is_atom(fun) ->
+      case targets[{resolve_alias.(p, amap), fun, length(args) + 1}] do
+        nil -> n
+        posmap -> {:|>, pm, [lhs, {{:., dm, [{:__aliases__, am, p}, fun]}, [{:f3_done, true} | m], drop_piped.(args, posmap)}]}
+      end
+    {:|>, pm, [lhs, {fun, m, args}]} = n when is_atom(fun) and is_list(args) and fun not in [:., :&, :=] ->
+      case targets[{me, fun, length(args) + 1}] do
+        nil -> n
+        posmap -> {:|>, pm, [lhs, {fun, [{:f3_done, true} | m], drop_piped.(args, posmap)}]}
+      end
     {{:., dm, [{:__aliases__, am, p}, fun]}, m, args} = n when is_list(args) and is_atom(fun) ->
-      case targets[{resolve_alias.(p, amap), fun, length(args)}] do
+      case not Keyword.get(m, :f3_done, false) && targets[{resolve_alias.(p, amap), fun, length(args)}] do
+        false -> n
         nil -> n
         posmap -> {{:., dm, [{:__aliases__, am, p}, fun]}, m, drop_at.(args, Map.keys(posmap))}
       end
     {fun, m, args} = n when is_atom(fun) and is_list(args) and fun not in [:def, :defp, :defmodule, :alias, :@] ->
-      case targets[{me, fun, length(args)}] do
+      case not Keyword.get(m, :f3_done, false) && targets[{me, fun, length(args)}] do
+        false -> n
         nil -> n
         posmap -> {fun, m, drop_at.(args, Map.keys(posmap))}
       end
@@ -153,7 +185,7 @@ changed = for {f, {ast, comments}} <- parsed do
 end |> Enum.reject(&is_nil/1)
 
 for {f, new, comments} <- changed do
-  doc = Code.quoted_to_algebra(new, comments: comments) |> Inspect.Algebra.format(98) |> IO.iodata_to_binary()
+  doc = Code.quoted_to_algebra(new, comments: comments, escape: false) |> Inspect.Algebra.format(98) |> IO.iodata_to_binary()
   if dry?, do: IO.puts("would write #{f}"), else: File.write!(f, doc <> "\n")
 end
 IO.puts("files changed: #{length(changed)}")

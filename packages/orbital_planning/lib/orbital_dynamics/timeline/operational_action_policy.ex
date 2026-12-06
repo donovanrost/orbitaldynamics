@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Timeline.OperationalActionPolicy do
   @moduledoc false
 
-  def cadence_import_status(activity, operational_kind, invalid_cadence_import?) do
+  def cadence_import_status(activity, operational_kind) do
     cond do
-      invalid_cadence_import?.(activity) ->
+      OrbitalDynamics.Activity.Normalize.invalid_cadence_import?(activity) ->
         "invalid"
 
       is_map(Map.get(activity, "cadence_import")) ->
@@ -22,18 +22,19 @@ defmodule OrbitalDynamics.Timeline.OperationalActionPolicy do
         operational_kind,
         cadence_import_status,
         terminal_exception_statuses,
-        executed_statuses,
-        activity_status,
-        activity_approval_status,
-        activity_schedule_conflict_status,
-        provider_execution_failure_reason,
-        cadence_import_issue,
-        activity_locked?
+        executed_statuses
       ) do
-    status = activity_status.(activity)
-    approval_status = activity_approval_status.(activity)
-    conflict_status = activity_schedule_conflict_status.(activity)
-    provider_failure_reason = provider_execution_failure_reason.(activity, operational_kind)
+    status = OrbitalDynamics.Activity.Lifecycle.row_status(activity)
+    approval_status = OrbitalDynamics.Activity.Lifecycle.row_approval_status(activity)
+
+    conflict_status =
+      OrbitalDynamics.Activity.Normalize.activity_schedule_conflict_status(activity)
+
+    provider_failure_reason =
+      OrbitalDynamics.Activity.Normalize.provider_execution_failure_reason(
+        activity,
+        operational_kind
+      )
 
     cond do
       status in terminal_exception_statuses ->
@@ -59,7 +60,9 @@ defmodule OrbitalDynamics.Timeline.OperationalActionPolicy do
 
       cadence_import_status == "invalid" ->
         {"review_invalid_cadence_import",
-         cadence_import_issue.(Map.get(activity, "cadence_import")) ||
+         OrbitalDynamics.Activity.Normalize.cadence_import_issue(
+           Map.get(activity, "cadence_import")
+         ) ||
            "cadence_import_invalid_shape"}
 
       command_review_required?(activity, operational_kind, approval_status) ->
@@ -71,7 +74,7 @@ defmodule OrbitalDynamics.Timeline.OperationalActionPolicy do
       cadence_import_status == "missing" ->
         {"prepare_cadence_import", "cadence_import_missing"}
 
-      activity_locked?.(activity) ->
+      OrbitalDynamics.Activity.Normalize.activity_locked?(activity) ->
         {"none_locked_activity", "activity_locked"}
 
       true ->

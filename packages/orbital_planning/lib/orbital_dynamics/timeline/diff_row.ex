@@ -3,10 +3,9 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
 
   @executed_statuses ~w(completed partial executed)
   @protected_approval_statuses ~w(approved auto_approvable locked)
-  def build(timeline_id, rank, source_matches, replacement_matches, callbacks)
+  def build(timeline_id, rank, source_matches, replacement_matches)
       when is_list(source_matches) and is_list(replacement_matches) and
-             (length(source_matches) > 1 or length(replacement_matches) > 1) and
-             is_list(callbacks) do
+             (length(source_matches) > 1 or length(replacement_matches) > 1) do
     source_activity_ids = Enum.map(source_matches, & &1["activity_id"])
     replacement_activity_ids = Enum.map(replacement_matches, & &1["activity_id"])
 
@@ -18,60 +17,65 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "changed_fields" => ["timeline_identity_collision"],
       "timeline_identity_collision" => true,
       "duplicate_timeline_identity_scope" =>
-        duplicate_timeline_identity_scope(source_matches, replacement_matches, callbacks),
+        duplicate_timeline_identity_scope(source_matches, replacement_matches),
       "source_duplicate_activity_count" => length(source_matches),
       "replacement_duplicate_activity_count" => length(replacement_matches),
       "source_duplicate_activity_ids" => source_activity_ids,
       "replacement_duplicate_activity_ids" => replacement_activity_ids,
       "source_duplicate_activities" => source_matches,
       "replacement_duplicate_activities" => replacement_matches,
-      "scenario_id" =>
-        first_present(source_matches ++ replacement_matches, "scenario_id", callbacks),
+      "scenario_id" => first_present(source_matches ++ replacement_matches, "scenario_id"),
       "source_activity_id" => List.first(source_activity_ids),
       "replacement_activity_id" => List.first(replacement_activity_ids),
-      "source_activity_type" => first_present(source_matches, "activity_type", callbacks),
-      "replacement_activity_type" =>
-        first_present(replacement_matches, "activity_type", callbacks),
-      "source_spacecraft_id" => first_present(source_matches, "spacecraft_id", callbacks),
-      "replacement_spacecraft_id" =>
-        first_present(replacement_matches, "spacecraft_id", callbacks),
-      "source_ground_station_id" => first_present(source_matches, "ground_station_id", callbacks),
-      "replacement_ground_station_id" =>
-        first_present(replacement_matches, "ground_station_id", callbacks),
-      "source_target_id" => first_present(source_matches, "target_id", callbacks),
-      "replacement_target_id" => first_present(replacement_matches, "target_id", callbacks),
-      "source_source_window_id" => first_present(source_matches, "source_window_id", callbacks),
-      "replacement_source_window_id" =>
-        first_present(replacement_matches, "source_window_id", callbacks),
+      "source_activity_type" => first_present(source_matches, "activity_type"),
+      "replacement_activity_type" => first_present(replacement_matches, "activity_type"),
+      "source_spacecraft_id" => first_present(source_matches, "spacecraft_id"),
+      "replacement_spacecraft_id" => first_present(replacement_matches, "spacecraft_id"),
+      "source_ground_station_id" => first_present(source_matches, "ground_station_id"),
+      "replacement_ground_station_id" => first_present(replacement_matches, "ground_station_id"),
+      "source_target_id" => first_present(source_matches, "target_id"),
+      "replacement_target_id" => first_present(replacement_matches, "target_id"),
+      "source_source_window_id" => first_present(source_matches, "source_window_id"),
+      "replacement_source_window_id" => first_present(replacement_matches, "source_window_id"),
       "requires_operator_review" => true,
       "required_operator_action" => "review_duplicate_timeline_identity",
       "reason" =>
         "timeline identity #{timeline_id} matches #{length(source_matches)} source and #{length(replacement_matches)} replacement activities",
-      "source_timeline_identity" => first_present(source_matches, "timeline_identity", callbacks),
-      "replacement_timeline_identity" =>
-        first_present(replacement_matches, "timeline_identity", callbacks)
+      "source_timeline_identity" => first_present(source_matches, "timeline_identity"),
+      "replacement_timeline_identity" => first_present(replacement_matches, "timeline_identity")
     }
     |> Map.merge(
-      diff_dependency_context("source", first_row(source_matches, callbacks), callbacks)
+      OrbitalDynamics.Timeline.Diff.diff_dependency_context("source", first_row(source_matches))
     )
     |> Map.merge(
-      diff_dependency_context("replacement", first_row(replacement_matches, callbacks), callbacks)
-    )
-    |> Map.merge(diff_schedule_context("source", first_row(source_matches, callbacks), callbacks))
-    |> Map.merge(
-      diff_schedule_context("replacement", first_row(replacement_matches, callbacks), callbacks)
-    )
-    |> Map.merge(
-      diff_protection_context("source", first_row(source_matches, callbacks), callbacks)
+      OrbitalDynamics.Timeline.Diff.diff_dependency_context(
+        "replacement",
+        first_row(replacement_matches)
+      )
     )
     |> Map.merge(
-      diff_protection_context("replacement", first_row(replacement_matches, callbacks), callbacks)
+      OrbitalDynamics.Timeline.Diff.diff_schedule_context("source", first_row(source_matches))
     )
-    |> compact_map(callbacks)
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_schedule_context(
+        "replacement",
+        first_row(replacement_matches)
+      )
+    )
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_protection_context("source", first_row(source_matches))
+    )
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_protection_context(
+        "replacement",
+        first_row(replacement_matches)
+      )
+    )
+    |> Orbital.Artifact.Encoding.compact_map()
   end
 
-  def build(timeline_id, rank, [], [replacement], callbacks) when is_list(callbacks) do
-    {required_operator_action, reason} = added_activity_review(replacement, callbacks)
+  def build(timeline_id, rank, [], [replacement]) do
+    {required_operator_action, reason} = added_activity_review(replacement)
 
     %{
       "id" => "timeline_diff:#{timeline_id}",
@@ -90,24 +94,35 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "replacement_status" => replacement["status"],
       "replacement_approval_status" => replacement["approval_status"],
       "replacement_locked" => replacement["locked"],
-      "status_transition" => status_transition(nil, replacement, callbacks),
-      "approval_transition" => approval_transition(nil, replacement, callbacks),
+      "status_transition" =>
+        OrbitalDynamics.Timeline.Transition.status_transition(nil, replacement),
+      "approval_transition" =>
+        OrbitalDynamics.Timeline.Transition.approval_transition(nil, replacement),
       "changed_fields" => ["timeline_presence"],
       "requires_operator_review" => true,
       "required_operator_action" => required_operator_action,
       "reason" => reason,
-      "replacement_activity_context" => diff_activity_context(replacement, callbacks),
+      "replacement_activity_context" => diff_activity_context(replacement),
       "replacement_timeline_identity" => replacement["timeline_identity"]
     }
-    |> Map.merge(diff_dependency_context("replacement", replacement, callbacks))
-    |> Map.merge(diff_schedule_context("replacement", replacement, callbacks))
-    |> Map.merge(diff_protection_context("replacement", replacement, callbacks))
-    |> Map.merge(diff_invalid_activity_input_context("replacement", replacement, callbacks))
-    |> compact_map(callbacks)
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_dependency_context("replacement", replacement)
+    )
+    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_schedule_context("replacement", replacement))
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_protection_context("replacement", replacement)
+    )
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_invalid_activity_input_context(
+        "replacement",
+        replacement
+      )
+    )
+    |> Orbital.Artifact.Encoding.compact_map()
   end
 
-  def build(timeline_id, rank, [source], [], callbacks) when is_list(callbacks) do
-    {required_operator_action, reason} = removed_activity_review(source, callbacks)
+  def build(timeline_id, rank, [source], []) do
+    {required_operator_action, reason} = removed_activity_review(source)
 
     %{
       "id" => "timeline_diff:#{timeline_id}",
@@ -126,61 +141,63 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "source_status" => source["status"],
       "source_approval_status" => source["approval_status"],
       "source_locked" => source["locked"],
-      "status_transition" => status_transition(source, nil, callbacks),
-      "approval_transition" => approval_transition(source, nil, callbacks),
+      "status_transition" => OrbitalDynamics.Timeline.Transition.status_transition(source, nil),
+      "approval_transition" =>
+        OrbitalDynamics.Timeline.Transition.approval_transition(source, nil),
       "changed_fields" => ["timeline_presence"],
       "requires_operator_review" => true,
       "required_operator_action" => required_operator_action,
       "reason" => reason,
-      "source_activity_context" => diff_activity_context(source, callbacks),
+      "source_activity_context" => diff_activity_context(source),
       "source_timeline_identity" => source["timeline_identity"]
     }
-    |> Map.merge(diff_dependency_context("source", source, callbacks))
-    |> Map.merge(diff_schedule_context("source", source, callbacks))
-    |> Map.merge(diff_protection_context("source", source, callbacks))
-    |> Map.merge(diff_invalid_activity_input_context("source", source, callbacks))
-    |> compact_map(callbacks)
+    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_dependency_context("source", source))
+    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_schedule_context("source", source))
+    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_protection_context("source", source))
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_invalid_activity_input_context("source", source)
+    )
+    |> Orbital.Artifact.Encoding.compact_map()
   end
 
-  def build(timeline_id, rank, [source], [replacement], callbacks) when is_list(callbacks) do
-    changed_fields = changed_fields(source, replacement, callbacks)
+  def build(timeline_id, rank, [source], [replacement]) do
+    changed_fields = OrbitalDynamics.Timeline.Rows.changed_fields(source, replacement)
     diff_status = if changed_fields == [], do: "unchanged", else: "changed"
-    status_transition = status_transition(source, replacement, callbacks)
-    approval_transition = approval_transition(source, replacement, callbacks)
+    status_transition = OrbitalDynamics.Timeline.Transition.status_transition(source, replacement)
+
+    approval_transition =
+      OrbitalDynamics.Timeline.Transition.approval_transition(source, replacement)
 
     integrity_review? =
-      timeline_integrity_review?(source, callbacks) or
-        timeline_integrity_review?(replacement, callbacks)
+      OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(source) or
+        OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(replacement)
 
     helper_application? =
-      not preservation_sensitive_source?(source, callbacks) and
+      not OrbitalDynamics.Timeline.Rows.preservation_sensitive_source?(source) and
         safe_transition_application_provenance?(
           replacement,
           status_transition,
           approval_transition,
-          changed_fields,
-          callbacks
+          changed_fields
         )
 
     requires_review =
       integrity_review? or
         (diff_status == "changed" and
            not helper_application? and
-           (review_significant_change?(changed_fields, callbacks) or
-              preservation_sensitive_source?(source, callbacks)))
+           (OrbitalDynamics.Timeline.Rows.review_significant_change?(changed_fields) or
+              OrbitalDynamics.Timeline.Rows.preservation_sensitive_source?(source)))
 
     {required_operator_action, reason} =
       if integrity_review? do
-        {"review_timeline_integrity",
-         diff_timeline_integrity_reason(source, replacement, callbacks)}
+        {"review_timeline_integrity", diff_timeline_integrity_reason(source, replacement)}
       else
         changed_activity_review(
           diff_status,
           requires_review,
           source,
           replacement,
-          changed_fields,
-          callbacks
+          changed_fields
         )
       end
 
@@ -206,8 +223,13 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "source_ends_at_s" => source["ends_at_s"],
       "replacement_starts_at_s" => replacement["starts_at_s"],
       "replacement_ends_at_s" => replacement["ends_at_s"],
-      "start_delta_s" => delta(replacement["starts_at_s"], source["starts_at_s"], callbacks),
-      "end_delta_s" => delta(replacement["ends_at_s"], source["ends_at_s"], callbacks),
+      "start_delta_s" =>
+        OrbitalDynamics.Activity.Normalize.delta(
+          replacement["starts_at_s"],
+          source["starts_at_s"]
+        ),
+      "end_delta_s" =>
+        OrbitalDynamics.Activity.Normalize.delta(replacement["ends_at_s"], source["ends_at_s"]),
       "source_status" => source["status"],
       "replacement_status" => replacement["status"],
       "source_approval_status" => source["approval_status"],
@@ -221,45 +243,56 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       "required_operator_action" => required_operator_action,
       "reason" => reason,
       "operator_action_reason" =>
-        diff_transition_operator_action_reason(status_transition, approval_transition, callbacks),
-      "source_activity_context" => diff_activity_context(source, callbacks),
-      "replacement_activity_context" => diff_activity_context(replacement, callbacks),
+        diff_transition_operator_action_reason(status_transition, approval_transition),
+      "source_activity_context" => diff_activity_context(source),
+      "replacement_activity_context" => diff_activity_context(replacement),
       "source_timeline_identity" => source["timeline_identity"],
       "replacement_timeline_identity" => replacement["timeline_identity"]
     }
-    |> Map.merge(diff_dependency_context("source", source, callbacks))
-    |> Map.merge(diff_dependency_context("replacement", replacement, callbacks))
-    |> Map.merge(diff_schedule_context("source", source, callbacks))
-    |> Map.merge(diff_schedule_context("replacement", replacement, callbacks))
-    |> Map.merge(diff_protection_context("source", source, callbacks))
-    |> Map.merge(diff_protection_context("replacement", replacement, callbacks))
-    |> Map.merge(diff_invalid_activity_input_context("source", source, callbacks))
-    |> Map.merge(diff_invalid_activity_input_context("replacement", replacement, callbacks))
-    |> compact_map(callbacks)
+    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_dependency_context("source", source))
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_dependency_context("replacement", replacement)
+    )
+    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_schedule_context("source", source))
+    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_schedule_context("replacement", replacement))
+    |> Map.merge(OrbitalDynamics.Timeline.Diff.diff_protection_context("source", source))
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_protection_context("replacement", replacement)
+    )
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_invalid_activity_input_context("source", source)
+    )
+    |> Map.merge(
+      OrbitalDynamics.Timeline.Diff.diff_invalid_activity_input_context(
+        "replacement",
+        replacement
+      )
+    )
+    |> Orbital.Artifact.Encoding.compact_map()
   end
 
-  defp added_activity_review(%{"invalid_activity_input" => true} = replacement, _callbacks) do
+  defp added_activity_review(%{"invalid_activity_input" => true} = replacement) do
     {
       "review_invalid_activity_input",
       "replacement timeline includes invalid activity input #{replacement["activity_id"]}: #{replacement["invalid_activity_input_reason"]}"
     }
   end
 
-  defp added_activity_review(replacement, _callbacks) do
+  defp added_activity_review(replacement) do
     {
       "review_added_activity",
       "replacement timeline adds activity #{replacement["activity_id"]}"
     }
   end
 
-  defp removed_activity_review(%{"invalid_activity_input" => true} = source, _callbacks) do
+  defp removed_activity_review(%{"invalid_activity_input" => true} = source) do
     {
       "review_invalid_activity_input",
       "source timeline includes invalid activity input #{source["activity_id"]}: #{source["invalid_activity_input_reason"]}"
     }
   end
 
-  defp removed_activity_review(%{"status" => status} = source, _callbacks)
+  defp removed_activity_review(%{"status" => status} = source)
        when status in @executed_statuses do
     {
       "review_removed_executed_activity",
@@ -267,7 +300,7 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
     }
   end
 
-  defp removed_activity_review(source, _callbacks) do
+  defp removed_activity_review(source) do
     cond do
       source["locked"] ->
         {
@@ -294,12 +327,11 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          _requires_review,
          source,
          replacement,
-         changed_fields,
-         callbacks
+         changed_fields
        ) do
     {
-      diff_required_operator_action("unchanged", false, callbacks),
-      diff_reason("unchanged", source, replacement, changed_fields, callbacks)
+      OrbitalDynamics.Timeline.Diff.diff_required_operator_action("unchanged", false),
+      OrbitalDynamics.Timeline.Diff.diff_reason("unchanged", source, replacement, changed_fields)
     }
   end
 
@@ -308,8 +340,7 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          true,
          %{"status" => status} = source,
          _replacement,
-         changed_fields,
-         _callbacks
+         changed_fields
        )
        when status in @executed_statuses do
     {
@@ -318,7 +349,7 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
     }
   end
 
-  defp changed_activity_review("changed", true, source, replacement, changed_fields, callbacks) do
+  defp changed_activity_review("changed", true, source, replacement, changed_fields) do
     cond do
       source["locked"] ->
         {
@@ -326,7 +357,7 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
           "replacement timeline changes locked activity #{source["activity_id"]}: #{Enum.join(changed_fields, ",")}"
         }
 
-      approval_protected?(source, callbacks) ->
+      OrbitalDynamics.Timeline.Rows.approval_protected?(source) ->
         {
           "review_changed_protected_activity",
           "replacement timeline changes approved activity #{source["activity_id"]}: #{Enum.join(changed_fields, ",")}"
@@ -334,16 +365,21 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
 
       true ->
         {
-          diff_required_operator_action("changed", true, callbacks),
-          diff_reason("changed", source, replacement, changed_fields, callbacks)
+          OrbitalDynamics.Timeline.Diff.diff_required_operator_action("changed", true),
+          OrbitalDynamics.Timeline.Diff.diff_reason(
+            "changed",
+            source,
+            replacement,
+            changed_fields
+          )
         }
     end
   end
 
-  defp changed_activity_review("changed", false, source, replacement, changed_fields, callbacks) do
+  defp changed_activity_review("changed", false, source, replacement, changed_fields) do
     {
-      diff_required_operator_action("changed", false, callbacks),
-      diff_reason("changed", source, replacement, changed_fields, callbacks)
+      OrbitalDynamics.Timeline.Diff.diff_required_operator_action("changed", false),
+      OrbitalDynamics.Timeline.Diff.diff_reason("changed", source, replacement, changed_fields)
     }
   end
 
@@ -351,17 +387,15 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          replacement,
          status_transition,
          approval_transition,
-         changed_fields,
-         callbacks
+         changed_fields
        ) do
-    case transition_application_provenance_from_activity(replacement, callbacks) do
+    case transition_application_provenance_from_activity(replacement) do
       %{"helper" => "transition_activity_status"} = provenance ->
         safe_transition_application_provenance_field?(
           provenance,
           "status",
           status_transition,
-          changed_fields,
-          callbacks
+          changed_fields
         )
 
       %{"helper" => "transition_activity_approval_status"} = provenance ->
@@ -369,8 +403,7 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
           provenance,
           "approval_status",
           approval_transition,
-          changed_fields,
-          callbacks
+          changed_fields
         )
 
       %{"helper" => "apply_lifecycle_event"} = provenance ->
@@ -378,8 +411,7 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
           provenance,
           status_transition,
           approval_transition,
-          changed_fields,
-          callbacks
+          changed_fields
         )
 
       _other ->
@@ -391,28 +423,25 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          provenance,
          field,
          transition,
-         changed_fields,
-         callbacks
+         changed_fields
        )
        when is_map(transition) do
     changed_fields == [field] and
-      safe_transition_application_provenance_values?(provenance, field, transition, callbacks)
+      safe_transition_application_provenance_values?(provenance, field, transition)
   end
 
   defp safe_transition_application_provenance_field?(
          _provenance,
          _field,
          _transition,
-         _changed_fields,
-         _callbacks
+         _changed_fields
        ),
        do: false
 
   defp safe_transition_application_provenance_values?(
          provenance,
          field,
-         transition,
-         _callbacks
+         transition
        )
        when is_map(transition) do
     provenance["field"] == field and
@@ -429,17 +458,15 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          provenance,
          status_transition,
          approval_transition,
-         changed_fields,
-         callbacks
+         changed_fields
        ) do
-    not transition_requires_operator_review?(status_transition, callbacks) and
-      not transition_requires_operator_review?(approval_transition, callbacks) and
+    not OrbitalDynamics.Timeline.Diff.transition_requires_operator_review?(status_transition) and
+      not OrbitalDynamics.Timeline.Diff.transition_requires_operator_review?(approval_transition) and
       lifecycle_event_provenance_matches_transition?(
         provenance,
         status_transition,
         approval_transition,
-        changed_fields,
-        callbacks
+        changed_fields
       )
   end
 
@@ -447,15 +474,13 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          provenance,
          %{} = status_transition,
          _approval_transition,
-         changed_fields,
-         callbacks
+         changed_fields
        ) do
     changed_fields == ["status"] and
       safe_transition_application_provenance_values?(
         provenance,
         "status",
-        status_transition,
-        callbacks
+        status_transition
       )
   end
 
@@ -463,15 +488,13 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          provenance,
          _status_transition,
          %{} = approval_transition,
-         changed_fields,
-         callbacks
+         changed_fields
        ) do
     changed_fields == ["approval_status"] and
       safe_transition_application_provenance_values?(
         provenance,
         "approval_status",
-        approval_transition,
-        callbacks
+        approval_transition
       )
   end
 
@@ -479,66 +502,56 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
          provenance,
          nil,
          nil,
-         changed_fields,
-         _callbacks
+         changed_fields
        ) do
     changed_fields == [] and
       provenance["field"] == "lifecycle_event" and
       provenance["requires_operator_review"] == false
   end
 
-  defp transition_application_provenance_from_activity(
-         %{
-           "transition_application_provenance" => %{} = provenance
-         },
-         _callbacks
-       ),
+  defp transition_application_provenance_from_activity(%{
+         "transition_application_provenance" => %{} = provenance
+       }),
        do: provenance
 
-  defp transition_application_provenance_from_activity(
-         %{
-           "activity_context" => %{"transition_application_provenance" => %{} = provenance}
-         },
-         _callbacks
-       ),
+  defp transition_application_provenance_from_activity(%{
+         "activity_context" => %{"transition_application_provenance" => %{} = provenance}
+       }),
        do: provenance
 
-  defp transition_application_provenance_from_activity(_activity, _callbacks), do: nil
+  defp transition_application_provenance_from_activity(_activity), do: nil
 
   defp diff_transition_operator_action_reason(
          %{"requires_operator_review" => true, "operator_action_reason" => reason},
-         _approval_transition,
-         _callbacks
+         _approval_transition
        )
        when is_binary(reason) and reason != "",
        do: reason
 
   defp diff_transition_operator_action_reason(
          _status_transition,
-         %{"requires_operator_review" => true, "operator_action_reason" => reason},
-         _callbacks
+         %{"requires_operator_review" => true, "operator_action_reason" => reason}
        )
        when is_binary(reason) and reason != "",
        do: reason
 
   defp diff_transition_operator_action_reason(
          _status_transition,
-         _approval_transition,
-         _callbacks
+         _approval_transition
        ),
        do: nil
 
-  def put_transition_decision(row, callbacks) when is_list(callbacks) do
-    {decision, reason} = transition_decision_for_diff_row(row, callbacks)
+  def put_transition_decision(row) do
+    {decision, reason} = transition_decision_for_diff_row(row)
 
     row
     |> Map.put("transition_decision", decision)
     |> Map.put("transition_decision_reason", reason)
   end
 
-  defp diff_timeline_integrity_reason(source, replacement, callbacks) do
-    source? = timeline_integrity_review?(source, callbacks)
-    replacement? = timeline_integrity_review?(replacement, callbacks)
+  defp diff_timeline_integrity_reason(source, replacement) do
+    source? = OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(source)
+    replacement? = OrbitalDynamics.Timeline.Rows.timeline_integrity_review?(replacement)
 
     cond do
       source? and replacement? ->
@@ -552,57 +565,48 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
     end
   end
 
-  defp transition_decision_for_diff_row(
-         %{
-           "diff_status" => "unchanged",
-           "requires_operator_review" => false
-         },
-         _callbacks
-       ) do
+  defp transition_decision_for_diff_row(%{
+         "diff_status" => "unchanged",
+         "requires_operator_review" => false
+       }) do
     {"none", "timeline_unchanged"}
   end
 
-  defp transition_decision_for_diff_row(
-         %{
-           "diff_status" => diff_status,
-           "source_protection_decision" => %{"protection_decision" => "preserve"} = protection
-         },
-         _callbacks
-       )
+  defp transition_decision_for_diff_row(%{
+         "diff_status" => diff_status,
+         "source_protection_decision" => %{"protection_decision" => "preserve"} = protection
+       })
        when diff_status in ["changed", "removed"] do
     {"preserve_source", Map.get(protection, "reason", "source_activity_requires_preservation")}
   end
 
-  defp transition_decision_for_diff_row(
-         %{"requires_operator_review" => true} = row,
-         _callbacks
-       ) do
+  defp transition_decision_for_diff_row(%{"requires_operator_review" => true} = row) do
     {"review", row["operator_action_reason"] || row["reason"] || "operator_review_required"}
   end
 
-  defp transition_decision_for_diff_row(%{"diff_status" => "changed"} = row, _callbacks) do
+  defp transition_decision_for_diff_row(%{"diff_status" => "changed"} = row) do
     {"record", row["operator_action_reason"] || row["reason"] || "record_timeline_change"}
   end
 
-  defp transition_decision_for_diff_row(row, _callbacks) do
+  defp transition_decision_for_diff_row(row) do
     {"review", row["operator_action_reason"] || row["reason"] || "operator_review_required"}
   end
 
-  defp diff_activity_context(row, callbacks) do
+  defp diff_activity_context(row) do
     Map.get(row, "activity_context") ||
       row
       |> Map.put("id", row["activity_id"])
-      |> activity_context(callbacks)
+      |> OrbitalDynamics.Activity.Normalize.activity_context()
   end
 
-  defp first_row([row | _rows], _callbacks), do: row
-  defp first_row([], _callbacks), do: %{}
+  defp first_row([row | _rows]), do: row
+  defp first_row([]), do: %{}
 
-  defp first_present(rows, field, _callbacks) do
+  defp first_present(rows, field) do
     Enum.find_value(rows, &Map.get(&1, field))
   end
 
-  defp duplicate_timeline_identity_scope(source_matches, replacement_matches, _callbacks) do
+  defp duplicate_timeline_identity_scope(source_matches, replacement_matches) do
     case {length(source_matches) > 1, length(replacement_matches) > 1} do
       {true, true} -> "source_and_replacement"
       {true, false} -> "source"
@@ -610,59 +614,4 @@ defmodule OrbitalDynamics.Timeline.DiffRow do
       {false, false} -> "none"
     end
   end
-
-  defp activity_context(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :activity_context), [value])
-
-  defp approval_protected?(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :approval_protected?), [value])
-
-  defp approval_transition(source, replacement, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :approval_transition), [source, replacement])
-
-  defp changed_fields(source, replacement, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :changed_fields), [source, replacement])
-
-  defp compact_map(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :compact_map), [value])
-
-  defp delta(left, right, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :delta), [left, right])
-
-  defp diff_dependency_context(prefix, row, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :diff_dependency_context), [prefix, row])
-
-  defp diff_invalid_activity_input_context(prefix, row, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :diff_invalid_activity_input_context), [prefix, row])
-
-  defp diff_protection_context(prefix, row, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :diff_protection_context), [prefix, row])
-
-  defp diff_schedule_context(prefix, row, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :diff_schedule_context), [prefix, row])
-
-  defp preservation_sensitive_source?(source, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :preservation_sensitive_source?), [source])
-
-  defp review_significant_change?(fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :review_significant_change?), [fields])
-
-  defp status_transition(source, replacement, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :status_transition), [source, replacement])
-
-  defp timeline_integrity_review?(row, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :timeline_integrity_review?), [row])
-
-  defp diff_required_operator_action(status, requires_review, callbacks),
-    do:
-      apply(
-        Keyword.fetch!(callbacks, :diff_required_operator_action),
-        [status, requires_review]
-      )
-
-  defp diff_reason(status, source, replacement, fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :diff_reason), [status, source, replacement, fields])
-
-  defp transition_requires_operator_review?(transition, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :transition_requires_operator_review?), [transition])
 end

@@ -178,24 +178,19 @@ defmodule OrbitalDynamics.Timeline.Preservation do
     OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_decision_ids(
       rows,
       decision,
-      field,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      field
     )
   end
 
   defp protection_category_activity_ids(rows) do
-    OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_category_activity_ids(
-      rows,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
-    )
+    OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_category_activity_ids(rows)
   end
 
   defp protection_id_sets_by_field(rows, group_field, id_field) do
     OrbitalDynamics.Timeline.ProtectionSummaryPolicy.protection_id_sets_by_field(
       rows,
       group_field,
-      id_field,
-      &OrbitalDynamics.Timeline.Rows.sorted_uniq/1
+      id_field
     )
   end
 

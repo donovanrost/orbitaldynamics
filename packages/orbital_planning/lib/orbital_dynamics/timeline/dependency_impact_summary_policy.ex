@@ -6,23 +6,20 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummaryPolicy do
         source_rows,
         replacement_rows,
         schema_contract,
-        model_limits,
-        sorted_uniq
+        model_limits
       ) do
-    impacted = source_identities(diff_report, sorted_uniq)
+    impacted = source_identities(diff_report)
 
     impact_rows =
       OrbitalDynamics.Timeline.DependencyImpactRowPolicy.build(
         "source",
         source_rows,
-        impacted,
-        sorted_uniq
+        impacted
       ) ++
         OrbitalDynamics.Timeline.DependencyImpactRowPolicy.build(
           "replacement",
           replacement_rows,
-          impacted,
-          sorted_uniq
+          impacted
         )
 
     %{
@@ -41,24 +38,58 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummaryPolicy do
         Enum.count(impact_rows, &(&1["scope"] == "replacement")),
       "impacted_source_activity_ids" => impacted.activity_ids,
       "impacted_source_timeline_ids" => impacted.timeline_ids,
-      "dependent_activity_ids" => impact_rows |> Enum.map(& &1["activity_id"]) |> sorted_uniq.(),
-      "dependent_timeline_ids" => impact_rows |> Enum.map(& &1["timeline_id"]) |> sorted_uniq.(),
+      "dependent_activity_ids" =>
+        impact_rows
+        |> Enum.map(& &1["activity_id"])
+        |> OrbitalDynamics.Timeline.Rows.sorted_uniq(),
+      "dependent_timeline_ids" =>
+        impact_rows
+        |> Enum.map(& &1["timeline_id"])
+        |> OrbitalDynamics.Timeline.Rows.sorted_uniq(),
       "source_dependent_activity_ids" =>
-        scope_ids(impact_rows, "source", "activity_id", sorted_uniq),
+        scope_ids(
+          impact_rows,
+          "source",
+          "activity_id"
+        ),
       "source_dependent_timeline_ids" =>
-        scope_ids(impact_rows, "source", "timeline_id", sorted_uniq),
+        scope_ids(
+          impact_rows,
+          "source",
+          "timeline_id"
+        ),
       "replacement_dependent_activity_ids" =>
-        scope_ids(impact_rows, "replacement", "activity_id", sorted_uniq),
+        scope_ids(
+          impact_rows,
+          "replacement",
+          "activity_id"
+        ),
       "replacement_dependent_timeline_ids" =>
-        scope_ids(impact_rows, "replacement", "timeline_id", sorted_uniq),
+        scope_ids(
+          impact_rows,
+          "replacement",
+          "timeline_id"
+        ),
       "impacted_dependency_activity_ids" =>
-        row_ids(impact_rows, "impacted_dependency_activity_ids", sorted_uniq),
+        row_ids(
+          impact_rows,
+          "impacted_dependency_activity_ids"
+        ),
       "impacted_dependency_timeline_ids" =>
-        row_ids(impact_rows, "impacted_dependency_timeline_ids", sorted_uniq),
+        row_ids(
+          impact_rows,
+          "impacted_dependency_timeline_ids"
+        ),
       "impacted_exclusive_with_activity_ids" =>
-        row_ids(impact_rows, "impacted_exclusive_with_activity_ids", sorted_uniq),
+        row_ids(
+          impact_rows,
+          "impacted_exclusive_with_activity_ids"
+        ),
       "impacted_exclusive_with_timeline_ids" =>
-        row_ids(impact_rows, "impacted_exclusive_with_timeline_ids", sorted_uniq),
+        row_ids(
+          impact_rows,
+          "impacted_exclusive_with_timeline_ids"
+        ),
       "dependency_impact_rows" => impact_rows,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_schedule_mutation",
@@ -69,7 +100,7 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummaryPolicy do
     }
   end
 
-  defp source_identities(diff_report, sorted_uniq) do
+  defp source_identities(diff_report) do
     rows =
       diff_report
       |> Map.get("rows", [])
@@ -81,25 +112,25 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummaryPolicy do
         |> Enum.flat_map(fn row ->
           [row["source_activity_id"] | list_value(row, "source_duplicate_activity_ids")]
         end)
-        |> sorted_uniq.(),
+        |> OrbitalDynamics.Timeline.Rows.sorted_uniq(),
       timeline_ids:
         rows
         |> Enum.map(& &1["timeline_id"])
-        |> sorted_uniq.()
+        |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
     }
   end
 
-  defp scope_ids(rows, scope, field, sorted_uniq) do
+  defp scope_ids(rows, scope, field) do
     rows
     |> Enum.filter(&(&1["scope"] == scope))
     |> Enum.map(& &1[field])
-    |> sorted_uniq.()
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
   end
 
-  defp row_ids(rows, field, sorted_uniq) do
+  defp row_ids(rows, field) do
     rows
     |> Enum.flat_map(&list_value(&1, field))
-    |> sorted_uniq.()
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
   end
 
   defp list_value(value, key) do

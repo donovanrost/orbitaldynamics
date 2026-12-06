@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Timeline.PublicationIdentifierPolicy do
   @moduledoc false
 
-  def publication_source_artifact_id(source_artifact, opts, stable_id_value) do
+  def publication_source_artifact_id(source_artifact, opts) do
     [
       Keyword.get(opts, :source_artifact_id),
       source_artifact["id"],
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Timeline.PublicationIdentifierPolicy do
       source_artifact["summary_id"],
       source_artifact["plan_id"]
     ]
-    |> Enum.flat_map(stable_id_value)
+    |> Enum.flat_map(&OrbitalDynamics.Activity.Normalize.stable_id_value/1)
     |> List.first()
     |> case do
       nil -> "timeline_publication_source"
@@ -18,33 +18,33 @@ defmodule OrbitalDynamics.Timeline.PublicationIdentifierPolicy do
     end
   end
 
-  def publication_stable_id_list(opts, key, stable_id_value, sorted_uniq) do
+  def publication_stable_id_list(opts, key) do
     opts
     |> Keyword.get(key, [])
     |> List.wrap()
-    |> Enum.flat_map(stable_id_value)
-    |> sorted_uniq.()
+    |> Enum.flat_map(&OrbitalDynamics.Activity.Normalize.stable_id_value/1)
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
   end
 
-  def publication_id_list(nil, _stable_id_value, _sorted_uniq), do: nil
+  def publication_id_list(nil), do: nil
 
-  def publication_id_list(values, stable_id_value, sorted_uniq) do
+  def publication_id_list(values) do
     values
     |> List.wrap()
-    |> Enum.flat_map(stable_id_value)
-    |> sorted_uniq.()
+    |> Enum.flat_map(&OrbitalDynamics.Activity.Normalize.stable_id_value/1)
+    |> OrbitalDynamics.Timeline.Rows.sorted_uniq()
   end
 
-  def publication_id_array_map(%{} = values, stable_id_value, sorted_uniq) do
+  def publication_id_array_map(%{} = values) do
     values
     |> Enum.map(fn {key, ids} ->
-      {to_string(key), publication_id_list(ids, stable_id_value, sorted_uniq)}
+      {to_string(key), publication_id_list(ids)}
     end)
     |> Enum.reject(fn {key, ids} -> key in ["", "nil"] or ids in [nil, []] end)
     |> Map.new()
   end
 
-  def publication_id_array_map(nil, _stable_id_value, _sorted_uniq), do: nil
+  def publication_id_array_map(nil), do: nil
 
-  def publication_id_array_map(_values, _stable_id_value, _sorted_uniq), do: %{}
+  def publication_id_array_map(_values), do: %{}
 end

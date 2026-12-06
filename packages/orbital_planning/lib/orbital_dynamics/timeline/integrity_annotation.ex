@@ -1,15 +1,15 @@
 defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
   @moduledoc false
 
-  def annotate(rows, validate_missing_dependencies?, callbacks) when is_list(callbacks) do
+  def annotate(rows, validate_missing_dependencies?) do
     by_activity_id = Map.new(rows, &{&1["activity_id"], &1})
     by_timeline_id = Map.new(rows, &{&1["timeline_id"], &1})
 
     by_activity_dependency =
-      dependency_graph(rows, "activity_id", "dependency_activity_ids", callbacks)
+      dependency_graph(rows, "activity_id", "dependency_activity_ids")
 
     by_timeline_dependency =
-      dependency_graph(rows, "timeline_id", "dependency_timeline_ids", callbacks)
+      dependency_graph(rows, "timeline_id", "dependency_timeline_ids")
 
     rows
     |> Enum.map(fn row ->
@@ -21,11 +21,10 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
           by_timeline_id,
           by_activity_dependency,
           by_timeline_dependency,
-          validate_missing_dependencies?,
-          callbacks
+          validate_missing_dependencies?
         )
 
-      annotate_timeline_integrity_row(row, issues, callbacks)
+      annotate_timeline_integrity_row(row, issues)
     end)
   end
 
@@ -36,8 +35,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
          by_timeline_id,
          by_activity_dependency,
          by_timeline_dependency,
-         validate_missing_dependencies?,
-         callbacks
+         validate_missing_dependencies?
        ) do
     dependency_integrity_issues(
       row,
@@ -45,15 +43,14 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
       by_timeline_id,
       by_activity_dependency,
       by_timeline_dependency,
-      validate_missing_dependencies?,
-      callbacks
+      validate_missing_dependencies?
     ) ++
-      exclusivity_integrity_issues(row, rows, by_activity_id, by_timeline_id, callbacks)
+      exclusivity_integrity_issues(row, rows, by_activity_id, by_timeline_id)
   end
 
-  defp annotate_timeline_integrity_row(row, [], _callbacks), do: row
+  defp annotate_timeline_integrity_row(row, []), do: row
 
-  defp annotate_timeline_integrity_row(row, issues, callbacks) do
+  defp annotate_timeline_integrity_row(row, issues) do
     issue_types = issues |> Enum.map(& &1["type"]) |> Enum.uniq() |> Enum.sort()
 
     fields =
@@ -86,7 +83,7 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
           issue_ids(issues, "exclusivity_violation_timeline_id"),
         "exclusivity_violation_group" => issue_value(issues, "exclusivity_violation_group")
       }
-      |> compact_map(callbacks)
+      |> Orbital.Artifact.Encoding.compact_map()
 
     row
     |> maybe_supersede_for_timeline_integrity()
@@ -113,22 +110,19 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
          by_timeline_id,
          by_activity_dependency,
          by_timeline_dependency,
-         validate_missing_dependencies?,
-         callbacks
+         validate_missing_dependencies?
        ) do
     activity_dependency_issues(
       row,
       by_activity_id,
       by_activity_dependency,
-      validate_missing_dependencies?,
-      callbacks
+      validate_missing_dependencies?
     ) ++
       timeline_dependency_issues(
         row,
         by_timeline_id,
         by_timeline_dependency,
-        validate_missing_dependencies?,
-        callbacks
+        validate_missing_dependencies?
       )
   end
 
@@ -136,62 +130,56 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
          row,
          by_activity_id,
          by_activity_dependency,
-         validate_missing_dependencies?,
-         callbacks
+         validate_missing_dependencies?
        ) do
     duplicate_reference_issues(
       row,
       "duplicate_dependency_activity_ids",
       "duplicate_dependency_activity",
-      "duplicate_dependency_activity_id",
-      callbacks
+      "duplicate_dependency_activity_id"
     ) ++
       (row
-       |> list_value("dependency_activity_ids", callbacks)
+       |> OrbitalDynamics.Activity.Normalize.list_value("dependency_activity_ids")
        |> Enum.flat_map(fn dependency_id ->
          cond do
            dependency_id == row["activity_id"] ->
              [
-               issue(
+               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                  "self_dependency_activity",
                  %{
                    "self_dependency_activity_id" => dependency_id
-                 },
-                 callbacks
+                 }
                )
              ]
 
            validate_missing_dependencies? and not Map.has_key?(by_activity_id, dependency_id) ->
              [
-               issue(
+               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                  "missing_dependency_activity",
                  %{
                    "missing_dependency_activity_id" => dependency_id
-                 },
-                 callbacks
+                 }
                )
              ]
 
            dependency_cycle?(by_activity_dependency, dependency_id, row["activity_id"]) ->
              [
-               issue(
+               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                  "dependency_cycle",
                  %{
                    "dependency_cycle_activity_id" => dependency_id
-                 },
-                 callbacks
+                 }
                )
              ]
 
            Map.has_key?(by_activity_id, dependency_id) and
                dependency_order_violation?(Map.fetch!(by_activity_id, dependency_id), row) ->
              [
-               issue(
+               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                  "dependency_order_violation",
                  %{
                    "dependency_order_violation_activity_id" => dependency_id
-                 },
-                 callbacks
+                 }
                )
              ]
 
@@ -205,62 +193,56 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
          row,
          by_timeline_id,
          by_timeline_dependency,
-         validate_missing_dependencies?,
-         callbacks
+         validate_missing_dependencies?
        ) do
     duplicate_reference_issues(
       row,
       "duplicate_dependency_timeline_ids",
       "duplicate_dependency_timeline",
-      "duplicate_dependency_timeline_id",
-      callbacks
+      "duplicate_dependency_timeline_id"
     ) ++
       (row
-       |> list_value("dependency_timeline_ids", callbacks)
+       |> OrbitalDynamics.Activity.Normalize.list_value("dependency_timeline_ids")
        |> Enum.flat_map(fn dependency_id ->
          cond do
            dependency_id == row["timeline_id"] ->
              [
-               issue(
+               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                  "self_dependency_timeline",
                  %{
                    "self_dependency_timeline_id" => dependency_id
-                 },
-                 callbacks
+                 }
                )
              ]
 
            validate_missing_dependencies? and not Map.has_key?(by_timeline_id, dependency_id) ->
              [
-               issue(
+               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                  "missing_dependency_timeline",
                  %{
                    "missing_dependency_timeline_id" => dependency_id
-                 },
-                 callbacks
+                 }
                )
              ]
 
            dependency_cycle?(by_timeline_dependency, dependency_id, row["timeline_id"]) ->
              [
-               issue(
+               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                  "dependency_cycle",
                  %{
                    "dependency_cycle_timeline_id" => dependency_id
-                 },
-                 callbacks
+                 }
                )
              ]
 
            Map.has_key?(by_timeline_id, dependency_id) and
                dependency_order_violation?(Map.fetch!(by_timeline_id, dependency_id), row) ->
              [
-               issue(
+               OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                  "dependency_order_violation",
                  %{
                    "dependency_order_violation_timeline_id" => dependency_id
-                 },
-                 callbacks
+                 }
                )
              ]
 
@@ -270,9 +252,9 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
        end))
   end
 
-  defp dependency_graph(rows, id_field, dependency_field, callbacks) do
+  defp dependency_graph(rows, id_field, dependency_field) do
     Map.new(rows, fn row ->
-      {row[id_field], list_value(row, dependency_field, callbacks)}
+      {row[id_field], OrbitalDynamics.Activity.Normalize.list_value(row, dependency_field)}
     end)
   end
 
@@ -300,22 +282,21 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
     end
   end
 
-  defp exclusivity_integrity_issues(row, rows, by_activity_id, by_timeline_id, callbacks) do
-    explicit_activity_exclusivity_issues(row, by_activity_id, callbacks) ++
-      explicit_timeline_exclusivity_issues(row, by_timeline_id, callbacks) ++
-      exclusivity_group_issues(row, rows, callbacks)
+  defp exclusivity_integrity_issues(row, rows, by_activity_id, by_timeline_id) do
+    explicit_activity_exclusivity_issues(row, by_activity_id) ++
+      explicit_timeline_exclusivity_issues(row, by_timeline_id) ++
+      exclusivity_group_issues(row, rows)
   end
 
-  defp explicit_activity_exclusivity_issues(row, by_activity_id, callbacks) do
+  defp explicit_activity_exclusivity_issues(row, by_activity_id) do
     duplicate_reference_issues(
       row,
       "duplicate_exclusivity_activity_ids",
       "duplicate_exclusivity_activity",
-      "duplicate_exclusivity_activity_id",
-      callbacks
+      "duplicate_exclusivity_activity_id"
     ) ++
       (row
-       |> list_value("exclusive_with_activity_ids", callbacks)
+       |> OrbitalDynamics.Activity.Normalize.list_value("exclusive_with_activity_ids")
        |> Enum.flat_map(fn exclusive_id ->
          case Map.get(by_activity_id, exclusive_id) do
            nil ->
@@ -324,13 +305,12 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
            other ->
              if overlap?(row, other) do
                [
-                 issue(
+                 OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                    "exclusivity_overlap",
                    %{
                      "exclusivity_violation_activity_id" => exclusive_id,
                      "exclusivity_violation_timeline_id" => other["timeline_id"]
-                   },
-                   callbacks
+                   }
                  )
                ]
              else
@@ -340,16 +320,15 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
        end))
   end
 
-  defp explicit_timeline_exclusivity_issues(row, by_timeline_id, callbacks) do
+  defp explicit_timeline_exclusivity_issues(row, by_timeline_id) do
     duplicate_reference_issues(
       row,
       "duplicate_exclusivity_timeline_ids",
       "duplicate_exclusivity_timeline",
-      "duplicate_exclusivity_timeline_id",
-      callbacks
+      "duplicate_exclusivity_timeline_id"
     ) ++
       (row
-       |> list_value("exclusive_with_timeline_ids", callbacks)
+       |> OrbitalDynamics.Activity.Normalize.list_value("exclusive_with_timeline_ids")
        |> Enum.flat_map(fn exclusive_id ->
          case Map.get(by_timeline_id, exclusive_id) do
            nil ->
@@ -358,13 +337,12 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
            other ->
              if overlap?(row, other) do
                [
-                 issue(
+                 OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
                    "exclusivity_overlap",
                    %{
                      "exclusivity_violation_activity_id" => other["activity_id"],
                      "exclusivity_violation_timeline_id" => exclusive_id
-                   },
-                   callbacks
+                   }
                  )
                ]
              else
@@ -374,15 +352,17 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
        end))
   end
 
-  defp duplicate_reference_issues(row, row_field, issue_type, issue_field, callbacks) do
+  defp duplicate_reference_issues(row, row_field, issue_type, issue_field) do
     row
-    |> list_value(row_field, callbacks)
+    |> OrbitalDynamics.Activity.Normalize.list_value(row_field)
     |> Enum.map(fn duplicate_id ->
-      issue(issue_type, %{issue_field => duplicate_id}, callbacks)
+      OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(issue_type, %{
+        issue_field => duplicate_id
+      })
     end)
   end
 
-  defp exclusivity_group_issues(row, rows, callbacks) do
+  defp exclusivity_group_issues(row, rows) do
     case row["exclusivity_group"] || get_in(row, ["activity_context", "exclusivity_group"]) do
       nil ->
         []
@@ -396,14 +376,13 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
         )
         |> Enum.filter(&overlap?(row, &1))
         |> Enum.map(fn other ->
-          issue(
+          OrbitalDynamics.Timeline.IntegrityIssuePolicy.issue(
             "exclusivity_group_overlap",
             %{
               "exclusivity_violation_activity_id" => other["activity_id"],
               "exclusivity_violation_timeline_id" => other["timeline_id"],
               "exclusivity_violation_group" => group
-            },
-            callbacks
+            }
           )
         end)
     end
@@ -436,13 +415,4 @@ defmodule OrbitalDynamics.Timeline.IntegrityAnnotation do
     issues
     |> Enum.find_value(&Map.get(&1, field))
   end
-
-  defp list_value(value, key, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :list_value), [value, key])
-
-  defp issue(type, fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :issue), [type, fields])
-
-  defp compact_map(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :compact_map), [value])
 end

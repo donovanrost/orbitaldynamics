@@ -155,7 +155,8 @@ defmodule OrbitalDynamics.Timeline.Report do
     )
   end
 
-  defp provider_result_failure?(result) do
+  @doc false
+  def provider_result_failure?(result) do
     OrbitalDynamics.Activity.Facet.ProviderResult.failure?(
       result,
       OrbitalDynamics.Activity.Normalize.provider_result_map_value_keys()
@@ -190,8 +191,7 @@ defmodule OrbitalDynamics.Timeline.Report do
   defp terminal_exception_timeline_row?(row) do
     OrbitalDynamics.Timeline.TerminalExceptionPolicy.terminal?(
       row,
-      @terminal_exception_statuses,
-      &provider_result_failure?/1
+      @terminal_exception_statuses
     )
   end
 
