@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
            }
 
     refute certificate["global_optimality_claimed"]
-    assert {:ok, _report} = Schema.validate_artifact(certificate)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(certificate)
 
     round_tripped =
       certificate
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       |> :json.decode()
 
     assert round_tripped == certificate
-    assert {:ok, _report} = Schema.validate_artifact(round_tripped)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(round_tripped)
 
     assert {:ok, verification} =
              Orbital.Optimization.LocalSearchCertificate.verify(
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
              "global_optimality_claimed" => false
            }
 
-    assert {:ok, _report} = Schema.validate_artifact(certificate)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(certificate)
 
     assert {:ok, %{"status" => "verified"}} =
              Orbital.Optimization.LocalSearchCertificate.verify(
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
              "no_eligible_alternative_in_enumerated_finite_neighborhood"
 
     assert certificate["claim"]["status"] == "supported"
-    assert {:ok, _report} = Schema.validate_artifact(certificate)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(certificate)
   end
 
   test "verification fails closed for certificate and trusted-source tampering" do
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     malformed_certificate = Map.put(certificate, "evaluations", %{"not" => "a list"})
 
-    assert {:error, malformed_report} = Schema.validate_artifact(malformed_certificate)
+    assert {:error, malformed_report} = Orbital.Artifact.Catalog.validate(malformed_certificate)
     assert malformed_report["status"] == "fail"
 
     tampered_evidence =
@@ -551,7 +551,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         Orbital.Optimization.LocalSearchCertificate.build(@seed, :not_a_map, &evaluator/2, @opts)
       end,
       fn ->
-        OrbitalDynamics.FacadeCompat.certified_local_search(@seed, %{}, :not_an_evaluator, @opts)
+        Orbital.Optimization.LocalSearchCertificate.build(@seed, %{}, :not_an_evaluator, @opts)
       end,
       fn ->
         Orbital.Optimization.LocalSearchCertificate.build(@seed, %{}, &evaluator/2, :not_options)
@@ -774,19 +774,22 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     ]
 
     Enum.each(malformed_options, fn opts ->
-      assert {:error, report} = Schema.validate_artifact(certificate, opts)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(certificate, opts)
       assert_json_total(report)
     end)
 
     assert {:ok, _report} =
-             Schema.validate_artifact(certificate,
+             Orbital.Artifact.Catalog.validate(certificate,
                schema_contract: "local_search_optimization_certificate.v1",
                validation_mode: "artifact_file",
                artifact_path: "certificate.json"
              )
 
-    assert {:error, missing_report} = Schema.validate_artifact(%{})
-    assert {:error, unknown_report} = Schema.validate_artifact(%{}, schema_contract: "unknown.v1")
+    assert {:error, missing_report} = Orbital.Artifact.Catalog.validate(%{})
+
+    assert {:error, unknown_report} =
+             Orbital.Artifact.Catalog.validate(%{}, schema_contract: "unknown.v1")
+
     assert_json_total(missing_report)
     assert_json_total(unknown_report)
 
@@ -809,7 +812,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     string_certificate = build_certificate()
 
     assert {:ok, _report} =
-             Schema.validate_artifact(string_certificate,
+             Orbital.Artifact.Catalog.validate(string_certificate,
                schema_contract: "local_search_optimization_certificate.v1"
              )
 
@@ -819,7 +822,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     }
 
     assert {:error, atom_report} =
-             Schema.validate_artifact(atom_only_certificate,
+             Orbital.Artifact.Catalog.validate(atom_only_certificate,
                schema_contract: "local_search_optimization_certificate.v1"
              )
 
@@ -833,7 +836,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   end
 
   test "legacy executable contracts retain their own nil rejection without route relaxation" do
-    assert {:ok, template} = OrbitalDynamics.FacadeCompat.activity_template("observe")
+    assert {:ok, template} = Orbital.Activity.TemplateCatalog.template("observe")
     catalog = OrbitalDynamics.capability_catalog_artifact()
 
     probes = [
@@ -842,7 +845,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     ]
 
     Enum.each(probes, fn {artifact, path} ->
-      assert {:error, report} = Schema.validate_artifact(artifact)
+      assert {:error, report} = Orbital.Artifact.Catalog.validate(artifact)
       assert Enum.any?(report["errors"], &(&1["path"] == path))
       assert_json_total(report)
     end)
@@ -926,14 +929,14 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       "$.id"
     ]
 
-    assert {:error, inferred_report} = Schema.validate_artifact(corrupted)
+    assert {:error, inferred_report} = Orbital.Artifact.Catalog.validate(corrupted)
 
     assert {:error, selected_report} =
-             Schema.validate_artifact(corrupted,
+             Orbital.Artifact.Catalog.validate(corrupted,
                schema_contract: "local_search_optimization_certificate.v1"
              )
 
-    assert {:error, facade_report} = OrbitalDynamics.validate_artifact(corrupted)
+    assert {:error, facade_report} = Orbital.Artifact.Catalog.validate(corrupted)
 
     executable_issues =
       ContractChecks.validate([], "$", corrupted)
@@ -1130,14 +1133,14 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert direct_issues ==
              ContractChecks.validate([], "$", corrupted)
 
-    assert {:error, inferred_report} = Schema.validate_artifact(corrupted)
+    assert {:error, inferred_report} = Orbital.Artifact.Catalog.validate(corrupted)
 
     assert {:error, selected_report} =
-             Schema.validate_artifact(corrupted,
+             Orbital.Artifact.Catalog.validate(corrupted,
                schema_contract: "local_search_optimization_certificate.v1"
              )
 
-    assert {:error, facade_report} = OrbitalDynamics.validate_artifact(corrupted)
+    assert {:error, facade_report} = Orbital.Artifact.Catalog.validate(corrupted)
 
     # The spec reports the malformed evaluation rows through its derived shape checks (the
     # replay checks only run on a well-formed certificate), so the routed report is its own
@@ -1188,7 +1191,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert unsafe_issues ==
              ContractChecks.validate([], "$", unsafe_corrupted)
 
-    assert {:error, unsafe_report} = Schema.validate_artifact(unsafe_corrupted)
+    assert {:error, unsafe_report} = Orbital.Artifact.Catalog.validate(unsafe_corrupted)
     assert_bounded_issue_envelope(unsafe_report["errors"], maximum)
     refute_received :hostile_validation_report_term_executed
     assert JsonSafety.errors(unsafe_report) == []
@@ -1232,9 +1235,12 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       assert length(routed) <= length(direct)
       assert_bounded_issue_envelope(routed, maximum, false)
 
-      assert {:error, inferred} = Schema.validate_artifact(artifact)
-      assert {:error, selected} = Schema.validate_artifact(artifact, schema_contract: contract)
-      assert {:error, facade} = OrbitalDynamics.validate_artifact(artifact)
+      assert {:error, inferred} = Orbital.Artifact.Catalog.validate(artifact)
+
+      assert {:error, selected} =
+               Orbital.Artifact.Catalog.validate(artifact, schema_contract: contract)
+
+      assert {:error, facade} = Orbital.Artifact.Catalog.validate(artifact)
       assert inferred == selected
       assert inferred == facade
 
@@ -1271,7 +1277,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     boundary_artifact = boundary_artifacts[42_719]
 
     boundary_report = Schema.validation_report(boundary_artifact)
-    assert {:ok, report_validation} = Schema.validate_artifact(boundary_report)
+    assert {:ok, report_validation} = Orbital.Artifact.Catalog.validate(boundary_report)
     assert_json_total(report_validation)
 
     hostile_wrapper_value = String.duplicate("p", JsonSafety.limits()["max_aggregate_bytes"])
@@ -1423,8 +1429,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     facades = [
       &LocalSearchCertificate.verify/5,
-      &Orbital.Optimization.LocalSearchCertificate.verify/5,
-      &OrbitalDynamics.FacadeCompat.verify_local_search_certificate/5
+      &Orbital.Optimization.LocalSearchCertificate.verify/5
     ]
 
     Enum.each(invalid_replays, fn {_kind, invoke} ->
@@ -1765,7 +1770,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         LocalSearchCertificate.certificate_id(Map.delete(stale_identity, "id"))
       )
 
-    assert {:ok, _report} = Schema.validate_artifact(independently_reidentified)
+    assert {:ok, _report} = Orbital.Artifact.Catalog.validate(independently_reidentified)
     assert {:error, mismatch_report} = verify(independently_reidentified, &evaluator/2, opts)
 
     assert mismatch_report["reason"] ==
@@ -2057,7 +2062,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     do: Enum.find(certificate["evaluations"], &(&1["alternative_id"] == id))
 
   defp assert_typed_schema_error(certificate, expected_path) do
-    assert {:error, report} = Schema.validate_artifact(certificate)
+    assert {:error, report} = Orbital.Artifact.Catalog.validate(certificate)
     assert Enum.any?(report["errors"], &error_at?(&1, expected_path))
     assert_json_total(report)
   end
@@ -2073,7 +2078,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
   defp assert_public_boundary_schema_errors(certificate, expected_paths) do
     assert {:error, report} =
-             Schema.validate_artifact(certificate,
+             Orbital.Artifact.Catalog.validate(certificate,
                schema_contract: "local_search_optimization_certificate.v1"
              )
 

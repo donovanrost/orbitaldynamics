@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     station = SurfaceSite.new!(:equator, 0.0, 0.0)
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study, ground_stations: [station], central_body: earth)
+             Orbital.Studies.Runner.run(study, ground_stations: [station], central_body: earth)
 
     assert result_set.study_id == :leo_access
     assert [%{scenario_id: :a, trajectory: trajectory}] = result_set.trajectory_results
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     study = Study.new!(:provider_policy, [scenario(:a, earth)], outputs: [:trajectories])
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                external_providers: [
                  %{"id" => "station_calendar_demo", "type" => "station_calendar"}
                ]
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     study = Study.new!(:deterministic_run, [scenario(:a, earth)], outputs: [:trajectories])
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                run_id: "deterministic_run-1",
                git_revision: nil
              )
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     station = SurfaceSite.new!(:equator, 0.0, 0.0)
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study, ground_stations: [station], central_body: earth)
+             Orbital.Studies.Runner.run(study, ground_stations: [station], central_body: earth)
 
     assert result_set.trajectory_results == []
     assert length(result_set.event_results) == 1
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     stations = [SurfaceSite.new!(:equator, 0.0, 0.0), SurfaceSite.new!(:opposite, 0.0, 180.0)]
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study, ground_stations: stations, central_body: earth)
+             Orbital.Studies.Runner.run(study, ground_stations: stations, central_body: earth)
 
     assert Enum.map(result_set.event_results, & &1.source.ground_station_id) == [
              :equator,
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     study = Study.new!(:eclipse_only, [scenario(:a, earth)], outputs: [:eclipses])
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                central_body: earth,
                sun_direction: {-1.0, 0.0, 0.0}
              )
@@ -558,7 +558,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
       Study.new!(:ground_track_study, [scenario(:a, earth)], outputs: [:ground_track_crossings])
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_track_crossings: [
                  %{
                    id: :prime_meridian,
@@ -618,7 +618,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
       )
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_track_crossings: [
                  %{
                    id: :provider_prime_meridian,
@@ -674,7 +674,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     ]
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_track_crossings: valid_ground_track_crossings
              )
 
@@ -685,12 +685,12 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert metadata.earth_rotation_provider_sample_count == 2
 
     assert :ok =
-             OrbitalDynamics.FacadeCompat.validate_study_run_inputs(study,
+             Orbital.Studies.Runner.validate_run_inputs(study,
                ground_track_crossings: valid_ground_track_crossings
              )
 
     assert {:error, {:invalid_option, :ground_track_crossings}} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_track_crossings: [
                  %{
                    crossing: :longitude,
@@ -707,7 +707,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              )
 
     assert {:error, {:invalid_option, :ground_track_crossings}} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_track_crossings: [
                  %{
                    crossing: :longitude,
@@ -725,7 +725,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     bad_scenario = %{scenario(:bad, earth) | initial_state: state({0.0, 0.0, 0.0}, earth)}
     study = Study.new!(:bad_study, [bad_scenario], outputs: [:trajectories])
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(study)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(study)
 
     assert result_set.trajectory_results == []
 
@@ -854,7 +854,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              |> :json.encode()
              |> IO.iodata_to_binary()
              |> :json.decode()
-             |> OrbitalDynamics.Schema.validate_artifact(contract: "result_artifact.v2")
+             |> Orbital.Artifact.Catalog.validate(contract: "result_artifact.v2")
   end
 
   test "rejects invalid failed-scenario retry reports" do
@@ -985,7 +985,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
         propagator_opts: [max_step_s: 10.0]
       )
 
-    assert {:ok, result_set} = OrbitalDynamics.run_study(study)
+    assert {:ok, result_set} = Orbital.Studies.Runner.run(study)
 
     assert Enum.map(result_set.trajectory_results, & &1.scenario_id) == [:a, :b]
     assert Enum.all?(result_set.trajectory_results, &(&1.node == node()))
@@ -1021,14 +1021,14 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     earth = CentralBody.earth()
     study = Study.new!(:bad_output, [scenario(:a, earth)], outputs: [:thermal])
 
-    assert {:error, {:unsupported_outputs, [:thermal]}} = OrbitalDynamics.run_study(study)
+    assert {:error, {:unsupported_outputs, [:thermal]}} = Orbital.Studies.Runner.run(study)
   end
 
   test "access windows require ground stations" do
     earth = CentralBody.earth()
     study = Study.new!(:missing_station, [scenario(:a, earth)], outputs: [:access_windows])
 
-    assert {:error, {:missing_option, :ground_stations}} = OrbitalDynamics.run_study(study)
+    assert {:error, {:missing_option, :ground_stations}} = Orbital.Studies.Runner.run(study)
   end
 
   test "ground-track crossings require crossing requests" do
@@ -1038,13 +1038,13 @@ defmodule OrbitalDynamics.StudyRunnerTest do
       Study.new!(:missing_ground_track, [scenario(:a, earth)], outputs: [:ground_track_crossings])
 
     assert {:error, {:missing_option, :ground_track_crossings}} =
-             OrbitalDynamics.run_study(study)
+             Orbital.Studies.Runner.run(study)
 
     assert {:error, {:invalid_option, :ground_track_crossings}} =
-             OrbitalDynamics.run_study(study, ground_track_crossings: [%{crossing: :latitude}])
+             Orbital.Studies.Runner.run(study, ground_track_crossings: [%{crossing: :latitude}])
 
     assert {:error, {:invalid_option, :ground_track_crossings}} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                ground_track_crossings: [
                  %{
                    crossing: :longitude,
@@ -1061,7 +1061,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     study = Study.new!(:remote_unavailable, [scenario(:a, earth)], outputs: [:trajectories])
 
     assert {:error, {:node_unavailable, :"missing@127.0.0.1"}} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                task_supervisor: {Orbital.Astro.ScenarioSupervisor, :"missing@127.0.0.1"}
              )
   end
@@ -1071,7 +1071,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     study = Study.new!(:empty_supervisors, [scenario(:a, earth)], outputs: [:trajectories])
 
     assert {:error, {:invalid_option, :task_supervisors}} =
-             OrbitalDynamics.run_study(study, task_supervisors: [])
+             Orbital.Studies.Runner.run(study, task_supervisors: [])
   end
 
   test "multiple local task supervisors are recorded in run metadata" do
@@ -1083,7 +1083,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
       )
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                task_supervisors: [
                  Orbital.Astro.ScenarioSupervisor,
                  Orbital.Astro.ScenarioSupervisor
@@ -1137,7 +1137,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     study = Study.new!(:auto_chunked_supervisors, scenarios, outputs: [:trajectories])
 
     assert {:ok, result_set} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                task_supervisors: [
                  Orbital.Astro.ScenarioSupervisor,
                  Orbital.Astro.ScenarioSupervisor
@@ -1181,7 +1181,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     study = Study.new!(:distributed_unavailable, [scenario(:a, earth)], outputs: [:trajectories])
 
     assert {:error, {:node_unavailable, :"missing@127.0.0.1"}} =
-             OrbitalDynamics.run_study(study,
+             Orbital.Studies.Runner.run(study,
                task_supervisors: [
                  Orbital.Astro.ScenarioSupervisor,
                  {Orbital.Astro.ScenarioSupervisor, :"missing@127.0.0.1"}

@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtures do
         exclusivity_group: :station_dss_14_ops
       }
     ]
-    |> OrbitalDynamics.FacadeCompat.operational_timeline_report(
+    |> Orbital.Timeline.operational_report(
       source: "mission_plan.activities",
       validate_missing_dependencies?: true
     )

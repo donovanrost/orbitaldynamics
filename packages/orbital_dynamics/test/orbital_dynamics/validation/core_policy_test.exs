@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
 
   alias Orbital.Astro.ForceModels.AtmosphericDrag
   alias Orbital.Studies.ResultSet
-  alias OrbitalDynamics.Schema
+
   alias OrbitalDynamics.Validation
   alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
 
@@ -39,13 +39,13 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     force_model_artifact = Map.put(force_model_record, "schema_contract", "validation_record.v1")
 
     assert {:ok, %{"schema_contract" => "validation_record.v1", "status" => "pass"}} =
-             Schema.validate_artifact(force_model_artifact)
+             Orbital.Artifact.Catalog.validate(force_model_artifact)
 
     stale_force_model_artifact =
       Map.put(force_model_artifact, "known_limits", ["stale force-model limit"])
 
     assert {:error, stale_force_model_report} =
-             Schema.validate_artifact(stale_force_model_artifact)
+             Orbital.Artifact.Catalog.validate(stale_force_model_artifact)
 
     assert Enum.any?(
              stale_force_model_report["errors"],
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
            }
 
     assert {:ok, %{"schema_contract" => "model_acceptance_report.v1", "status" => "pass"}} =
-             Schema.validate_artifact(acceptance_report)
+             Orbital.Artifact.Catalog.validate(acceptance_report)
 
     assert {:ok,
             %{
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
            }
 
     assert {:ok, %{"schema_contract" => "model_acceptance_report.v1", "status" => "pass"}} =
-             Schema.validate_artifact(drag_acceptance_report)
+             Orbital.Artifact.Catalog.validate(drag_acceptance_report)
 
     assert {:ok,
             %{
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert {:ok, %{"schema_contract" => "validation_record.v1", "status" => "pass"}} =
              combined_record
              |> Map.put("schema_contract", "validation_record.v1")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     combined_acceptance_report =
       Validation.model_acceptance_report([J2Drag], intended_use: :analysis)
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     artifact = Map.put(record, "schema_contract", "validation_record.v1")
 
     assert {:ok, %{"schema_contract" => "validation_record.v1", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "keeps the default sampled access validation identity compatible" do
@@ -160,23 +160,23 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
   end
 
   test "public facades expose validation records policies and fixture verification" do
-    assert OrbitalDynamics.FacadeCompat.validation_registry() == Validation.registry()
+    assert OrbitalDynamics.Validation.registry() == Validation.registry()
 
-    assert OrbitalDynamics.FacadeCompat.validation_record("propagator.two_body") ==
+    assert OrbitalDynamics.Validation.record("propagator.two_body") ==
              Validation.record("propagator.two_body")
 
-    assert OrbitalDynamics.FacadeCompat.validation_tolerance_policy() ==
+    assert OrbitalDynamics.Validation.tolerance_policy() ==
              Validation.tolerance_policy()
 
-    assert OrbitalDynamics.FacadeCompat.validation_model_acceptance_report([
+    assert OrbitalDynamics.Validation.model_acceptance_report([
              "event.access_windows"
            ]) ==
              Validation.model_acceptance_report(["event.access_windows"])
 
-    assert OrbitalDynamics.FacadeCompat.validation_safety_case_summary([]) ==
+    assert OrbitalDynamics.Validation.safety_case_summary([]) ==
              Validation.safety_case_summary([])
 
-    assert OrbitalDynamics.FacadeCompat.validation_schema_migration_report() ==
+    assert OrbitalDynamics.Validation.schema_migration_report() ==
              Validation.schema_migration_report()
 
     schema_migration_opts = [
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     ]
 
     schema_migration_report =
-      OrbitalDynamics.FacadeCompat.validation_schema_migration_report(schema_migration_opts)
+      OrbitalDynamics.Validation.schema_migration_report(schema_migration_opts)
 
     assert schema_migration_report == Validation.schema_migration_report(schema_migration_opts)
 
@@ -223,13 +223,13 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert Map.keys(schema_migration_report["migration_action_counts"]) --
              schema_migration_capabilities.schema_migration_actions == []
 
-    assert OrbitalDynamics.FacadeCompat.backend_acceptance_policy() ==
+    assert OrbitalDynamics.Validation.backend_acceptance_policy() ==
              Validation.backend_acceptance_policy()
 
-    assert OrbitalDynamics.FacadeCompat.backend_acceptance_evidence(TwoBody) ==
+    assert OrbitalDynamics.Validation.backend_acceptance_evidence(TwoBody) ==
              Validation.backend_acceptance_evidence(TwoBody)
 
-    assert OrbitalDynamics.FacadeCompat.dependency_policy() == Validation.dependency_policy()
+    assert OrbitalDynamics.Validation.dependency_policy() == Validation.dependency_policy()
     fixture_id = "fixture.two_body.circular_leo_600s"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
@@ -306,12 +306,14 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert Enum.all?(report["records"], &(&1["schema_contract"] == "validation_record.v1"))
 
     assert {:ok, %{"schema_contract" => "model_acceptance_report.v1"}} =
-             Schema.validate_artifact(report, schema_contract: "model_acceptance_report.v1")
+             Orbital.Artifact.Catalog.validate(report,
+               schema_contract: "model_acceptance_report.v1"
+             )
 
     invalid_report = Map.put(report, "accepted_count", 99)
 
     assert {:error, validation_report} =
-             Schema.validate_artifact(invalid_report,
+             Orbital.Artifact.Catalog.validate(invalid_report,
                schema_contract: "model_acceptance_report.v1"
              )
 
@@ -320,7 +322,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     stale_model_report = Map.put(report, "model", "stale_model_acceptance_classifier")
 
     assert {:error, validation_report} =
-             Schema.validate_artifact(stale_model_report,
+             Orbital.Artifact.Catalog.validate(stale_model_report,
                schema_contract: "model_acceptance_report.v1"
              )
 
@@ -333,7 +335,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     stale_status_counts = put_in(report, ["status_counts", "blocked"], 1)
 
     assert {:error, validation_report} =
-             Schema.validate_artifact(stale_status_counts,
+             Orbital.Artifact.Catalog.validate(stale_status_counts,
                schema_contract: "model_acceptance_report.v1"
              )
 
@@ -342,7 +344,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     stale_routing_report = put_in(report, ["model_ids_by_status", "accepted"], ["missing.model"])
 
     assert {:error, validation_report} =
-             Schema.validate_artifact(stale_routing_report,
+             Orbital.Artifact.Catalog.validate(stale_routing_report,
                schema_contract: "model_acceptance_report.v1"
              )
 
@@ -397,7 +399,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
              "event.eclipses"
            ]
 
-    assert OrbitalDynamics.FacadeCompat.validation_records_for_result_set(result_set) ==
+    assert OrbitalDynamics.Validation.records_for_result_set(result_set) ==
              Validation.records_for_result_set(result_set)
 
     assert ["propagator.j2_drag"] ==

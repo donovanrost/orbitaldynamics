@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationCapacityPa
     empty_summary =
       []
       |> Orbital.Contacts.ContactPlanning.ContactAllocation.report([])
-      |> OrbitalDynamics.FacadeCompat.contact_allocation_capacity_pack_summary()
+      |> Orbital.Contacts.ContactPlanning.ContactAllocation.capacity_pack_summary()
 
     eligibility_drift =
       repair

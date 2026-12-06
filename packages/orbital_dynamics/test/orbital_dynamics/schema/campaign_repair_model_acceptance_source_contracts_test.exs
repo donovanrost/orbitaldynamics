@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     source_report =
-      OrbitalDynamics.FacadeCompat.validation_model_acceptance_report(
+      OrbitalDynamics.Validation.model_acceptance_report(
         ["orbit_data.simple_json", "event.access_windows", "propagator.two_body"],
         intended_use: :operational_import
       )
@@ -22,17 +22,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
 
   test "validates the optional V2 source model-acceptance report", %{artifact: artifact} do
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "model_acceptance_report.v1"}} =
              artifact
              |> Map.fetch!("source_model_acceptance_report")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_model_acceptance_report")
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   test "rejects V2 source model-acceptance drift at the source path", %{artifact: artifact} do
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
         "legacy_model_acceptance_classifier"
       )
 
-    assert {:error, model_report} = Schema.validate_artifact(invalid_model)
+    assert {:error, model_report} = Orbital.Artifact.Catalog.validate(invalid_model)
 
     assert Enum.any?(
              model_report["errors"],
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
 
     invalid_shape = Map.put(artifact, "source_model_acceptance_report", [])
 
-    assert {:error, shape_report} = Schema.validate_artifact(invalid_shape)
+    assert {:error, shape_report} = Orbital.Artifact.Catalog.validate(invalid_shape)
 
     assert Enum.any?(
              shape_report["errors"],
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
 
     invalid_rows = put_in(artifact, ["source_model_acceptance_report", "rows"], %{})
 
-    assert {:error, rows_report} = Schema.validate_artifact(invalid_rows)
+    assert {:error, rows_report} = Orbital.Artifact.Catalog.validate(invalid_rows)
 
     assert Enum.any?(
              rows_report["errors"],
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
 
     invalid_row = put_in(artifact, ["source_model_acceptance_report", "rows"], ["invalid"])
 
-    assert {:error, row_report} = Schema.validate_artifact(invalid_row)
+    assert {:error, row_report} = Orbital.Artifact.Catalog.validate(invalid_row)
 
     assert Enum.any?(
              row_report["errors"],

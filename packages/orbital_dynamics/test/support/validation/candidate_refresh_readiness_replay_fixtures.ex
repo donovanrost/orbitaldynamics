@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
         }
       ]
     }
-    |> OrbitalDynamics.FacadeCompat.operational_readiness_report()
+    |> OrbitalDynamics.OperationalReadiness.report()
     |> Map.put("provenance", %{
       "trust_boundary" => "generated_candidate_scoped_readiness_selection_challenge"
     })
@@ -399,7 +399,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
         }
       ]
     }
-    |> OrbitalDynamics.FacadeCompat.operational_quality_gate_report()
+    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
     |> Map.put("provenance", %{
       "trust_boundary" => "generated_candidate_scoped_quality_gate_selection_challenge"
     })
