@@ -23,4 +23,23 @@ defmodule OrbitalDynamics.Replanning.ArtifactCatalog do
       OrbitalDynamics.TimelineFeedback.ReportSpec
     ]
   end
+
+  @doc """
+  Recognises repair and strategy artifacts by their planner generation. Anything else passes to
+  the next catalogue.
+  """
+  @impl true
+  def infer(%{"schema_version" => 3, "planner" => "campaign_planner.v2"} = artifact, opts) do
+    if is_nil(Keyword.get(opts, :contract) || Keyword.get(opts, :schema_contract)),
+      do: {:ok, "campaign_repair.v3", artifact},
+      else: :pass
+  end
+
+  def infer(%{"schema_version" => 4, "planner" => "campaign_planner.v3"} = artifact, opts) do
+    if is_nil(Keyword.get(opts, :contract) || Keyword.get(opts, :schema_contract)),
+      do: {:ok, "campaign_strategy.v4", artifact},
+      else: :pass
+  end
+
+  def infer(_artifact, _opts), do: :pass
 end

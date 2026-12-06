@@ -46,4 +46,29 @@ defmodule OrbitalDynamics.Campaign.ArtifactCatalog do
       OrbitalDynamics.OperatorReview.ExecutionReportSpec
     ]
   end
+
+  @doc """
+  Recognises campaign plans: the `campaign_plan` wrapper of a study result and the bare plan
+  produced by `campaign_planner.v1`. Anything else passes to the next catalogue.
+  """
+  @impl true
+  def infer(artifact, opts) when is_map(artifact) do
+    explicit = Keyword.get(opts, :contract) || Keyword.get(opts, :schema_contract)
+
+    case artifact do
+      _ when explicit == "result_artifact.v2" ->
+        :pass
+
+      %{"campaign_plan" => %{} = plan} ->
+        {:ok, explicit || "campaign_plan.v2", plan}
+
+      %{"schema_version" => 2, "planner" => "campaign_planner.v1"} when is_nil(explicit) ->
+        {:ok, "campaign_plan.v2", artifact}
+
+      _ ->
+        :pass
+    end
+  end
+
+  def infer(_artifact, _opts), do: :pass
 end

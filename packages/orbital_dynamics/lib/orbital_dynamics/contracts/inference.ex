@@ -1,9 +1,6 @@
 defmodule OrbitalDynamics.Contracts.Inference do
   @moduledoc false
 
-  @campaign_plan "campaign_plan.v2"
-  @campaign_repair "campaign_repair.v3"
-  @campaign_strategy "campaign_strategy.v4"
   @accepted_planning_state "accepted_planning_state.v1"
   @candidate_refresh "candidate_refresh.v2"
   @execution_report "execution_report.v1"
@@ -26,14 +23,6 @@ defmodule OrbitalDynamics.Contracts.Inference do
 
   def contract_name_from_opts(opts) do
     Keyword.get(opts, :contract) || Keyword.get(opts, :schema_contract)
-  end
-
-  defp artifact_for_validation_inferred(
-         %{"campaign_plan" => %{} = campaign_plan},
-         contract_name,
-         _contracts
-       ) do
-    {:ok, contract_name || @campaign_plan, campaign_plan}
   end
 
   defp artifact_for_validation_inferred(
@@ -66,15 +55,6 @@ defmodule OrbitalDynamics.Contracts.Inference do
       contract_name -> {:ok, contract_name, artifact}
     end
   end
-
-  defp infer_contract(
-         %{
-           "schema_version" => 2,
-           "planner" => "campaign_planner.v1"
-         },
-         _contracts
-       ),
-       do: @campaign_plan
 
   defp infer_contract(
          %{"schema_version" => 1, "artifact_type" => "accepted_planning_state"},
@@ -115,24 +95,6 @@ defmodule OrbitalDynamics.Contracts.Inference do
          _contracts
        ),
        do: @proposed_contact
-
-  defp infer_contract(
-         %{
-           "schema_version" => 3,
-           "planner" => "campaign_planner.v2"
-         },
-         _contracts
-       ),
-       do: @campaign_repair
-
-  defp infer_contract(
-         %{
-           "schema_version" => 4,
-           "planner" => "campaign_planner.v3"
-         },
-         _contracts
-       ),
-       do: @campaign_strategy
 
   defp infer_contract(_artifact, _contracts), do: nil
 end
