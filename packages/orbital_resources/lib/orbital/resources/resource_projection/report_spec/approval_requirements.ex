@@ -7,7 +7,11 @@ defmodule Orbital.Resources.ResourceProjection.ReportSpec.ApprovalRequirements d
   field(:activity_type, :string, required: true)
   field(:action, :string, required: true)
   field(:reason, :string, required: true)
-  field(:activity_context, nested(Orbital.Resources.ResourceProjection.ReportSpec.ActivityContext))
+
+  field(
+    :activity_context,
+    nested(Orbital.Resources.ResourceProjection.ReportSpec.ActivityContext)
+  )
 
   field(
     :approval_rule_matches,

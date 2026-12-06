@@ -32,9 +32,7 @@ defmodule Orbital.Timeline.LifecycleStateSummarySpec do
   field(:required_operator_action_counts, map_of(integer(min: 0)), required: true)
   field(:import_action_counts, map_of(integer(min: 0)), required: true)
 
-  field(:rows, list_of(nested(Orbital.Timeline.LifecycleStateSummarySpec.Rows)),
-    required: true
-  )
+  field(:rows, list_of(nested(Orbital.Timeline.LifecycleStateSummarySpec.Rows)), required: true)
 
   field(:review_rows, list_of(nested(Orbital.Timeline.LifecycleStateSummarySpec.Rows)),
     required: true

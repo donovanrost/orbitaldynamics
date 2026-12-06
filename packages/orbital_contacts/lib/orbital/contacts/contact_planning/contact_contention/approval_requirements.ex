@@ -5,7 +5,10 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention.ApprovalRequirement
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.Contacts.ContactPlanning.ContactContention.{FeedbackContext, StationCalendarContext}
+  alias Orbital.Contacts.ContactPlanning.ContactContention.{
+    FeedbackContext,
+    StationCalendarContext
+  }
 
   @command_contact_directions ~w(command uplink)
   @health_check_contact_directions ~w(health_check)

@@ -100,7 +100,12 @@ defmodule Orbital.Governance.ManeuverReview.ReportSpec.PolicyDecision do
   end
 
   field(:fallback_policy, :map)
-  field(:model_limits, list_of(enum({Orbital.Governance.Policy, :capabilities, [], :known_limits})))
+
+  field(
+    :model_limits,
+    list_of(enum({Orbital.Governance.Policy, :capabilities, [], :known_limits}))
+  )
+
   field(:policy_bundle_id, :stable_id)
   field(:risk_count, :integer, min: 0)
   field(:rule_matches, list_of(nested(Orbital.Governance.ArtifactFragments.RuleMatches)))

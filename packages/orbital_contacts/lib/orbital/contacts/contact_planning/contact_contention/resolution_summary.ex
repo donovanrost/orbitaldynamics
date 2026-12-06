@@ -2,7 +2,11 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention.ResolutionSummary d
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.Contacts.ContactPlanning.ContactContention.{CapacityDemand, ResolutionSummaryValues}
+
+  alias Orbital.Contacts.ContactPlanning.ContactContention.{
+    CapacityDemand,
+    ResolutionSummaryValues
+  }
 
   @resolution_contract "contact_contention_resolution_report.v2"
   @resolution_summary_contract "contact_contention_resolution_summary.v2"

@@ -553,7 +553,10 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionFlowSummaryCountContract
   end
 
   defp sum_flow_number(flow_rows, field) do
-    Orbital.Resources.Contracts.ResourceProjectionNumericContracts.sum_flow_number(flow_rows, field)
+    Orbital.Resources.Contracts.ResourceProjectionNumericContracts.sum_flow_number(
+      flow_rows,
+      field
+    )
   end
 
   defp sum_remaining(rows, capacity_field, used_or_demand_field) do
@@ -573,7 +576,10 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionFlowSummaryCountContract
   end
 
   defp max_flow_number(flow_rows, field) do
-    Orbital.Resources.Contracts.ResourceProjectionNumericContracts.max_flow_number(flow_rows, field)
+    Orbital.Resources.Contracts.ResourceProjectionNumericContracts.max_flow_number(
+      flow_rows,
+      field
+    )
   end
 
   defp max_optional_flow_number(flow_rows, field) do

@@ -54,7 +54,15 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
   alias Orbital.Contacts.ContactIdentity
   alias Orbital.Contacts.ContactNormalization
 
-  alias Orbital.Contacts.ContactPlanning.ContactContention.{ApprovalRequirements, CapacityDemand, FeedbackContext, PriorityOverrides, ResolutionSummary, StationCalendarContext, TimingMetrics}
+  alias Orbital.Contacts.ContactPlanning.ContactContention.{
+    ApprovalRequirements,
+    CapacityDemand,
+    FeedbackContext,
+    PriorityOverrides,
+    ResolutionSummary,
+    StationCalendarContext,
+    TimingMetrics
+  }
 
   @doc """
   Declares the contact contention model and known limits.

@@ -29,8 +29,7 @@ defmodule Orbital.Timeline.TimelineArtifactSpecsTest do
       Orbital.Timeline.ActivityPreconditionSummarySpec,
     "timeline_activity_state.v2" => Orbital.Timeline.ActivityStateSpec,
     "timeline_activity_status_state.v1" => Orbital.Timeline.ActivityStatusStateSpec,
-    "timeline_dependency_impact_summary.v2" =>
-      Orbital.Timeline.DependencyImpactSummarySpec,
+    "timeline_dependency_impact_summary.v2" => Orbital.Timeline.DependencyImpactSummarySpec,
     "timeline_diff_report.v2" => Orbital.Timeline.DiffReportSpec,
     "timeline_diff_summary.v1" => Orbital.Timeline.DiffSummarySpec,
     "timeline_integrity_report.v2" => Orbital.Timeline.IntegrityReportSpec,

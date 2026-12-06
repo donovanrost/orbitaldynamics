@@ -111,8 +111,7 @@ defmodule OrbitalOracle.Jobs do
   defp export_jobs do
     [
       {"policy_bundles", :dynamics,
-       {:task, "orbital_dynamics.policy.export",
-        ["--all", "--directory", {:out_dir, "study_results"}]}},
+       {:task, "orbital.policy.export", ["--all", "--directory", {:out_dir, "study_results"}]}},
       {"manifest_reference", :dynamics,
        {:task, "orbital_dynamics.manifest.reference",
         ["--output", {:out, "study_results/manifest_field_reference.json"}, "--format", "json"]}},

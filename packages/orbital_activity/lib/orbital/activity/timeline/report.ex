@@ -7,9 +7,7 @@ defmodule Orbital.Activity.Timeline.Report do
 
   @schema_contract Orbital.Activity.Timeline.Model.schema_contract()
   @executed_statuses Orbital.Activity.Timeline.Model.executed_statuses()
-  @terminal_exception_statuses Orbital.Activity.Lifecycle.terminal_exception_statuses(
-                                 :string
-                               )
+  @terminal_exception_statuses Orbital.Activity.Lifecycle.terminal_exception_statuses(:string)
   @command_health_activity_types ~w(command health_check)
   @command_contact_directions Orbital.Activity.Timeline.Model.command_contact_directions()
 
@@ -71,7 +69,8 @@ defmodule Orbital.Activity.Timeline.Report do
       "executed_count" => Enum.count(rows, &executed_timeline_row?/1),
       "terminal_exception_count" => Enum.count(rows, &terminal_exception_timeline_row?/1),
       "activity_status_counts" => Orbital.Activity.Timeline.Rows.count_by(rows, "status"),
-      "approval_status_counts" => Orbital.Activity.Timeline.Rows.count_by(rows, "approval_status"),
+      "approval_status_counts" =>
+        Orbital.Activity.Timeline.Rows.count_by(rows, "approval_status"),
       "required_operator_action_counts" =>
         Orbital.Activity.Timeline.Rows.count_by(rows, "required_operator_action"),
       "scheduler_handoff_status_counts" =>
@@ -91,7 +90,8 @@ defmodule Orbital.Activity.Timeline.Report do
         ),
       "timeline_integrity_issue_count" =>
         Orbital.Activity.Timeline.Integrity.timeline_integrity_issue_count(rows),
-      "dependency_issue_count" => Orbital.Activity.Timeline.Integrity.dependency_issue_count(rows),
+      "dependency_issue_count" =>
+        Orbital.Activity.Timeline.Integrity.dependency_issue_count(rows),
       "exclusivity_issue_count" =>
         Orbital.Activity.Timeline.Integrity.exclusivity_issue_count(rows),
       "duplicate_dependency_activity_ids" =>

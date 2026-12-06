@@ -65,9 +65,7 @@ defmodule Orbital.Timeline.Transition do
         )
       )
 
-    if Orbital.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
-         transition
-       ) do
+    if Orbital.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(transition) do
       {:error, transition}
     else
       replacement_activity
@@ -144,9 +142,7 @@ defmodule Orbital.Timeline.Transition do
         )
       )
 
-    if Orbital.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
-         transition
-       ) do
+    if Orbital.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(transition) do
       {:error, transition}
     else
       replacement_activity

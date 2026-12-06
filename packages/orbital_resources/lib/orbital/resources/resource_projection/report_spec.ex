@@ -38,7 +38,8 @@ defmodule Orbital.Resources.ResourceProjection.ReportSpec do
       :subsystem_model_capability_ids,
       list_of(
         enum(
-          {Orbital.Resources.ResourceProjection, :capabilities, [], :subsystem_model_capability_ids}
+          {Orbital.Resources.ResourceProjection, :capabilities, [],
+           :subsystem_model_capability_ids}
         )
       ),
       const:

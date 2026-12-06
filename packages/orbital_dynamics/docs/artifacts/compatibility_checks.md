@@ -68,7 +68,7 @@ mix orbital_dynamics.schema.lint --all --input-dir study_results
 mix orbital.study.lint --manifest studies/leo_constellation_campaign.json
 mix orbital.study.lint --manifest studies/leo_constellation_campaign.json --output study_results/study_manifest_lint_v1.json
 mix orbital_dynamics.manifest.reference --output study_results/manifest_field_reference.json
-mix orbital_dynamics.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
+mix orbital.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
 mix orbital_dynamics.capabilities --format json
 ```
 

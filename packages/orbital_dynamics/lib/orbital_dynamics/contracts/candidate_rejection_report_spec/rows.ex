@@ -8,9 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Rows do
   field :rejection_status, enum(["rejected", "not_rejected"]), required: true
 
   field :rejection_reasons,
-        list_of(
-          enum({Orbital.Timeline, :capabilities, [], :candidate_rejection_reasons})
-        ),
+        list_of(enum({Orbital.Timeline, :capabilities, [], :candidate_rejection_reasons})),
         required: true
 
   field :reason_count, :integer, required: true, min: 0

@@ -18,9 +18,24 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
   alias Orbital.Contacts.ContactNormalization
   alias Orbital.Resources.ResourceFilter
 
-  alias Orbital.{Contacts.ContactPlanning.ContactContention, Contacts.GroundNetwork.ContactFilter, Link.DownlinkLinkBudget, Contacts.GroundNetwork.StationCalendar}
+  alias Orbital.{
+    Contacts.ContactPlanning.ContactContention,
+    Contacts.GroundNetwork.ContactFilter,
+    Link.DownlinkLinkBudget,
+    Contacts.GroundNetwork.StationCalendar
+  }
 
-  alias Orbital.Contacts.ContactPlanning.ContactAllocation.{AllocationRow, AllocationSummary, ApprovalRequirements, CapacityPacking, ContactValidation, ProviderCounteroffer, ReturnedAllocation, StationCapacityEvidence, ThroughputEvidence}
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation.{
+    AllocationRow,
+    AllocationSummary,
+    ApprovalRequirements,
+    CapacityPacking,
+    ContactValidation,
+    ProviderCounteroffer,
+    ReturnedAllocation,
+    StationCapacityEvidence,
+    ThroughputEvidence
+  }
 
   @schema_contract "contact_allocation_report.v2"
   @summary_schema_contract "contact_allocation_summary.v2"

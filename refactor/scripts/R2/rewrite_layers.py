@@ -10,7 +10,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 base = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
 PKGS = """orbital_lineage orbital_governance orbital_activity orbital_timeline orbital_link orbital_resources orbital_contacts""".split()
 def git(*a): return subprocess.run(["git", *a], capture_output=True, text=True, cwd=ROOT).stdout
-status = git("diff", "--cached", "-M", "--name-status", base).splitlines()
+status = git("diff", "--cached", "-M10%", "--name-status", base).splitlines()
 moves = {}
 for line in status:
     p = line.split("\t")
@@ -23,7 +23,7 @@ for pkg in PKGS:
     f = f"{ROOT}/packages/{pkg}/layers.exs"
     old_txt = git("show", f"{base}:packages/{pkg}/layers.exs")
     layers = [re.findall(r'"([^"]+)"', m) for m in PATHS.findall(old_txt)]
-    prefixes = sorted(((p, i) for i, ps in enumerate(layers) for p in ps), key=lambda x: -len(x[0]))
+    prefixes = sorted(((p, i) for i, ps in enumerate(layers) for p in ps), key=lambda x: (-len(x[0]), -x[1]))  # ties: the later layer wins
     def rank(s):
         for p, i in prefixes:
             if s == p or s.startswith(p + "/"): return i
@@ -61,12 +61,3 @@ for pkg in PKGS:
     new_txt = PATHS.sub(fix, old_txt)
     open(f, "w").write(new_txt); print("rewrote", pkg)
 
-# BUG-R2-1: layers whose sub-namespaces contain (previously invisible) cycles opt out of the cycle check.
-for pkg, names in (("orbital_mission_analysis", ["mission_foundation", "mission_parts"]),
-                   ("orbital_mission_reference", ["reference_adapters", "revision"])):
-    f = f"{ROOT}/packages/{pkg}/layers.exs"
-    t = open(f).read()
-    for n in names:
-        t = re.sub(r"(\{:%s,\n\s*\[\n)(\s*)paths:" % n,
-                   r"\1\2# Pre-R2 the namespace check saw one namespace here (BUG-R2-1).\n\2namespace_cycles: false,\n\2paths:", t)
-    open(f, "w").write(t)

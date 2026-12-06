@@ -30,7 +30,15 @@ defmodule Orbital.Activity do
 
   alias Orbital.Foundation.{Frame, Vector3}
 
-  alias Orbital.Activity.{CollectionInput, ExecutionUncertaintyInput, Facets, IdentifierInput, Lifecycle, PreconditionSummary, ScalarInput}
+  alias Orbital.Activity.{
+    CollectionInput,
+    ExecutionUncertaintyInput,
+    Facets,
+    IdentifierInput,
+    Lifecycle,
+    PreconditionSummary,
+    ScalarInput
+  }
 
   @activity_types [
     :coast,

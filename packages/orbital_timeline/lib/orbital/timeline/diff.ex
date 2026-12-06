@@ -346,8 +346,7 @@ defmodule Orbital.Timeline.Diff do
         activity = Orbital.Activity.Normalize.activity_to_map(activity)
 
         %{
-          "#{prefix}_timeline_id" =>
-            Orbital.Activity.Normalize.activity_timeline_id(activity),
+          "#{prefix}_timeline_id" => Orbital.Activity.Normalize.activity_timeline_id(activity),
           "#{prefix}_activity_id" => Orbital.Activity.Normalize.activity_id(activity)
         }
 

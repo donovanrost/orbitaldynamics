@@ -51,9 +51,7 @@ defmodule Orbital.Timeline.TransitionApplicationSummarySpec do
 
   field(:required_operator_action_counts, map_of(integer(min: 0)),
     required: true,
-    keys:
-      {Orbital.Timeline, :capabilities, [],
-       :transition_decision_required_operator_actions}
+    keys: {Orbital.Timeline, :capabilities, [], :transition_decision_required_operator_actions}
   )
 
   field(:status_transition_category_counts, map_of(integer(min: 0)),

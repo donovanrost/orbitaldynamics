@@ -1,7 +1,13 @@
 defmodule Orbital.Timeline.Feedback.OutcomeValue do
   @moduledoc false
 
-  alias Orbital.Timeline.Feedback.{ArtifactValue, ExecutionUncertainty, ProviderResult, SuccessFactor, Throughput}
+  alias Orbital.Timeline.Feedback.{
+    ArtifactValue,
+    ExecutionUncertainty,
+    ProviderResult,
+    SuccessFactor,
+    Throughput
+  }
 
   def contact_success(row, completion_statuses, failure_statuses)
 

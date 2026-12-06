@@ -48,7 +48,12 @@ defmodule Orbital.Governance.Policy.PolicyBundleSpec do
       field(:capacity_fraction, :number)
       field(:capacity_fraction_max, :number)
       field(:capacity_fraction_min, :number)
-      field(:classification, enum({Orbital.Governance.Policy, :capabilities, [], :classifications}))
+
+      field(
+        :classification,
+        enum({Orbital.Governance.Policy, :capabilities, [], :classifications})
+      )
+
       field(:command_result, :string)
       field(:command_results, list_of(:string))
       field(:command_success, :boolean)

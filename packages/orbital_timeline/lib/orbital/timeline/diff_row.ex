@@ -105,10 +105,8 @@ defmodule Orbital.Timeline.DiffRow do
       "replacement_status" => replacement["status"],
       "replacement_approval_status" => replacement["approval_status"],
       "replacement_locked" => replacement["locked"],
-      "status_transition" =>
-        Orbital.Timeline.Transition.status_transition(nil, replacement),
-      "approval_transition" =>
-        Orbital.Timeline.Transition.approval_transition(nil, replacement),
+      "status_transition" => Orbital.Timeline.Transition.status_transition(nil, replacement),
+      "approval_transition" => Orbital.Timeline.Transition.approval_transition(nil, replacement),
       "changed_fields" => ["timeline_presence"],
       "requires_operator_review" => true,
       "required_operator_action" => required_operator_action,
@@ -154,8 +152,7 @@ defmodule Orbital.Timeline.DiffRow do
       "source_approval_status" => source["approval_status"],
       "source_locked" => source["locked"],
       "status_transition" => Orbital.Timeline.Transition.status_transition(source, nil),
-      "approval_transition" =>
-        Orbital.Timeline.Transition.approval_transition(source, nil),
+      "approval_transition" => Orbital.Timeline.Transition.approval_transition(source, nil),
       "changed_fields" => ["timeline_presence"],
       "requires_operator_review" => true,
       "required_operator_action" => required_operator_action,

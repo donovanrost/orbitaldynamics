@@ -76,7 +76,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.CapacityPackSummary
   field(:capacity_pack_group_ids, list_of(:stable_id), required: true)
   field(:capacity_pack_group_ids_by_status, map_of(list_of(:stable_id)), required: true)
 
-  field(:rows, list_of(nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.Rows)),
+  field(
+    :rows,
+    list_of(nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.Rows)),
     required: true
   )
 

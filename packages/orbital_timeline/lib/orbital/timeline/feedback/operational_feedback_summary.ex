@@ -1,7 +1,14 @@
 defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
   @moduledoc false
 
-  alias Orbital.Timeline.Feedback.{ArtifactValue, DownlinkDemandFeedback, ExecutionUncertainty, FeedbackAggregation, OutcomeValue, ResourceFeedback}
+  alias Orbital.Timeline.Feedback.{
+    ArtifactValue,
+    DownlinkDemandFeedback,
+    ExecutionUncertainty,
+    FeedbackAggregation,
+    OutcomeValue,
+    ResourceFeedback
+  }
 
   def build(rows, config) do
     rows = Enum.map(rows, &ArtifactValue.stringify_keys/1)

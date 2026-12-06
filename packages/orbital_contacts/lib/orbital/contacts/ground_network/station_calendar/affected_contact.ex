@@ -5,7 +5,10 @@ defmodule Orbital.Contacts.GroundNetwork.StationCalendar.AffectedContact do
 
   alias Orbital.Contacts.ProviderResult
 
-  alias Orbital.Contacts.GroundNetwork.StationCalendar.{ProviderCounterofferHandoffSummary, StationMatching}
+  alias Orbital.Contacts.GroundNetwork.StationCalendar.{
+    ProviderCounterofferHandoffSummary,
+    StationMatching
+  }
 
   def build(contact, entry, matches) do
     contact_id = required_contact_id!(contact)

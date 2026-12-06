@@ -26,7 +26,11 @@ defmodule Orbital.Timeline.LifecycleStateSummarySpec.Checks do
       validate_stable_ids: 4
     ]
 
-  alias Orbital.{Activity.Contracts.ActivityContextContracts, Timeline.Contracts.LifecycleTransitionContracts, Timeline.Contracts.ProtectionDecisionContracts}
+  alias Orbital.{
+    Activity.Contracts.ActivityContextContracts,
+    Timeline.Contracts.LifecycleTransitionContracts,
+    Timeline.Contracts.ProtectionDecisionContracts
+  }
 
   alias Orbital.Artifact.CollectionValidation
 

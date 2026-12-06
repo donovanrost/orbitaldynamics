@@ -72,7 +72,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.SourceCo
   field(
     :source_contact_candidates,
     list_of(
-      nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.SourceContactCandidates)
+      nested(
+        Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.SourceContactCandidates
+      )
     )
   )
 

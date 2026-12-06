@@ -9,7 +9,12 @@ defmodule Orbital.Governance.Policy do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.Governance.Policy.{ApprovalPolicyNormalizer, DecisionBuilder, RequirementContext, RuleMatchBuilder}
+  alias Orbital.Governance.Policy.{
+    ApprovalPolicyNormalizer,
+    DecisionBuilder,
+    RequirementContext,
+    RuleMatchBuilder
+  }
 
   @classifications ["auto_approvable", "operator_review_required", "blocked_by_policy"]
   @default_blocked_risk_types ["spacecraft_degraded_unprotected", "no_viable_downlink"]
@@ -21,7 +26,7 @@ defmodule Orbital.Governance.Policy do
     "sla_s"
   ]
   # Built-in bundles are data in priv/policy_bundles/*.exs, read at compile time.
-  @bundle_dir Path.expand("../../priv/policy_bundles", __DIR__)
+  @bundle_dir Application.app_dir(:orbital_governance, "priv/policy_bundles")
   @bundle_files @bundle_dir |> Path.join("*.exs") |> Path.wildcard() |> Enum.sort()
   for file <- @bundle_files, do: @external_resource(file)
 

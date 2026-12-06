@@ -8,9 +8,7 @@ defmodule Orbital.Timeline.TransitionIntegrity do
         opts
       ) do
     [selected_activity]
-    |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(
-      opts
-    )
+    |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(opts)
     |> case do
       [%{} = selected_with_integrity] ->
         application
@@ -168,9 +166,7 @@ defmodule Orbital.Timeline.TransitionIntegrity do
       %{} = selected_activity ->
         selected_activity
         |> List.wrap()
-        |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(
-          opts
-        )
+        |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(opts)
         |> case do
           [%{} = selected_with_integrity] ->
             gate_decision(
@@ -230,9 +226,7 @@ defmodule Orbital.Timeline.TransitionIntegrity do
     if Keyword.get(opts, :validate_selected_integrity?, false) do
       activity
       |> List.wrap()
-      |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(
-        opts
-      )
+      |> Orbital.Timeline.TransitionApplication.annotate_transition_selected_activities(opts)
       |> case do
         [%{} = selected_with_integrity] ->
           if Orbital.Activity.Timeline.Rows.integrity_review?(selected_with_integrity) do

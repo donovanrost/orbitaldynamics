@@ -1,7 +1,13 @@
 defmodule Orbital.Timeline.Contracts.TimelineDiffRowContracts do
   @moduledoc false
 
-  alias Orbital.{Activity.Contracts.ActivityContextContracts, Timeline.Contracts.LifecycleTransitionContracts, Timeline.Contracts.ProtectionDecisionContracts, Timeline.Contracts.TimelineIdentityCollisionContracts, Timeline.Contracts.TimelineIdentityContracts}
+  alias Orbital.{
+    Activity.Contracts.ActivityContextContracts,
+    Timeline.Contracts.LifecycleTransitionContracts,
+    Timeline.Contracts.ProtectionDecisionContracts,
+    Timeline.Contracts.TimelineIdentityCollisionContracts,
+    Timeline.Contracts.TimelineIdentityContracts
+  }
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [

@@ -1,7 +1,13 @@
 defmodule Orbital.Governance.Policy.RuleMatchBuilder do
   @moduledoc false
 
-  alias Orbital.Governance.Policy.{ActivityMatcher, EventMatcher, RequirementContext, RequirementMatcher, RiskMatcher}
+  alias Orbital.Governance.Policy.{
+    ActivityMatcher,
+    EventMatcher,
+    RequirementContext,
+    RequirementMatcher,
+    RiskMatcher
+  }
 
   def build(
         rule,

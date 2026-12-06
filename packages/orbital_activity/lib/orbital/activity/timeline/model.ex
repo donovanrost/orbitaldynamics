@@ -503,8 +503,7 @@ defmodule Orbital.Activity.Timeline.Model do
       provider_direction_aliases: provider_direction_aliases(),
       activity_status_aliases: activity_status_aliases(),
       approval_status_aliases: approval_status_aliases(),
-      provider_result_map_value_keys:
-        Orbital.Activity.Normalize.provider_result_map_value_keys(),
+      provider_result_map_value_keys: Orbital.Activity.Normalize.provider_result_map_value_keys(),
       activity_lighting_field_aliases: field_alias_metadata(@activity_lighting_field_aliases),
       unit_interval_activity_field_aliases:
         field_alias_metadata(Orbital.Activity.Normalize.unit_interval_field_aliases()),
@@ -520,8 +519,7 @@ defmodule Orbital.Activity.Timeline.Model do
       lifecycle_transition_types: @lifecycle_transition_types,
       status_transition_categories: @status_transition_categories,
       approval_transition_categories: @approval_transition_categories,
-      activity_precondition_statuses:
-        Orbital.Activity.capabilities().precondition_statuses,
+      activity_precondition_statuses: Orbital.Activity.capabilities().precondition_statuses,
       activity_precondition_types: Orbital.Activity.capabilities().precondition_types,
       activity_precondition_row_semantics:
         Orbital.Activity.capabilities().precondition_row_semantics,

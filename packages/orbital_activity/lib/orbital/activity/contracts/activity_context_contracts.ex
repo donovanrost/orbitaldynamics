@@ -19,7 +19,12 @@ defmodule Orbital.Activity.Contracts.ActivityContextContracts do
       validate_string_list_items: 4
     ]
 
-  alias Orbital.Activity.Contracts.{ChangeFieldContracts, ExecutionMetricContracts, ScopedContextFieldContracts, TimelineIntegrityEvidenceContracts}
+  alias Orbital.Activity.Contracts.{
+    ChangeFieldContracts,
+    ExecutionMetricContracts,
+    ScopedContextFieldContracts,
+    TimelineIntegrityEvidenceContracts
+  }
 
   @stable_id_fields [
     "activity_id",

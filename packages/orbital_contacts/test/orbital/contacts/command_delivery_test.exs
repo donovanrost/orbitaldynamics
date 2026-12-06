@@ -71,7 +71,9 @@ defmodule Orbital.Contacts.CommandDeliveryTest do
     assert [%{"effective_allocation_status" => "allocated"}] =
              a.report["contact_allocation"]["rows"]
 
-    windows = Orbital.Contacts.ContactPlanning.CommandWindow.report(a.contacts, source: "commands")
+    windows =
+      Orbital.Contacts.ContactPlanning.CommandWindow.report(a.contacts, source: "commands")
+
     assert windows["schema_contract"] == "command_window_report.v2"
     assert windows["invalid_activity_input_count"] == 0
     refute Map.has_key?(a.report, "command_windows")

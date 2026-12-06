@@ -25,7 +25,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec.RequiresApp
     field :classification, enum({Orbital.Governance.Policy, :capabilities, [], :classifications})
 
     field :escalations, list_of(:object) do
-      field :classification, enum({Orbital.Governance.Policy, :capabilities, [], :classifications})
+      field :classification,
+            enum({Orbital.Governance.Policy, :capabilities, [], :classifications})
+
       field :escalation_level, :string
       field :escalation_queue, :string
       field :escalation_role, :string

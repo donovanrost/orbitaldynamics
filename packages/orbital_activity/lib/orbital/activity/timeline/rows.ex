@@ -7,9 +7,7 @@ defmodule Orbital.Activity.Timeline.Rows do
 
   @executed_statuses Orbital.Activity.Timeline.Model.executed_statuses()
   @command_contact_directions Orbital.Activity.Timeline.Model.command_contact_directions()
-  @protected_approval_statuses Orbital.Activity.Lifecycle.protected_approval_statuses(
-                                 :string
-                               )
+  @protected_approval_statuses Orbital.Activity.Lifecycle.protected_approval_statuses(:string)
   @diff_activity_context_compare_fields Orbital.Activity.Timeline.Model.diff_activity_context_compare_fields()
   @diff_compare_fields Orbital.Activity.Timeline.Model.diff_compare_fields()
 

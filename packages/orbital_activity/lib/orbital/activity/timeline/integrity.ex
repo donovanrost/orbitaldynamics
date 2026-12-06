@@ -248,18 +248,14 @@ defmodule Orbital.Activity.Timeline.Integrity do
 
   def timeline_integrity_issue_types(rows) do
     rows
-    |> Enum.flat_map(
-      &Orbital.Activity.Normalize.list_value(&1, "timeline_integrity_issue_types")
-    )
+    |> Enum.flat_map(&Orbital.Activity.Normalize.list_value(&1, "timeline_integrity_issue_types"))
     |> Enum.uniq()
     |> Enum.sort()
   end
 
   defp timeline_integrity_issue_type_counts(rows) do
     rows
-    |> Enum.flat_map(
-      &Orbital.Activity.Normalize.list_value(&1, "timeline_integrity_issues")
-    )
+    |> Enum.flat_map(&Orbital.Activity.Normalize.list_value(&1, "timeline_integrity_issues"))
     |> Enum.map(&Map.get(&1, "type"))
     |> Enum.reject(&is_nil/1)
     |> Enum.frequencies()
@@ -268,9 +264,7 @@ defmodule Orbital.Activity.Timeline.Integrity do
 
   def dependency_issue_count(rows) do
     rows
-    |> Enum.flat_map(
-      &Orbital.Activity.Normalize.list_value(&1, "timeline_integrity_issues")
-    )
+    |> Enum.flat_map(&Orbital.Activity.Normalize.list_value(&1, "timeline_integrity_issues"))
     |> Enum.count(fn issue ->
       is_map(issue) and
         issue
@@ -281,9 +275,7 @@ defmodule Orbital.Activity.Timeline.Integrity do
 
   def exclusivity_issue_count(rows) do
     rows
-    |> Enum.flat_map(
-      &Orbital.Activity.Normalize.list_value(&1, "timeline_integrity_issues")
-    )
+    |> Enum.flat_map(&Orbital.Activity.Normalize.list_value(&1, "timeline_integrity_issues"))
     |> Enum.count(fn issue ->
       is_map(issue) and
         issue

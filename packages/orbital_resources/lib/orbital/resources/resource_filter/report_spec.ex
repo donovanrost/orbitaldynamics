@@ -60,7 +60,9 @@ defmodule Orbital.Resources.ResourceFilter.ReportSpec do
     field(
       :provider_result_map_value_keys,
       list_of(
-        enum({Orbital.Resources.ResourceFilter, :capabilities, [], :provider_result_map_value_keys})
+        enum(
+          {Orbital.Resources.ResourceFilter, :capabilities, [], :provider_result_map_value_keys}
+        )
       ),
       const:
         {:source,
@@ -79,12 +81,14 @@ defmodule Orbital.Resources.ResourceFilter.ReportSpec do
       :resource_availability_false_tokens,
       list_of(
         enum(
-          {Orbital.Resources.ResourceFilter, :capabilities, [], :resource_availability_false_tokens}
+          {Orbital.Resources.ResourceFilter, :capabilities, [],
+           :resource_availability_false_tokens}
         )
       ),
       const:
         {:source,
-         {Orbital.Resources.ResourceFilter, :capabilities, [], :resource_availability_false_tokens}},
+         {Orbital.Resources.ResourceFilter, :capabilities, [],
+          :resource_availability_false_tokens}},
       const_message: "must match ResourceFilter resource availability false tokens"
     )
 
@@ -92,7 +96,8 @@ defmodule Orbital.Resources.ResourceFilter.ReportSpec do
       :resource_availability_true_tokens,
       list_of(
         enum(
-          {Orbital.Resources.ResourceFilter, :capabilities, [], :resource_availability_true_tokens}
+          {Orbital.Resources.ResourceFilter, :capabilities, [],
+           :resource_availability_true_tokens}
         )
       ),
       const:
@@ -107,14 +112,17 @@ defmodule Orbital.Resources.ResourceFilter.ReportSpec do
         enum({Orbital.Resources.ResourceFilter, :capabilities, [], :resource_degraded_aliases})
       ),
       const:
-        {:source, {Orbital.Resources.ResourceFilter, :capabilities, [], :resource_degraded_aliases}},
+        {:source,
+         {Orbital.Resources.ResourceFilter, :capabilities, [], :resource_degraded_aliases}},
       const_message: "must match ResourceFilter resource degraded aliases"
     )
 
     field(
       :resource_filter_policy_fields,
       list_of(
-        enum({Orbital.Resources.ResourceFilter, :capabilities, [], :resource_filter_policy_fields})
+        enum(
+          {Orbital.Resources.ResourceFilter, :capabilities, [], :resource_filter_policy_fields}
+        )
       ),
       const:
         {:source,
@@ -146,14 +154,16 @@ defmodule Orbital.Resources.ResourceFilter.ReportSpec do
     field(
       :row_review_statuses,
       list_of(enum({Orbital.Resources.ResourceFilter, :capabilities, [], :row_review_statuses})),
-      const: {:source, {Orbital.Resources.ResourceFilter, :capabilities, [], :row_review_statuses}},
+      const:
+        {:source, {Orbital.Resources.ResourceFilter, :capabilities, [], :row_review_statuses}},
       const_message: "must match ResourceFilter row review statuses"
     )
 
     field(:station_calendar_direction_aliases, map_of(:string),
       const:
         {:source,
-         {Orbital.Resources.ResourceFilter, :capabilities, [], :station_calendar_direction_aliases}},
+         {Orbital.Resources.ResourceFilter, :capabilities, [],
+          :station_calendar_direction_aliases}},
       const_message: "must match ResourceFilter station calendar direction aliases"
     )
 
@@ -173,7 +183,8 @@ defmodule Orbital.Resources.ResourceFilter.ReportSpec do
     field(
       :suppression_reasons,
       list_of(enum({Orbital.Resources.ResourceFilter, :capabilities, [], :suppression_reasons})),
-      const: {:source, {Orbital.Resources.ResourceFilter, :capabilities, [], :suppression_reasons}},
+      const:
+        {:source, {Orbital.Resources.ResourceFilter, :capabilities, [], :suppression_reasons}},
       const_message: "must match ResourceFilter suppression reasons"
     )
   end

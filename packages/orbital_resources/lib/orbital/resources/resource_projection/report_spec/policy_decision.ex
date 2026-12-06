@@ -90,7 +90,12 @@ defmodule Orbital.Resources.ResourceProjection.ReportSpec.PolicyDecision do
   end
 
   field(:eligibility_status, :string)
-  field(:escalations, list_of(nested(Orbital.Resources.ResourceProjection.ReportSpec.Escalations)))
+
+  field(
+    :escalations,
+    list_of(nested(Orbital.Resources.ResourceProjection.ReportSpec.Escalations))
+  )
+
   field(:fallback_policy, :map)
 
   field(

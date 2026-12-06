@@ -9,10 +9,14 @@
      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
-       "orbital/link",
-       "orbital_dynamics/communications"
+       "orbital/link/downlink_link_budget"
      ]
    ]},
   # The package catalogue lists every contract module above.
-  {:catalog, [paths: ["orbital_dynamics/link/artifact_catalog"]]}
+  {:catalog,
+   [
+     paths: [
+       "orbital/link/artifact_catalog"
+     ]
+   ]}
 ]

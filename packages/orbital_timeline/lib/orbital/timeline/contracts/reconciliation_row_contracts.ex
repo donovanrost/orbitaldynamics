@@ -4,7 +4,13 @@ defmodule Orbital.Timeline.Contracts.ReconciliationRowContracts do
   alias Orbital.Timeline
   alias Orbital.Timeline.FeedbackVocabulary
 
-  alias Orbital.{Activity.Contracts.ActivityContextContracts, Activity.Contracts.ExecutionMetricContracts, Timeline.Contracts.HandoffFieldContracts, Timeline.Contracts.LifecycleTransitionContracts, Timeline.Contracts.ProtectionDecisionContracts}
+  alias Orbital.{
+    Activity.Contracts.ActivityContextContracts,
+    Activity.Contracts.ExecutionMetricContracts,
+    Timeline.Contracts.HandoffFieldContracts,
+    Timeline.Contracts.LifecycleTransitionContracts,
+    Timeline.Contracts.ProtectionDecisionContracts
+  }
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [

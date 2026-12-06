@@ -66,7 +66,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.ProviderReservation
     keys: ["matched", "owner_matched", "overlap"]
   )
 
-  field(:rows, list_of(nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.Rows)),
+  field(
+    :rows,
+    list_of(nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.Rows)),
     required: true
   )
 

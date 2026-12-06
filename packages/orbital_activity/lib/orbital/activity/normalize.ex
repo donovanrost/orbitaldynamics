@@ -12,9 +12,7 @@ defmodule Orbital.Activity.Normalize do
   alias Orbital.Artifact.Encoding
 
   @executed_statuses Orbital.Activity.Lifecycle.executed_statuses(:string)
-  @terminal_exception_statuses Orbital.Activity.Lifecycle.terminal_exception_statuses(
-                                 :string
-                               )
+  @terminal_exception_statuses Orbital.Activity.Lifecycle.terminal_exception_statuses(:string)
   @stable_id_validation Orbital.Artifact.StableIdValidation
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   @unit_interval_activity_field_aliases [
@@ -303,8 +301,7 @@ defmodule Orbital.Activity.Normalize do
 
   @doc false
   def normalize_activity_input({activity, sequence}, opts),
-    do:
-      Orbital.Activity.Normalize.InputNormalization.normalize({activity, sequence}, opts)
+    do: Orbital.Activity.Normalize.InputNormalization.normalize({activity, sequence}, opts)
 
   @doc false
   def activity_input_to_map(activity, sequence),
@@ -586,15 +583,11 @@ defmodule Orbital.Activity.Normalize do
   end
 
   defp activity_template_context(activity) do
-    Orbital.Activity.Normalize.TemplateProvenancePolicy.activity_template_context(
-      activity
-    )
+    Orbital.Activity.Normalize.TemplateProvenancePolicy.activity_template_context(activity)
   end
 
   defp activity_template_provenance(activity) do
-    Orbital.Activity.Normalize.TemplateProvenancePolicy.activity_template_provenance(
-      activity
-    )
+    Orbital.Activity.Normalize.TemplateProvenancePolicy.activity_template_provenance(activity)
   end
 
   defp activity_lifecycle_context(activity) do
@@ -965,15 +958,11 @@ defmodule Orbital.Activity.Normalize do
   end
 
   defp normalize_station_calendar_status_fields(activity) do
-    Orbital.Activity.Normalize.StationCalendarStatusNormalizationPolicy.normalize(
-      activity
-    )
+    Orbital.Activity.Normalize.StationCalendarStatusNormalizationPolicy.normalize(activity)
   end
 
   defp normalize_spacecraft_id(activity) do
-    Orbital.Activity.Normalize.IdentityNormalizationPolicy.normalize_spacecraft_id(
-      activity
-    )
+    Orbital.Activity.Normalize.IdentityNormalizationPolicy.normalize_spacecraft_id(activity)
   end
 
   defp normalize_station_id(activity) do
@@ -993,9 +982,7 @@ defmodule Orbital.Activity.Normalize do
   end
 
   defp normalize_activity_direction(activity) do
-    Orbital.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize_activity(
-      activity
-    )
+    Orbital.Activity.Normalize.ContactDirectionNormalizationPolicy.normalize_activity(activity)
   end
 
   defp normalize_numeric_activity_fields(activity) do
@@ -1015,9 +1002,7 @@ defmodule Orbital.Activity.Normalize do
   end
 
   defp normalize_activity_type_alias(activity) do
-    Orbital.Activity.Normalize.ProviderContactNormalizationPolicy.normalize_type_alias(
-      activity
-    )
+    Orbital.Activity.Normalize.ProviderContactNormalizationPolicy.normalize_type_alias(activity)
   end
 
   @doc false

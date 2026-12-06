@@ -26,7 +26,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec do
   field(:deferred_contact_count, :integer, required: true, min: 0)
   field(:blocked_contact_count, :integer, required: true, min: 0)
 
-  field(:rows, list_of(nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.Rows)),
+  field(
+    :rows,
+    list_of(nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.Rows)),
     required: true
   )
 

@@ -9,45 +9,65 @@
      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
-       "orbital/contacts",
-       "orbital_dynamics/communications",
-       "orbital_dynamics/contracts"
+       "orbital/contacts/contact_identity",
+       "orbital/contacts/contact_normalization",
+       "orbital/contacts/contact_planning/command_window",
+       "orbital/contacts/contact_planning/contact_allocation",
+       "orbital/contacts/contact_planning/contact_contention",
+       "orbital/contacts/contact_planning/contact_intent",
+       "orbital/contacts/contact_planning/link_capacity",
+       "orbital/contacts/contact_planning/relay_data_path",
+       "orbital/contacts/ground_network/contact_filter",
+       "orbital/contacts/ground_network/source_station_calendar",
+       "orbital/contacts/ground_network/station_calendar",
+       "orbital/contacts/provider_result",
+       "orbital/contacts/spec_fragments"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts, [paths: ["orbital_dynamics/contracts"]]},
+  {:contracts,
+   [
+     paths: [
+       "orbital/contacts/contracts"
+     ]
+   ]},
   # Artifact specs.
   {:artifact_specs,
    [
      paths: [
-       "orbital_dynamics/communications/command_window/report_spec",
-       "orbital_dynamics/communications/contact_allocation/capacity_pack_summary_spec",
-       "orbital_dynamics/communications/contact_allocation/provider_reservation_request_summary_spec",
-       "orbital_dynamics/communications/contact_allocation/report_spec",
-       "orbital_dynamics/communications/contact_allocation/reservation_conflict_summary_spec",
-       "orbital_dynamics/communications/contact_allocation/station_pressure_summary_spec",
-       "orbital_dynamics/communications/contact_allocation/summary_spec",
-       "orbital_dynamics/communications/contact_contention/report_spec",
-       "orbital_dynamics/communications/contact_contention/resolution_report_spec",
-       "orbital_dynamics/communications/contact_contention/resolution_summary_spec",
-       "orbital_dynamics/communications/contact_filter/report_spec",
-       "orbital_dynamics/communications/contact_intent/summary_spec",
-       "orbital_dynamics/communications/link_capacity/relay_data_path_summary_spec",
-       "orbital_dynamics/communications/link_capacity/report_spec",
-       "orbital_dynamics/communications/link_capacity/summary_spec",
-       "orbital_dynamics/communications/station_calendar/precedence_summary_spec",
-       "orbital_dynamics/communications/station_calendar/provider_counteroffer_import_readiness_summary_spec",
-       "orbital_dynamics/communications/station_calendar/provider_counteroffer_plan_impact_summary_spec",
-       "orbital_dynamics/communications/station_calendar/provider_counteroffer_report_spec",
-       "orbital_dynamics/communications/station_calendar/provider_counteroffer_review_summary_spec",
-       "orbital_dynamics/communications/station_calendar/provider_spec",
-       "orbital_dynamics/communications/station_calendar/report_spec",
-       "orbital_dynamics/communications/station_calendar/reservation_hold_import_readiness_summary_spec",
-       "orbital_dynamics/communications/station_calendar/reservation_hold_summary_spec",
-       "orbital_dynamics/communications/station_calendar/reservation_report_spec",
-       "orbital_dynamics/communications/station_calendar/reservation_review_summary_spec"
+       "orbital/contacts/contact_planning/command_window/report_spec",
+       "orbital/contacts/contact_planning/contact_allocation/capacity_pack_summary_spec",
+       "orbital/contacts/contact_planning/contact_allocation/provider_reservation_request_summary_spec",
+       "orbital/contacts/contact_planning/contact_allocation/report_spec",
+       "orbital/contacts/contact_planning/contact_allocation/reservation_conflict_summary_spec",
+       "orbital/contacts/contact_planning/contact_allocation/station_pressure_summary_spec",
+       "orbital/contacts/contact_planning/contact_allocation/summary_spec",
+       "orbital/contacts/contact_planning/contact_contention/report_spec",
+       "orbital/contacts/contact_planning/contact_contention/resolution_report_spec",
+       "orbital/contacts/contact_planning/contact_contention/resolution_summary_spec",
+       "orbital/contacts/contact_planning/contact_intent/summary_spec",
+       "orbital/contacts/contact_planning/link_capacity/report_spec",
+       "orbital/contacts/contact_planning/link_capacity/summary_spec",
+       "orbital/contacts/contact_planning/relay_data_path/summary_spec",
+       "orbital/contacts/ground_network/contact_filter/report_spec",
+       "orbital/contacts/ground_network/station_calendar/precedence_summary_spec",
+       "orbital/contacts/ground_network/station_calendar/provider_counteroffer_import_readiness_summary_spec",
+       "orbital/contacts/ground_network/station_calendar/provider_counteroffer_plan_impact_summary_spec",
+       "orbital/contacts/ground_network/station_calendar/provider_counteroffer_report_spec",
+       "orbital/contacts/ground_network/station_calendar/provider_counteroffer_review_summary_spec",
+       "orbital/contacts/ground_network/station_calendar/provider_spec",
+       "orbital/contacts/ground_network/station_calendar/report_spec",
+       "orbital/contacts/ground_network/station_calendar/reservation_hold_import_readiness_summary_spec",
+       "orbital/contacts/ground_network/station_calendar/reservation_hold_summary_spec",
+       "orbital/contacts/ground_network/station_calendar/reservation_report_spec",
+       "orbital/contacts/ground_network/station_calendar/reservation_review_summary_spec"
      ]
    ]},
   # The package catalogue lists every contract module above.
-  {:catalog, [paths: ["orbital_dynamics/contacts/artifact_catalog"]]}
+  {:catalog,
+   [
+     paths: [
+       "orbital/contacts/artifact_catalog"
+     ]
+   ]}
 ]

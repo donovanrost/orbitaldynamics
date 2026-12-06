@@ -47,9 +47,7 @@ defmodule Orbital.Timeline.TransitionApplicationReportSpec do
   field(:recorded_replacement_count, :integer, min: 0)
 
   field(:required_operator_action_counts, map_of(integer(min: 0)),
-    keys:
-      {Orbital.Timeline, :capabilities, [],
-       :transition_decision_required_operator_actions}
+    keys: {Orbital.Timeline, :capabilities, [], :transition_decision_required_operator_actions}
   )
 
   field(

@@ -15,7 +15,12 @@ defmodule Orbital.Governance.Policy.ApprovalRequirementSpec.Checks do
       validate_string_list_items: 4
     ]
 
-  alias Orbital.{Activity.Contracts.ActivityContextContracts, Governance.Contracts.PolicyEscalationContracts, Governance.Contracts.PolicyRuleMatchContracts, Governance.Contracts.SchemaContractField}
+  alias Orbital.{
+    Activity.Contracts.ActivityContextContracts,
+    Governance.Contracts.PolicyEscalationContracts,
+    Governance.Contracts.PolicyRuleMatchContracts,
+    Governance.Contracts.SchemaContractField
+  }
 
   @classification_values [
     "auto_approvable",

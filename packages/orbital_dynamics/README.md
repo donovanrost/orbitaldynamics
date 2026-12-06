@@ -718,8 +718,8 @@ flow into source resource summaries plus branch resource-projection rows.
 Policy bundle fixtures can be refreshed without hand-written scripts:
 
 ```bash
-mix orbital_dynamics.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
-mix orbital_dynamics.policy.export --all --directory study_results
+mix orbital.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
+mix orbital.policy.export --all --directory study_results
 ```
 
 Candidate refresh V1 starts from either an `accepted_planning_state.v1` snapshot

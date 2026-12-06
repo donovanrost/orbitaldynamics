@@ -60,7 +60,9 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
       ["strategy_id", "baseline_branch_id"]
     )
     |> OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts.validate(artifact)
-    |> Orbital.Governance.AuthorityContext.ContextSpec.Checks.validate_strategy_propagation(artifact)
+    |> Orbital.Governance.AuthorityContext.ContextSpec.Checks.validate_strategy_propagation(
+      artifact
+    )
   end
 
   defp sanitize_strategy_collections(issues, artifact) do

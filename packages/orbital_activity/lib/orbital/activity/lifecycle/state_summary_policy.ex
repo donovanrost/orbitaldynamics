@@ -117,9 +117,7 @@ defmodule Orbital.Activity.Lifecycle.StateSummaryPolicy do
   end
 
   defp lifecycle_state_activity_ids(rows) do
-    Orbital.Activity.Lifecycle.StateSummaryMetricsPolicy.lifecycle_state_activity_ids(
-      rows
-    )
+    Orbital.Activity.Lifecycle.StateSummaryMetricsPolicy.lifecycle_state_activity_ids(rows)
   end
 
   defp timeline_ids_by(rows, key_fun, predicate) do

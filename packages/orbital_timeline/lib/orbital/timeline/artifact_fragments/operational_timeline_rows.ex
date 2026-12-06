@@ -8,9 +8,7 @@ defmodule Orbital.Timeline.ArtifactFragments.OperationalTimelineRows do
   field(:timeline_id, :stable_id, required: true)
   field(:activity_type, :string, required: true)
 
-  field(:status, enum({Orbital.Timeline, :capabilities, [], :activity_statuses}),
-    required: true
-  )
+  field(:status, enum({Orbital.Timeline, :capabilities, [], :activity_statuses}), required: true)
 
   field(:approval_status, enum({Orbital.Timeline, :capabilities, [], :approval_statuses}),
     required: true

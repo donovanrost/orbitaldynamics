@@ -40,7 +40,35 @@ defmodule Orbital.Timeline.Feedback do
 
   alias Orbital.Timeline
 
-  alias Orbital.Timeline.Feedback.{ActivityState, ArtifactValue, ExecutionUncertainty, FeedbackAggregation, LinkContext, OperationalContext, OperationalFeedbackExclusion, OperationalFeedbackProvenance, OperationalFeedbackSummary, ProviderResult, ReconciliationCommunicationsEvidence, ReconciliationIdentity, ReconciliationLifecycleEvidence, ReconciliationObservationEvidence, ReconciliationOutcomeEvidence, ReconciliationPlanEvidence, ReconciliationRealizedIngressEvidence, ReconciliationResourceEvidence, ReconciliationStationCalendarEvidence, ReconciliationTimingEvidence, RealizedFeedbackValidation, RealizedIdentity, RealizedStatus, StationCalendarContext, SuccessFactor, ThermalContext, Throughput}
+  alias Orbital.Timeline.Feedback.{
+    ActivityState,
+    ArtifactValue,
+    ExecutionUncertainty,
+    FeedbackAggregation,
+    LinkContext,
+    OperationalContext,
+    OperationalFeedbackExclusion,
+    OperationalFeedbackProvenance,
+    OperationalFeedbackSummary,
+    ProviderResult,
+    ReconciliationCommunicationsEvidence,
+    ReconciliationIdentity,
+    ReconciliationLifecycleEvidence,
+    ReconciliationObservationEvidence,
+    ReconciliationOutcomeEvidence,
+    ReconciliationPlanEvidence,
+    ReconciliationRealizedIngressEvidence,
+    ReconciliationResourceEvidence,
+    ReconciliationStationCalendarEvidence,
+    ReconciliationTimingEvidence,
+    RealizedFeedbackValidation,
+    RealizedIdentity,
+    RealizedStatus,
+    StationCalendarContext,
+    SuccessFactor,
+    ThermalContext,
+    Throughput
+  }
 
   @doc """
   Declares the feedback reconciliation model and known limits.

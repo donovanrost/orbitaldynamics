@@ -20,12 +20,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
 
     on_exit(fn ->
       File.rm_rf(output_root)
-      Mix.Task.reenable("orbital_dynamics.policy.export")
+      Mix.Task.reenable("orbital.policy.export")
     end)
 
     output =
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.policy.export", [
+        Mix.Task.run("orbital.policy.export", [
           "--bundle",
           "operator_review_queue_authority_v1",
           "--output",
@@ -58,14 +58,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
 
     on_exit(fn ->
       File.rm_rf(output_root)
-      Mix.Task.reenable("orbital_dynamics.policy.export")
+      Mix.Task.reenable("orbital.policy.export")
     end)
 
     File.mkdir_p!(output_root)
     File.write!(output_path, "stale policy\n")
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.policy.export", [
+      Mix.Task.run("orbital.policy.export", [
         "--bundle",
         "operator_review_queue_authority_v1",
         "--output",
@@ -91,7 +91,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
 
     on_exit(fn ->
       File.rm_rf(output_root)
-      Mix.Task.reenable("orbital_dynamics.policy.export")
+      Mix.Task.reenable("orbital.policy.export")
     end)
 
     File.mkdir_p!(output_root)
@@ -99,7 +99,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
 
     assert_raise ArgumentError, ~r/unsupported_ancestor.*regular/, fn ->
       capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.policy.export", [
+        Mix.Task.run("orbital.policy.export", [
           "--bundle",
           "operator_review_queue_authority_v1",
           "--output",
@@ -121,11 +121,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
 
     on_exit(fn ->
       File.rm_rf(output_dir)
-      Mix.Task.reenable("orbital_dynamics.policy.export")
+      Mix.Task.reenable("orbital.policy.export")
     end)
 
     capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.policy.export", ["--all", "--directory", output_dir])
+      Mix.Task.run("orbital.policy.export", ["--all", "--directory", output_dir])
     end)
 
     assert File.exists?(Path.join(output_dir, "policy_bundle_v2.json"))
@@ -162,10 +162,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
   end
 
   test "rejects incomplete policy export arguments" do
-    on_exit(fn -> Mix.Task.reenable("orbital_dynamics.policy.export") end)
+    on_exit(fn -> Mix.Task.reenable("orbital.policy.export") end)
 
     assert_raise Mix.Error, ~r/--output is required/, fn ->
-      Mix.Task.run("orbital_dynamics.policy.export", [
+      Mix.Task.run("orbital.policy.export", [
         "--bundle",
         "operator_review_queue_authority_v1"
       ])

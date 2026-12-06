@@ -31,7 +31,7 @@ export (about 10-20 s) dominates.
 | `study_results/<study>.json` (one per `packages/orbital_dynamics/studies/*.json` manifest) | `mix orbital_dynamics.study.run --manifest M --output F --run-id <name>-oracle --generated-at 2026-05-14T00:00:00Z` |
 | `study_results/leo_constellation_campaign_{repair_v2,strategy_v3}.json` | `mix orbital_dynamics.campaign.run --type repair\|strategy --request R --output F` |
 | `study_results/campaign_request_lint_v1.json` | `mix orbital_dynamics.campaign.lint --type repair --request R --output F` |
-| `study_results/policy_bundle_*.json` | `mix orbital_dynamics.policy.export --all --directory D` |
+| `study_results/policy_bundle_*.json` | `mix orbital.policy.export --all --directory D` |
 | `study_results/manifest_field_reference.json` | `mix orbital_dynamics.manifest.reference --output F --format json` |
 | `study_results/leo_access_demo.json` | `mix orbital_dynamics.study.demo --output F --run-id ... --generated-at ...` |
 | `validation/{checked_in,generated}/*.json` | `OrbitalDynamics.Schema.lint_file_report/1` over every checked-in `study_results/*.json` and every generated one (input path scrubbed) |

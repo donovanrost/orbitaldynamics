@@ -6,7 +6,12 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.AllocationRow do
   alias Orbital.Contacts.ContactIdentity
   alias Orbital.Contacts.ContactIdentity
 
-  alias Orbital.Contacts.ContactPlanning.ContactAllocation.{ContactValidation, ProviderCounteroffer, StationCapacityEvidence, ThroughputEvidence}
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation.{
+    ContactValidation,
+    ProviderCounteroffer,
+    StationCapacityEvidence,
+    ThroughputEvidence
+  }
 
   alias Orbital.Link.DownlinkLinkBudget
 

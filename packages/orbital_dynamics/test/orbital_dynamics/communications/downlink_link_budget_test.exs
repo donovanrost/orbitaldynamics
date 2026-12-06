@@ -1,7 +1,12 @@
 defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
   use ExUnit.Case, async: true
 
-  alias Orbital.{Contacts.ContactPlanning.ContactAllocation, Link.DownlinkLinkBudget, Contacts.ContactPlanning.LinkCapacity}
+  alias Orbital.{
+    Contacts.ContactPlanning.ContactAllocation,
+    Link.DownlinkLinkBudget,
+    Contacts.ContactPlanning.LinkCapacity
+  }
+
   alias Orbital.Resources.ResourceProjection
   alias Orbital.Resources.ResourceStateTrace
   alias OrbitalDynamics.Schema

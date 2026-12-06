@@ -15,8 +15,7 @@ defmodule Orbital.Activity.Normalize.SchedulingCoordinateContext do
 
   def source_window(activity) do
     %{
-      "source_window_id" =>
-        Orbital.Activity.Normalize.IdentityPolicy.source_window_id(activity),
+      "source_window_id" => Orbital.Activity.Normalize.IdentityPolicy.source_window_id(activity),
       "source_window_type" =>
         Orbital.Activity.Normalize.IdentityPolicy.source_window_type(activity)
     }

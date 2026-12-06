@@ -4,8 +4,8 @@ defmodule Mix.Tasks.Orbital.Policy.Export do
 
   Usage:
 
-      mix orbital_dynamics.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
-      mix orbital_dynamics.policy.export --all --directory study_results
+      mix orbital.policy.export --bundle operator_review_queue_authority_v1 --output study_results/policy_bundle_operator_review_queue_authority_v1.json
+      mix orbital.policy.export --all --directory study_results
   """
 
   use Mix.Task

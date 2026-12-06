@@ -19,7 +19,7 @@ defmodule Orbital.Resources.ResourceContractsEquivalenceTest do
 
   alias Orbital.Artifact.Spec.Equivalence
 
-  @fixtures Path.expand("../fixtures", __DIR__)
+  @fixtures Path.expand("../../fixtures", __DIR__)
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs [
@@ -80,7 +80,8 @@ defmodule Orbital.Resources.ResourceContractsEquivalenceTest do
       Orbital.Resources.SubsystemModel.CapabilitySpec.__spec__().schema_keywords["allOf"]
 
     expected =
-      for %{"id" => id, "known_limits" => limits} <- Orbital.Resources.SubsystemModel.capabilities() do
+      for %{"id" => id, "known_limits" => limits} <-
+            Orbital.Resources.SubsystemModel.capabilities() do
         {id, limits}
       end
 

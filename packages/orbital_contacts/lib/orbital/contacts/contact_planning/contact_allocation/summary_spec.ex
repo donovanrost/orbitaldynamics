@@ -168,7 +168,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.SummarySpec do
   field(:reduced_capacity_packed_contact_ids, list_of(:stable_id), required: true)
   field(:reduced_capacity_deferred_contact_ids, list_of(:stable_id), required: true)
 
-  field(:rows, list_of(nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.Rows)),
+  field(
+    :rows,
+    list_of(nested(Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec.Rows)),
     required: true
   )
 
@@ -299,7 +301,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.SummarySpec do
     field(
       :row_statuses,
       list_of(
-        enum({Orbital.Contacts.ContactPlanning.ContactAllocation, :capabilities, [], :row_statuses})
+        enum(
+          {Orbital.Contacts.ContactPlanning.ContactAllocation, :capabilities, [], :row_statuses}
+        )
       ),
       const:
         {:source,

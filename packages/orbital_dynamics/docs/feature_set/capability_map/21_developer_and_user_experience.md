@@ -91,7 +91,7 @@ The `study_manifest.v2` JSON Schema export includes nested coverage for:
 ### Schema and policy export output
 
 - `mix orbital_dynamics.schema.export`, `mix orbital_dynamics.manifest.schema.export`,
-  and `mix orbital_dynamics.policy.export` preserve caller-selected output paths
+  and `mix orbital.policy.export` preserve caller-selected output paths
   and canonical JSON bytes while publishing each output file through a
   same-directory temp file and rename under a cooperative local-filesystem,
   single-writer envelope. This path does not hold anchored directory handles and
@@ -170,7 +170,7 @@ The `study_manifest.v2` JSON Schema export includes nested coverage for:
   exact reuse/run counts. Both are separate from whole-artifact resume and
   failed-scenario retry, and reject batch/distributed modes and output aliases.
 - **`mix orbital_dynamics.schema.export --all --directory`** supports checked-in per-contract schema refreshes.
-- **`mix orbital_dynamics.policy.export`** refreshes the complete checked-in built-in policy bundle fixture set.
+- **`mix orbital.policy.export`** refreshes the complete checked-in built-in policy bundle fixture set.
 - **`mix orbital_dynamics.capabilities --format json`** exposes the same public capability catalog artifact for automation without hand-written `mix run -e` wrappers.
 - Study run `--format json` provides an automation-friendly summary after writing the artifact.
 - Test coverage across the current slice.

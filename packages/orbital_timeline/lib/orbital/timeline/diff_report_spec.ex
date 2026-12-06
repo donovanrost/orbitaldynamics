@@ -19,9 +19,7 @@ defmodule Orbital.Timeline.DiffReportSpec do
   field(:unchanged_count, :integer, required: true, min: 0)
   field(:review_required_count, :integer, required: true, min: 0)
 
-  field(:rows, list_of(nested(Orbital.Timeline.ArtifactFragments.DiffRows)),
-    required: true
-  )
+  field(:rows, list_of(nested(Orbital.Timeline.ArtifactFragments.DiffRows)), required: true)
 
   field(:assumptions, :map, required: true)
 

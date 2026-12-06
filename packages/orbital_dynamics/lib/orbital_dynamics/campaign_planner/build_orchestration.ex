@@ -4,7 +4,14 @@ defmodule OrbitalDynamics.CampaignPlanner.BuildOrchestration do
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.CampaignPlanner.RowFields
 
-  alias Orbital.Contacts.{ContactPlanning.ContactAllocation, ContactPlanning.ContactContention, GroundNetwork.ContactFilter, ContactPlanning.ContactIntent, ContactPlanning.LinkCapacity, GroundNetwork.StationCalendar}
+  alias Orbital.Contacts.{
+    ContactPlanning.ContactAllocation,
+    ContactPlanning.ContactContention,
+    GroundNetwork.ContactFilter,
+    ContactPlanning.ContactIntent,
+    ContactPlanning.LinkCapacity,
+    GroundNetwork.StationCalendar
+  }
 
   alias OrbitalDynamics.Constraints.CampaignLocal, as: CampaignLocalConstraint
 

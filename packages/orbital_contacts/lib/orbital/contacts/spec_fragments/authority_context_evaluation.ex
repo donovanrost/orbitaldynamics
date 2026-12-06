@@ -25,9 +25,7 @@ defmodule Orbital.Contacts.SpecFragments.AuthorityContextEvaluation do
 
   field(:reason, :string, required: true, min: 1)
 
-  field(:provenance, nested(Orbital.Contacts.SpecFragments.Provenance),
-    required: true
-  )
+  field(:provenance, nested(Orbital.Contacts.SpecFragments.Provenance), required: true)
 
   field(:authority_context_id, :string, pattern: "^authority_context:[0-9a-f]{64}$")
   field(:authority_source, :string, min: 1)

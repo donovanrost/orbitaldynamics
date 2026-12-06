@@ -1,7 +1,14 @@
 defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
   @moduledoc false
 
-  alias Orbital.Timeline.Feedback.{ArtifactValue, ExecutionUncertainty, FeedbackAggregation, OutcomeValue, SuccessFactor, Throughput}
+  alias Orbital.Timeline.Feedback.{
+    ArtifactValue,
+    ExecutionUncertainty,
+    FeedbackAggregation,
+    OutcomeValue,
+    SuccessFactor,
+    Throughput
+  }
 
   def demand(rows) do
     rows

@@ -103,7 +103,11 @@ defmodule Orbital.Governance.Policy.PolicyDecisionSpec do
   end
 
   field(:assumptions, :map, schema: %{"additionalProperties" => true})
-  field(:model_limits, list_of(enum({Orbital.Governance.Policy, :capabilities, [], :known_limits})))
+
+  field(
+    :model_limits,
+    list_of(enum({Orbital.Governance.Policy, :capabilities, [], :known_limits}))
+  )
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): the cross-field, replay and nested-contract
   # checks still live in the hand-written validator. Primitive field checks are derived above

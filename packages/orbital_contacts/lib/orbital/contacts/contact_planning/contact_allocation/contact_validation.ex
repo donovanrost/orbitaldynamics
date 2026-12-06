@@ -3,7 +3,10 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.ContactValidation d
 
   alias Orbital.Contacts.ContactIdentity
 
-  alias Orbital.Contacts.ContactPlanning.ContactAllocation.{StationCapacityEvidence, ThroughputEvidence}
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation.{
+    StationCapacityEvidence,
+    ThroughputEvidence
+  }
 
   @terminal_contact_statuses ~w(canceled cancelled completed executed failed missed partial rejected)
 

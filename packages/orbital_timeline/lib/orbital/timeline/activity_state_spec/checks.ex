@@ -3,7 +3,12 @@ defmodule Orbital.Timeline.ActivityStateSpec.Checks do
 
   alias Orbital.Timeline.FeedbackVocabulary
 
-  alias Orbital.{Activity.Contracts.ActivityContextContracts, Timeline.Contracts.LifecycleTransitionContracts, Timeline.Contracts.ProtectionDecisionContracts, Timeline.Contracts.ReconciliationRowContracts}
+  alias Orbital.{
+    Activity.Contracts.ActivityContextContracts,
+    Timeline.Contracts.LifecycleTransitionContracts,
+    Timeline.Contracts.ProtectionDecisionContracts,
+    Timeline.Contracts.ReconciliationRowContracts
+  }
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
