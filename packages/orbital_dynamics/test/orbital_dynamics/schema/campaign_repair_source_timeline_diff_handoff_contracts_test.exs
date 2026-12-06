@@ -3,7 +3,7 @@ Code.require_file("../campaign_planner/support.exs", __DIR__)
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.TestSupport
+  alias Orbital.Campaign.Planner.TestSupport
 
   @repair_source_timeline_diff "campaign_repair.source_timeline_diff_report.rows"
 

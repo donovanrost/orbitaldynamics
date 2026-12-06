@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixt
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthority
+  alias Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidenceAuthority
 
   import OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures,
     only: [

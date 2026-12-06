@@ -3,7 +3,7 @@ Code.require_file("../campaign_planner/support.exs", __DIR__)
 defmodule OrbitalDynamics.Schema.CampaignRepairConstraintHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.TestSupport
+  alias Orbital.Campaign.Planner.TestSupport
 
   @repair_source_constraint "campaign_repair.source_constraint_report.rows"
 

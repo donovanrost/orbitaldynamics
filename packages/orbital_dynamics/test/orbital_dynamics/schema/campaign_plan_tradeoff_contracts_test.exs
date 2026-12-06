@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.ScoreReports
+  alias Orbital.Campaign.Planner.ScoreReports
 
   setup do
     artifact =
@@ -41,14 +41,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
       ScoreReports.objective_tradeoff_report(
         timelines,
         policy,
-        OrbitalDynamics.CampaignPlanner.score_report_model_limits()
+        Orbital.Campaign.Planner.score_report_model_limits()
       )
 
     score_term_report =
       ScoreReports.score_term_report(
         timelines,
         get_in(artifact, ["score_term_report", "assumptions", "policy"]),
-        OrbitalDynamics.CampaignPlanner.score_report_model_limits()
+        Orbital.Campaign.Planner.score_report_model_limits()
       )
 
     artifact =
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
   end
 
   test "validates empty ranked timeline explanations", %{artifact: artifact} do
-    limits = OrbitalDynamics.CampaignPlanner.score_report_model_limits()
+    limits = Orbital.Campaign.Planner.score_report_model_limits()
 
     artifact =
       artifact
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTradeoffContractsTest do
   end
 
   defp optimizer_contract(artifact, timelines) do
-    OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract.build(
+    Orbital.Campaign.Planner.GreedyOptimizerContract.build(
       artifact["candidate_activities"],
       timelines,
       plan_id: artifact["plan_id"],

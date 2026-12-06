@@ -338,7 +338,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
               }
             },
             "hard_eligibility": {
-              "builder": "OrbitalDynamics.CampaignPlanner.LocalSearchSupport.hard_feasibility/1",
+              "builder": "Orbital.Campaign.Planner.LocalSearchSupport.hard_feasibility/1",
               "expected_evidence_registry_id": "local_search_source_evidence_registry:ec5bbbd3e9738f3f328db008c3005af490c59eb9008292cacd94db7c74823f83",
               "common_parameters": {
                 "timeline_activity_state_pressure_penalty": 0.0,
@@ -533,5 +533,5 @@ The schema exports are compatibility views; executable Elixir validators remain
 the semantic source of truth. A capability or schema-version mismatch is a
 compatibility review, not an instruction to rewrite generated schemas in place.
 Campaign outputs are artifact-only handoffs. Use
-`OrbitalDynamics.Cadence.dry_run/3` with an explicit no-write adapter for
+`Orbital.Cadence.dry_run/3` with an explicit no-write adapter for
 consumer conformance; this workflow does not approve or import anything.

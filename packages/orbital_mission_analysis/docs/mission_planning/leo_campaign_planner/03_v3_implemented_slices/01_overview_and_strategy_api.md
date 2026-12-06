@@ -17,7 +17,7 @@ manifests when different futures need different candidate sets,
 feasibility-check urgent target additions against candidate windows, and
 explain recommendations in operator-facing terms.
 
-The public API is `OrbitalDynamics.CampaignPlanner.strategy/1`. It accepts a map
+The public API is `Orbital.Campaign.Planner.strategy/1`. It accepts a map
 with:
 
 - `prior_plan`: a V1 `campaign_plan`, or a V2 repair artifact that carries

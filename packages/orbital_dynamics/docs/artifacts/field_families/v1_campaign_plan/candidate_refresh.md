@@ -175,10 +175,10 @@ It also emits `refresh_budget_report.v1` after contact, resource, and effective
 allocation filtering.
 The embedded `candidate_diff_report.v1`, `freshness_report.v1`, and
 `refresh_budget_report.v1` subreports carry schema-visible `model_limits`
-copied from `OrbitalDynamics.CandidateRefresh.capabilities/0`, matching the
+copied from `Orbital.Campaign.CandidateRefresh.capabilities/0`, matching the
 parent artifact boundary when those subreports are reviewed or imported on
 their own. Executable validation checks those subreport `model_limits` against
-`OrbitalDynamics.CandidateRefresh.model_limits/0` so stale candidate-refresh
+`Orbital.Campaign.CandidateRefresh.model_limits/0` so stale candidate-refresh
 trust-boundary declarations fail validation. The parent and subreport JSON
 Schema exports now constrain those model limits as exact string sets, including
 embedded candidate-refresh subreports, so import gates can detect drift without

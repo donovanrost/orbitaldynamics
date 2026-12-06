@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   use ExUnit.Case, async: false
 
   alias Orbital.Governance.AuthorityContext
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.Cadence
-  alias OrbitalDynamics.Cadence.Adapter
-  alias OrbitalDynamics.Cadence.OuterAdmission
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Cadence
+  alias Orbital.Cadence.Adapter
+  alias Orbital.Cadence.OuterAdmission
 
   defmodule AdapterFixture do
     def capabilities do
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule InMemoryFakeAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     @impl true
     def capabilities do
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule UnsupportedCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     @impl true
     def capabilities do
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule LifecycleAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.AdapterFixture
 
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule NeverReturningCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.{
       AdapterFixture,
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule TrappingCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.{
       AdapterFixture,
@@ -221,7 +221,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule SilentTrappingCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.LifecycleAdapter
 
@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule SlowCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.{
       AdapterFixture,
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule ExceptionCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.{
       AdapterFixture,
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule ThrowingCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.{
       AdapterFixture,
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule ExitingCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.{
       AdapterFixture,
@@ -315,7 +315,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defmodule DyingCapabilitiesAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     alias OrbitalDynamics.CadenceConsumerConformanceTest.{
       AdapterFixture,
@@ -912,7 +912,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     refute Process.alive?(worker)
     assert Process.alive?(self())
 
-    refute_receive {{OrbitalDynamics.Cadence.ConsumerConformance, :bounded_callback, _ref},
+    refute_receive {{Orbital.Cadence.ConsumerConformance, :bounded_callback, _ref},
                     _outcome},
                    20
 
@@ -1051,7 +1051,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert_process_dead(retry_capabilities_worker)
     assert_process_dead(retry_dry_run_worker)
 
-    refute_receive {{OrbitalDynamics.Cadence.ConsumerConformance, :bounded_callback, _ref},
+    refute_receive {{Orbital.Cadence.ConsumerConformance, :bounded_callback, _ref},
                     _outcome},
                    50
 
@@ -1648,7 +1648,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       {:dictionary, dictionary} ->
         case List.keyfind(
                dictionary,
-               {OrbitalDynamics.Cadence.ConsumerConformance, :bounded_lifecycle_role},
+               {Orbital.Cadence.ConsumerConformance, :bounded_lifecycle_role},
                0
              ) do
           {_key, role} -> role
@@ -1692,7 +1692,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defp assert_no_lifecycle_messages(processes) do
-    conformance = OrbitalDynamics.Cadence.ConsumerConformance
+    conformance = Orbital.Cadence.ConsumerConformance
 
     refute_receive {{^conformance, :bounded_callback, _ref}, _kind, _one}, 20
     refute_receive {{^conformance, :bounded_callback, _ref}, _kind, _one, _two}, 20

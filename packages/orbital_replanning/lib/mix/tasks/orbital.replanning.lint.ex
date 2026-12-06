@@ -22,7 +22,7 @@ defmodule Mix.Tasks.Orbital.Replanning.Lint do
     format = Keyword.fetch!(opts, :format)
 
     report =
-      OrbitalDynamics.Replanning.request_validation_report(
+      Orbital.Replanning.request_validation_report(
         type,
         request_path,
         Keyword.take(opts, [:base_path])

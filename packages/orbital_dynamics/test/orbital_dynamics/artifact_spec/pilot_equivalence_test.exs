@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.ArtifactSpec.PilotEquivalenceTest do
   alias Orbital.Contacts.ContactPlanning.ContactAllocation.ReportSpec,
     as: ContactAllocationReportSpec
 
-  alias OrbitalDynamics.Contracts.CampaignPlanSpec
+  alias Orbital.Campaign.Contracts.CampaignPlanSpec
 
   import Orbital.Artifact.TestHelpers
 

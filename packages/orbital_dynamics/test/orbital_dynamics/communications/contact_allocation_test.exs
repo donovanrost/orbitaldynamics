@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactAllocationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.HandoffManifest
+  alias Orbital.Review.OperatorReview
+  alias Orbital.Review.HandoffManifest
   alias Orbital.Contacts.ContactPlanning.{ContactAllocation, ContactContention}
   alias OrbitalDynamics.Schema
 
@@ -3064,7 +3064,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
       "contact_allocation_provider_reservation_request_summary" => summary
     }
 
-    review = OrbitalDynamics.OperatorReview.from_artifact(candidate_refresh)
+    review = Orbital.Review.OperatorReview.from_artifact(candidate_refresh)
 
     assert %{
              "action" => "review_provider_reservation_request",
@@ -3091,7 +3091,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
                    &1["review_type"] == "contact_allocation_review")
              )
 
-    manifest = OrbitalDynamics.HandoffManifest.manifest(candidate_refresh)
+    manifest = Orbital.Review.HandoffManifest.manifest(candidate_refresh)
 
     assert %{
              "import_action" => "review_provider_reservation_request",

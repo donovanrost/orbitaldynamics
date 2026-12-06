@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionResolutionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
+  alias Orbital.Review.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source contact contention resolution reports become operator review rows" do
     artifact = %{

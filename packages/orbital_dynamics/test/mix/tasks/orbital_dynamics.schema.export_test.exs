@@ -3517,7 +3517,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "accepted_snapshot_horizon_and_quality_freshness"
 
     assert get_in(schemas, ["freshness_report.v1", "properties", "model_limits", "const"]) ==
-             OrbitalDynamics.CandidateRefresh.model_limits()
+             Orbital.Campaign.CandidateRefresh.model_limits()
 
     assert Map.has_key?(schemas, "invalidated_candidate.v1")
     assert Map.has_key?(schemas, "refresh_budget_report.v1")
@@ -3547,7 +3547,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "model_limits",
              "const"
-           ]) == OrbitalDynamics.CandidateRefresh.model_limits()
+           ]) == Orbital.Campaign.CandidateRefresh.model_limits()
 
     assert get_in(schemas, [
              "refresh_budget_report.v1",
@@ -6303,7 +6303,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "import_action",
              "enum"
-           ]) == OrbitalDynamics.HandoffManifest.capability().import_actions
+           ]) == Orbital.Review.HandoffManifest.capability().import_actions
 
     operational_readiness_analysis_context_paths = [
       {"operational_readiness_report.v2", ["properties", "gates", "items", "properties"]},
@@ -6458,7 +6458,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       assert get_in(
                schemas,
                [contract_name | path] ++ ["analysis_mode", "enum"]
-             ) == OrbitalDynamics.OperationalReadiness.capabilities().analysis_modes
+             ) == Orbital.Review.OperationalReadiness.capabilities().analysis_modes
 
       assert get_in(
                schemas,
@@ -6544,7 +6544,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                schemas,
                [contract_name | path] ++
                  ["source_operational_readiness_report", "properties", "readiness_level", "enum"]
-             ) == OrbitalDynamics.OperationalReadiness.capabilities().readiness_levels
+             ) == Orbital.Review.OperationalReadiness.capabilities().readiness_levels
 
       assert get_in(
                schemas,
@@ -6555,13 +6555,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                    "import_classification",
                    "enum"
                  ]
-             ) == OrbitalDynamics.OperationalReadiness.capabilities().import_classifications
+             ) == Orbital.Review.OperationalReadiness.capabilities().import_classifications
 
       assert get_in(
                schemas,
                [contract_name | path] ++
                  ["source_operational_readiness_report", "properties", "status", "enum"]
-             ) == OrbitalDynamics.OperationalReadiness.capabilities().gate_statuses
+             ) == Orbital.Review.OperationalReadiness.capabilities().gate_statuses
 
       Enum.each(
         ~w(gate_count passed_gate_count review_gate_count analysis_gate_count blocked_gate_count),
@@ -6596,7 +6596,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                schemas,
                [contract_name | path] ++
                  ["source_quality_gate_report", "properties", "readiness_level", "enum"]
-             ) == OrbitalDynamics.OperationalReadiness.capabilities().readiness_levels
+             ) == Orbital.Review.OperationalReadiness.capabilities().readiness_levels
 
       assert get_in(
                schemas,
@@ -7126,7 +7126,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "import_status",
              "enum"
-           ]) == OrbitalDynamics.HandoffManifest.capability().import_statuses
+           ]) == Orbital.Review.HandoffManifest.capability().import_statuses
 
     Enum.each(
       [
@@ -7143,7 +7143,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "properties",
                  status_field,
                  "enum"
-               ]) == OrbitalDynamics.HandoffManifest.capability().scheduler_handoff_statuses
+               ]) == Orbital.Review.HandoffManifest.capability().scheduler_handoff_statuses
       end
     )
 
@@ -7155,7 +7155,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "source_review_type",
              "enum"
-           ]) == OrbitalDynamics.HandoffManifest.capability().source_review_types
+           ]) == Orbital.Review.HandoffManifest.capability().source_review_types
 
     assert get_in(schemas, [
              "scheduler_handoff_manifest.v2",
@@ -7167,7 +7167,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "review_type",
              "enum"
-           ]) == OrbitalDynamics.HandoffManifest.capability().source_review_types
+           ]) == Orbital.Review.HandoffManifest.capability().source_review_types
 
     stable_id_pattern = OrbitalDynamics.Schema.identity_policy()["stable_id_pattern"]
 
@@ -8227,13 +8227,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
   end
 
   defp scheduler_handoff_manifest_model_limits do
-    OrbitalDynamics.HandoffManifest.capability()
+    Orbital.Review.HandoffManifest.capability()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end
 
   defp operational_readiness_model_limits do
-    OrbitalDynamics.OperationalReadiness.capabilities()
+    Orbital.Review.OperationalReadiness.capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end

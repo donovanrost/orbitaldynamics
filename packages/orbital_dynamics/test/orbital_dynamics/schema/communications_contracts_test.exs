@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Campaign.Planner, as: CampaignPlanner
   alias Orbital.Contacts.ContactPlanning.ContactContention
   alias Orbital.Contacts.ContactPlanning.LinkCapacity
   alias Orbital.Foundation.Epoch

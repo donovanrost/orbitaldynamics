@@ -1,5 +1,5 @@
-defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsFixture do
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+defmodule Orbital.Campaign.Planner.StrategyRecommendationPressureEventsFixture do
+  import Orbital.Campaign.Planner.TestSupport
 
   def artifact(opts \\ []) do
     prior_plan =

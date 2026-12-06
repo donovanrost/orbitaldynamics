@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ModelAcceptanceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview}
+  alias Orbital.Review.{OperatorReview}
 
   test "model acceptance report source ids fall back through report id generation" do
     assert %{"source_artifact_id" => "model-acceptance:report"} =
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.OperatorReview.ModelAcceptanceTest do
       )
 
     package = OperatorReview.from_model_acceptance_report(report)
-    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
+    assert Orbital.Review.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "model_acceptance_report.v1",

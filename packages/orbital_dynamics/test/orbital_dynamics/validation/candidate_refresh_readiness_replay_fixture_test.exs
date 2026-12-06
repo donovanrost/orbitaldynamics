@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
+  alias Orbital.Review.{HandoffManifest, OperatorReview}
 
   import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
     only: [

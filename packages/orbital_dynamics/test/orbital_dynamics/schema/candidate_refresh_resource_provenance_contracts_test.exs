@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshResourceProvenanceContractsTest
     candidate_refresh_properties = candidate_refresh_schema["properties"]
 
     assert get_in(candidate_refresh_properties, ["model_limits", "items", "enum"]) ==
-             OrbitalDynamics.CandidateRefresh.model_limits()
+             Orbital.Campaign.CandidateRefresh.model_limits()
 
     assert get_in(candidate_refresh_properties, [
              "candidate_diff_report",

@@ -3,7 +3,7 @@ Code.require_file("../campaign_planner/support.exs", __DIR__)
 defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.TestSupport
+  alias Orbital.Campaign.Planner.TestSupport
 
   @repair_command_window_source "command_window_report.rows"
   @repair_source_command_window_source "campaign_repair.source_command_window_report.rows"

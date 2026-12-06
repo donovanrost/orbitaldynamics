@@ -3,9 +3,9 @@ Code.require_file("../campaign_planner/support.exs", __DIR__)
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactAllocationStationPressureSummaryHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Campaign.Planner.TestSupport
+  alias Orbital.Review.OperatorReview
 
   @plural_prefix "campaign_repair.source_contact_allocation_station_pressure_summaries[0]"
   @plural_source @plural_prefix <> ".review_rows"

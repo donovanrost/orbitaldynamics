@@ -122,7 +122,7 @@ A checked-in standalone `execution_report.v1` fixture now demonstrates a distrib
 
 ## Operational scale targets
 
-Operational scale targets are stated per maturity level through `OrbitalDynamics.OperationalScale`:
+Operational scale targets are stated per maturity level through `Orbital.Bench.OperationalScale`:
 
 - spacecraft count supported by a fixed-horizon campaign plan,
 - planning horizon and output cadence,

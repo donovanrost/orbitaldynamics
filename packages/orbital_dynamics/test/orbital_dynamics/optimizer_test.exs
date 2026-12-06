@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OptimizerTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.LocalSearchSelection
+  alias Orbital.Campaign.Planner.LocalSearchSelection
 
   test "declares optimizer contract capabilities" do
     assert %{
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     ]
 
     contract =
-      OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract.build(candidates, timelines,
+      Orbital.Campaign.Planner.GreedyOptimizerContract.build(candidates, timelines,
         plan_id: "campaign_plan:leo",
         constraints: %{"max_timeline_activities" => 2},
         scoring_policy: %{"target_value_weight" => 1.0}

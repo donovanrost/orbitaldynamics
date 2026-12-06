@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.Schema.ReadinessContractsTest do
                &(&1["gate_id"] == "resource_availability")
              )
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary(
+    assert Orbital.Review.OperationalReadiness.quality_gate_unavailable_resource_summary(
              quality_gate_report
            ) == unavailable_resource_summary
 

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
+  alias Orbital.Review.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source link capacity reports become operator review rows" do
     artifact = %{
@@ -540,7 +540,7 @@ defmodule OrbitalDynamics.OperatorReview.LinkCapacityTest do
 
     package = OperatorReview.from_link_capacity_report(report)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
+    assert Orbital.Review.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "link_capacity_report.v2",

@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSummaryHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.OperatorReview.ResourceProjection
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
+  alias Orbital.Review.OperatorReview.ResourceProjection
 
   @field "source_resource_projection_flow_summary"
   @source "campaign_repair.source_resource_projection_flow_summary.projected_resources"

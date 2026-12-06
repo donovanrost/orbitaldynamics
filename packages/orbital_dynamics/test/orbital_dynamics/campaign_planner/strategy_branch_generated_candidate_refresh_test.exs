@@ -3,9 +3,9 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchGeneratedCandidateRefreshTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
-  alias OrbitalDynamics.{CandidateRefresh}
+  alias Orbital.Campaign.{CandidateRefresh}
 
   test "strategy can execute a branch candidate refresh request before repair" do
     prior_plan =

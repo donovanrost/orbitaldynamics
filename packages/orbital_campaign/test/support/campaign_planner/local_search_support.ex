@@ -1,6 +1,6 @@
-defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSupport do
+defmodule Orbital.Campaign.Planner.LocalSearchSupport do
   alias Orbital.{Foundation.Epoch, Studies.ResultSet}
-  alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
+  alias Orbital.CampaignEvidence.SourceEvidenceRegistry
   alias Orbital.Optimization.Search.Local
 
   def campaign do
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CampaignPlanner.LocalSearchSupport do
   def alternatives(opts \\ []) do
     seed =
       campaign()["scoring_policy"]
-      |> Map.take(OrbitalDynamics.CampaignPlanner.LocalSearchSelection.numeric_policy_keys())
+      |> Map.take(Orbital.Campaign.Planner.LocalSearchSelection.numeric_policy_keys())
 
     defaults = [
       steps: %{"target_value_weight" => 1.0},

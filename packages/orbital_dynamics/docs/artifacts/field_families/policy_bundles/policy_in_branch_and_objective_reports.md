@@ -197,7 +197,7 @@ and score, violation severity, pass/fail/warning status, and schema-visible
 constraints can declare `severity: "warning"` so numeric threshold violations
 become warning gates; missing or nil metric values remain failures. Campaign
 and repair-local constraint reports are produced by
-`OrbitalDynamics.Constraints.CampaignLocal` and can evaluate planning-grade
+`Orbital.Campaign.Constraints.CampaignLocal` and can evaluate planning-grade
 resource projection margin thresholds (`min_projected_storage_margin`,
 `min_projected_downlink_margin`, and `min_projected_power_margin`) when a
 `resource_projection_report.v2` is available, preserving spacecraft/resource
@@ -229,10 +229,10 @@ conditional exact `model_limits` constraints for the known
 `artifact_metric_threshold`, `campaign_planner_local_constraint_summary`, and
 `campaign_repair_local_constraint_summary` models while leaving future
 constraint models extensible.
-`OrbitalDynamics.Constraints.ArtifactMetric.evaluate_all/2` and
-`OrbitalDynamics.Constraints.ArtifactMetric.report/2` expose the same
+`Orbital.Campaign.Constraints.ArtifactMetric.evaluate_all/2` and
+`Orbital.Campaign.Constraints.ArtifactMetric.report/2` expose the same
 artifact-only constraint behavior through the top-level public API.
-`OrbitalDynamics.Constraints.CampaignLocal.report/6` does the same for the
+`Orbital.Campaign.Constraints.CampaignLocal.report/6` does the same for the
 campaign-local row model, so callers do not need to depend on campaign planner
 internals. For embedded campaign artifacts, `constraint_count` remains the
 declared/evaluated constraint-set count and is not reduced to unique row IDs.

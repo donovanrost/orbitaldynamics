@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.OperationalReadinessTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
+  alias Orbital.Review.HandoffManifest
   alias Orbital.Contacts.GroundNetwork.StationCalendar
-  alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.OperationalReadiness
+  alias Orbital.Review.OperatorReview
+  alias Orbital.Review.OperationalReadiness
   alias Orbital.Resources.ResourceProjection
   alias OrbitalDynamics.Schema
   alias Orbital.Timeline
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   test "classifies ready scheduler handoff evidence as importable" do
     report = OperationalReadiness.report(ready_manifest())
 
-    assert OrbitalDynamics.OperationalReadiness.report(ready_manifest()) == report
+    assert Orbital.Review.OperationalReadiness.report(ready_manifest()) == report
 
     assert %{
              "schema_contract" => "operational_readiness_report.v2",
@@ -302,7 +302,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = importable
 
-    assert OrbitalDynamics.OperationalReadiness.import_eligibility(ready_manifest()) ==
+    assert Orbital.Review.OperationalReadiness.import_eligibility(ready_manifest()) ==
              importable
 
     assert {:ok, %{"schema_contract" => "operational_import_eligibility_summary.v2"}} =
@@ -473,7 +473,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              "scheduler_handoff"
            ]
 
-    assert OrbitalDynamics.OperationalReadiness.gate_summary(analysis_report) ==
+    assert Orbital.Review.OperationalReadiness.gate_summary(analysis_report) ==
              summary
 
     assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
@@ -566,7 +566,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
     summary =
       OperationalReadiness.execution_boundary_summary(ready_manifest(), mode: :trade_study)
 
-    assert OrbitalDynamics.OperationalReadiness.execution_boundary_summary(ready_manifest(),
+    assert Orbital.Review.OperationalReadiness.execution_boundary_summary(ready_manifest(),
              mode: :trade_study
            ) == summary
 
@@ -1179,18 +1179,18 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
 
     report = OperationalReadiness.quality_gate_report(readiness_report)
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_report(readiness_report) ==
+    assert Orbital.Review.OperationalReadiness.quality_gate_report(readiness_report) ==
              report
 
     assert OperationalReadiness.quality_gate_report(report) == report
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_report(report) == report
+    assert Orbital.Review.OperationalReadiness.quality_gate_report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert OperationalReadiness.quality_gate_report(atom_keyed_report) == report
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_report(atom_keyed_report) ==
+    assert Orbital.Review.OperationalReadiness.quality_gate_report(atom_keyed_report) ==
              report
 
     assert %{
@@ -1400,10 +1400,10 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = quality_gate_summary = OperationalReadiness.quality_gate_summary(report)
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_summary(report) ==
+    assert Orbital.Review.OperationalReadiness.quality_gate_summary(report) ==
              quality_gate_summary
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_summary(readiness_report) ==
+    assert Orbital.Review.OperationalReadiness.quality_gate_summary(readiness_report) ==
              quality_gate_summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
@@ -2020,7 +2020,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              operator_training_summary =
              OperationalReadiness.quality_gate_operator_training_summary(quality_report)
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_operator_training_summary(report) ==
+    assert Orbital.Review.OperationalReadiness.quality_gate_operator_training_summary(report) ==
              operator_training_summary
 
     assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
@@ -3129,11 +3129,11 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = quality_summary
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary(
+    assert Orbital.Review.OperationalReadiness.quality_gate_unavailable_resource_summary(
              quality_gate_report
            ) == quality_summary
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary(
+    assert Orbital.Review.OperationalReadiness.quality_gate_unavailable_resource_summary(
              readiness_report
            ) ==
              quality_summary
@@ -3389,11 +3389,11 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              Map.get(import_readiness_summary, "scheduler_handoff_status_ids", []) --
                advertised_statuses.scheduler_handoff_statuses
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary(
+    assert Orbital.Review.OperationalReadiness.quality_gate_import_readiness_summary(
              stale_quality_gate_report
            ) == import_readiness_summary
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary(
+    assert Orbital.Review.OperationalReadiness.quality_gate_import_readiness_summary(
              stale_ready_report
            ) ==
              import_readiness_summary
@@ -3589,11 +3589,11 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
              ]
            } = schema_summary
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_schema_validation_summary(
+    assert Orbital.Review.OperationalReadiness.quality_gate_schema_validation_summary(
              schema_quality_gate_report
            ) == schema_summary
 
-    assert OrbitalDynamics.OperationalReadiness.quality_gate_schema_validation_summary(
+    assert Orbital.Review.OperationalReadiness.quality_gate_schema_validation_summary(
              schema_failed_ready_report
            ) == schema_summary
 
@@ -4020,7 +4020,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   end
 
   defp candidate_rejection_report do
-    OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
+    Orbital.Campaign.Planner.CandidateRejection.candidate_rejection_report(
       [
         %{
           id: :dl_reserved,
@@ -4178,7 +4178,7 @@ defmodule OrbitalDynamics.OperationalReadinessTest do
   defp assert_readiness_review_row(report, action, approval_status) do
     package = OperatorReview.from_operational_readiness_report(report)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
+    assert Orbital.Review.OperatorReview.from_artifact(report) == package
 
     expected_review_count = 1 + Enum.count(report["gates"], &(&1["status"] != "passed"))
 

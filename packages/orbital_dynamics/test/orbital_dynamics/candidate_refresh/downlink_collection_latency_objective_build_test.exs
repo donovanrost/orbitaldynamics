@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.CollectionLatencyObjectiveType
+  alias Orbital.Campaign.CandidateRefresh
+  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema

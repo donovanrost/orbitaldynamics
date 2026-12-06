@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedContactAllocationCapacityPackHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
 
-  alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows,
+  alias Orbital.Review.Families.ContactAllocation.ReviewRows,
     as: ContactAllocation
 
   @source "campaign_repair.contact_allocation_report.reduced_capacity_pack_groups"

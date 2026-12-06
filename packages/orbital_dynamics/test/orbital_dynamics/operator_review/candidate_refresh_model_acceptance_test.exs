@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
+  alias Orbital.Review.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source model acceptance reports become operator review rows" do
     report =

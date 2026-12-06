@@ -43,7 +43,7 @@ for downstream review tooling. Study result artifacts with maneuver recommendati
 the same report for downstream review tooling.
 Standalone `maneuver_recommendation.v1` rows can also be normalized directly
 through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/2`, producing the same
+`Orbital.Review.HandoffManifest.manifest/2`, producing the same
 `maneuver_review` / `review_maneuver` handoff rows without requiring a wrapper
 `maneuver_review_report.v2`. When a result artifact carries both
 `maneuver_recommendations` and an embedded `maneuver_review_report.v2`,

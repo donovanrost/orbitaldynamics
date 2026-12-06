@@ -1,7 +1,9 @@
 defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
+  alias OrbitalDynamics.Schema
 
   test "exports scheduler handoff resource projection evidence row schemas" do
     assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
@@ -154,7 +156,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
   end
 
   test "exports scheduler handoff resource pressure readiness row schemas" do
-    capabilities = OrbitalDynamics.OperationalReadiness.capabilities()
+    capabilities = Orbital.Review.OperationalReadiness.capabilities()
     assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
 
     row_properties = get_in(schema, ["properties", "rows", "items", "properties"])
@@ -200,7 +202,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
                capabilities.gate_statuses
 
       assert get_in(properties, ["scheduler_handoff_status", "enum"]) ==
-               OrbitalDynamics.HandoffManifest.capability().scheduler_handoff_statuses
+               Orbital.Review.HandoffManifest.capability().scheduler_handoff_statuses
 
       for field <- [
             "gate_count",
@@ -704,7 +706,7 @@ defmodule OrbitalDynamics.Schema.SchedulerHandoffContractsTest do
            )
 
     realized_feedback_manifest =
-      OrbitalDynamics.TimelineFeedbackReport.reconcile(
+      Orbital.Review.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "obs_resource_variance_schema",

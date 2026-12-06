@@ -1,13 +1,13 @@
 defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshotTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview}
+  alias Orbital.Review.{OperatorReview}
 
   test "builds realized state snapshot review package from activity rows" do
     snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     package = OperatorReview.from_realized_state_snapshot(snapshot)
-    assert OrbitalDynamics.OperatorReview.from_artifact(snapshot) == package
+    assert Orbital.Review.OperatorReview.from_artifact(snapshot) == package
 
     assert %{
              "source_artifact_type" => "realized_state_snapshot.v2",
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.OperatorReview.RealizedStateSnapshotTest do
     snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     assert [first | _rest] =
-             OrbitalDynamics.OperatorReview.RealizedStateSnapshot.source_rows(
+             Orbital.Review.OperatorReview.RealizedStateSnapshot.source_rows(
                snapshot,
                "campaign_repair.source_realized_state_snapshot"
              )

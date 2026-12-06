@@ -3,7 +3,7 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressureTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
   test "strategy derives branch refresh from mission-state candidate diff reports" do
     mission_state =
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressure
 
   test "strategy derives branch refresh from mission-state candidate rejection reports" do
     rejection_report =
-      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
+      Orbital.Campaign.Planner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :dl_rejected,

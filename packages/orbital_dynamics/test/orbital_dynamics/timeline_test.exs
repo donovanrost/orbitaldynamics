@@ -2,8 +2,8 @@ defmodule OrbitalDynamics.TimelineTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Activity
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
   alias OrbitalDynamics.Schema
   alias Orbital.Timeline
   alias Orbital.Timeline.Feedback, as: TimelineFeedback

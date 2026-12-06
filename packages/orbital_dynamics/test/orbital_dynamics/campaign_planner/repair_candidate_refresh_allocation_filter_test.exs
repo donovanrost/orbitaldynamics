@@ -3,7 +3,7 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilterTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
   test "repair excludes supplied candidate refresh contacts unusable by allocation report" do
     deferred_candidate =

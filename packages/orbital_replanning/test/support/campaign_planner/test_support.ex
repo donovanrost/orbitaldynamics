@@ -1,6 +1,6 @@
-defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
-  alias OrbitalDynamics.Replanning
-  alias OrbitalDynamics.CampaignPlanner.MissionState
+defmodule Orbital.Campaign.Planner.TestSupport do
+  alias Orbital.Replanning
+  alias Orbital.CampaignEvidence.MissionState
 
   def repair(plan_overrides, opts) do
     request =

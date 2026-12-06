@@ -3,7 +3,7 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
   alias Orbital.Governance.AuthorityContext
   alias Orbital.Governance.Policy

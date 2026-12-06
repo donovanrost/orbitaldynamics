@@ -1202,13 +1202,13 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
            ]) == 1
 
     assert get_in(candidate_diff_schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.CandidateRefresh.model_limits()
+             Orbital.Campaign.CandidateRefresh.model_limits()
 
     assert get_in(freshness_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.CandidateRefresh.model_limits()
+             Orbital.Campaign.CandidateRefresh.model_limits()
 
     assert get_in(refresh_budget_schema, ["properties", "model_limits", "const"]) ==
-             OrbitalDynamics.CandidateRefresh.model_limits()
+             Orbital.Campaign.CandidateRefresh.model_limits()
 
     assert get_in(candidate_diff_schema, ["properties", "model", "const"]) ==
              "candidate_id_set_diff_with_semantic_change_reasons"
@@ -1595,7 +1595,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshContractsTest do
         "status" => "current",
         "stale_reasons" => [],
         "unknown_reasons" => [],
-        "model_limits" => OrbitalDynamics.CandidateRefresh.model_limits()
+        "model_limits" => Orbital.Campaign.CandidateRefresh.model_limits()
       },
       "invalidated_candidates" => [
         %{

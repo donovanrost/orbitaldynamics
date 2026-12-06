@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixtures do
   alias Orbital.Evidence
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
 
   import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
     only: [result_set: 1]

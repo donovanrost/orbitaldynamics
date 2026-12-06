@@ -3,8 +3,8 @@ Code.require_file("../campaign_planner/support.exs", __DIR__)
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactFilterHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.OperatorReview.Suppression
+  alias Orbital.Campaign.Planner.TestSupport
+  alias Orbital.Review.OperatorReview.Suppression
 
   @source "campaign_repair.source_contact_filter_report.suppressed_candidates"
 

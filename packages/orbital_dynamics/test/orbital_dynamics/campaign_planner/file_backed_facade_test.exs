@@ -3,15 +3,15 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Campaign.Planner, as: CampaignPlanner
 
-  alias OrbitalDynamics.Replanning
+  alias Orbital.Replanning
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
 
-  alias OrbitalDynamics.CampaignPlanner.ReplanRequest
+  alias Orbital.CampaignEvidence.ReplanRequest
 
   test "strategy accepts ISO generated_at strings from JSON requests" do
     artifact =
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
 
   test "repair accepts checked-in JSON request with source plan reference" do
     artifact =
-      OrbitalDynamics.Replanning.repair_from_file!(
+      Orbital.Replanning.repair_from_file!(
         "studies/leo_constellation_campaign_repair_v2.json"
       )
 
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
   @tag timeout: 180_000
   test "strategy accepts checked-in JSON request with embedded branch candidate refresh" do
     artifact =
-      OrbitalDynamics.Replanning.strategy_from_file!(
+      Orbital.Replanning.strategy_from_file!(
         "studies/leo_constellation_campaign_strategy_v3.json"
       )
 
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
 
     plan_opts = [generated_at: ~U[2026-05-14 00:00:00Z], campaign: campaign]
 
-    assert OrbitalDynamics.CampaignPlanner.build(result_set, plan_opts) ==
+    assert Orbital.Campaign.Planner.build(result_set, plan_opts) ==
              CampaignPlanner.build(result_set, plan_opts)
 
     repair_request = %ReplanRequest{
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
       generated_at: ~U[2026-05-14 00:00:00Z]
     }
 
-    assert OrbitalDynamics.Replanning.repair(repair_request) ==
+    assert Orbital.Replanning.repair(repair_request) ==
              Replanning.repair(repair_request)
 
     strategy_request = %{
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
       generated_at: ~U[2026-05-14 00:00:00Z]
     }
 
-    assert OrbitalDynamics.Replanning.strategy(strategy_request) ==
+    assert Orbital.Replanning.strategy(strategy_request) ==
              Replanning.strategy(strategy_request)
   end
 

@@ -3,9 +3,9 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPressureTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
-  alias OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionPressure
+  alias Orbital.CampaignEvidence.RepairContactContentionResolutionPressure
   alias OrbitalDynamics.Schema
 
   test "maps deferred candidates to sorted unique resolution group IDs" do

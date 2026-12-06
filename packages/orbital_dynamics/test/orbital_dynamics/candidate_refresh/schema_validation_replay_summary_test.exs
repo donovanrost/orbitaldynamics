@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
 
   test "source report summary aggregates schema validation routing maps" do
     refresh = %{
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
              }
            } = replay_summary = CandidateRefresh.schema_validation_replay_summary(refresh)
 
-    assert OrbitalDynamics.CandidateRefresh.schema_validation_replay_summary(refresh) ==
+    assert Orbital.Campaign.CandidateRefresh.schema_validation_replay_summary(refresh) ==
              replay_summary
 
     artifact = %{
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
 
     assert CandidateRefresh.schema_validation_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.CandidateRefresh.schema_validation_replay_summary(artifact) ==
+    assert Orbital.Campaign.CandidateRefresh.schema_validation_replay_summary(artifact) ==
              replay_summary
   end
 
@@ -561,7 +561,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationReplaySummaryTest do
              "source_report_schema_validation_branch_local_remediation_pressure" => true
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert OrbitalDynamics.CandidateRefresh.schema_validation_replay_summary(artifact) ==
+    assert Orbital.Campaign.CandidateRefresh.schema_validation_replay_summary(artifact) ==
              summary
   end
 

@@ -1,6 +1,6 @@
 # Timeline Feedback Report
 
-`OrbitalDynamics.TimelineFeedbackReport.reconcile/2` builds
+`Orbital.Review.TimelineFeedbackReport.reconcile/2` builds
 `timeline_feedback_report.v2` rows by comparing planned activity IDs with
 `realized_activity.v1` feedback. Realized feedback accepts completed, executed,
 partial, missed, failed, delayed, canceled/cancelled, and rejected provider
@@ -458,7 +458,7 @@ report and context fields while preserving the original realized activity row.
 Standalone `realized_activity.v1` rows can be replayed directly by V3 strategy
 as branch-local contact, throughput, observation, command, or maneuver feedback,
 and can be normalized through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/2`; without planned activity context
+`Orbital.Review.HandoffManifest.manifest/2`; without planned activity context
 they are reconciled as `realized_only` feedback and routed to
 `review_unplanned_realization` / `review_realized_feedback` rows.
 Standalone `realized_state_snapshot.v2` rows use the same replay and facade

@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactContentionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
   alias OrbitalDynamics.Schema
   alias Orbital.Contacts.ContactPlanning.ContactContention
 

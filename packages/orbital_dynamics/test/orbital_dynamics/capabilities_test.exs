@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
            ]
 
     assert "template:observe:basic" in catalog.planning.activity_templates.template_ids
-    assert catalog.planning.candidate_refresh == OrbitalDynamics.CandidateRefresh.capabilities()
+    assert catalog.planning.candidate_refresh == Orbital.Campaign.CandidateRefresh.capabilities()
     assert catalog.planning.search.grid == Orbital.Optimization.Search.Grid.capabilities()
     assert catalog.planning.search.local == Orbital.Optimization.Search.Local.capabilities()
 
@@ -100,19 +100,19 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert :contact_intent_summary in catalog.operations.contact_intent.public_facades
     assert :resource_filter_policy in catalog.operations.resource_filter.public_facades
     assert catalog.operations.policy == Orbital.Governance.Policy.capabilities()
-    assert catalog.operations.scheduler_handoff == OrbitalDynamics.HandoffManifest.capabilities()
+    assert catalog.operations.scheduler_handoff == Orbital.Review.HandoffManifest.capabilities()
 
     assert catalog.constraints.artifact_metric ==
-             OrbitalDynamics.Constraints.ArtifactMetric.capabilities()
+             Orbital.Campaign.Constraints.ArtifactMetric.capabilities()
 
     assert catalog.constraints.campaign_local ==
-             OrbitalDynamics.Constraints.CampaignLocal.capabilities()
+             Orbital.Campaign.Constraints.CampaignLocal.capabilities()
 
     assert catalog.validation.schema == Schema.capabilities()
     assert catalog.reporting.result_set == Orbital.Studies.ResultSet.Report.capabilities()
 
     assert catalog.reporting.study_benchmark ==
-             OrbitalDynamics.Benchmark.Study.Report.capabilities()
+             Orbital.Bench.Benchmark.Study.Report.capabilities()
 
     assert catalog.reporting.study_benchmark.public_facades == [:study_benchmark_summary]
 

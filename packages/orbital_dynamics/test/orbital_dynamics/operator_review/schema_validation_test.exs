@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview}
+  alias Orbital.Review.{OperatorReview}
 
   test "schema validation report source ids use generated report ids" do
     assert %{"source_artifact_id" => "schema_validation:campaign_plan.v2:artifact_file:fail"} =
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     package = OperatorReview.from_schema_validation_report(report)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
+    assert Orbital.Review.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "schema_validation_report.v1",
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
 
     package = OperatorReview.from_schema_validation_batch_report(batch)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(batch) == package
+    assert Orbital.Review.OperatorReview.from_artifact(batch) == package
 
     assert %{
              "source_artifact_type" => "schema_validation_batch_report.v1",

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Contracts.CampaignPlanActivitySnapshotContracts
+  alias Orbital.Campaign.Contracts.CampaignPlanActivitySnapshotContracts
 
   setup do
     artifact =
@@ -284,7 +284,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
   end
 
   defp optimizer_contract(artifact, candidates) do
-    OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract.build(
+    Orbital.Campaign.Planner.GreedyOptimizerContract.build(
       candidates,
       artifact["ranked_timelines"],
       plan_id: artifact["plan_id"],

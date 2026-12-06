@@ -8,9 +8,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
 
   import ExUnit.CaptureIO
 
-  alias OrbitalDynamics.Cadence
-  alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: HardSupport
-  alias OrbitalDynamics.CampaignPlanner.TestSupport, as: Support
+  alias Orbital.Cadence
+  alias Orbital.Campaign.Planner.LocalSearchSupport, as: HardSupport
+  alias Orbital.Campaign.Planner.TestSupport, as: Support
   alias OrbitalDynamics.Schema
 
   @workflow_doc "docs/feature_set/level5_workflow.md"
@@ -27,7 +27,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
   }
 
   defmodule ExactNoWriteAdapter do
-    @behaviour OrbitalDynamics.Cadence.Adapter
+    @behaviour Orbital.Cadence.Adapter
 
     @impl true
     def capabilities do
@@ -218,7 +218,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
              "writes" => false
            }
 
-    assert OrbitalDynamics.Cadence.Adapter.behaviour_info(:callbacks) |> Enum.sort() ==
+    assert Orbital.Cadence.Adapter.behaviour_info(:callbacks) |> Enum.sort() ==
              [capabilities: 0, dry_run: 2]
 
     refute function_exported?(ExactNoWriteAdapter, :create, 1)
@@ -489,7 +489,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
           assert source["request_type"] == input["request_type"]
 
           assert %{"status" => "pass", "type" => campaign_type} =
-                   OrbitalDynamics.Replanning.request_validation_report(
+                   Orbital.Replanning.request_validation_report(
                      workflow["campaign_type"],
                      path
                    )

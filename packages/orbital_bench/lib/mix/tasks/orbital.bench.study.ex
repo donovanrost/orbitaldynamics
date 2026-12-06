@@ -16,8 +16,8 @@ defmodule Mix.Tasks.Orbital.Bench.Study do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Benchmark.Study, as: StudyBenchmark
-  alias OrbitalDynamics.Benchmark.Study.Report
+  alias Orbital.Bench.Benchmark.Study, as: StudyBenchmark
+  alias Orbital.Bench.Benchmark.Study.Report
 
   @shortdoc "Benchmarks study execution modes"
 

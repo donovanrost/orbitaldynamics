@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Campaign.CandidateRefresh
+  alias Orbital.Review.OperatorReview
   alias Orbital.Resources.ResourceFilter
   alias OrbitalDynamics.Schema
 
@@ -563,7 +563,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResourceFilterReplaySummaryTest do
 
     assert CandidateRefresh.resource_filter_replay_summary(artifact) == replay_summary
 
-    assert OrbitalDynamics.CandidateRefresh.resource_filter_replay_summary(refresh) ==
+    assert Orbital.Campaign.CandidateRefresh.resource_filter_replay_summary(refresh) ==
              replay_summary
   end
 

@@ -8,7 +8,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest do
 
   alias Orbital.Artifact.SafeOutput
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Schema.StudyManifest.{FieldReference, SchemaDocument}
+  alias Orbital.Studies.Manifest.FieldReference
+  alias OrbitalDynamics.Schema.StudyManifest.SchemaDocument
   alias Orbital.Studies.Manifest
 
   @doc "Exports the accepted study manifest shape as a JSON Schema document."

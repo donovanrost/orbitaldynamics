@@ -211,7 +211,7 @@ defmodule Orbital.Timeline.Feedback do
   @doc """
   Builds a deterministic feedback reconciliation report: planned and realized
   rows matched, with their summaries, without the operator review package and
-  scheduler handoff manifest that `OrbitalDynamics.TimelineFeedbackReport.reconcile/3`
+  scheduler handoff manifest that `Orbital.Review.TimelineFeedbackReport.reconcile/3`
   adds to make a complete `timeline_feedback_report.v2`.
   """
   def reconciliation(planned_activities, realized_activities, opts \\ [])

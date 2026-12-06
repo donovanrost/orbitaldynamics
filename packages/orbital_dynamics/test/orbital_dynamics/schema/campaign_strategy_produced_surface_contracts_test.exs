@@ -4,11 +4,11 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   # Full-artifact mutation matrices belong to the complete regression run.
   @moduletag :exhaustive
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.CampaignPlanner.BranchComparisonReport
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Replanning.BranchComparisonReport
+  alias Orbital.Review.OperatorReview
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts
+  alias Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts
 
   @produced_fields ~w(
     source_repair_id

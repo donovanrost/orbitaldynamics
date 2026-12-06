@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.Schema.CampaignPlanProposedContactContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization
-  alias OrbitalDynamics.Contracts.CampaignPlanProposedContactContracts
+  alias Orbital.CampaignEvidence.DownlinkActivityNormalization
+  alias Orbital.Campaign.Contracts.CampaignPlanProposedContactContracts
 
   setup do
     artifact =

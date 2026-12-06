@@ -20,7 +20,7 @@ defmodule OrbitalBench.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      env: [artifact_catalogs: [OrbitalDynamics.Benchmark.ArtifactCatalog]]
+      env: [artifact_catalogs: [Orbital.Bench.ArtifactCatalog]]
     ]
   end
 

@@ -3,7 +3,7 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.StrategyValidationRefreshBudgetRecommendationTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
   test "strategy recommendation skips branches blocked by schema validation errors by default" do
     prior_plan =

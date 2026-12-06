@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSchedulerHandoffContractsTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Contracts.CampaignRepairSchedulerHandoffContracts
+  alias Orbital.Replanning.Contracts.CampaignRepairSchedulerHandoffContracts
 
   setup do
     %{artifact: read_json!("study_results/campaign_repair_readiness_source_handoff_v2.json")}

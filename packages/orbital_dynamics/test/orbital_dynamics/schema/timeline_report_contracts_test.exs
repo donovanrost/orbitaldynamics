@@ -1123,8 +1123,8 @@ defmodule OrbitalDynamics.Schema.TimelineReportContractsTest do
       "assumptions" => %{"execution_boundary" => "artifact_only_no_schedule_mutation"}
     }
 
-    review = OrbitalDynamics.OperatorReview.from_timeline_transition_application_report(report)
-    manifest = OrbitalDynamics.HandoffManifest.from_timeline_transition_application_report(report)
+    review = Orbital.Review.OperatorReview.from_timeline_transition_application_report(report)
+    manifest = Orbital.Review.HandoffManifest.from_timeline_transition_application_report(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Orbital.Artifact.Catalog.validate(review)

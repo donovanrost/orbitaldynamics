@@ -61,7 +61,7 @@ reserved-station conflicts.
 
 - Standalone candidate-refresh artifacts can be normalized through
   `OrbitalDynamics.operator_review_package/1` and
-  `OrbitalDynamics.HandoffManifest.manifest/2`. This lifts the following into
+  `Orbital.Review.HandoffManifest.manifest/2`. This lifts the following into
   **artifact-only** review/import queues:
   - refresh contact intents
   - contact-allocation rows
@@ -341,7 +341,7 @@ summaries, and hold import-readiness summaries inside candidate-refresh
 wrapper-qualified source paths and list indexes.
 
 `CandidateRefresh.station_reservation_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.station_reservation_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.station_reservation_replay_summary/1` expose
 that same provenance as a compact branch-local replay summary. It preserves
 station-reservation contract, count, row-count, paths, affected-contact and
 provider-contention counts,
@@ -606,7 +606,7 @@ replayed summary before it can suppress matching candidates.
 ## Source-report summary index
 
 `CandidateRefresh.source_report_summary/1` and
-`OrbitalDynamics.CandidateRefresh.source_report_summary/1` expose a compact,
+`Orbital.Campaign.CandidateRefresh.source_report_summary/1` expose a compact,
 **artifact-only** index of the same source-report provenance from either a
 refresh request or built artifact. It includes family, contract, path,
 row-count, and report/row-count maps by family, contract, and trust-boundary
@@ -669,7 +669,7 @@ trust-boundary-status grouped counterparts, preserve explicit zero count fields
 for declared families, but omit families whose count field is missing or nil.
 
 `CandidateRefresh.operational_readiness_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.operational_readiness_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.operational_readiness_replay_summary/1`
 expose the operational-readiness slice of that provenance as a branch-local
 replay summary. It preserves top-level source-report contract/count/path
 rollups, source readiness paths, readiness/import/status maps, gate counts,
@@ -721,7 +721,7 @@ Capability metadata advertises `operational_readiness_report` as an accepted
 CandidateRefresh input alongside operational-readiness replay provenance.
 
 `CandidateRefresh.candidate_diff_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.candidate_diff_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.candidate_diff_replay_summary/1` expose the
 candidate-diff slice as a branch-local replay summary. It preserves source diff
 contract, count, row-count, paths, retained/new/invalidated counts,
 diff/invalidated/semantic-change reason maps, changed-field maps,
@@ -761,7 +761,7 @@ Capability metadata advertises `candidate_diff_report` as an accepted
 CandidateRefresh input alongside candidate-diff replay provenance.
 
 `CandidateRefresh.candidate_rejection_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.candidate_rejection_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.candidate_rejection_replay_summary/1` expose
 the candidate-rejection slice as a branch-local replay summary. It preserves
 source report contract, count, row-count, paths,
 rejected/reviewable/invalid-input counts, rejection reason and required-action
@@ -804,7 +804,7 @@ Capability metadata advertises `candidate_rejection_report` as an accepted
 CandidateRefresh input alongside candidate-rejection replay provenance.
 
 `CandidateRefresh.provider_counteroffer_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.provider_counteroffer_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.provider_counteroffer_replay_summary/1`
 expose the provider-counteroffer slice as a branch-local replay summary. It
 preserves source report contract, count, row-count, paths, reviewable counts,
 cost/timing/lock counters, status/action maps, import-readiness
@@ -842,7 +842,7 @@ explicit contract, but does not synthesize count, row-count, or path identity
 rollups unless both identity counts are present and non-nil.
 
 `CandidateRefresh.contact_contention_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.contact_contention_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.contact_contention_replay_summary/1` expose
 the contact-contention slice as a branch-local replay summary. It preserves
 source report contract, count, row-count, paths, conflict-group and
 invalid-contact-input counts, invalid contact input IDs, resource-scope maps,
@@ -895,7 +895,7 @@ Capability metadata advertises `contact_contention_report` as an accepted
 CandidateRefresh input alongside contact-contention replay provenance.
 
 `CandidateRefresh.contact_contention_resolution_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.contact_contention_resolution_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.contact_contention_resolution_replay_summary/1`
 expose the contact-contention-resolution slice as a branch-local replay summary.
 It preserves source resolution contract, count, row-count, paths,
 recommendation/deferred-contact counts,
@@ -985,7 +985,7 @@ preserve the declared contract, but omit flattened count, row-count, and path
 fields until both identity counts are present.
 
 `CandidateRefresh.contact_allocation_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.contact_allocation_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.contact_allocation_replay_summary/1` expose
 the contact-allocation slice as a branch-local replay summary. It preserves
 source allocation contract, count, row-count, paths, blocked/deferred row
 counts, declared allocation-status maps, effective allocation-status maps,
@@ -1265,7 +1265,7 @@ When contact-allocation provenance is absent, the replay summary omits the
 contract field rather than defaulting to `contact_allocation_report.v2`.
 
 `CandidateRefresh.link_capacity_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.link_capacity_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.link_capacity_replay_summary/1` expose the
 link-capacity slice as a branch-local replay summary. It preserves source
 link-capacity contract, count, row-count, paths, selected/actual shortfall and
 actual-throughput row counts, selected/actual/unused capacity-adjusted
@@ -1338,7 +1338,7 @@ lists are preserved, and non-identity throughput, direction, station, contact,
 and requirement-status maps still drive branch-local replay pressure.
 
 `CandidateRefresh.contact_filter_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.contact_filter_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.contact_filter_replay_summary/1` expose the
 contact-filter slice as a branch-local replay summary. It preserves source
 contact-filter contract, count, row-count, paths, suppressed-candidate and
 invalid-contact-input counts, invalid contact input IDs, suppression-reason maps,
@@ -1390,7 +1390,7 @@ lists are preserved, and non-identity suppression, direction, invalid-input, and
 station-suppression maps still drive branch-local replay pressure.
 
 `CandidateRefresh.resource_filter_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.resource_filter_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.resource_filter_replay_summary/1` expose
 the resource-filter slice as a branch-local replay summary. It preserves source
 resource-filter contract, count, row-count, paths, suppressed-candidate and
 invalid-resource-summary-input counts, invalid resource-summary input IDs,
@@ -1461,7 +1461,7 @@ lists are preserved, and non-identity suppression, resource, blocking-dimension,
 direction, and invalid-input maps still drive branch-local replay pressure.
 
 `CandidateRefresh.resource_projection_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.resource_projection_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.resource_projection_replay_summary/1`
 expose the resource-projection slice as a branch-local replay summary. It
 preserves source resource-projection contract, count, row-count, paths,
 projected-resource and invalid
@@ -1524,7 +1524,7 @@ declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present.
 
 `CandidateRefresh.storage_downlink_pressure_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.storage_downlink_pressure_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.storage_downlink_pressure_replay_summary/1`
 compose contact-allocation, link-capacity, and resource-projection provenance
 into a compact storage/downlink replay summary. It preserves source families,
 contracts, paths, trust-boundary maps, allocation/capacity-pack pressure,
@@ -1562,7 +1562,7 @@ normalized to an empty aggregate path set while non-identity routing maps can
 still drive branch-local storage/downlink pressure.
 
 `CandidateRefresh.station_calendar_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.station_calendar_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.station_calendar_replay_summary/1` expose
 the station-calendar slice as a branch-local replay summary. It preserves
 source station-calendar contract, count, row-count, paths, affected-contact IDs
 and counts, contact IDs by
@@ -1630,7 +1630,7 @@ declared contract, but omit flattened count, row-count, and path fields until
 both identity counts are present.
 
 `CandidateRefresh.command_window_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.command_window_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.command_window_replay_summary/1` expose the
 command-window slice as a branch-local replay summary. It preserves source
 command-window contract, count, row-count, paths, command-feedback counts,
 feedback input keys, direction counts plus activity/window ID maps by direction,
@@ -1670,7 +1670,7 @@ CandidateRefresh input alongside command-window replay provenance and
 operational-feedback handoffs.
 
 `CandidateRefresh.maneuver_review_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.maneuver_review_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.maneuver_review_replay_summary/1` expose
 the maneuver-review slice as a branch-local replay summary. It preserves source
 maneuver-review contract, count, row-count, paths, maneuver-success feedback
 counts, execution-uncertainty declared/missing counts, feedback input keys,
@@ -1713,7 +1713,7 @@ CandidateRefresh input alongside maneuver-review replay provenance and
 operational-feedback handoffs.
 
 `CandidateRefresh.contact_intent_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.contact_intent_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.contact_intent_replay_summary/1` expose the
 contact-intent slice as a branch-local replay summary. It preserves source
 contact-intent contract, count, row-count, paths, station-feedback
 status/import/policy maps, capacity-pack required-contact counts, required-capacity totals and
@@ -1782,7 +1782,7 @@ When contact-intent provenance is absent, the replay summary omits the contract
 field rather than defaulting to `contact_intent.v2`.
 
 `CandidateRefresh.timeline_diff_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_diff_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.timeline_diff_replay_summary/1` expose the
 timeline-diff slice as a branch-local replay summary. It preserves source
 timeline-diff paths, duplicate identity counts/maps, removed downlink/
 observation counts, changed downlink/contact/observation/command/maneuver
@@ -1821,7 +1821,7 @@ Capability metadata advertises `timeline_diff_report` and
 timeline-diff replay provenance and operational-feedback handoffs.
 
 `CandidateRefresh.timeline_integrity_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_integrity_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.timeline_integrity_replay_summary/1` expose
 validated `timeline_integrity_report.v2` inputs as branch-local replay
 provenance. CandidateRefresh accepts direct, accepted-state, mission-state, and
 `source_result_artifact` / `result_artifact` wrapped
@@ -1863,7 +1863,7 @@ source-row evidence with deterministic `candidate_refresh.*` source paths
 without applying timeline changes or granting import authority.
 
 `CandidateRefresh.timeline_lifecycle_state_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_lifecycle_state_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.timeline_lifecycle_state_replay_summary/1`
 expose timeline lifecycle-state summaries as branch-local replay provenance.
 CandidateRefresh accepts direct, accepted-state, mission-state, exact
 `source_result_artifact` / `result_artifact`, and wrapped
@@ -1917,7 +1917,7 @@ wrapped `source_timeline_activity_lifecycle_state` /
 lock/executed/protection and status/approval transition evidence as lifecycle
 review/import rows without requiring a list-level lifecycle summary.
 `CandidateRefresh.timeline_activity_lifecycle_state_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_activity_lifecycle_state_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.timeline_activity_lifecycle_state_replay_summary/1`
 also expose those single-activity lifecycle-state handoffs as source-report
 provenance, preserving contract/count/row-count/path identity, model/schema
 identity, transition decisions,
@@ -1939,7 +1939,7 @@ as authoritative while preserving provenance fallback for absent or empty branch
 families.
 
 `CandidateRefresh.timeline_activity_precondition_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_activity_precondition_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.timeline_activity_precondition_replay_summary/1`
 expose timeline activity-precondition summaries as branch-local replay
 provenance. CandidateRefresh accepts direct/list-valued, accepted-state,
 mission-state, and wrapped `source_timeline_activity_precondition_summary` /
@@ -2019,7 +2019,7 @@ into `timeline_preservation_review` / `review_timeline_preservation` rows while
 preserving `candidate_refresh.*` source paths and the artifact-only
 no-schedule-mutation/no-operator-authority/no-Cadence-write boundary.
 `CandidateRefresh.timeline_preservation_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_preservation_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.timeline_preservation_replay_summary/1`
 summarize that same preservation provenance as branch-local replay evidence.
 The summary keeps direct, canonical, and wrapped report/status source paths,
 `timeline_preservation_report.v1` versus `timeline_preservation_status.v1`
@@ -2037,7 +2037,7 @@ rows as authoritative, and falls back to review-provenance labels when branch
 preservation rows are absent, empty, or unmarked.
 
 `CandidateRefresh.timeline_dependency_impact_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_dependency_impact_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.timeline_dependency_impact_replay_summary/1`
 expose timeline dependency-impact summaries as branch-local replay provenance.
 The helper accepts direct `timeline_dependency_impact_summary` inputs, exact
 `source_result_artifact` / `result_artifact` dependency-impact summaries,
@@ -2061,7 +2061,7 @@ contract field rather than defaulting to
 `timeline_dependency_impact_summary` as an accepted CandidateRefresh input
 alongside timeline dependency-impact replay provenance.
 `CandidateRefresh.timeline_publication_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_publication_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.timeline_publication_replay_summary/1`
 expose timeline publication summaries as branch-local replay provenance. The
 helper accepts direct `timeline_publication_summary` /
 `source_timeline_publication_summary` inputs, exact `source_result_artifact` /
@@ -2109,7 +2109,7 @@ input alongside generated contact-intent outputs and source-report replay
 provenance.
 
 `CandidateRefresh.timeline_transition_application_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_transition_application_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.timeline_transition_application_replay_summary/1`
 expose the timeline-transition-application slice as a branch-local replay
 summary. It preserves top-level source-report contract/count/row-count/path rollups,
 source application paths, application/selected/review/preserved/replacement/
@@ -2173,7 +2173,7 @@ Capability metadata advertises `timeline_transition_application_report` and
 alongside timeline-transition-application replay provenance.
 
 `CandidateRefresh.objective_gap_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.objective_gap_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.objective_gap_replay_summary/1` expose the
 objective-gap slice as a branch-local replay summary across
 objective-satisfaction, objective-tradeoff, and score-term provenance. It
 preserves top-level source-report contracts/count/path rollups, source paths,
@@ -2239,7 +2239,7 @@ Capability metadata advertises `objective_satisfaction_report`,
 CandidateRefresh inputs alongside objective-gap replay provenance.
 
 `CandidateRefresh.constraint_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.constraint_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.constraint_replay_summary/1` expose the
 constraint slice as a branch-local replay summary. It preserves source
 constraint paths, top-level source-report contract/count/path rollups, row
 counts, downlink-gap and resource-margin counts, status maps, constraint-ID
@@ -2280,7 +2280,7 @@ Capability metadata advertises `constraint_report` as an accepted
 CandidateRefresh input alongside constraint replay provenance.
 
 `CandidateRefresh.timeline_feedback_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_feedback_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.timeline_feedback_replay_summary/1` expose
 the timeline-feedback slice as a branch-local replay summary. It preserves
 source timeline-feedback paths, row counts, feedback input keys, status,
 feedback-kind, match-strategy, activity-ID, scheduler-handoff-status,
@@ -2327,7 +2327,7 @@ When timeline-feedback provenance is absent, the replay summary omits the
 contract field rather than defaulting to `timeline_feedback_report.v2`.
 
 `CandidateRefresh.operational_timeline_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.operational_timeline_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.operational_timeline_replay_summary/1`
 expose the operational-timeline slice as a branch-local replay summary. It
 preserves source operational-timeline paths, row counts,
 contact/command/maneuver/observation/station-throughput feedback counts,
@@ -2377,7 +2377,7 @@ When operational-timeline provenance is absent, the replay summary omits the
 contract field rather than defaulting to `operational_timeline_report.v2`.
 
 `CandidateRefresh.quality_gate_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.quality_gate_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.quality_gate_replay_summary/1` expose the
 quality-gate slice of that provenance as a branch-local replay summary. It
 preserves top-level source-report contract/count/path rollups, source
 quality-gate paths, readiness/import/status maps, gate status/classification
@@ -2447,7 +2447,7 @@ status map drives flattened and replayed review-required, blocked, ready, and
 analysis-only row-ID arrays before any duplicated top-level routing arrays.
 
 `CandidateRefresh.model_acceptance_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.model_acceptance_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.model_acceptance_replay_summary/1` expose the
 model-acceptance slice as a branch-local replay summary. It preserves source
 contract, count, row-count, source paths, validation-record/model counts, status
 and intended-use maps, validation-level maps, model-ID routing maps,
@@ -2482,7 +2482,7 @@ aggregate source-report summary omits the top-level model-acceptance identity
 rollups instead of emitting empty contract/count/row-count/path fields.
 
 `CandidateRefresh.validation_safety_case_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.validation_safety_case_replay_summary/1`
+`Orbital.Campaign.CandidateRefresh.validation_safety_case_replay_summary/1`
 expose the validation-safety-case slice as a branch-local replay summary. It
 preserves contract, count, row-count, source paths, evidence status maps,
 input-contract maps, evidence-reference maps,
@@ -2530,7 +2530,7 @@ same review-row family with wrapper-qualified
 `candidate_refresh.*.validation_safety_case_summary.evidence` source paths.
 
 `CandidateRefresh.freshness_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.freshness_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.freshness_replay_summary/1` expose the
 freshness slice as a branch-local replay summary. It preserves source freshness
 contract, count, row-count, source paths, stale/unknown status maps,
 stale/unknown reason lists/count maps, trust-boundary evidence, and branch-local
@@ -2567,7 +2567,7 @@ Capability metadata advertises `freshness_report` as an accepted CandidateRefres
 input alongside freshness replay provenance.
 
 `CandidateRefresh.refresh_budget_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.refresh_budget_replay_summary/1` expose the
+`Orbital.Campaign.CandidateRefresh.refresh_budget_replay_summary/1` expose the
 refresh-budget slice as a branch-local replay summary. It preserves source
 budget contract, count, row-count, source paths, input/kept/dropped candidate
 counts, invalid-limit reason maps, kept/dropped candidate IDs, trust-boundary
@@ -2611,7 +2611,7 @@ Capability metadata advertises `refresh_budget_report` as an accepted
 CandidateRefresh input alongside refresh-budget replay provenance.
 
 `CandidateRefresh.schema_validation_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.schema_validation_replay_summary/1` expose
+`Orbital.Campaign.CandidateRefresh.schema_validation_replay_summary/1` expose
 the schema-validation slice as a branch-local replay summary. It preserves
 source validation contract, count, row-count, paths, status/contract/mode maps,
 error and warning counts, remediation action/category/path maps,

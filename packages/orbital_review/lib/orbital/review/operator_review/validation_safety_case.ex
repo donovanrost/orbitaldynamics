@@ -1,0 +1,174 @@
+defmodule Orbital.Review.OperatorReview.ValidationSafetyCase do
+  @moduledoc false
+
+  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+
+  import Orbital.Review.OperatorReview.RowSupport,
+    only: [
+      stable_id_fragment: 1,
+      build_package: 4,
+      compact_map: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
+
+  def package(summary) do
+    {rows, source_artifact_id, provenance} = package_input(summary)
+
+    build_package(rows, "validation_safety_case_summary.v2", source_artifact_id, provenance)
+  end
+
+  def package_input(summary) do
+    summary = stringify_keys(summary || %{})
+
+    {
+      rows(summary),
+      Map.get(summary, "summary_id") || summary_id(summary),
+      Map.get(summary, "provenance", %{})
+    }
+  end
+
+  def rows(summary, source \\ "validation_safety_case_summary.evidence") do
+    summary = stringify_keys(summary)
+
+    summary
+    |> Map.get("evidence", [])
+    |> List.wrap()
+    |> Enum.map(&stringify_keys/1)
+    |> Enum.filter(&reviewable_evidence?/1)
+    |> Enum.with_index(1)
+    |> Enum.map(fn {evidence, index} ->
+      status = evidence["status"] || "review_required"
+
+      evidence_ref =
+        evidence["evidence_ref"] || "#{evidence["schema_contract"] || "evidence"}:#{index}"
+
+      action = action(status)
+
+      %{
+        "id" =>
+          review_id([
+            "validation_safety_case_review",
+            stable_id_fragment(source),
+            stable_id_fragment(evidence_ref),
+            index
+          ]),
+        "review_type" => "validation_safety_case_review",
+        "source" => source,
+        "subject_id" => stable_id_fragment(evidence_ref),
+        "action" => action,
+        "required_operator_action" => action,
+        "approval_status" => approval_status(status),
+        "reason" => reason(summary, evidence, status, evidence_ref),
+        "validation_safety_case_summary_id" => summary["summary_id"],
+        "validation_safety_case_status" => summary["status"],
+        "validation_safety_case_evidence_status" => status,
+        "validation_safety_case_evidence_ref" => evidence_ref,
+        "validation_safety_case_input_contract" => evidence["schema_contract"],
+        "validation_safety_case_blocked_evidence_count" => summary["blocked_evidence_count"],
+        "validation_safety_case_review_required_evidence_count" =>
+          summary["review_required_evidence_count"],
+        "validation_safety_case_schema_error_count" => summary["schema_error_count"],
+        "validation_safety_case_schema_warning_count" => summary["schema_warning_count"],
+        "validation_safety_case_model_blocked_count" => summary["model_blocked_count"],
+        "validation_safety_case_model_review_required_count" =>
+          summary["model_review_required_count"],
+        "source_validation_safety_case_evidence" => evidence,
+        "source_validation_safety_case_summary" => context(summary)
+      }
+      |> compact_map()
+    end)
+  end
+
+  def summary_id(summary) do
+    review_id([
+      "validation_safety_case_summary",
+      summary["case_id"],
+      summary["status"],
+      summary["evidence_count"]
+    ])
+  end
+
+  @walk %{
+    stringify: true,
+    direct: [
+      ["accepted_planning_state", "source_validation_safety_case_summary"],
+      ["accepted_planning_state", "validation_safety_case_summary"],
+      ["mission_state", "source_validation_safety_case_summary"],
+      ["mission_state", "validation_safety_case_summary"],
+      ["source_validation_safety_case_summary"],
+      ["validation_safety_case_summary"]
+    ],
+    result_contract: "validation_safety_case_summary.v2",
+    result_keys: [["source_validation_safety_case_summary"], ["validation_safety_case_summary"]]
+  }
+
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_summary_rows/2)
+
+  defp source_summary_rows(summaries, source) when is_list(summaries) do
+    summaries
+    |> Enum.with_index()
+    |> Enum.flat_map(fn {summary, index} ->
+      source_summary_rows(summary, "#{source}[#{index}]")
+    end)
+  end
+
+  defp source_summary_rows(%{} = summary, source), do: rows(summary, "#{source}.evidence")
+  defp source_summary_rows(_summary, _source), do: []
+
+  defp reviewable_evidence?(%{} = evidence),
+    do: evidence["status"] in ["blocked", "review_required"]
+
+  defp reviewable_evidence?(_evidence), do: false
+
+  defp action("blocked"), do: "review_blocked_validation_safety_case"
+  defp action(_status), do: "review_validation_safety_case"
+
+  defp approval_status("blocked"), do: "blocked_by_policy"
+  defp approval_status(_status), do: "operator_review_required"
+
+  defp reason(summary, evidence, status, evidence_ref) do
+    case_id = summary["case_id"] || summary["summary_id"] || "validation safety case"
+    contract = evidence["schema_contract"] || "evidence"
+
+    "#{case_id} has #{status} #{contract} evidence at #{evidence_ref}"
+  end
+
+  defp context(summary) do
+    Map.take(summary, [
+      "schema_contract",
+      "schema_version",
+      "model",
+      "source",
+      "summary_id",
+      "case_id",
+      "status",
+      "evidence_count",
+      "input_contracts",
+      "evidence_status_counts",
+      "evidence_refs_by_status",
+      "evidence_refs_by_contract",
+      "blocked_evidence_count",
+      "review_required_evidence_count",
+      "accepted_evidence_count",
+      "model_accepted_count",
+      "model_review_required_count",
+      "model_blocked_count",
+      "unknown_model_count",
+      "readiness_review_required_count",
+      "readiness_blocked_count",
+      "ready_for_import_count",
+      "quality_gate_review_count",
+      "quality_gate_blocked_count",
+      "schema_error_count",
+      "schema_warning_count",
+      "schema_validation_report_count",
+      "schema_validation_failed_report_count",
+      "fixture_passed_count",
+      "fixture_failed_count",
+      "assumptions",
+      "model_limits"
+    ])
+  end
+end

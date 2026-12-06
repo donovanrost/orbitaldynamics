@@ -229,9 +229,9 @@ remains optional for compatibility.
 ### Opt-in outer local-search selection
 
 `CampaignPlanner.build_with_local_search/2` and
-`OrbitalDynamics.CampaignPlanner.build_with_local_search/2` provide a separate,
+`Orbital.Campaign.Planner.build_with_local_search/2` provide a separate,
 explicitly opt-in outer selection pass. The default `CampaignPlanner.build/2`,
-`OrbitalDynamics.CampaignPlanner.build/2`, and V1 build orchestration are unchanged.
+`Orbital.Campaign.Planner.build/2`, and V1 build orchestration are unchanged.
 Each bounded alternative is evaluated by that unchanged V1 orchestration, and
 the private objective is always the first ranked timeline aggregate score,
 maximized. Callers cannot replace the objective callback or seed: the seed is

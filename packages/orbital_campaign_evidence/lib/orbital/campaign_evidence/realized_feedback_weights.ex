@@ -1,0 +1,157 @@
+defmodule Orbital.CampaignEvidence.RealizedFeedbackWeights do
+  @moduledoc false
+
+  alias Orbital.Artifact.Encoding
+
+  alias Orbital.CampaignEvidence.FeedbackNumericValues
+
+  @weight_fields [
+    "feedback_weight",
+    "feedback_sample_weight",
+    "sample_weight",
+    "confidence_weight"
+  ]
+
+  @weight_source_fields [
+    "feedback_weight_source",
+    "feedback_sample_weight_source",
+    "sample_weight_source",
+    "confidence_weight_source"
+  ]
+
+  def weighted_row_count(realized_activities) do
+    Enum.count(realized_activities, fn activity ->
+      activity
+      |> Encoding.stringify_keys()
+      |> weight()
+      |> is_number()
+    end)
+  end
+
+  def sources(realized_activities) do
+    realized_activities
+    |> Enum.flat_map(fn activity ->
+      activity = Encoding.stringify_keys(activity)
+
+      if is_number(weight(activity)) do
+        activity
+        |> source()
+        |> List.wrap()
+      else
+        []
+      end
+    end)
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
+
+  def weight(%{} = activity) do
+    Enum.find_value(@weight_fields, fn key ->
+      case numeric_or_nil(Map.get(activity, key)) do
+        weight when is_number(weight) and weight > 0.0 -> weight * 1.0
+        _weight -> nil
+      end
+    end)
+  end
+
+  def weight(_activity), do: nil
+
+  def default_weight(activity) do
+    case declared(activity) do
+      {:ok, weight} -> weight
+      :missing -> 1.0
+    end
+  end
+
+  def declared(activity) do
+    @weight_fields
+    |> Enum.find_value(:missing, fn field ->
+      case nonnegative_number_status(Map.get(activity, field)) do
+        {:ok, weight} -> {:ok, weight}
+        _status -> false
+      end
+    end)
+  end
+
+  def usable(activity) do
+    if invalid?(activity) do
+      nil
+    else
+      default_weight(activity)
+    end
+  end
+
+  def invalid?(activity) do
+    @weight_fields
+    |> Enum.any?(fn field ->
+      case nonnegative_number_status(Map.get(activity, field)) do
+        {:invalid_number, _number} -> true
+        {:invalid_shape, _shape} -> true
+        _status -> false
+      end
+    end)
+  end
+
+  def weighted_value(activity, value_fun) do
+    case {value_fun.(activity), usable(activity)} do
+      {value, weight} when is_number(value) and is_number(weight) and weight > 0.0 ->
+        {value, weight}
+
+      _value ->
+        nil
+    end
+  end
+
+  def average_unit_interval([]), do: nil
+
+  def average_unit_interval(weighted_values) do
+    weighted_values
+    |> weighted_average()
+    |> FeedbackNumericValues.clamp_unit_interval()
+  end
+
+  def average_nonnegative([]), do: nil
+
+  def average_nonnegative(weighted_values) do
+    weighted_values
+    |> weighted_average()
+    |> max(0.0)
+  end
+
+  def fields, do: @weight_fields
+
+  defp weighted_average(weighted_values) do
+    {weighted_sum, total_weight} =
+      Enum.reduce(weighted_values, {0.0, 0.0}, fn {value, weight}, {sum, total} ->
+        {sum + value * weight, total + weight}
+      end)
+
+    weighted_sum / total_weight
+  end
+
+  defp nonnegative_number_status(value) do
+    FeedbackNumericValues.nonnegative_number_status(value)
+  end
+
+  defp source(%{} = activity) do
+    Enum.find_value(@weight_source_fields, fn key ->
+      case Map.get(activity, key) do
+        source when is_binary(source) and source != "" -> source
+        _source -> nil
+      end
+    end)
+  end
+
+  defp numeric_or_nil(nil), do: nil
+  defp numeric_or_nil(value) when is_integer(value) or is_float(value), do: value
+
+  defp numeric_or_nil(value) when is_binary(value) do
+    case Float.parse(value) do
+      {number, _rest} -> number
+      :error -> nil
+    end
+  end
+
+  defp numeric_or_nil(_value), do: nil
+end

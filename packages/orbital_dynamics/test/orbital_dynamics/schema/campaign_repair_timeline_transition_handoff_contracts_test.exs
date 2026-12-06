@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairTimelineTransitionHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{Replanning}
+  alias Orbital.{Replanning}
 
   @repair_transition_source "campaign_repair.timeline_transition_application_report.applications"
 

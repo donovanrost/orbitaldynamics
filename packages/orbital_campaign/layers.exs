@@ -5,6 +5,6 @@
    [
      # Namespace cycles carried over from the campaign layer (BUG-D1-1); R3 renames them.
      namespace_cycles: false,
-     paths: ["orbital_dynamics"]
+     paths: ["orbital"]
    ]}
 ]

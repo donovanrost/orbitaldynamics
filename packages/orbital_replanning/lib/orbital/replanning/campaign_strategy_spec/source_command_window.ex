@@ -1,0 +1,51 @@
+defmodule Orbital.Replanning.CampaignStrategySpec.SourceCommandWindow do
+  @moduledoc false
+
+  use Orbital.Artifact.Spec, fragment: true
+
+  field :activity_id, :stable_id
+  field :blur_score, :number, min: 0.0, max: 1.0
+  field :candidate_id, :stable_id
+  field :cloud_cover_fraction, :number, min: 0.0, max: 1.0
+  field :collection_id, :stable_id
+  field :command_success_factor, :number, min: 0.0, max: 1.0
+  field :contact_id, :stable_id
+  field :contact_success_factor, :number, min: 0.0, max: 1.0
+  field :contention_group_id, :stable_id
+  field :diff_status, enum(["added", "removed", "changed", "unchanged"])
+  field :dropped_candidate_ids, list_of(:stable_id)
+  field :ground_station_id, :stable_id
+  field :id, :stable_id
+  field :instrument_id, :stable_id
+  field :kept_candidate_ids, list_of(:stable_id)
+  field :maneuver_id, :stable_id
+  field :maneuver_success_factor, :number, min: 0.0, max: 1.0
+  field :net_battery_energy_delta_wh, :number
+  field :observation_success_factor, :number, min: 0.0, max: 1.0
+  field :payload_id, :stable_id
+  field :peak_battery_overuse_wh, :number
+  field :planned_blur_score, :number, min: 0.0, max: 1.0
+  field :planned_cloud_cover_fraction, :number, min: 0.0, max: 1.0
+  field :planned_timeline_id, :stable_id
+  field :product_id, :stable_id
+  field :realized_blur_score, :number, min: 0.0, max: 1.0
+  field :realized_cloud_cover_fraction, :number, min: 0.0, max: 1.0
+  field :realized_timeline_id, :stable_id
+  field :replacement_timeline_id, :stable_id
+  field :report_id, :stable_id
+  field :resource_id, :stable_id
+  field :rule_id, :stable_id
+  field :scenario_id, :stable_id
+  field :selected_contact_id, :stable_id
+  field :source_timeline_id, :stable_id
+  field :source_window_id, :stable_id
+  field :spacecraft_id, :stable_id
+  field :station_calendar_entry_id, :stable_id
+  field :station_calendar_provider_entry_id, :stable_id
+  field :station_calendar_provider_id, :stable_id
+  field :station_reservation_id, :stable_id
+  field :target_id, :stable_id
+  field :timeline_id, :stable_id
+  field :total_battery_energy_consumed_wh, :number
+  field :total_battery_energy_generated_wh, :number
+end

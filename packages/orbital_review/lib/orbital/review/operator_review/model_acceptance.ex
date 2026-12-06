@@ -1,0 +1,155 @@
+defmodule Orbital.Review.OperatorReview.ModelAcceptance do
+  @moduledoc false
+
+  alias Orbital.Review.OperatorReview.CandidateRefreshWalk
+
+  import Orbital.Review.OperatorReview.RowSupport,
+    only: [
+      stable_id_fragment: 1,
+      build_package: 4,
+      compact_map: 1,
+      review_id: 1,
+      stringify_keys: 1
+    ]
+
+  def package(report) do
+    {rows, source_artifact_id, provenance} = package_input(report)
+
+    build_package(rows, "model_acceptance_report.v1", source_artifact_id, provenance)
+  end
+
+  def package_input(report) do
+    report = stringify_keys(report || %{})
+
+    {
+      rows(report),
+      Map.get(report, "report_id") || report_id(report),
+      Map.get(report, "provenance", %{})
+    }
+  end
+
+  def rows(report, source \\ "model_acceptance_report.rows") do
+    report = stringify_keys(report)
+
+    report
+    |> Map.get("rows", [])
+    |> List.wrap()
+    |> Enum.map(&stringify_keys/1)
+    |> Enum.filter(&reviewable_row?/1)
+    |> Enum.with_index(1)
+    |> Enum.map(fn {row, index} ->
+      model_id = row["model_id"] || row["id"] || "model_acceptance"
+      status = row["status"] || "review_required"
+
+      %{
+        "id" =>
+          review_id([
+            "model_acceptance_review",
+            stable_id_fragment(source),
+            model_id,
+            index
+          ]),
+        "review_type" => "model_acceptance_review",
+        "source" => source,
+        "subject_id" => model_id,
+        "action" => action(status),
+        "required_operator_action" => action(status),
+        "approval_status" => approval_status(status),
+        "reason" => row["reason"] || reason(report, row, status),
+        "model_acceptance_report_id" => report["report_id"],
+        "model_acceptance_status" => status,
+        "model_acceptance_intended_use" => report["intended_use"],
+        "model_acceptance_validation_level" => row["validation_level"],
+        "model_acceptance_model_id" => row["model_id"],
+        "model_acceptance_implementation" => row["implementation"],
+        "model_acceptance_model_count" => report["model_count"],
+        "model_acceptance_accepted_count" => report["accepted_count"],
+        "model_acceptance_review_required_count" => report["review_required_count"],
+        "model_acceptance_blocked_count" => report["blocked_count"],
+        "model_acceptance_unknown_model_count" => report["unknown_model_count"],
+        "source_model_acceptance_row" => row,
+        "source_model_acceptance_report" => context(report)
+      }
+      |> compact_map()
+    end)
+  end
+
+  def report_id(report) do
+    review_id([
+      "model_acceptance_report",
+      report["intended_use"],
+      report["status"],
+      report["model_count"]
+    ])
+  end
+
+  @walk %{
+    stringify: true,
+    direct: [
+      ["accepted_planning_state", "source_model_acceptance_report"],
+      ["accepted_planning_state", "model_acceptance_report"],
+      ["mission_state", "source_model_acceptance_report"],
+      ["mission_state", "model_acceptance_report"],
+      ["source_model_acceptance_report"],
+      ["model_acceptance_report"]
+    ],
+    result_contract: "model_acceptance_report.v1",
+    result_keys: [["source_model_acceptance_report"], ["model_acceptance_report"]]
+  }
+
+  def candidate_refresh_rows(artifact),
+    do: CandidateRefreshWalk.rows(artifact, @walk, &source_report_rows/2)
+
+  defp source_report_rows(reports, source) when is_list(reports) do
+    reports
+    |> Enum.with_index()
+    |> Enum.flat_map(fn {report, index} ->
+      source_report_rows(report, "#{source}[#{index}]")
+    end)
+  end
+
+  defp source_report_rows(%{} = report, source), do: rows(report, "#{source}.rows")
+  defp source_report_rows(_report, _source), do: []
+
+  defp reviewable_row?(%{} = row),
+    do: row["status"] not in [nil, "accepted", "accepted_for_use"]
+
+  defp reviewable_row?(_row), do: false
+
+  defp action("blocked"), do: "review_blocked_model_acceptance"
+  defp action(_status), do: "review_model_acceptance"
+
+  defp approval_status("blocked"), do: "blocked_by_policy"
+  defp approval_status(_status), do: "operator_review_required"
+
+  defp reason(report, row, status) do
+    intended_use = report["intended_use"] || "intended use"
+    model_id = row["model_id"] || "model"
+    validation_level = row["validation_level"] || "unknown"
+
+    "model #{model_id} is #{status} for #{intended_use} with #{validation_level} validation"
+  end
+
+  defp context(report) do
+    Map.take(report, [
+      "schema_contract",
+      "schema_version",
+      "model",
+      "report_id",
+      "intended_use",
+      "status",
+      "model_count",
+      "accepted_count",
+      "review_required_count",
+      "blocked_count",
+      "unknown_model_count",
+      "status_counts",
+      "validation_level_counts",
+      "model_ids_by_status",
+      "model_ids_by_validation_level",
+      "model_ids_by_intended_use",
+      "assumptions",
+      "model_limits"
+    ])
+  end
+end

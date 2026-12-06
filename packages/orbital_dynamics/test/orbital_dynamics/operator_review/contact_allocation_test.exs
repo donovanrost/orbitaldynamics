@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
+  alias Orbital.Review.{HandoffManifest, OperatorReview}
 
   test "candidate refresh source contact allocation reports become operator review rows" do
     artifact = %{
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
     capacity_pack_package =
       OperatorReview.from_contact_allocation_capacity_pack_summary(capacity_pack_summary)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(capacity_pack_summary) ==
+    assert Orbital.Review.OperatorReview.from_artifact(capacity_pack_summary) ==
              capacity_pack_package
 
     assert %{
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
         reservation_conflict_summary
       )
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(reservation_conflict_summary) ==
+    assert Orbital.Review.OperatorReview.from_artifact(reservation_conflict_summary) ==
              reservation_conflict_package
 
     assert %{
@@ -868,7 +868,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationTest do
 
     package = OperatorReview.from_contact_allocation_report(report)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
+    assert Orbital.Review.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "contact_allocation_report.v2",

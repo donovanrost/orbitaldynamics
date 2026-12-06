@@ -3,8 +3,8 @@ Code.require_file("../campaign_planner/support.exs", __DIR__)
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.TestSupport
-  alias OrbitalDynamics.OperatorReview.RefreshState
+  alias Orbital.Campaign.Planner.TestSupport
+  alias Orbital.Review.OperatorReview.RefreshState
 
   @source "campaign_repair.source_freshness_report"
 

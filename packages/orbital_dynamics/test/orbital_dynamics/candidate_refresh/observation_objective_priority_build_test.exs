@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectivePriorityBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema

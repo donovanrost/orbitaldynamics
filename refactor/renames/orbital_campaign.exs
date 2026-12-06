@@ -296,12 +296,6 @@
   {"OrbitalDynamics.CandidateRefresh.TimelinePublicationCandidateSourceReplaySummaryTest", "Orbital.Campaign.CandidateRefresh.TimelinePublicationCandidateSourceReplaySummaryTest"},
   {"OrbitalDynamics.CandidateRefresh.ValidationSafetyCasePressureReplaySummaryTest", "Orbital.Campaign.CandidateRefresh.ValidationSafetyCasePressureReplaySummaryTest"},
   {"OrbitalDynamics.Events.ProductsTest", "Orbital.Campaign.Events.ProductsTest"},
-  {"OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshCapacityFilterReplayFixtures"},
-  {"OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshContactReplayFixtures"},
-  {"OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshFilterRejectionReplayFixtures"},
-  {"OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshFreshnessBudgetReplayFixtures"},
-  {"OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshPlanningFeedbackReplayFixtures"},
-  {"OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures", "Orbital.Campaign.Validation.CandidateRefreshStationAllocationReplayFixtures"},
   {"OrbitalDynamics.Campaign.ArtifactCatalog", "Orbital.Campaign.ArtifactCatalog"},
   # G4a: modules moved out of orbital_dynamics.
   {"OrbitalDynamics.StudyResultArtifact.DynamicsExtension", "Orbital.Campaign.ResultArtifactExtension"},
