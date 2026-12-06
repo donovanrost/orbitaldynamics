@@ -24,7 +24,7 @@
        "orbital/mission_analysis/window_refinement"
      ]
    ]},
-  # Engine parts: fixed-attitude model, path checks and runner, resource models and runner, opportunity search, attitude policy/profile/horizon, and the screening behaviours.
+  # Engine parts: fixed-attitude model, path checks and runner, opportunity search, attitude profile/horizon, and the screening behaviours.
   {:mission_parts,
    [
      paths: [
