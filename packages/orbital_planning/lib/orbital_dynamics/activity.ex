@@ -14,11 +14,15 @@ defmodule OrbitalDynamics.Activity do
   dependency, exclusivity, provenance, and source-window fields so downstream
   planners can reason about operator boundaries without owning execution.
 
-  ## Temporary compatibility layer
+  ## JSON codec
 
-  `get/2`, `put/3` and the flat-map codec (`to_map/1`, `from_map!/1`) address facet
-  fields by their old flat names (synonyms resolve to the canonical field). F2b
-  moves consumers to facet access; F2c deletes the layer.
+  `to_map/1`, `to_artifact_map/1` and `from_map!/1` are the activity JSON codec, the
+  one boundary between the typed struct and the flat wire format used by planner
+  reports, timelines, studies and scheduler handoff. The wire format is flat (core
+  keys plus every set facet field under its canonical name; nil and empty lists are
+  omitted); `from_map!/1` also accepts the collapsed synonym names and the
+  `starts_at_s`/`ends_at_s` aliases. Code that already holds an `Activity` reads
+  `activity.<facet>.<field>` directly instead of round-tripping through the codec.
   """
 
   alias Orbital.Artifact.Encoding
@@ -709,33 +713,6 @@ defmodule OrbitalDynamics.Activity do
 
   def from_map!(_source), do: raise(ArgumentError, "activity must be a map")
 
-  @doc """
-  Compatibility accessor: reads an activity field by its old flat name.
-
-  Core fields and facet fields (canonical or collapsed synonym) are resolved; an
-  unknown name raises `KeyError`, like struct access.
-  """
-  def get(%__MODULE__{} = activity, field) when is_atom(field) do
-    case Facets.locate(field) do
-      nil -> Map.fetch!(activity, field)
-      {facet, name} -> activity |> Map.fetch!(facet) |> Map.fetch!(name)
-    end
-  end
-
-  @doc """
-  Compatibility updater: sets an activity field by its old flat name. The value is
-  stored as given (use the constructors or `from_map!/1` for validation).
-  """
-  def put(%__MODULE__{} = activity, field, value) when is_atom(field) do
-    case Facets.locate(field) do
-      nil ->
-        Map.replace!(activity, field, value)
-
-      {facet, name} ->
-        Map.update!(activity, facet, fn struct -> Map.replace!(struct, name, value) end)
-    end
-  end
-
   @core_map_keys [
     :id,
     :type,
@@ -768,7 +745,7 @@ defmodule OrbitalDynamics.Activity do
   ]
 
   @doc """
-  Flat atom-keyed activity map (the compatibility codec): core fields plus every set
+  Flat atom-keyed activity map (the JSON codec): core fields plus every set
   facet field under its canonical name. `nil` values and empty facet lists are omitted.
   """
   def to_map(%__MODULE__{} = activity) do

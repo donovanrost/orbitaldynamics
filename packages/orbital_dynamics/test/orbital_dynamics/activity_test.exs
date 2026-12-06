@@ -539,13 +539,13 @@ defmodule OrbitalDynamics.ActivityTest do
       )
 
     assert activity.type == :attitude
-    assert Activity.get(activity, :attitude_mode) == :target_track
-    assert Activity.get(activity, :attitude_target_id) == :target_a
-    assert Activity.get(activity, :roll_deg) == 1.0
-    assert Activity.get(activity, :pitch_deg) == -0.5
-    assert Activity.get(activity, :yaw_deg) == 3.25
-    assert Activity.get(activity, :attitude_error_deg) == 0.05
-    assert Activity.get(activity, :attitude_status) == :within_tolerance
+    assert activity.thermal_pointing.pointing_mode == :target_track
+    assert activity.thermal_pointing.pointing_target_id == :target_a
+    assert activity.thermal_pointing.roll_deg == 1.0
+    assert activity.thermal_pointing.pitch_deg == -0.5
+    assert activity.thermal_pointing.yaw_deg == 3.25
+    assert activity.thermal_pointing.pointing_error_deg == 0.05
+    assert activity.thermal_pointing.pointing_status == :within_tolerance
 
     assert %{
              "type" => "attitude",
@@ -580,10 +580,10 @@ defmodule OrbitalDynamics.ActivityTest do
       })
 
     assert from_artifact.type == :attitude
-    assert Activity.get(from_artifact, :attitude_mode) == "sun_hold"
-    assert Activity.get(from_artifact, :attitude_target_id) == "sun_vector"
-    assert Activity.get(from_artifact, :attitude_error_deg) == 0.1
-    assert Activity.get(from_artifact, :attitude_confidence) == 0.8
+    assert from_artifact.thermal_pointing.pointing_mode == "sun_hold"
+    assert from_artifact.thermal_pointing.pointing_target_id == "sun_vector"
+    assert from_artifact.thermal_pointing.pointing_error_deg == 0.1
+    assert from_artifact.thermal_pointing.pointing_confidence == 0.8
 
     assert_raise ArgumentError, ~r/pointing_target_id must be nil or an identifier/, fn ->
       Activity.attitude!(:bad_target, 60.0, 70.0, attitude_target_id: "")
@@ -605,12 +605,10 @@ defmodule OrbitalDynamics.ActivityTest do
         "actual_duration_s" => "55.0"
       })
 
-    assert Activity.get(activity, :data_rate_mb_s) == 8.0
-    assert Activity.get(activity, :downlink_rate_mb_s) == 8.0
-    assert Activity.get(activity, :actual_data_rate_mb_s) == 4.0
-    assert Activity.get(activity, :actual_duration_s) == 55.0
-    assert is_nil(Activity.get(activity, :data_rate_mbps))
-    assert is_nil(Activity.get(activity, :downlink_rate_mbps))
+    assert activity.link.data_rate_mb_s == 8.0
+    assert activity.link.actual_data_rate_mb_s == 4.0
+    assert activity.link.actual_duration_s == 55.0
+    assert is_nil(activity.link.data_rate_mbps)
 
     artifact = Activity.to_artifact_map(activity)
     assert artifact["data_rate_mb_s"] == 8.0
@@ -1798,8 +1796,8 @@ defmodule OrbitalDynamics.ActivityTest do
         "command_window_ref" => "command_window:cmd_1"
       })
 
-    assert Activity.get(activity, :command_window_id) == "command_window:cmd_1"
-    assert Activity.get(activity, :command_window_type) == "uplink_window"
+    assert activity.contact.command_window_id == "command_window:cmd_1"
+    assert activity.contact.command_window_type == "uplink_window"
     assert Activity.to_artifact_map(activity)["command_window_id"] == "command_window:cmd_1"
     assert Activity.to_artifact_map(activity)["command_window_type"] == "uplink_window"
   end
@@ -1823,7 +1821,7 @@ defmodule OrbitalDynamics.ActivityTest do
           field => "#{40 + index}.5"
         })
 
-      assert Activity.get(activity, :battery_energy_generated_wh) == 40 + index + 0.5
+      assert activity.resource.battery_energy_generated_wh == 40 + index + 0.5
       assert Activity.to_artifact_map(activity)["battery_energy_generated_wh"] == 40 + index + 0.5
 
       refute Map.has_key?(Activity.to_artifact_map(activity), field) and

@@ -51,8 +51,6 @@ defmodule OrbitalDynamics.Activity.FacetsTest do
     from_opts = Activity.coast!(:c1, 0.0, 10.0, planned_volume_mb: 5.0, attitude_mode: :hold)
     assert from_opts.link.planned_data_volume_mb == 5.0
     assert from_opts.thermal_pointing.pointing_mode == :hold
-    assert Activity.get(from_opts, :planned_volume_mb) == 5.0
-    assert Activity.get(from_opts, :attitude_mode) == :hold
 
     from_map =
       Activity.from_map!(%{
@@ -66,20 +64,6 @@ defmodule OrbitalDynamics.Activity.FacetsTest do
 
     assert from_map.link.actual_data_volume_mb == 7.5
     assert from_map.link.required_downlink_mb == 3
-  end
-
-  test "get/2 and put/3 address core and facet fields by flat name" do
-    activity = Activity.coast!(:c3, 0.0, 10.0, power_margin: 0.5, station_calendar_status: "ok")
-
-    assert Activity.get(activity, :id) == :c3
-    assert Activity.get(activity, :power_margin) == 0.5
-    assert Activity.get(activity, :station_calendar_status) == "ok"
-    assert Activity.get(activity, :product_ids) == []
-    assert_raise KeyError, fn -> Activity.get(activity, :not_a_field) end
-
-    updated = Activity.put(activity, :storage_margin, 0.25)
-    assert updated.resource.storage_margin == 0.25
-    assert Activity.put(updated, :status, :approved).status == :approved
   end
 
   test "the flat codec round-trips set facet fields and omits empty ones" do
