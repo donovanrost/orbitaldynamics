@@ -559,7 +559,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
 
     assert output =~ failure["diagnostic"]
     assert failure["remediation"] =~ source_input["path"]
-    assert failure["remediation"] =~ "orbital_dynamics.campaign.lint"
+    assert failure["remediation"] =~ "orbital.replanning.lint"
     refute File.exists?(broken_output_path)
   end
 

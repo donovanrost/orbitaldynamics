@@ -696,8 +696,8 @@ defmodule OrbitalDynamics.TimelineTest do
     }
 
     assert :timeline_activity_state in Timeline.capabilities().public_facades
-    assert Code.ensure_loaded?(OrbitalDynamics)
-    assert function_exported?(OrbitalDynamics, :timeline_activity_state, 3)
+    assert Code.ensure_loaded?(OrbitalDynamics.FacadeCompat)
+    assert function_exported?(OrbitalDynamics.FacadeCompat, :timeline_activity_state, 3)
 
     state = TimelineFeedback.activity_state(planned, realized)
 
