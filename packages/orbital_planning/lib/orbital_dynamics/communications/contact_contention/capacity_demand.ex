@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.CapacityDemand do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.Communications.ContactContention.ContactIdentity
+  alias OrbitalDynamics.Communications.ContactIdentity
 
   @required_capacity_fraction_paths [
     ["required_capacity_fraction"],

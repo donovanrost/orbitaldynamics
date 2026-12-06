@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CadenceImport.Capability do
   @moduledoc false
 
-  alias OrbitalDynamics.CadenceImport.{OuterAdmission, ProviderResultNormalization}
+  alias OrbitalDynamics.CadenceImport.OuterAdmission
+  alias OrbitalDynamics.Communications.ProviderResult
   alias OrbitalDynamics.OperatorReview
 
   @schema_contract "cadence_import_manifest.v1"
@@ -151,7 +152,7 @@ defmodule OrbitalDynamics.CadenceImport.Capability do
       source_review_types: source_review_types(),
       import_statuses: @import_statuses,
       cadence_import_statuses: accepted_statuses(),
-      provider_result_map_value_keys: ProviderResultNormalization.map_value_keys(),
+      provider_result_map_value_keys: ProviderResult.map_value_keys(),
       handoff_row_semantics: [
         :schema_validation_import_rows,
         :schema_validation_issue_context,

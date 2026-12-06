@@ -1,6 +1,7 @@
 defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Communications.SourceStationCalendar
   alias Orbital.Artifact.Encoding
 
   @unavailable_aliases ["outage", "down", "offline"]
@@ -226,8 +227,8 @@ defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContex
       contact["station_calendar_status"],
       contact["status"]
     ] ++
-      source_station_calendar_availability_candidates(contact["source_station_calendar_entry"]) ++
-      source_station_calendar_availability_candidates(contact["source_station_calendar_overlaps"])
+      SourceStationCalendar.availability_candidates(contact["source_station_calendar_entry"]) ++
+      SourceStationCalendar.availability_candidates(contact["source_station_calendar_overlaps"])
   end
 
   defp station_calendar_status_candidates(contact) do
@@ -238,20 +239,6 @@ defmodule OrbitalDynamics.Communications.ContactContention.StationCalendarContex
       source_station_calendar_status_candidates(contact["source_station_calendar_entry"]) ++
       source_station_calendar_status_candidates(contact["source_station_calendar_overlaps"])
   end
-
-  defp source_station_calendar_availability_candidates(sources) when is_list(sources),
-    do: Enum.flat_map(sources, &source_station_calendar_availability_candidates/1)
-
-  defp source_station_calendar_availability_candidates(%{} = source) do
-    [
-      source["station_availability"],
-      source["availability"],
-      source["station_calendar_status"],
-      source["status"]
-    ]
-  end
-
-  defp source_station_calendar_availability_candidates(_source), do: []
 
   defp source_station_calendar_status_candidates(sources) when is_list(sources),
     do: Enum.flat_map(sources, &source_station_calendar_status_candidates/1)

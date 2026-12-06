@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.RowSupport do
   """
 
   alias Orbital.Artifact.Encoding
-  alias OrbitalDynamics.CadenceImport.ProviderResultNormalization
+  alias OrbitalDynamics.Communications.ProviderResult
   alias OrbitalDynamics.OperatorReview.{Capabilities, PackageBuilder}
 
   @schema_contract "operator_review_package.v1"
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.OperatorReview.RowSupport do
   defdelegate compact_map(map), to: Encoding
 
   defdelegate provider_result_artifact_value(value),
-    to: ProviderResultNormalization,
+    to: ProviderResult,
     as: :artifact_value
 
   @doc "A review row id from its parts (empty parts dropped, joined with `:`)."

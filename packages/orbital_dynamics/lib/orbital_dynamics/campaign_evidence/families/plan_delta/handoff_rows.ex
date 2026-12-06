@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.PlanDelta.HandoffRows do
   @moduledoc "The Cadence import manifest row of a plan delta review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
-  alias OrbitalDynamics.CadenceImport.ProviderResultNormalization
+  alias OrbitalDynamics.Communications.ProviderResult
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.PlanDelta.HandoffRows do
             {"cadence_import_contract", {:env_fun, &sided(&1, &2, "cadence_import_contract")}},
             {"has_cadence_import", {:env_fun, &sided(&1, &2, "has_cadence_import")}},
             {"import_activity_context",
-             {:map, &ProviderResultNormalization.normalize_artifact_fields/1,
+             {:map, &ProviderResult.normalize_artifact_fields/1,
               {:env_fun, &sided(&1, &2, "activity_context")}}},
             {"import_status",
              {:call, :adapter_import_status,

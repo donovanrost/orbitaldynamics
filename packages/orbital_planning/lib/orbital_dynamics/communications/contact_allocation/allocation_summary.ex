@@ -1,6 +1,8 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   @moduledoc false
 
+  alias OrbitalDynamics.Communications.ContactNormalization
+  alias OrbitalDynamics.Communications.SourceStationCalendar
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
@@ -900,8 +902,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
       |> Map.values()
 
     source_values =
-      source_station_calendar_availability_candidates(row["source_station_calendar_entry"]) ++
-        source_station_calendar_availability_candidates(row["source_station_calendar_overlaps"])
+      SourceStationCalendar.availability_candidates(row["source_station_calendar_entry"]) ++
+        SourceStationCalendar.availability_candidates(row["source_station_calendar_overlaps"])
 
     (direct_values ++ List.wrap(row["station_calendar_overlap_availabilities"]) ++ source_values)
     |> Enum.map(&normalized_status_token/1)
@@ -911,8 +913,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   end
 
   defp source_station_calendar_pressure_values(row) do
-    (source_station_calendar_availability_candidates(row["source_station_calendar_entry"]) ++
-       source_station_calendar_availability_candidates(row["source_station_calendar_overlaps"]))
+    (SourceStationCalendar.availability_candidates(row["source_station_calendar_entry"]) ++
+       SourceStationCalendar.availability_candidates(row["source_station_calendar_overlaps"]))
     |> Enum.map(&normalized_status_token/1)
     |> Enum.filter(&station_pressure_availability_value?/1)
     |> Enum.uniq()
@@ -1166,20 +1168,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
     |> Enum.sort()
   end
 
-  defp source_station_calendar_availability_candidates(sources) when is_list(sources),
-    do: Enum.flat_map(sources, &source_station_calendar_availability_candidates/1)
-
-  defp source_station_calendar_availability_candidates(%{} = source) do
-    [
-      source["station_availability"],
-      source["availability"],
-      source["station_calendar_status"],
-      source["status"]
-    ]
-  end
-
-  defp source_station_calendar_availability_candidates(_source), do: []
-
   defp station_availability_value?(value)
        when value in ["available", "unavailable", "maintenance", "reserved", "reduced_capacity"],
        do: true
@@ -1187,21 +1175,21 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationSummary do
   defp station_availability_value?(_value), do: false
 
   defp normalize_station_calendar_status_fields(row) do
-    OrbitalDynamics.Communications.ContactAllocation.ContactNormalization.normalize_station_calendar_status_fields(
+    ContactNormalization.normalize_station_calendar_status_fields(
       row,
       @unavailable_aliases
     )
   end
 
   defp normalized_status_token(value) do
-    OrbitalDynamics.Communications.ContactAllocation.ContactNormalization.normalized_status_token(
+    ContactNormalization.normalized_status_token(
       value,
       @unavailable_aliases
     )
   end
 
   defp normalize_direction(direction) do
-    OrbitalDynamics.Communications.ContactAllocation.ContactNormalization.normalize_direction(
+    ContactNormalization.normalize_direction(
       direction,
       @provider_direction_aliases
     )

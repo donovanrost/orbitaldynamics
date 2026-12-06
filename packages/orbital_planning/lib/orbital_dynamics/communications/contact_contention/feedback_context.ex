@@ -1,13 +1,13 @@
 defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
   @moduledoc false
 
+  alias OrbitalDynamics.Communications.ProviderResult
   alias Orbital.Artifact.Encoding
 
-  def build(contacts, provider_result_map_value_keys, contact_id) do
+  def build(contacts, contact_id) do
     %{
       "contact_success" => aggregate_boolean_feedback(contacts, "contact_success"),
-      "contact_result" =>
-        aggregate_string_feedback(contacts, "contact_result", provider_result_map_value_keys),
+      "contact_result" => aggregate_string_feedback(contacts, "contact_result"),
       "contact_success_factor" => aggregate_factor_feedback(contacts, "contact_success_factor"),
       "contact_success_factor_source" =>
         aggregate_factor_source(
@@ -16,8 +16,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
           "contact_success_factor_source"
         ),
       "command_success" => aggregate_boolean_feedback(contacts, "command_success"),
-      "command_result" =>
-        aggregate_string_feedback(contacts, "command_result", provider_result_map_value_keys),
+      "command_result" => aggregate_string_feedback(contacts, "command_result"),
       "command_success_factor" => aggregate_factor_feedback(contacts, "command_success_factor"),
       "command_success_factor_source" =>
         aggregate_factor_source(
@@ -121,59 +120,15 @@ defmodule OrbitalDynamics.Communications.ContactContention.FeedbackContext do
     end
   end
 
-  defp aggregate_string_feedback(contacts, key, provider_result_map_value_keys) do
+  defp aggregate_string_feedback(contacts, key) do
     contacts
-    |> Enum.map(
-      &provider_result_artifact_value(
-        contact_value(&1, key),
-        provider_result_map_value_keys
-      )
-    )
+    |> Enum.map(&ProviderResult.artifact_value(contact_value(&1, key)))
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
     |> Enum.uniq()
     |> case do
       [value] -> value
       [_value | _rest] -> "mixed"
       [] -> nil
-    end
-  end
-
-  defp provider_result_values(values, provider_result_map_value_keys) when is_list(values) do
-    values
-    |> Enum.flat_map(&provider_result_values(&1, provider_result_map_value_keys))
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(%{} = result, provider_result_map_value_keys) do
-    provider_result_map_value_keys
-    |> Enum.flat_map(fn key ->
-      provider_result_values(Map.get(result, key), provider_result_map_value_keys)
-    end)
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(value, _provider_result_map_value_keys)
-       when is_binary(value) do
-    value
-    |> String.trim()
-    |> case do
-      "" -> []
-      normalized -> [normalized]
-    end
-  end
-
-  defp provider_result_values(nil, _provider_result_map_value_keys), do: []
-
-  defp provider_result_values(value, provider_result_map_value_keys) when is_atom(value),
-    do: provider_result_values(Atom.to_string(value), provider_result_map_value_keys)
-
-  defp provider_result_values(value, provider_result_map_value_keys),
-    do: provider_result_values(to_string(value), provider_result_map_value_keys)
-
-  defp provider_result_artifact_value(value, provider_result_map_value_keys) do
-    case provider_result_values(value, provider_result_map_value_keys) do
-      [] -> nil
-      values -> Enum.join(values, ",")
     end
   end
 

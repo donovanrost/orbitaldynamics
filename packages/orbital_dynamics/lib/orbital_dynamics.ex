@@ -191,15 +191,15 @@ defmodule OrbitalDynamics do
         timeline_feedback: TimelineFeedback.capabilities(),
         command_window: CommandWindow.capabilities(),
         contact_intent: ContactIntent.capabilities(),
-        station_calendar: StationCalendar.capabilities(),
+        station_calendar: with_handoff_artifacts(StationCalendar.capabilities()),
         contact_contention: ContactContention.capabilities(),
-        contact_allocation: ContactAllocation.capabilities(),
+        contact_allocation: with_handoff_artifacts(ContactAllocation.capabilities()),
         downlink_link_budget: DownlinkLinkBudget.capabilities(),
         link_capacity: LinkCapacity.capabilities(),
         contact_filter: ContactFilter.capabilities(),
         resource_summary: ResourceSummary.capabilities(),
         resource_filter: ResourceFilter.capabilities(),
-        resource_projection: ResourceProjection.capabilities(),
+        resource_projection: with_handoff_artifacts(ResourceProjection.capabilities()),
         resource_state_trace: ResourceStateTrace.capabilities(),
         policy: Policy.capabilities(),
         operator_review: OperatorReview.capabilities(),
@@ -2444,6 +2444,14 @@ defmodule OrbitalDynamics do
       opts |> Keyword.put(:crossing, :longitude) |> Keyword.put(:longitude_deg, longitude_deg)
     )
   end
+
+  # Lower-layer modules do not name the artifacts that consume them. The review package
+  # and import manifest are top-package artifacts, so the catalogue declares here that
+  # these capabilities hand off through them.
+  @review_handoff_artifacts ["operator_review_package.v1", "cadence_import_manifest.v1"]
+
+  defp with_handoff_artifacts(capabilities),
+    do: Map.put(capabilities, :handoff_artifacts, @review_handoff_artifacts)
 
   defp json_safe_capability_value(%{} = map) do
     Map.new(map, fn {key, value} ->

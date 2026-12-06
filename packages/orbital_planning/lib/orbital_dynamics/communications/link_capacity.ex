@@ -56,8 +56,9 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   ]
   alias OrbitalDynamics.Policy
   alias OrbitalDynamics.Communications.LinkCapacity.ContactFeedback
-  alias OrbitalDynamics.Communications.LinkCapacity.ContactIdentity
-  alias OrbitalDynamics.Communications.LinkCapacity.ContactNormalization
+  alias OrbitalDynamics.Communications.ContactIdentity
+  alias OrbitalDynamics.Communications.ProviderResult
+  alias OrbitalDynamics.Communications.ContactNormalization
   alias OrbitalDynamics.Communications.LinkCapacity.DownlinkRequirement
   alias OrbitalDynamics.Communications.LinkCapacity.RelayDataPath
   alias OrbitalDynamics.Communications.LinkCapacity.StationCapacity
@@ -97,8 +98,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
       actual_duration_fields: @actual_duration_fields,
       actual_completion_fraction_paths: @actual_completion_fraction_paths,
       provider_direction_aliases: @provider_direction_aliases,
-      provider_result_map_value_keys: ContactFeedback.provider_result_map_value_keys(),
-      contact_stable_identity_fields: ContactIdentity.stable_fields(),
+      provider_result_map_value_keys: ProviderResult.map_value_keys(),
+      contact_stable_identity_fields: ContactIdentity.stable_identity_fields(:link_capacity),
       row_semantics: [
         :invalid_contact_input_review,
         :feedback_unit_interval_input_validation,
@@ -1443,7 +1444,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
 
   defp station_availability_precedence, do: StationAvailability.precedence()
 
-  defp contact_id(contact), do: ContactIdentity.contact_id!(contact)
+  defp contact_id(contact), do: ContactIdentity.contact_id(contact)
 
   defp contact_id_or_nil(contact), do: ContactIdentity.contact_id_or_nil(contact)
 
@@ -1454,19 +1455,23 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
 
   defp contact_id_issue(contact), do: ContactIdentity.contact_id_issue(contact)
 
-  defp contact_identity_issue(contact), do: ContactIdentity.contact_identity_issue(contact)
+  defp contact_identity_issue(contact),
+    do:
+      ContactIdentity.contact_identity_issue(
+        contact,
+        ContactIdentity.stable_identity_fields(:link_capacity)
+      )
 
-  defp contact_spacecraft_id(contact), do: ContactIdentity.spacecraft_id(contact)
+  defp contact_spacecraft_id(contact), do: ContactIdentity.spacecraft_id(contact, false)
 
   defp normalize_contact(contact) do
-    ContactNormalization.normalize(
-      contact,
-      station_unavailable_aliases(),
-      @provider_direction_aliases
+    ContactNormalization.normalize(contact, :link_capacity,
+      unavailable_aliases: station_unavailable_aliases(),
+      direction_aliases: @provider_direction_aliases
     )
   end
 
   defp normalized_direction_token(value) do
-    ContactNormalization.normalized_direction_token(value, @provider_direction_aliases)
+    ContactNormalization.normalize_direction(value, @provider_direction_aliases)
   end
 end

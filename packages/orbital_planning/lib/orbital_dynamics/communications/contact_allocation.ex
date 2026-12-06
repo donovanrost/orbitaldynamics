@@ -8,10 +8,14 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   approve contacts.
   """
 
+  alias OrbitalDynamics.Communications.ProviderResult
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
   alias OrbitalDynamics.Policy.Approval
+  alias OrbitalDynamics.Communications.ContactIdentity
+  alias OrbitalDynamics.Communications.ContactNormalization
+  alias OrbitalDynamics.Communications.ContactNormalization
   alias OrbitalDynamics.ResourceFilter
 
   alias OrbitalDynamics.Communications.{
@@ -209,7 +213,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
     station_calendar_entry_id
     station_reservation_id
   )
-  @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   @doc """
   Declares the contact allocation model and known limits.
   """
@@ -254,7 +257,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
       default_required_capacity_value_paths:
         capacity_value_path_metadata(@default_required_capacity_value_paths),
       provider_direction_aliases: @provider_direction_aliases,
-      provider_result_map_value_keys: @provider_result_map_value_keys,
+      provider_result_map_value_keys: ProviderResult.map_value_keys(),
       provider_counteroffer_fields: ProviderCounteroffer.fields(),
       contact_stable_identity_fields: @contact_stable_identity_fields,
       command_contact_directions: @command_contact_directions,
@@ -272,10 +275,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
         :contact_allocation_station_pressure_summary,
         :contact_allocation_reservation_conflict_summary,
         :contact_allocation_provider_reservation_request_summary
-      ],
-      handoff_artifacts: [
-        "operator_review_package.v1",
-        "cadence_import_manifest.v1"
       ],
       handoff_review_types: [
         "contact_allocation_review",
@@ -1267,7 +1266,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   defp allocation_row_config do
     %{
       station_capacity_policy: station_capacity_policy(),
-      provider_result_map_value_keys: @provider_result_map_value_keys,
+      provider_result_map_value_keys: ProviderResult.map_value_keys(),
       contact_directions: @contact_directions
     }
   end
@@ -1363,32 +1362,27 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   end
 
   defp contact_id(contact),
-    do: OrbitalDynamics.Communications.ContactAllocation.ContactIdentity.contact_id(contact)
+    do: ContactIdentity.contact_id(contact)
 
   defp contact_id_or_nil(contact),
-    do:
-      OrbitalDynamics.Communications.ContactAllocation.ContactIdentity.contact_id_or_nil(contact)
+    do: ContactIdentity.contact_id_or_nil(contact)
 
   defp invalid_contact_row_id("invalid_contact_shape", index), do: "missing_contact_id:#{index}"
   defp invalid_contact_row_id(reason, index), do: "#{reason}:#{index}"
 
   defp contact_spacecraft_id(contact) do
-    OrbitalDynamics.Communications.ContactAllocation.ContactIdentity.contact_spacecraft_id(
-      contact
-    )
+    ContactIdentity.spacecraft_id(contact)
   end
 
   defp normalize_contact(contact) do
-    OrbitalDynamics.Communications.ContactAllocation.ContactNormalization.normalize(
-      contact,
-      {@unavailable_aliases, @provider_direction_aliases},
-      &Encoding.stringify_keys/1,
-      &Encoding.numeric_or_nil/1
+    ContactNormalization.normalize(contact, :allocation,
+      unavailable_aliases: @unavailable_aliases,
+      direction_aliases: @provider_direction_aliases
     )
   end
 
   defp normalize_station_calendar_status_fields(row) do
-    OrbitalDynamics.Communications.ContactAllocation.ContactNormalization.normalize_station_calendar_status_fields(
+    ContactNormalization.normalize_station_calendar_status_fields(
       row,
       @unavailable_aliases
     )

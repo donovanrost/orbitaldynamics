@@ -9,6 +9,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   schedules.
   """
 
+  alias OrbitalDynamics.Communications.ProviderResult
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
@@ -47,14 +48,15 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     command_contact_priority
   )
   @provider_direction_aliases ContactDirection.aliases()
-  @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   alias OrbitalDynamics.Policy.Approval
+  alias OrbitalDynamics.Communications.ContactIdentity
+  alias OrbitalDynamics.Communications.ContactNormalization
+  alias OrbitalDynamics.Communications.ContactIdentity
+  alias OrbitalDynamics.Communications.ContactNormalization
 
   alias OrbitalDynamics.Communications.ContactContention.{
     ApprovalRequirements,
     CapacityDemand,
-    ContactNormalization,
-    ContactIdentity,
     FeedbackContext,
     PriorityOverrides,
     ResolutionSummary,
@@ -96,8 +98,8 @@ defmodule OrbitalDynamics.Communications.ContactContention do
       default_resolution_priority_fields: @default_resolution_priority_fields,
       resolution_priority_override_aliases: PriorityOverrides.aliases(),
       provider_direction_aliases: @provider_direction_aliases,
-      provider_result_map_value_keys: @provider_result_map_value_keys,
-      contact_stable_identity_fields: ContactIdentity.stable_identity_fields(),
+      provider_result_map_value_keys: ProviderResult.map_value_keys(),
+      contact_stable_identity_fields: ContactIdentity.stable_identity_fields(:contention),
       command_contact_directions: @command_contact_directions,
       public_facades: [
         :annotate_contact_contention,
@@ -840,7 +842,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   defp contention_timing_metrics(contacts), do: TimingMetrics.build(contacts)
 
   defp contact_feedback_context(contacts) do
-    FeedbackContext.build(contacts, @provider_result_map_value_keys, &contact_id/1)
+    FeedbackContext.build(contacts, &contact_id/1)
   end
 
   defp contention_resolution_sort_key(
@@ -1267,20 +1269,23 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   defp invalid_contact_row_id("invalid_contact_shape", index), do: "missing_contact_id:#{index}"
   defp invalid_contact_row_id(reason, index), do: "#{reason}:#{index}"
 
-  defp contact_id_issue(contact), do: ContactIdentity.id_issue(contact)
+  defp contact_id_issue(contact), do: ContactIdentity.contact_id_issue(contact)
 
-  defp contact_identity_issue(contact), do: ContactIdentity.identity_issue(contact)
+  defp contact_identity_issue(contact),
+    do:
+      ContactIdentity.contact_identity_issue(
+        contact,
+        ContactIdentity.stable_identity_fields(:contention)
+      )
 
   defp canonical_contact_sort_key(contact), do: ContactIdentity.sort_key(contact)
 
   defp numeric_or_zero(value), do: Encoding.numeric_or_nil(value) || 0.0
 
   defp normalize_contact(contact) do
-    ContactNormalization.normalize(
-      contact,
-      StationCalendarContext.unavailable_aliases(),
-      @default_resolution_priority_fields,
-      @provider_direction_aliases
+    ContactNormalization.normalize(contact, :contention,
+      unavailable_aliases: StationCalendarContext.unavailable_aliases(),
+      numeric_fields: @default_resolution_priority_fields
     )
   end
 

@@ -10,13 +10,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
 
   alias Orbital.Lineage.Rows
 
+  alias OrbitalDynamics.Communications.ProviderResult
+
   alias OrbitalDynamics.CadenceImport.{
     CandidateDiffFields,
     GenericReviewActionPolicy,
     ImportReadinessPolicy,
     ManifestMapNormalization,
     OperationalReadinessContext,
-    ProviderResultNormalization,
     ReviewRowMetadata
   }
 
@@ -192,15 +193,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
       candidate_diff_changed_fields: &CandidateDiffFields.derive/1,
       generic_review_activity_context: &ReviewRowMetadata.activity_context/1,
       generic_review_import_action: &GenericReviewActionPolicy.resolve/1,
-      normalize_provider_result_artifact_fields:
-        &ProviderResultNormalization.normalize_artifact_fields/1,
+      normalize_provider_result_artifact_fields: &ProviderResult.normalize_artifact_fields/1,
       operational_readiness_adapter_boundary_context:
         &OperationalReadinessContext.adapter_boundary/1,
       operational_readiness_cadence_import_context: &OperationalReadinessContext.cadence_import/1,
       operational_readiness_operator_training_context:
         &OperationalReadinessContext.operator_training/1,
       operational_readiness_resource_context: &OperationalReadinessContext.resource/1,
-      provider_result_artifact_value: &ProviderResultNormalization.artifact_value/1,
+      provider_result_artifact_value: &ProviderResult.artifact_value/1,
       source_review_action: &ReviewRowMetadata.action/1
     }
   end

@@ -3,9 +3,10 @@ defmodule OrbitalDynamics.Communications.StationCalendar.AffectedContact do
 
   alias Orbital.Artifact.Encoding
 
+  alias OrbitalDynamics.Communications.ProviderResult
+
   alias OrbitalDynamics.Communications.StationCalendar.{
     ProviderCounterofferHandoffSummary,
-    ProviderResult,
     StationMatching
   }
 

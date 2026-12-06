@@ -13,7 +13,6 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              approval_policy_boundary: :optional_policy_decision_v1,
              resource_projection_helpers: resource_projection_helpers,
              public_facades: public_facades,
-             handoff_artifacts: ["operator_review_package.v1", "cadence_import_manifest.v1"],
              handoff_review_type: "resource_projection_review",
              handoff_import_action: "review_resource_projection",
              subsystem_model_capability_contract: "subsystem_model_capability.v1",
@@ -46,6 +45,11 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
            } = ResourceProjection.capabilities()
 
     assert resource_projection_helpers == [:flow_report, :flow_summary]
+    refute Map.has_key?(ResourceProjection.capabilities(), :handoff_artifacts)
+
+    assert OrbitalDynamics.capability_catalog().operations.resource_projection.handoff_artifacts ==
+             ["operator_review_package.v1", "cadence_import_manifest.v1"]
+
     assert :resource_projection_report in public_facades
     assert :resource_projection_flow_report in public_facades
     assert :resource_projection_flow_summary in public_facades

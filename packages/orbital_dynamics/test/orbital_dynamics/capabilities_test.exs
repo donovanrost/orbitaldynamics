@@ -87,7 +87,13 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert :operational_timeline_report in catalog.operations.timeline.public_facades
     assert :timeline_diff_report in catalog.operations.timeline.public_facades
     assert :timeline_link in catalog.operations.timeline.public_facades
-    assert catalog.operations.contact_allocation == ContactAllocation.capabilities()
+
+    assert catalog.operations.contact_allocation ==
+             Map.put(ContactAllocation.capabilities(), :handoff_artifacts, [
+               "operator_review_package.v1",
+               "cadence_import_manifest.v1"
+             ])
+
     assert :contact_intents_from_activities in catalog.operations.contact_intent.public_facades
     assert :contact_intent_from_activity! in catalog.operations.contact_intent.public_facades
     assert :contact_intent_summary in catalog.operations.contact_intent.public_facades

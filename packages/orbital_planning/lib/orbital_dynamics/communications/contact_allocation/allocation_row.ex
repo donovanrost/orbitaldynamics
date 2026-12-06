@@ -1,10 +1,12 @@
 defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
   @moduledoc false
 
+  alias OrbitalDynamics.Communications.ProviderResult
   alias Orbital.Artifact.Encoding
+  alias OrbitalDynamics.Communications.ContactIdentity
+  alias OrbitalDynamics.Communications.ContactIdentity
 
   alias OrbitalDynamics.Communications.ContactAllocation.{
-    ContactIdentity,
     ContactValidation,
     ProviderCounteroffer,
     StationCapacityEvidence,
@@ -94,7 +96,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
       "contact_id" => id,
       "type" => contact["type"] || contact_type_from_direction(contact, config),
       "scenario_id" => Encoding.stable_id_or_nil(contact["scenario_id"]),
-      "spacecraft_id" => ContactIdentity.contact_spacecraft_id(contact),
+      "spacecraft_id" => ContactIdentity.spacecraft_id(contact),
       "ground_station_id" => Encoding.stable_id_or_nil(contact["ground_station_id"]),
       "direction" => contact_direction(contact),
       "contact_status" => ContactValidation.contact_status(contact),
@@ -121,20 +123,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
       "required_capacity_fraction_source" =>
         StationCapacityEvidence.required_capacity_fraction_source(contact),
       "contact_success" => contact_boolean_value(contact, "contact_success"),
-      "contact_result" =>
-        provider_result_artifact_value(
-          contact_value(contact, "contact_result"),
-          Map.fetch!(config, :provider_result_map_value_keys)
-        ),
+      "contact_result" => ProviderResult.artifact_value(contact_value(contact, "contact_result")),
       "contact_success_factor" =>
         ContactValidation.feedback_factor(contact, "contact_success_factor"),
       "contact_success_factor_source" => contact_value(contact, "contact_success_factor_source"),
       "command_success" => contact_boolean_value(contact, "command_success"),
-      "command_result" =>
-        provider_result_artifact_value(
-          contact_value(contact, "command_result"),
-          Map.fetch!(config, :provider_result_map_value_keys)
-        ),
+      "command_result" => ProviderResult.artifact_value(contact_value(contact, "command_result")),
       "command_success_factor" =>
         ContactValidation.feedback_factor(contact, "command_success_factor"),
       "command_success_factor_source" => contact_value(contact, "command_success_factor_source"),
@@ -275,42 +269,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.AllocationRow do
       {:ok, nil} -> get_in(contact, ["metadata", key])
       {:ok, value} -> value
       :error -> get_in(contact, ["metadata", key])
-    end
-  end
-
-  defp provider_result_values(values, keys) when is_list(values) do
-    values
-    |> Enum.flat_map(&provider_result_values(&1, keys))
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(%{} = result, keys) do
-    keys
-    |> Enum.flat_map(fn key -> provider_result_values(Map.get(result, key), keys) end)
-    |> Enum.reject(&(&1 == ""))
-  end
-
-  defp provider_result_values(value, _keys) when is_binary(value) do
-    value
-    |> String.trim()
-    |> case do
-      "" -> []
-      value -> [value]
-    end
-  end
-
-  defp provider_result_values(nil, _keys), do: []
-
-  defp provider_result_values(value, keys) when is_atom(value),
-    do: provider_result_values(Atom.to_string(value), keys)
-
-  defp provider_result_values(value, keys),
-    do: provider_result_values(to_string(value), keys)
-
-  defp provider_result_artifact_value(value, keys) do
-    case provider_result_values(value, keys) do
-      [] -> nil
-      values -> Enum.join(values, ",")
     end
   end
 end
