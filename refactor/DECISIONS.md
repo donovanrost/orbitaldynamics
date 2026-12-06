@@ -809,3 +809,15 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 
 ## DEC-G3-3: review deps are evidence and optimization only
 - `packages.exs`: `orbital_review` deps changed from `[:orbital_replanning]` to `[:orbital_campaign_evidence, :orbital_optimization]` (G1 report section 7); compiles and gates green with just those.
+
+## DEC-G3b-1: U1 split: `OrbitalDynamics.Replanning` entry module, `RepairOrchestration.repair/1` breaks the cycle
+- `repair/1,2`, `repair!/1`, `repair_from_file!/2`, `strategy/1`, `strategy!/1`, `strategy_from_file!/2` and `request_validation_report/3` moved from `OrbitalDynamics.CampaignPlanner` to `OrbitalDynamics.Replanning` (orbital_replanning; target `Orbital.Replanning`, in the renames map). The facade in orbital_campaign keeps V1 (`build`, `build_with_local_search`, four `*_model_limits`). `request_validation_report` moved too because it validates V2/V3 request files only. `StrategyOrchestration` now passes `&RepairOrchestration.repair/1` (new, normalize + run) instead of calling the facade, so there is no replanning-internal cycle through the entry module; `Replanning.repair/1` calls the same function. Callers retargeted by `refactor/scripts/G3b/retarget_callers.py` (orbital_dynamics.ex, 9 test files, `test_support.ex`). The string `"created_by" => "CampaignPlanner.strategy"` in artifact content is deliberately unchanged.
+
+## DEC-G3b-2: artifact catalogues for campaign and replanning; four aggregators stay in CentralCatalog
+- `OrbitalDynamics.Campaign.ArtifactCatalog` (32 specs) and `OrbitalDynamics.Replanning.ArtifactCatalog` (7 specs) are registered in their `mix.exs`; they are generated from the rename maps by `refactor/scripts/G3b/catalogs.py` (`Orbital.Campaign.ArtifactCatalog` / `Orbital.Replanning.ArtifactCatalog` after R3). `CentralCatalog` keeps only `CampaignPlanSpec`, `CampaignRepairSpec`, `CampaignStrategySpec`, `StrategyRecommendationSpec` (the aggregators that the move map keeps in orbital_dynamics). `study_manifest_sections: [CandidateRefresh.ManifestSection]` moved to orbital_campaign's `mix.exs`. Exported schemas: no diff.
+
+## DEC-G3b-3: shared source-reports schema file moved to orbital_campaign priv
+- `candidate_refresh_spec/source_reports.schema.json` is read at compile time by `CandidateRefreshSpec` (orbital_campaign) and by `CampaignRepairSpec` (stays in orbital_dynamics), so a `__DIR__`-relative path cannot serve both. It now lives at `packages/orbital_campaign/priv/schemas/candidate_refresh_source_reports.schema.json` and both specs use `Application.app_dir(:orbital_campaign, ...)` (as DEC-R2-3). The one-line edit to `campaign_repair_spec.ex` is the only touch to a file C6u2 may change.
+
+## DEC-G3b-4: support-bound tests stay in orbital_dynamics
+- 12 of the 61 tests the map assigns to campaign/replanning load dynamics-only test support (`TestSupport`, `support.exs`, the strategy fixture) or call `Schema`/`Contracts` validators; they stay for G4b3 (listed in the node report). Their rename entries are not in the renames maps. 40 tests moved (37 campaign, 3 replanning).
