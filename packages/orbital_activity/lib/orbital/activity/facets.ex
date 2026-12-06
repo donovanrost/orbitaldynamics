@@ -339,21 +339,21 @@ defmodule Orbital.Activity.Facets do
   @doc "Maps a flat field name (canonical or collapsed synonym) to `{facet, canonical}`."
   def locate(name), do: Map.get(@index, name)
 
+  @flat_names for {_facet, fields} <- @table,
+                  {name, {_kind, opts}} <- fields,
+                  key <- [name | Keyword.get(opts, :synonyms, [])],
+                  do: key
+
+  @synonyms for {facet, fields} <- @table,
+                {name, {_kind, opts}} <- fields,
+                synonym <- Keyword.get(opts, :synonyms, []),
+                do: {synonym, name, facet}
+
   @doc "Every flat wire name the codec accepts, canonical and synonym."
-  def flat_names do
-    for {_facet, fields} <- @table,
-        {name, {_kind, opts}} <- fields,
-        key <- [name | Keyword.get(opts, :synonyms, [])],
-        do: key
-  end
+  def flat_names, do: @flat_names
 
   @doc "Collapsed synonym table as `{synonym, canonical}` pairs."
-  def synonyms do
-    for {facet, fields} <- @table,
-        {name, {_kind, opts}} <- fields,
-        synonym <- Keyword.get(opts, :synonyms, []),
-        do: {synonym, name, facet}
-  end
+  def synonyms, do: @synonyms
 
   @doc """
   Input names a canonical field is read from when decoding a map: the field itself

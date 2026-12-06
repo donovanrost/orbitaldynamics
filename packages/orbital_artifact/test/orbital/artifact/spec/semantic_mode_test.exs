@@ -69,4 +69,9 @@ defmodule Orbital.Artifact.Spec.SemanticModeTest do
     for issue <- Tolerant.issues(%{"a" => 1, "row" => %{"id" => 5}}, "$"),
         do: assert(Map.keys(issue) |> Enum.sort() == ["message", "path", "severity"])
   end
+
+  test "a struct is reported once as not-a-map, not as undeclared keys" do
+    assert [{"$.row", "must be a map"}] =
+             messages(Strict, %{"a" => 1, "row" => %URI{scheme: "https"}})
+  end
 end
