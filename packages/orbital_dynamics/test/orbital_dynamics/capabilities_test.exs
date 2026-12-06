@@ -565,7 +565,12 @@ defmodule OrbitalDynamics.CapabilitiesTest do
   defp public_facade_entries(_value, _path), do: []
 
   defp exported_orbital_dynamics_facade?(facade) when is_atom(facade) do
-    Enum.any?(0..5, &function_exported?(OrbitalDynamics, facade, &1))
+    # G4a: the facade functions that capabilities advertise were removed from OrbitalDynamics;
+    # they still resolve through the temporary FacadeCompat shim (BUG-G4a-1).
+    Enum.any?(0..5, fn arity ->
+      function_exported?(OrbitalDynamics, facade, arity) or
+        function_exported?(OrbitalDynamics.FacadeCompat, facade, arity)
+    end)
   end
 
   defp exported_orbital_dynamics_facade?(_facade), do: false
