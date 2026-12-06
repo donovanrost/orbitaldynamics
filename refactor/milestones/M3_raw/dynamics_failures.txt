@@ -1,0 +1,97 @@
+  1) test campaign contact intents preserve approval policy evidence (OrbitalDynamics.CampaignPlanner.CampaignContactIntentsTest)
+     test/orbital_dynamics/campaign_planner/campaign_contact_intents_test.exs:9
+     match (=) failed
+     code:  assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
+              Schema.validate_artifact(artifact)
+     left:  {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}}
+     right: {:error,
+             %{
+               "artifact_family" => "campaign_plan",
+               "errors" => [
+                 %{
+                   "message" => "must be a number",
+                   "path" => "$.assumptions.downlink_rate_mb_s",
+                   "severity" => "error"
+                 }
+               ],
+               "schema_contract" => "campaign_plan.v2",
+               "schema_version" => 2,
+               "status" => "fail",
+               "warnings" => []
+             }}
+     stacktrace:
+       test/orbital_dynamics/campaign_planner/campaign_contact_intents_test.exs:133: (test)
+
+
+  2) test one hostile leaf does not hide simultaneous structural and nested identity failures (OrbitalDynamics.OptimizerLocalSearchCertificateTest)
+     test/orbital_dynamics/optimizer_local_search_certificate_test.exs:900
+     expected a typed schema error at $.evaluations[2], got: [%{"message" => "must be a number", "path" => "$.evaluations[0].score", "severity" => "error"}, %{"message" => "is required", "path" => "$.evaluations[1].eligi
+     code: Enum.each([inferred_report, selected_report, facade_report], fn report ->
+     stacktrace:
+       (elixir 1.20.4) lib/enum.ex:983: Enum."-each/2-lists^foreach/1-0-"/2
+       test/orbital_dynamics/optimizer_local_search_certificate_test.exs:945: anonymous fn/1 in OrbitalDynamics.OptimizerLocalSearchCertificateTest."test one hostile leaf does not hide simultaneous structural and nested 
+       (elixir 1.20.4) lib/enum.ex:983: Enum."-each/2-lists^foreach/1-0-"/2
+       test/orbital_dynamics/optimizer_local_search_certificate_test.exs:944: (test)
+
+
+  3) test strict JSON semantic validation stops at one bounded deterministic issue budget (OrbitalDynamics.OptimizerLocalSearchCertificateTest)
+     test/orbital_dynamics/optimizer_local_search_certificate_test.exs:1088
+     Assertion with == failed
+     code:  assert Enum.count(issues, fn issue ->
+              message = issue["message"]
+
+              is_binary(message) and
+                (String.contains?(message, "issue budget exhausted") or
+                   String.contains?(message, "validation envelope truncated"))
+            end) == 1
+     left:  0
+     right: 1
+     stacktrace:
+       test/orbital_dynamics/optimizer_local_search_certificate_test.exs:2131: OrbitalDynamics.OptimizerLocalSearchCertificateTest.assert_bounded_issue_envelope/2
+       test/orbital_dynamics/optimizer_local_search_certificate_test.exs:1226: anonymous fn/2 in OrbitalDynamics.OptimizerLocalSearchCertificateTest."test strict JSON semantic validation stops at one bounded deterministi
+       (elixir 1.20.4) lib/enum.ex:988: anonymous fn/3 in Enum.each/2
+       (stdlib 8.0.3) maps.erl:894: :maps.fold_1/4
+       (elixir 1.20.4) lib/enum.ex:2634: Enum.each/2
+       test/orbital_dynamics/optimizer_local_search_certificate_test.exs:1212: (test)
+
+
+
+  4) test non-JSON certificates report identity as unverifiable without unsafe encoding (OrbitalDynamics.OptimizerLocalSearchCertificateTest)
+     test/orbital_dynamics/optimizer_local_search_certificate_test.exs:851
+     Expected truthy, got false
+     code: assert Enum.any?(
+             report["errors"],
+             &(&1["path"] == "$.id" and &1["message"] =~ "cannot verify identity")
+           )
+     arguments:
+
+         # 1
+         [
+           %{
+             "message" => "must be a number",
+             "path" => "$.evaluations[0].score",
+             "severity" => "error"
+           }
+         ]
+
+         # 2
+         #Function<138.94931406/1 in OrbitalDynamics.OptimizerLocalSearchCertificateTest."test non-JSON certificates report identity as unverifiable without unsafe encoding"/1>
+
+     stacktrace:
+       test/orbital_dynamics/optimizer_local_search_certificate_test.exs:887: anonymous fn/2 in OrbitalDynamics.OptimizerLocalSearchCertificateTest."test non-JSON certificates report identity as unverifiable without unsa
+       (elixir 1.20.4) lib/enum.ex:983: Enum."-each/2-lists^foreach/1-0-"/2
+       test/orbital_dynamics/optimizer_local_search_certificate_test.exs:866: (test)
+
+
+  5) test canonical bounded certificate fixture is stable, unique, and executable (OrbitalDynamics.Validation.LocalSearchOptimizationCertificateFixtureTest)
+     test/orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs:23
+     expected a typed observation error at $.claim: %{"contract" => "local_search_optimization_certificate.v1", "errors" => [%{"message" => "is not a declared field", "path" => "$.claim.__struct__", "severity" => "error"
+     code: assert_multi_corruption_observation_failure(certificate)
+     stacktrace:
+       (elixir 1.20.4) lib/enum.ex:983: Enum."-each/2-lists^foreach/1-0-"/2
+       test/orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs:66: (test)
+
+Finished in 2179.7 seconds (2055.1s async, 124.6s sync)
+
+Result: 6360/6365 passed
+Failed: 5 tests
