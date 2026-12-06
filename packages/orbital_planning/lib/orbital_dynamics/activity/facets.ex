@@ -14,8 +14,8 @@ defmodule OrbitalDynamics.Activity.Facets do
 
   Options: `aliases:` further input names accepted when decoding a map, in precedence
   order; `synonyms:` the subset of aliases that used to be separate struct fields
-  (collapsed into the canonical name, still accepted by `Activity.get/2` and the
-  option lists); `noun:` wording for list errors; `nested:` read the value from a
+  (collapsed into the canonical name, still accepted by constructor
+  option lists and the JSON codec); `noun:` wording for list errors; `nested:` read the value from a
   nested map when the flat key is absent; `named: true` puts the field name in coercion errors.
   """
 
@@ -233,24 +233,24 @@ defmodule OrbitalDynamics.Activity.Facets do
       observation_objective_types: {:scalar_list, [noun: "objective types"]},
       contact_success: {:boolean, []},
       contact_result: {:scalar, []},
-      contact_success_factor: {:number, []},
+      contact_success_factor: {:unit_interval, []},
       contact_success_factor_source: {:scalar, []},
       command_success: {:boolean, []},
       command_result: {:scalar, []},
-      command_success_factor: {:number, []},
+      command_success_factor: {:unit_interval, []},
       command_success_factor_source: {:scalar, []},
       observation_success: {:boolean, []},
       observation_result: {:scalar, []},
-      observation_success_factor: {:number, []},
+      observation_success_factor: {:unit_interval, []},
       observation_success_factor_source: {:scalar, []},
       image_quality_score: {:number, [aliases: [:product_quality_score, :quality_score]]},
       image_quality_status: {:scalar, [aliases: [:product_quality_status, :quality_status]]},
       image_quality_source: {:scalar, [aliases: [:product_quality_source, :quality_source]]},
-      cloud_cover_fraction: {:number, [aliases: [:cloud_fraction, :cloud_cover]]},
-      blur_score: {:number, [aliases: [:image_blur_score, :sharpness_loss_fraction]]},
+      cloud_cover_fraction: {:unit_interval, [aliases: [:cloud_fraction, :cloud_cover]]},
+      blur_score: {:unit_interval, [aliases: [:image_blur_score, :sharpness_loss_fraction]]},
       maneuver_success: {:boolean, []},
       maneuver_result: {:scalar, []},
-      maneuver_success_factor: {:number, []},
+      maneuver_success_factor: {:unit_interval, []},
       maneuver_success_factor_source: {:scalar, []},
       feedback_weight: {:number, []},
       feedback_weight_source: {:scalar, []},
@@ -339,7 +339,7 @@ defmodule OrbitalDynamics.Activity.Facets do
   @doc "Maps a flat field name (canonical or collapsed synonym) to `{facet, canonical}`."
   def locate(name), do: Map.get(@index, name)
 
-  @doc "Every flat name the compatibility layer accepts, canonical and synonym."
+  @doc "Every flat wire name the codec accepts, canonical and synonym."
   def flat_names do
     for {_facet, fields} <- @table,
         {name, {_kind, opts}} <- fields,
@@ -395,9 +395,6 @@ defmodule OrbitalDynamics.Activity.Facets do
         into: %{},
         do: {name, value}
   end
-
-  @doc "Reads a field of a facet struct by flat name, raising `KeyError` when unknown."
-  def fetch!(%{} = struct, name), do: Map.fetch!(struct, name)
 
   defp present(nil), do: :error
   defp present(value), do: {:ok, value}

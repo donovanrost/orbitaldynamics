@@ -678,3 +678,8 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 - Context: F2a introduced the Activity core and facets, and deferred the nested-JSON switch (DEC-F2a-3). The plan was nested facets in JSON with version bumps for every embedding artifact.
 - Choice (orchestrator): keep the flat wire format through the codec. Activities are an interchange format (scheduler handoff, studies, timelines). Nesting would bump many artifact versions and regenerate most fixtures for little consumer benefit. Facets stay an internal modelling and validation structure.
 - Consequence: F2b1/F2b2/F2b3 collapse into F2c. The compatibility API (`Activity.get/put`, 20 test call sites) is removed. `to_map`/`from_map!` stay as the documented JSON boundary, not as compatibility.
+
+## DEC-F2c-1: planned_activity.v1 facet fields derive from the Facets table; unit-interval kinds tightened
+- Context: the spec declared ~45 facet fields by hand next to the `Facets` table (two declarations that could drift).
+- Choice: the spec loops over a list of facet field names and takes type and range from `Facets.spec/2` (synonyms resolve to the canonical field). Table kinds of `*_success_factor`, `cloud_cover_fraction`, `blur_score` became `:unit_interval` (the spec already required 0..1), so constructors now reject out-of-range values for them. `suppressed_activity_types` stays declared by hand (table: id list; wire format: strings). Generated schema is unchanged (oracle identical).
+- Codec call sites reviewed: the remaining `from_map!`/`to_map`/`to_artifact_map` uses are facade ingress (`mission_plan_activity_*` take maps), and row/JSON emission (`mission_plan.ex`, `Normalize`, `timeline_feedback.ex`); none reads fields through a round trip, so none changed.

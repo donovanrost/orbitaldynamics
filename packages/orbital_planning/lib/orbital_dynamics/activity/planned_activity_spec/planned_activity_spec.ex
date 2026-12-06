@@ -19,46 +19,81 @@ defmodule OrbitalDynamics.Activity.PlannedActivitySpec do
   field :direction, enum({OrbitalDynamics.Activity, :capabilities, [], :contact_directions})
   field :timeline_id, :stable_id
   field :spacecraft_id, :stable_id
-  field :resource_id, :stable_id
-  field :resource_source_quality, :string
-  field :resource_trust_boundary, :string
-  field :resource_trust_boundary_status, :string
-  field :resource_provenance, :map
-  field :resource_blocking_dimension, :string
-  field :fuel_margin, :number, min: 0.0, max: 1.0
-  field :power_margin, :number, min: 0.0, max: 1.0
-  field :storage_margin, :number, min: 0.0, max: 1.0
-  field :downlink_margin, :number, min: 0.0, max: 1.0
-  field :spacecraft_available, :boolean
-  field :payload_available, :boolean
-  field :degraded, :boolean
-  field :mode, :string
-  field :product_ids, list_of(:stable_id)
-  field :data_volume_mb, :number
-  field :link_protocol, :string
-  field :frequency_band, :string
-  field :modulation, :string
-  field :coding_scheme, :string
-  field :polarization, :string
-  field :data_rate_mbps, :number
-  field :downlink_rate_mbps, :number
-  field :data_rate_mb_s, :number
-  field :downlink_rate_mb_s, :number
-  field :link_margin_db, :number
-  field :snr_db, :number
-  field :eb_no_db, :number
-  field :bit_error_rate, :number
-  field :packet_loss_rate, :number
-  field :frame_loss_rate, :number
-  field :carrier_lock, :boolean
-  field :symbol_lock, :boolean
-  field :link_quality_status, :string
-  field :thermal_margin_c, :number
   field :dependency_activity_ids, list_of(:stable_id)
   field :exclusive_with_timeline_ids, list_of(:stable_id)
   field :suppressed_activity_types, list_of(:string)
   field :source_window_id, :stable_id
   field :source_window, nested(OrbitalDynamics.Planning.ArtifactFragments.SourceWindow)
+
+  # Facet fields: JSON type and range derive from the `Activity.Facets` table (one source of
+  # truth with the constructor validation). Synonyms resolve to their canonical field.
+  # `suppressed_activity_types` stays declared below: the table normalizes it as an id list,
+  # while the wire format only requires strings.
+  @facet_fields [
+    :resource_id,
+    :resource_source_quality,
+    :resource_trust_boundary,
+    :resource_trust_boundary_status,
+    :resource_provenance,
+    :resource_blocking_dimension,
+    :fuel_margin,
+    :power_margin,
+    :storage_margin,
+    :downlink_margin,
+    :spacecraft_available,
+    :payload_available,
+    :degraded,
+    :mode,
+    :product_ids,
+    :data_volume_mb,
+    :link_protocol,
+    :frequency_band,
+    :modulation,
+    :coding_scheme,
+    :polarization,
+    :data_rate_mbps,
+    :downlink_rate_mbps,
+    :data_rate_mb_s,
+    :downlink_rate_mb_s,
+    :link_margin_db,
+    :snr_db,
+    :eb_no_db,
+    :bit_error_rate,
+    :packet_loss_rate,
+    :frame_loss_rate,
+    :carrier_lock,
+    :symbol_lock,
+    :link_quality_status,
+    :thermal_margin_c,
+    :contact_success_factor,
+    :contact_success_factor_source,
+    :command_success_factor,
+    :command_success_factor_source,
+    :observation_success_factor,
+    :observation_success_factor_source,
+    :cloud_cover_fraction,
+    :blur_score,
+    :maneuver_success_factor,
+    :maneuver_success_factor_source
+  ]
+
+  for name <- @facet_fields do
+    {facet, canonical} = OrbitalDynamics.Activity.Facets.locate(name)
+    {kind, _options} = OrbitalDynamics.Activity.Facets.spec(facet, canonical)
+
+    case kind do
+      :unit_interval -> field name, :number, min: 0.0, max: 1.0
+      kind when kind in [:number, :non_neg_number] -> field name, :number
+      :boolean -> field name, :boolean
+      :scalar -> field name, :string
+      kind when kind in [:stable_id, :identifier] -> field name, :stable_id
+      :map -> field name, :map
+      :id_list -> field name, list_of(:stable_id)
+      :scalar_list -> field name, list_of(:string)
+    end
+  end
+
+  field :suppressed_activity_types, list_of(:string)
 
   field :timeline_identity, :object do
     field :activity_id, :stable_id
@@ -68,17 +103,6 @@ defmodule OrbitalDynamics.Activity.PlannedActivitySpec do
     field :subject_id, :string
     field :timeline_id, :stable_id
   end
-
-  field :contact_success_factor, :number, min: 0.0, max: 1.0
-  field :contact_success_factor_source, :string
-  field :command_success_factor, :number, min: 0.0, max: 1.0
-  field :command_success_factor_source, :string
-  field :observation_success_factor, :number, min: 0.0, max: 1.0
-  field :observation_success_factor_source, :string
-  field :cloud_cover_fraction, :number, min: 0.0, max: 1.0
-  field :blur_score, :number, min: 0.0, max: 1.0
-  field :maneuver_success_factor, :number, min: 0.0, max: 1.0
-  field :maneuver_success_factor_source, :string
 
   field :execution_uncertainty, :object do
     field :delta_v_3sigma_km_s, vector(3)
