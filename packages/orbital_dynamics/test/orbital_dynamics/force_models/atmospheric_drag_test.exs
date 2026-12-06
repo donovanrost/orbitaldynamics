@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.ForceModels.AtmosphericDragTest do
       )
 
     assert {:ok, result} =
-             OrbitalDynamics.FacadeCompat.atmospheric_drag_acceleration(state, spacecraft, earth)
+             Orbital.Astro.ForceModels.AtmosphericDrag.evaluate(state, spacecraft, earth)
 
     assert result.model == :co_rotating_reference_atmosphere_drag
     assert result.validation_level == :educational

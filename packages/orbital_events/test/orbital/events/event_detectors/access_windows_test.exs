@@ -1,7 +1,8 @@
-defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
+defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Events.EventDetectors.AccessWindows
+  alias Orbital.Events.Events.Products
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, SurfaceSite, StateVector, Trajectory}
 
   @earth_rotation_rate_rad_s 7.2921150e-5
@@ -99,7 +100,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
     trajectory = trajectory([above_station(earth, 0.0), above_station(earth, 60.0)])
 
     assert {:ok, [%{type: :ground_station_access}]} =
-             OrbitalDynamics.FacadeCompat.access_windows(trajectory, station, central_body: earth)
+             Products.access(trajectory, ground_station: station, central_body: earth)
   end
 
   test "refines bracketed AOS and LOS boundaries" do
@@ -126,7 +127,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
     assert aos.assumptions.after_epoch_s == 60.0
 
     assert {:ok, los} =
-             OrbitalDynamics.FacadeCompat.refine_access_boundary(
+             Orbital.Events.EventDetectors.AccessWindows.refine_aos_los_boundary(
                after_aos,
                opposite_earth(earth, 120.0),
                station,
@@ -163,7 +164,7 @@ defmodule OrbitalDynamics.EventDetectors.AccessWindowsTest do
     ]
 
     assert {:ok, root} =
-             OrbitalDynamics.FacadeCompat.refine_access_boundary(
+             Orbital.Events.EventDetectors.AccessWindows.refine_aos_los_boundary(
                before_state,
                after_state,
                station,

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CampaignEnvironmentValidationReuseTest do
+defmodule Orbital.Astro.Environment.CampaignEnvironmentValidationReuseTest do
   use ExUnit.Case, async: false
   alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
   @first 820_497_600.0
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.CampaignEnvironmentValidationReuseTest do
   test "a new code version independently admits an already cached dataset" do
     path =
       Path.expand(
-        "../../../orbital_astro/lib/orbital/astro/environment/source_bound_provider.ex",
+        "../../../../lib/orbital/astro/environment/source_bound_provider.ex",
         __DIR__
       )
 

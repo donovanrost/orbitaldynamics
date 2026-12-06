@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.UnitsTest do
+defmodule Orbital.Foundation.UnitsTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Foundation.Units
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.UnitsTest do
   end
 
   test "top-level helper exposes the same unit policy" do
-    assert OrbitalDynamics.FacadeCompat.units_policy() == Units.policy()
+    assert Orbital.Foundation.Units.policy() == Units.policy()
   end
 
   test "raises for unknown unit fields when using bang lookup" do

@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
              }
            )
 
-    assert OrbitalDynamics.FacadeCompat.configured_environment_provider_supports_request?(
+    assert Orbital.Astro.Environment.configured_provider_supports_request?(
              Orbital.Astro.Environment.TabularEarthOrientationProvider,
              %{
                starts_at_s: 10.0,
@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
            )
 
     assert {:ok, ^capability} =
-             OrbitalDynamics.FacadeCompat.configured_environment_provider_capability(
+             Orbital.Astro.Environment.configured_provider_capability(
                {Orbital.Astro.Environment.TabularEarthOrientationProvider, samples: samples}
              )
 
@@ -355,28 +355,28 @@ defmodule OrbitalDynamics.EnvironmentTest do
   end
 
   test "public facades expose environment provider capability checks" do
-    assert OrbitalDynamics.FacadeCompat.environment_model_capabilities() ==
+    assert Orbital.Astro.Environment.model_capabilities() ==
              Environment.model_capabilities()
 
     assert [
              %{"schema_contract" => "environment_model_capability.v1"},
              %{"schema_contract" => "environment_model_capability.v1"}
-           ] = OrbitalDynamics.FacadeCompat.environment_model_capabilities()
+           ] = Orbital.Astro.Environment.model_capabilities()
 
-    [fixed_sun | _providers] = OrbitalDynamics.FacadeCompat.environment_provider_capabilities()
+    [fixed_sun | _providers] = Orbital.Astro.Environment.provider_capabilities()
 
-    assert OrbitalDynamics.FacadeCompat.environment_provider_capabilities() ==
+    assert Orbital.Astro.Environment.provider_capabilities() ==
              Environment.provider_capabilities()
 
-    assert OrbitalDynamics.FacadeCompat.validate_environment_provider_capability(fixed_sun) ==
+    assert Orbital.Astro.Environment.validate_provider_capability(fixed_sun) ==
              Environment.validate_provider_capability(fixed_sun)
 
     request = %{starts_at_s: 0.0, ends_at_s: 86_400.0}
 
-    assert OrbitalDynamics.FacadeCompat.environment_provider_covers_time_span?(fixed_sun, request) ==
+    assert Orbital.Astro.Environment.provider_covers_time_span?(fixed_sun, request) ==
              Environment.provider_covers_time_span?(fixed_sun, request)
 
-    assert OrbitalDynamics.FacadeCompat.environment_provider_supports_request?(
+    assert Orbital.Astro.Environment.provider_supports_request?(
              fixed_sun,
              Map.merge(request, %{body: :earth, output: :sun_direction})
            ) ==
@@ -385,7 +385,7 @@ defmodule OrbitalDynamics.EnvironmentTest do
                Map.merge(request, %{body: :earth, output: :sun_direction})
              )
 
-    assert OrbitalDynamics.FacadeCompat.environment_provider_capabilities_for_request(
+    assert Orbital.Astro.Environment.provider_capabilities_for_request(
              Map.merge(request, %{body: :earth, output: :sun_direction})
            ) ==
              Environment.provider_capabilities_for_request(
@@ -554,16 +554,16 @@ defmodule OrbitalDynamics.EnvironmentTest do
   end
 
   test "public facades expose environment model capability records" do
-    sun_record = OrbitalDynamics.FacadeCompat.fixed_sun_direction({-1.0, 0.0, 0.0})
-    rotation_record = OrbitalDynamics.FacadeCompat.constant_earth_rotation()
+    sun_record = Orbital.Astro.Environment.fixed_sun_direction({-1.0, 0.0, 0.0})
+    rotation_record = Orbital.Astro.Environment.constant_earth_rotation()
 
     assert sun_record == Environment.fixed_sun_direction({-1.0, 0.0, 0.0})
     assert rotation_record == Environment.constant_earth_rotation()
 
-    assert :ok = OrbitalDynamics.FacadeCompat.validate_environment_model_capability(sun_record)
+    assert :ok = Orbital.Astro.Environment.validate_capability(sun_record)
 
     assert :ok =
-             OrbitalDynamics.FacadeCompat.validate_environment_model_capability(rotation_record)
+             Orbital.Astro.Environment.validate_capability(rotation_record)
 
     assert {:ok, %{"schema_contract" => "environment_model_capability.v1"}} =
              Schema.validate_artifact(sun_record)
@@ -664,14 +664,12 @@ defmodule OrbitalDynamics.EnvironmentTest do
   test "public API accepts assumptions or result-set-like maps" do
     assert [
              %{"id" => "environment.solar.fixed_inertial_direction"}
-           ] = OrbitalDynamics.FacadeCompat.environment_models(%{outputs: [:eclipses]})
+           ] = Environment.records_for_assumptions(%{outputs: [:eclipses]})
 
     assert [
              %{"id" => "environment.earth_rotation.constant_rate"}
            ] =
-             OrbitalDynamics.FacadeCompat.environment_models(%{
-               "assumptions" => %{"outputs" => ["access_windows"]}
-             })
+             Environment.records_for_assumptions(%{"outputs" => ["access_windows"]})
   end
 
   test "validates required capability record shape" do

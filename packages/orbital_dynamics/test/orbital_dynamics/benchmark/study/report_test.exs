@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Benchmark.Study.ReportTest do
   end
 
   test "public facade interprets checked-in accelerator comparison evidence" do
-    summary = OrbitalDynamics.FacadeCompat.study_benchmark_summary(nx_study_benchmark_fixture())
+    summary = OrbitalDynamics.Benchmark.Study.Report.summarize(nx_study_benchmark_fixture())
 
     assert summary.manifest["path"] == "studies/leo_dispersion_monte_carlo.json"
 

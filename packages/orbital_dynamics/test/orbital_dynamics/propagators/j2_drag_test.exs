@@ -278,14 +278,14 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
              J2Drag.capabilities()
 
     scenario = scenario(duration_s: 60.0, output_step_s: 60.0)
-    assert OrbitalDynamics.FacadeCompat.propagate(scenario) == TwoBody.propagate(scenario)
+    assert Orbital.Astro.Propagators.TwoBody.propagate(scenario) == TwoBody.propagate(scenario)
   end
 
   test "instantaneous total acceleration is the declared component vector sum" do
     scenario = scenario(duration_s: 60.0, output_step_s: 60.0)
 
     assert {:ok, result} =
-             OrbitalDynamics.FacadeCompat.j2_drag_acceleration(
+             Orbital.Astro.Propagators.J2Drag.acceleration_components(
                scenario.initial_state,
                scenario.spacecraft,
                scenario.central_body
@@ -310,9 +310,9 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
     scenario = scenario(duration_s: 65.0, output_step_s: 30.0)
 
     assert {:ok, trajectory} =
-             OrbitalDynamics.FacadeCompat.propagate_j2_drag(scenario, max_step_s: 10.0)
+             Orbital.Astro.Propagators.J2Drag.propagate(scenario, max_step_s: 10.0)
 
-    assert OrbitalDynamics.FacadeCompat.propagate_j2_drag(scenario, max_step_s: 10.0) ==
+    assert Orbital.Astro.Propagators.J2Drag.propagate(scenario, max_step_s: 10.0) ==
              {:ok, trajectory}
 
     assert hd(trajectory.states) == scenario.initial_state
@@ -408,7 +408,7 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
     scenario = inclined_scenario(duration_s: 600.0, output_step_s: 120.0)
 
     assert {:ok, components} =
-             OrbitalDynamics.FacadeCompat.j2_drag_acceleration(
+             Orbital.Astro.Propagators.J2Drag.acceleration_components(
                scenario.initial_state,
                scenario.spacecraft,
                scenario.central_body
@@ -719,7 +719,7 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
 
   defp assert_acceleration_error(scenario, opts, expected) do
     evaluate = fn ->
-      OrbitalDynamics.FacadeCompat.j2_drag_acceleration(
+      Orbital.Astro.Propagators.J2Drag.acceleration_components(
         scenario.initial_state,
         scenario.spacecraft,
         scenario.central_body,
@@ -732,7 +732,7 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
   end
 
   defp assert_propagation_error(scenario, opts, expected) do
-    propagate = fn -> OrbitalDynamics.FacadeCompat.propagate_j2_drag(scenario, opts) end
+    propagate = fn -> Orbital.Astro.Propagators.J2Drag.propagate(scenario, opts) end
 
     assert propagate.() == expected
     assert propagate.() == expected

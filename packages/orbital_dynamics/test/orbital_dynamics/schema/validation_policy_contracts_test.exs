@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
     ]
 
     generated_checked_in_summary =
-      OrbitalDynamics.FacadeCompat.validation_safety_case_summary(checked_in_evidence,
+      OrbitalDynamics.Validation.safety_case_summary(checked_in_evidence,
         case_id: "case:compatibility-example"
       )
 

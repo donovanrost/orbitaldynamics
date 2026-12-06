@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.OrbitElementsTest do
+defmodule Orbital.Foundation.OrbitElementsTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, OrbitElements, StateVector}
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.OrbitElementsTest do
     radius_km = 7_000.0
 
     assert {:ok, state} =
-             OrbitalDynamics.FacadeCompat.state_from_orbital_elements(
+             Orbital.Foundation.OrbitElements.to_state(
                %{
                  "semi_major_axis_km" => radius_km,
                  "eccentricity" => 0.0,
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.OrbitElementsTest do
       )
 
     assert {:ok, %OrbitElements{semi_major_axis_km: semi_major_axis_km}} =
-             OrbitalDynamics.FacadeCompat.orbital_elements(state, earth)
+             Orbital.Foundation.OrbitElements.from_state(state, earth)
 
     assert_in_delta semi_major_axis_km, radius_km, 1.0e-9
   end
