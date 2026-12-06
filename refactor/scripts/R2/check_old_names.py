@@ -8,7 +8,9 @@ import os, re, sys, glob
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 olds = set()
 keep = set()
+R2 = {"keep"} | {"orbital_" + p for p in "governance activity timeline link resources contacts".split()}
 for f in glob.glob(f"{ROOT}/refactor/renames/*.exs"):
+    if os.path.basename(f)[:-4] not in R2: continue
     for a, b in re.findall(r'\{\s*"([^"]+)",\s*"([^"]+)"\s*\}', open(f).read()):
         (keep if f.endswith("keep.exs") else olds).add(a)
 olds = {o for o in olds if o not in keep}
