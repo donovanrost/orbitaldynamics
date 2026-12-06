@@ -4,7 +4,7 @@ Code.require_file("local_search_support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.Replanning
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: HardSupport
   alias OrbitalDynamics.CampaignPlanner.TestSupport, as: Support
   alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
       assert_raise ArgumentError, fn ->
         request
         |> Map.put(:recommendation_eligibility, setting)
-        |> CampaignPlanner.strategy()
+        |> Replanning.strategy()
       end
     end
 
@@ -290,7 +290,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
       request
       |> Map.put(:recommendation_eligibility, %{"mode" => "hard"})
       |> Map.put("recommendation_eligibility", %{"mode" => "hard"})
-      |> CampaignPlanner.strategy()
+      |> Replanning.strategy()
     end
   end
 

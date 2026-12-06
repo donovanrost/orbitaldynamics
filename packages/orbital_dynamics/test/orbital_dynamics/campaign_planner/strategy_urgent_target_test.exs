@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.Replanning
   alias OrbitalDynamics.Schema
 
   test "strategy stages urgent target insertion with approval boundary" do
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyUrgentTargetTest do
       })
 
     artifact =
-      CampaignPlanner.strategy(%{
+      Replanning.strategy(%{
         prior_plan: prior_plan,
         mission_state:
           mission_state_with_refresh_inputs()

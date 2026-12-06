@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.Replanning
   alias OrbitalDynamics.CampaignPlanner.ReplanRequest
   alias OrbitalDynamics.Schema
 
@@ -21,11 +21,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
       generated_at: ~U[2026-05-13 12:00:00Z]
     }
 
-    left = CampaignPlanner.repair(request)
-    right = CampaignPlanner.repair(request)
+    left = Replanning.repair(request)
+    right = Replanning.repair(request)
 
     annotated =
-      CampaignPlanner.repair(%{
+      Replanning.repair(%{
         request
         | realized_state: %{
             activities: [%{id: "dl_1", status: "missed"}],
@@ -148,10 +148,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairDeterminismTest do
       }
     end
 
-    left = CampaignPlanner.repair(request_for.(activities, candidates, realized_activities))
+    left = Replanning.repair(request_for.(activities, candidates, realized_activities))
 
     right =
-      CampaignPlanner.repair(
+      Replanning.repair(
         request_for.(
           Enum.reverse(activities),
           Enum.reverse(candidates),

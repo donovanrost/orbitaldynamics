@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.{CampaignPlanner, Schema}
+  alias OrbitalDynamics.{Replanning, Schema}
   alias OrbitalDynamics.CampaignPlanner.ReplanRequest
 
   test "strategy requires at least two branches" do
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
       })
 
     v2_artifact =
-      CampaignPlanner.repair(%ReplanRequest{
+      Replanning.repair(%ReplanRequest{
         prior_plan: source_plan,
         realized_state: %{activities: []},
         current_epoch_s: 0.0,

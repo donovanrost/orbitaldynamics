@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchDerivationTest do
 
   import OrbitalDynamics.CampaignPlanner.TestSupport
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.Replanning
 
   test "strategy derives deterministic mission-state branches and merges explicit branches without duplicates" do
     prior_plan =
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchDerivationTest do
       :generated_at => ~U[2026-05-14 00:00:00Z]
     }
 
-    artifact = CampaignPlanner.strategy(request)
+    artifact = Replanning.strategy(request)
 
     assert Enum.map(artifact["branches"], & &1["branch_id"]) == ["baseline", "same_plan"]
   end

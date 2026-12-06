@@ -25,6 +25,7 @@ defmodule OrbitalDynamics do
   alias OrbitalDynamics.CandidateRefresh
   alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CampaignPlanner
+  alias OrbitalDynamics.Replanning
   alias Orbital.Contacts.ContactPlanning.CommandWindow
   alias Orbital.Contacts.ContactPlanning.ContactAllocation
   alias Orbital.Contacts.ContactPlanning.ContactContention
@@ -553,35 +554,35 @@ defmodule OrbitalDynamics do
   Builds a V2 rolling campaign-repair artifact.
   """
   def campaign_repair(request) do
-    CampaignPlanner.repair(request)
+    Replanning.repair(request)
   end
 
   @doc """
   Builds a V3 campaign-strategy comparison artifact.
   """
   def campaign_strategy(request) do
-    CampaignPlanner.strategy(request)
+    Replanning.strategy(request)
   end
 
   @doc """
   Loads a JSON V2 campaign repair request file and returns a repair artifact.
   """
   def campaign_repair_from_file!(path, opts \\ []) do
-    CampaignPlanner.repair_from_file!(path, opts)
+    Replanning.repair_from_file!(path, opts)
   end
 
   @doc """
   Loads a JSON V3 campaign strategy request file and returns a strategy artifact.
   """
   def campaign_strategy_from_file!(path, opts \\ []) do
-    CampaignPlanner.strategy_from_file!(path, opts)
+    Replanning.strategy_from_file!(path, opts)
   end
 
   @doc """
   Validates a JSON V2/V3 campaign request file without running planning.
   """
   def campaign_request_validation_report(type, path, opts \\ []) do
-    CampaignPlanner.request_validation_report(type, path, opts)
+    Replanning.request_validation_report(type, path, opts)
   end
 
   @doc """

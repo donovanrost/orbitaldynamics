@@ -18,6 +18,8 @@ packages/orbital_contacts/     Ground network and contact planning
 packages/orbital_campaign_evidence/  Campaign evidence: source reports, pressure branches, candidate-refresh feedback, objective helpers
 packages/orbital_review/       Operator review, operational readiness, scheduler handoff manifest, timeline feedback report
 packages/orbital_cadence/      Cadence scheduler adapter (consumer conformance, outer admission)
+packages/orbital_campaign/     V1 campaign planner, candidate refresh, campaign constraints and their artifact contracts
+packages/orbital_replanning/   V2 rolling repair and V3 strategy planners (Replanning entry points) and their artifact contracts
 packages/orbital_studies/      The study pipeline (manifests, study runs, checkpoints, result sets, mission plans)
 packages/orbital_dynamics/     Campaign planning, artifact contracts, validation evidence and the public OrbitalDynamics facade; depends on both
 apps/orbital_workbench/        Phoenix LiveView application and SQLite persistence; depends on the astrodynamics packages, orbital_mission_analysis and orbital_mission_reference
