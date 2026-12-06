@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.ResourceProjectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
   alias Orbital.Resources.ResourceProjection
 
   test "declares resource projection capabilities" do

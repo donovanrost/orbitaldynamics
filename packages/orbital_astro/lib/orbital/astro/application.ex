@@ -9,6 +9,6 @@ defmodule Orbital.Astro.Application do
       {Task.Supervisor, name: Orbital.Astro.ScenarioSupervisor}
     ]
 
-    Supervisor.start_link(children, strategy: :one_for_one, name: OrbitalDynamics.Supervisor)
+    Supervisor.start_link(children, strategy: :one_for_one, name: Orbital.Astro.Supervisor)
   end
 end

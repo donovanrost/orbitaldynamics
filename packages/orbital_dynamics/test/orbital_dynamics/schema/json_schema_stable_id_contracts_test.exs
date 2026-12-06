@@ -21,28 +21,28 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "import_action_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.HandoffManifest.capability().import_actions
+           ]) == Orbital.Review.HandoffManifest.capability().import_actions
 
     assert get_in(cadence_schema, [
              "properties",
              "import_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.HandoffManifest.capability().import_statuses
+           ]) == Orbital.Review.HandoffManifest.capability().import_statuses
 
     assert get_in(cadence_schema, [
              "properties",
              "scheduler_handoff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.HandoffManifest.capability().scheduler_handoff_statuses
+           ]) == Orbital.Review.HandoffManifest.capability().scheduler_handoff_statuses
 
     assert get_in(cadence_schema, [
              "properties",
              "source_review_type_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.HandoffManifest.capability().source_review_types
+           ]) == Orbital.Review.HandoffManifest.capability().source_review_types
 
     assert get_in(cadence_schema, [
              "properties",
@@ -1111,21 +1111,21 @@ defmodule OrbitalDynamics.Schema.JsonSchemaStableIdContractsTest do
              "review_type_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.OperatorReview.capabilities().review_types
+           ]) == Orbital.Review.OperatorReview.capabilities().review_types
 
     assert get_in(operator_review_schema, [
              "properties",
              "scheduler_handoff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.OperatorReview.capabilities().scheduler_handoff_statuses
+           ]) == Orbital.Review.OperatorReview.capabilities().scheduler_handoff_statuses
 
     assert get_in(operator_review_schema, [
              "properties",
              "source_scheduler_handoff_status_counts",
              "propertyNames",
              "enum"
-           ]) == OrbitalDynamics.OperatorReview.capabilities().scheduler_handoff_statuses
+           ]) == Orbital.Review.OperatorReview.capabilities().scheduler_handoff_statuses
 
     assert get_in(operator_review_schema, [
              "properties",

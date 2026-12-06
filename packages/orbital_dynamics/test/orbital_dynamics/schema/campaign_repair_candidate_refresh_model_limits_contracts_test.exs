@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshModelLimitsContra
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     %{
-      artifact: Map.put(artifact, @source_field, OrbitalDynamics.CandidateRefresh.model_limits())
+      artifact: Map.put(artifact, @source_field, Orbital.Campaign.CandidateRefresh.model_limits())
     }
   end
 
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshModelLimitsContra
   test "rejects stale or reordered source limits at the exact path", %{artifact: artifact} do
     invalid_limits = [
       ["stale_candidate_refresh_limit"],
-      Enum.reverse(OrbitalDynamics.CandidateRefresh.model_limits())
+      Enum.reverse(Orbital.Campaign.CandidateRefresh.model_limits())
     ]
 
     Enum.each(invalid_limits, fn model_limits ->

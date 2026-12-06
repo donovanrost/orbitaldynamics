@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
   alias Orbital.Evidence
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Validation.QualityGateFixtures
@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
         }
       ]
     }
-    |> OrbitalDynamics.OperationalReadiness.report()
+    |> Orbital.Review.OperationalReadiness.report()
     |> Map.put("provenance", %{
       "trust_boundary" => "generated_candidate_scoped_readiness_selection_challenge"
     })
@@ -399,7 +399,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
         }
       ]
     }
-    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
+    |> Orbital.Review.OperationalReadiness.quality_gate_report()
     |> Map.put("provenance", %{
       "trust_boundary" => "generated_candidate_scoped_quality_gate_selection_challenge"
     })

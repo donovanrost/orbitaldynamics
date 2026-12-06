@@ -77,7 +77,7 @@ Current implementation:
   analysis-mode aliases such as `sim`, `tradeoff`, `no execution`, and
   `not for ops` for adapters.
 - `OperationalReadiness.capabilities/0` also publishes the public
-  `OrbitalDynamics.OperationalReadiness.report/2` facade, the review/import
+  `Orbital.Review.OperationalReadiness.report/2` facade, the review/import
   handoff artifact contracts, and the readiness review/import action names.
   Generated readiness reports, runtime validation, and JSON Schema export pin
   the capability `known_limits` list as the report-level `model_limits`
@@ -85,7 +85,7 @@ Current implementation:
   artifact type and ID, preventing stale readiness lineage from being relabeled
   as evidence for a current artifact.
 - `OperationalReadiness.import_eligibility/2` and
-  `OrbitalDynamics.OperationalReadiness.import_eligibility/2` publish the validated
+  `Orbital.Review.OperationalReadiness.import_eligibility/2` publish the validated
   `operational_import_eligibility_summary.v2` artifact-only eligibility summary
   over the same readiness report, including row-derived gate counts,
   non-passed gate rows, and explicit
@@ -93,7 +93,7 @@ Current implementation:
   runtime validation, and JSON Schema export pin the artifact-only model-limit
   list for that import-eligibility handoff.
 - `OperationalReadiness.gate_summary/2` and
-  `OrbitalDynamics.OperationalReadiness.gate_summary/2` publish the validated
+  `Orbital.Review.OperationalReadiness.gate_summary/2` publish the validated
   `operational_readiness_gate_summary.v2` routing summary over the same gates
   with row-derived gate counts and deterministic gate-ID maps grouped by status
   and classification, while keeping the
@@ -101,7 +101,7 @@ Current implementation:
   runtime validation, and JSON Schema export pin the artifact-only model-limit
   list for that routing boundary.
 - `OperationalReadiness.execution_boundary_summary/2` and
-  `OrbitalDynamics.OperationalReadiness.execution_boundary_summary/2` publish the
+  `Orbital.Review.OperationalReadiness.execution_boundary_summary/2` publish the
   validated `operational_execution_boundary_summary.v2` artifact-only
   execution-boundary view over the same readiness report. It distinguishes
   import eligibility from execution authority, preserves
@@ -111,7 +111,7 @@ Current implementation:
   summaries, runtime validation, and JSON Schema export pin the artifact-only
   model-limit list for that execution-boundary handoff.
 - `OperationalReadiness.quality_gate_report/2` and
-  `OrbitalDynamics.OperationalReadiness.quality_gate_report/2` expose those gates as a
+  `Orbital.Review.OperationalReadiness.quality_gate_report/2` expose those gates as a
   standalone `quality_gate_report.v2` artifact with deterministic gate rows,
   row-derived readiness classification/status, status/classification count
   maps, gate ID maps grouped by status and classification, executable
@@ -130,7 +130,7 @@ Current implementation:
   Existing `quality_gate_report.v2` artifacts are accepted as idempotent handoff
   inputs when downstream queues already hold the compact gate artifact.
 - `OperationalReadiness.quality_gate_summary/2` and
-  `OrbitalDynamics.OperationalReadiness.quality_gate_summary/2` publish the validated
+  `Orbital.Review.OperationalReadiness.quality_gate_summary/2` publish the validated
   `operational_quality_gate_summary.v2` row-derived triage summary over that
   standalone quality-gate artifact, preserving status/classification counts,
   status-grouped and classification-grouped gate IDs and quality-gate row IDs,
@@ -146,7 +146,7 @@ Current implementation:
   still recomputes pressure from row/status maps when only redundant aggregate
   arrays are stale.
 - `OperationalReadiness.quality_gate_unavailable_resource_summary/2` and
-  `OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary/2`
+  `Orbital.Review.OperationalReadiness.quality_gate_unavailable_resource_summary/2`
   publish the validated
   `operational_quality_gate_unavailable_resource_summary.v2` row-derived
   summary over `resource_availability` quality-gate rows, including
@@ -159,7 +159,7 @@ Current implementation:
   keeps invalid summaries observable as provenance, but only a summary that
   passes this standalone contract may exclude explicitly scoped contacts.
 - `OperationalReadiness.quality_gate_schema_validation_summary/2` and
-  `OrbitalDynamics.OperationalReadiness.quality_gate_schema_validation_summary/2`
+  `Orbital.Review.OperationalReadiness.quality_gate_schema_validation_summary/2`
   publish the validated
   `operational_quality_gate_schema_validation_summary.v2` routing shape for
   `scheduler_handoff` quality-gate rows carrying schema-validation evidence,
@@ -169,7 +169,7 @@ Current implementation:
   artifact-only model-limit list so adapter queues cannot accept stale
   schema-validation trust-boundary declarations.
 - `OperationalReadiness.quality_gate_import_readiness_summary/2` and
-  `OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary/2` publish
+  `Orbital.Review.OperationalReadiness.quality_gate_import_readiness_summary/2` publish
   the validated
   `operational_quality_gate_import_readiness_summary.v2` freshness/import-status
   half of the same `scheduler_handoff` quality-gate row context, including
@@ -180,7 +180,7 @@ Current implementation:
   adapter queues cannot accept stale import-readiness trust-boundary
   declarations.
 - `OperationalReadiness.quality_gate_operator_training_summary/2` and
-  `OrbitalDynamics.OperationalReadiness.quality_gate_operator_training_summary/2`
+  `Orbital.Review.OperationalReadiness.quality_gate_operator_training_summary/2`
   publish the validated
   `operational_quality_gate_operator_training_summary.v2` row-derived routing
   over `operator_training` quality-gate rows, including role, training,

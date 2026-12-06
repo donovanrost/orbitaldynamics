@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpectedHandoffFixture do
+defmodule Orbital.Campaign.Planner.StrategyRecommendationPressureExpectedHandoffFixture do
   def expected_handoff do
     expected_handoff =
       %{

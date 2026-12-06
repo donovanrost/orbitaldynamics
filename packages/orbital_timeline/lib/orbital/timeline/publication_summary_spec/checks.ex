@@ -1,8 +1,6 @@
 defmodule Orbital.Timeline.PublicationSummarySpec.Checks do
   @moduledoc false
 
-  alias OrbitalDynamics.Contracts.{}
-
   import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,

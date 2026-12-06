@@ -17,19 +17,19 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
 
   alias Orbital.Artifact.Spec.Equivalence
 
-  alias OrbitalDynamics.CampaignPlanner.{
-    BranchComparisonReportSpec,
-    CampaignRepairSpec,
-    CampaignStrategySpec,
-    ConstraintReportSpec,
-    ObjectiveSatisfactionReportSpec,
-    ObjectiveTradeoffReportSpec,
-    OptimizerContractSpec,
-    PlanSearchTraceSpec,
-    QualityGateReportSpec,
-    RequestLintSpec,
-    ScoreTermReportSpec,
-    StrategyBranchSpec
+  alias Orbital.{
+    Replanning.BranchComparisonReportSpec,
+    Replanning.CampaignRepairSpec,
+    Replanning.CampaignStrategySpec,
+    Campaign.Planner.ConstraintReportSpec,
+    Campaign.Planner.ObjectiveSatisfactionReportSpec,
+    Campaign.Planner.ObjectiveTradeoffReportSpec,
+    Campaign.Planner.OptimizerContractSpec,
+    Campaign.Planner.PlanSearchTraceSpec,
+    Campaign.Planner.QualityGateReportSpec,
+    Campaign.Planner.RequestLintSpec,
+    Campaign.Planner.ScoreTermReportSpec,
+    Replanning.StrategyBranchSpec
   }
 
   import Orbital.Artifact.TestHelpers

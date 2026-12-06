@@ -50,14 +50,14 @@ defmodule OrbitalDynamics do
   alias Orbital.Studies.Study
   alias Orbital.Timeline
   alias Orbital.Timeline.Feedback, as: TimelineFeedback
-  alias OrbitalDynamics.CampaignPlanner.GreedyOptimizerContract
-  alias OrbitalDynamics.CampaignPlanner.HardFeasibility
-  alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.Constraints.ArtifactMetric
-  alias OrbitalDynamics.Constraints.CampaignLocal
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperationalReadiness
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Campaign.Planner.GreedyOptimizerContract
+  alias Orbital.Campaign.Planner.HardFeasibility
+  alias Orbital.Campaign.CandidateRefresh
+  alias Orbital.Campaign.Constraints.ArtifactMetric
+  alias Orbital.Campaign.Constraints.CampaignLocal
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperationalReadiness
+  alias Orbital.Review.OperatorReview
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Validation
 
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics do
   # orbital_bench is dev/test only, so the benchmark reporting capability is declared only when
   # it is loaded. Called through apply/3 because the module may be absent in a release.
   defp reporting_capabilities do
-    benchmark_report = OrbitalDynamics.Benchmark.Study.Report
+    benchmark_report = Orbital.Bench.Benchmark.Study.Report
 
     if Code.ensure_loaded?(benchmark_report) do
       %{

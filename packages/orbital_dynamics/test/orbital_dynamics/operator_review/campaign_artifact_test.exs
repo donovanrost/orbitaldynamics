@@ -3,9 +3,10 @@ Code.require_file("../campaign_planner/local_search_support.exs", __DIR__)
 defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
-  alias OrbitalDynamics.CampaignPlanner
-  alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: LocalSearchSupport
+  alias Orbital.Review.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Campaign.Planner, as: CampaignPlanner
+  alias Orbital.Campaign.Planner.LocalSearchSupport, as: LocalSearchSupport
 
   test "builds campaign review package from contact contention recommendations" do
     artifact = %{
@@ -31,7 +32,7 @@ defmodule OrbitalDynamics.OperatorReview.CampaignArtifactTest do
 
     package = OperatorReview.from_campaign_artifact(artifact)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(artifact) == package
+    assert Orbital.Review.OperatorReview.from_artifact(artifact) == package
 
     assert %{
              "source_artifact_type" => "campaign_plan.v2",

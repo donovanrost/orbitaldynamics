@@ -3,9 +3,9 @@ Code.require_file("../campaign_planner/local_search_support.exs", __DIR__)
 defmodule OrbitalDynamics.Schema.CampaignPlanSearchContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner
-  alias OrbitalDynamics.CampaignPlanner.BuildArtifact
-  alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: Support
+  alias Orbital.Campaign.Planner, as: CampaignPlanner
+  alias Orbital.Campaign.Planner.BuildArtifact
+  alias Orbital.Campaign.Planner.LocalSearchSupport, as: Support
   alias OrbitalDynamics.Schema
   alias Orbital.Artifact.JsonSafety
 

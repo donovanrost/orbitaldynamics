@@ -9,7 +9,7 @@ defmodule Mix.Tasks.Orbital.Bench.Propagation.Report do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Benchmark.Report
+  alias Orbital.Bench.Benchmark.Report
 
   @shortdoc "Reports benchmark artifact medians and speedups"
 

@@ -92,7 +92,7 @@ no-authority assumptions, and generated summaries pin the Timeline
 `model_limits` boundary.
 Those compact precondition summaries now route through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/1` as
+`Orbital.Review.HandoffManifest.manifest/1` as
 `timeline_activity_precondition_review` handoffs. Review/import rows preserve
 the summary precondition status, counts, typed rows, dependency/exclusivity
 arrays, duplicate dependency/exclusivity evidence, `allow_overlap`,
@@ -333,7 +333,7 @@ handoffs cannot accept stale model-limit lists. Existing `timeline_diff_report.v
 artifacts are accepted as idempotent inputs by the diff-report facade when queues
 already hold the standalone diff artifact. Schema-backed diff summaries can also
 be promoted through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/1` as `timeline_diff_summary.v1` handoffs,
+`Orbital.Review.HandoffManifest.manifest/1` as `timeline_diff_summary.v1` handoffs,
 preserving review rows and summary-level timeline ID maps.
 CandidateRefresh accepts direct, accepted-state, mission-state, and
 result-artifact-wrapped `timeline_diff_summary.v1` handoffs as compact
@@ -351,7 +351,7 @@ Executable validation checks review-application-derived review counts and
 timeline ID maps while preserving full-report counters as source evidence.
 Those schema-backed summaries can also be promoted through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/1` as
+`Orbital.Review.HandoffManifest.manifest/1` as
 `timeline_transition_application_summary.v2` handoffs, preserving review
 applications and summary-level selected/review activity and timeline routing.
 CandidateRefresh accepts those compact transition-application summaries as
@@ -393,7 +393,7 @@ missing `dependency_timeline_ids` fail with the same timeline-integrity issue
 model as missing `dependency_activity_ids`.
 The validated integrity report also routes through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/1` as `timeline_integrity_review`
+`Orbital.Review.HandoffManifest.manifest/1` as `timeline_integrity_review`
 adapter rows, preserving each source integrity row plus dependency and
 exclusivity issue IDs under the same schema-backed no-mutation boundary.
 Explicit activity-ID exclusivity overlaps carry the conflicting timeline ID when
@@ -498,7 +498,7 @@ state handoffs pin the same no-authority assumption flags that runtime
 validation enforces, including the lifecycle state's no-scheduler-handoff boundary.
 The single-activity status, approval, and lifecycle-state artifacts also route
 through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/1`, preserving their activity/timeline
+`Orbital.Review.HandoffManifest.manifest/1`, preserving their activity/timeline
 identity, transition decisions, source state, and review-required versus
 ready-for-import boundary as adapter evidence only.
 CandidateRefresh also preserves single-activity lifecycle states through
@@ -543,7 +543,7 @@ approving work, or executing commands.
 Both batch preservation reports and single-activity
 `timeline_preservation_status.v1` artifacts can be routed through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/1` as `timeline_preservation_review`
+`Orbital.Review.HandoffManifest.manifest/1` as `timeline_preservation_review`
 adapter rows, keeping preservation-required evidence ready to record while
 leaving invalid or review-change evidence review-required before import.
 Their exported schemas pin the same execution-boundary and scope assumptions
@@ -615,7 +615,7 @@ changed-field review counts, but remains artifact-only and does not publish,
 notify, import, mutate schedules, or grant operator authority.
 CandidateRefresh publication replay now preserves the same publication summary
 evidence through `CandidateRefresh.timeline_publication_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_publication_replay_summary/1`.
+`Orbital.Campaign.CandidateRefresh.timeline_publication_replay_summary/1`.
 Replay accepts direct publication summaries, result-artifact wrapped summaries,
 and review/import handoff rows, including row-only handoffs where embedded
 publication summaries have been stripped, then emits artifact-only branch-local

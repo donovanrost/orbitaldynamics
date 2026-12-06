@@ -3,9 +3,9 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
 
   test "strategy carries mission-state schema-validation reports into branch refresh requests" do
     schema_validation_report = fn prefix,

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.RepairMetadata
+  alias Orbital.Replanning.RepairMetadata
   alias OrbitalDynamics.Schema
 
   @eligible_field "source_candidate_activities"

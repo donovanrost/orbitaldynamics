@@ -18,8 +18,8 @@ defmodule OrbitalDynamics.ArtifactSpec.C5aEquivalenceTest do
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs [
-    {"manifest_field_reference.v1", OrbitalDynamics.Schema.StudyManifest.FieldReferenceSpec},
-    {"study_benchmark.v1", OrbitalDynamics.Benchmark.Study.ReportSpec},
+    {"manifest_field_reference.v1", Orbital.Studies.Manifest.FieldReferenceSpec},
+    {"study_benchmark.v1", Orbital.Bench.Benchmark.Study.ReportSpec},
     {"schema_validation_report.v1", OrbitalDynamics.Schema.ValidationReportSpec},
     {"schema_validation_batch_report.v1", OrbitalDynamics.Schema.ValidationBatchReportSpec},
     {"schema_migration_report.v1", OrbitalDynamics.Schema.MigrationReportSpec},

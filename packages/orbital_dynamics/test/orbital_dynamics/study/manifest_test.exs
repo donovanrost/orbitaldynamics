@@ -1697,7 +1697,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
   test "candidate refresh manifests preserve typed source reports for refresh provenance" do
     feedback_report =
-      OrbitalDynamics.TimelineFeedbackReport.reconcile(
+      Orbital.Review.TimelineFeedbackReport.reconcile(
         [
           %{
             id: :manifest_dl,

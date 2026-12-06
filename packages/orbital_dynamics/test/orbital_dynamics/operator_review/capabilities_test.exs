@@ -1,8 +1,9 @@
 defmodule OrbitalDynamics.OperatorReview.CapabilitiesTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview, Schema}
-  alias OrbitalDynamics.OperatorReview.Capabilities
+  alias Orbital.Review.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias Orbital.Review.OperatorReview.Capabilities
 
   test "declares artifact-only operator review capabilities" do
     assert %{

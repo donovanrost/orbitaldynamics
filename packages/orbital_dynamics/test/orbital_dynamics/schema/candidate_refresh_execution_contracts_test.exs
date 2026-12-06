@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
 
-  alias OrbitalDynamics.CandidateRefresh.{
+  alias Orbital.Campaign.CandidateRefresh.{
     BuildGroundNetwork,
     BuildRefreshId,
     ExecutionPolicy,
@@ -735,7 +735,9 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
   end
 
   defp recomputed_lineage(artifact) do
-    OrbitalDynamics.CandidateRefresh.SourceWindowLineage.build(artifact["candidate_activities"])
+    Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage.build(
+      artifact["candidate_activities"]
+    )
   end
 
   defp repin_policy(policy, artifact) do

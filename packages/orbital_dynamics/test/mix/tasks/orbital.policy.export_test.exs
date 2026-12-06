@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Policy.ExportTest do
+defmodule Mix.Tasks.Orbital.Policy.ExportTest do
   use ExUnit.Case, async: false
 
   @moduletag :integration

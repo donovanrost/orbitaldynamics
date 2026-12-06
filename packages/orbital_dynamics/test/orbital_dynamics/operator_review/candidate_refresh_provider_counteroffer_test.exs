@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview}
+  alias Orbital.Review.{OperatorReview}
 
   test "candidate refresh source provider counteroffer reports become operator review rows" do
     artifact = %{

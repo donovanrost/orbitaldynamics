@@ -1,0 +1,18 @@
+defmodule Orbital.Review.Families.Constraint.HandoffRows do
+  @moduledoc "The scheduler handoff manifest row of a constraint review row."
+
+  alias Orbital.Review.Families.HandoffRows
+
+  @doc "The row spec (see `Orbital.Lineage.Rows`)."
+  def spec do
+    %{
+      computed:
+        HandoffRows.header("constraint", "review_constraint", "present", has_import: false),
+      passthrough: ~w(
+        source subject_id scenario_id branch_id constraint_id metric operator
+        threshold value score violation_severity constraint_status
+        required_operator_action reason source_constraint_row
+      )
+    }
+  end
+end

@@ -167,7 +167,7 @@ status, and source station-calendar evidence flow through the feedback report,
 operator-review row, and scheduler handoff row.
 Standalone `contact_intent.v2` rows can also be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/2`, producing
+`Orbital.Review.HandoffManifest.manifest/2`, producing
 `contact_intent_review` rows and `review_contact_intent` scheduler handoff gates
 when approval requirements, approval-rule matches, policy decisions, or
 review-required approval statuses are present. Those import gates expose
@@ -194,7 +194,7 @@ Standalone `planned_activity.v2` and `proposed_contact.v2` rows can be replayed
 by V3 strategy as branch-local operational-timeline, contact-success, and
 station-throughput feedback from either prior-plan or mission-state source
 fields, then normalized directly through
-`OrbitalDynamics.HandoffManifest.manifest/2`, producing
+`Orbital.Review.HandoffManifest.manifest/2`, producing
 `import_proposed_contact` adapter rows without requiring a surrounding
 `campaign_plan.v2` artifact. Mission-state standalone planned/proposed rows
 preserve `mission_state.source_*` provenance and feed the same operational
@@ -230,7 +230,7 @@ no-schedule-mutation boundary. Malformed non-object proposed-contact
 scheduler handoff evidence instead of crashing the import manifest builder.
 Standalone `planned_activity.v2` rows can be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/2`, reusing the operational-timeline
+`Orbital.Review.HandoffManifest.manifest/2`, reusing the operational-timeline
 classification model to produce `operational_timeline_review` and
 `review_operational_timeline` rows for command/contact review, approval review,
 conflict resolution, terminal-exception review, or missing scheduler handoff

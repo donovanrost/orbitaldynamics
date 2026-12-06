@@ -1,10 +1,10 @@
 defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Campaign.CandidateRefresh
   alias Orbital.Foundation.Epoch
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.OperatorReview
   alias Orbital.Studies.ResultSet
 
   test "replays schema validation source reports from review and import containers" do

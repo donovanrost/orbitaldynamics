@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Contracts.CampaignPlanActivitySourceWindowTypeContracts
+  alias Orbital.Campaign.Contracts.CampaignPlanActivitySourceWindowTypeContracts
 
   setup do
     artifact =

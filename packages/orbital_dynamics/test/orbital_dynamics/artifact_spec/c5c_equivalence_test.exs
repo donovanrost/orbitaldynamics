@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.ArtifactSpec.C5cEquivalenceTest do
     {"contact_intent.v2", Orbital.Contacts.ContactPlanning.ContactIntent.Spec},
     {"contact_intent_summary.v2", Orbital.Contacts.ContactPlanning.ContactIntent.SummarySpec},
     {"downlink_link_budget.v1", Orbital.Link.DownlinkLinkBudget.Spec},
-    {"proposed_contact.v2", OrbitalDynamics.CampaignPlanner.ProposedContactSpec},
+    {"proposed_contact.v2", Orbital.Campaign.Planner.ProposedContactSpec},
     {"provider_counteroffer_import_readiness_summary.v1",
      Orbital.Contacts.GroundNetwork.StationCalendar.ProviderCounterofferImportReadinessSummarySpec},
     {"provider_counteroffer_plan_impact_summary.v1",

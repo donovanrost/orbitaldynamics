@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
   end
 
   defp repair_readiness_source_handoff_fixture do
-    OrbitalDynamics.Replanning.repair(repair_readiness_source_handoff_request())
+    Orbital.Replanning.repair(repair_readiness_source_handoff_request())
   end
 
   defp repair_readiness_source_handoff_request do
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
           "ends_at_s" => 600.0,
           "output_step_s" => 60.0
         },
-        "model_limits" => OrbitalDynamics.CandidateRefresh.model_limits(),
+        "model_limits" => Orbital.Campaign.CandidateRefresh.model_limits(),
         "accepted_planning_state" => %{
           "snapshot_id" => "ops-state-1",
           "spacecraft_state_count" => 1
@@ -268,6 +268,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
   end
 
   defp repair_source_quality_gate_report do
-    OrbitalDynamics.OperationalReadiness.quality_gate_report(repair_source_readiness_report())
+    Orbital.Review.OperationalReadiness.quality_gate_report(repair_source_readiness_report())
   end
 end

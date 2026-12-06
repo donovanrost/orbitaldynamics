@@ -4,10 +4,10 @@ Code.require_file("local_search_support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Replanning
-  alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: HardSupport
-  alias OrbitalDynamics.CampaignPlanner.TestSupport, as: Support
-  alias OrbitalDynamics.CampaignPlanner.SourceEvidenceRegistry
+  alias Orbital.Replanning
+  alias Orbital.Campaign.Planner.LocalSearchSupport, as: HardSupport
+  alias Orbital.Campaign.Planner.TestSupport, as: Support
+  alias Orbital.CampaignEvidence.SourceEvidenceRegistry
   alias OrbitalDynamics.Schema
   alias Orbital.Artifact.JsonSafety
 

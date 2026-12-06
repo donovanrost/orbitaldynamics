@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.HandoffManifestTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
+  alias Orbital.Review.HandoffManifest
   alias Orbital.Governance.Policy
   alias OrbitalDynamics.Schema
   alias Orbital.Timeline
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     manifest = HandoffManifest.from_operational_readiness_report(report)
 
     assert HandoffManifest.manifest(report) == manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "operational_readiness_report.v2",
@@ -533,7 +533,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     manifest = HandoffManifest.from_quality_gate_report(report)
 
     assert HandoffManifest.manifest(report) == manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "quality_gate_report.v2",
@@ -807,7 +807,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     manifest = read_json!("study_results/scheduler_handoff_manifest_v2.json")
 
     assert HandoffManifest.manifest(manifest) == manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(manifest) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(manifest) == manifest
 
     atom_key_manifest = %{
       schema_contract: "scheduler_handoff_manifest.v2",
@@ -1119,7 +1119,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_result_artifact(artifact)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(artifact) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(artifact) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -1726,7 +1726,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(artifact) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(artifact) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -2398,7 +2398,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     freshness_manifest = HandoffManifest.from_freshness_report(stale_freshness)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(stale_freshness) ==
+    assert Orbital.Review.HandoffManifest.manifest(stale_freshness) ==
              freshness_manifest
 
     assert %{
@@ -2419,7 +2419,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = freshness_manifest
 
     budget_manifest = HandoffManifest.from_refresh_budget_report(budget)
-    assert OrbitalDynamics.HandoffManifest.manifest(budget) == budget_manifest
+    assert Orbital.Review.HandoffManifest.manifest(budget) == budget_manifest
 
     assert %{
              "source_artifact_type" => "refresh_budget_report.v1",
@@ -2611,7 +2611,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     manifest = HandoffManifest.from_contact_intent(intent)
-    assert OrbitalDynamics.HandoffManifest.manifest(intent) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(intent) == manifest
 
     assert %{
              "source_artifact_type" => "contact_intent.v2",
@@ -3002,7 +3002,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     manifest = HandoffManifest.from_approval_requirement(requirement)
-    assert OrbitalDynamics.HandoffManifest.manifest(requirement) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(requirement) == manifest
 
     assert %{
              "source_artifact_type" => "approval_requirement.v2",
@@ -3722,7 +3722,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_campaign_artifact(campaign)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(campaign) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(campaign) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -3991,7 +3991,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_strategy_artifact(strategy)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(strategy) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(strategy) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -4282,8 +4282,8 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_timeline_feedback_report(report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_report) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -4422,7 +4422,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_contact_contention_report(report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -4708,7 +4708,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_contact_contention_resolution_report(report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "contact_contention_resolution_report.v2",
@@ -4939,7 +4939,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_command_window_report(report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "command_window_report.v2",
@@ -5282,7 +5282,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_operational_timeline_report(report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "operational_timeline_report.v2",
@@ -5589,7 +5589,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_station_calendar_report(report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "station_calendar_report.v2",
@@ -6473,7 +6473,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     manifest = HandoffManifest.from_resource_projection_flow_summary(flow_summary)
 
     assert HandoffManifest.manifest(flow_summary) == manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(flow_summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(flow_summary) == manifest
 
     assert %{
              "source_artifact_type" => "resource_projection_flow_summary.v2",
@@ -6613,7 +6613,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_policy_decision(decision)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(decision) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(decision) == manifest
 
     assert %{
              "source_artifact_type" => "policy_decision.v2",
@@ -6762,7 +6762,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_link_capacity_report(link_report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(link_report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(link_report) == manifest
 
     assert %{
              "source_artifact_type" => "link_capacity_report.v2",
@@ -7391,7 +7391,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     manifest = HandoffManifest.from_maneuver_recommendation(recommendation)
-    assert OrbitalDynamics.HandoffManifest.manifest(recommendation) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(recommendation) == manifest
 
     assert %{
              "source_artifact_type" => "maneuver_recommendation.v1",
@@ -7432,7 +7432,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     }
 
     manifest = HandoffManifest.from_maneuver_execution_delta(delta)
-    assert OrbitalDynamics.HandoffManifest.manifest(delta) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(delta) == manifest
 
     assert %{
              "source_artifact_type" => "maneuver_execution_delta.v1",
@@ -7476,7 +7476,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_provider_counteroffer_report(report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "provider_counteroffer_report.v2",
@@ -7603,7 +7603,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_contact_allocation_report(report)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
     assert %{
              "source_artifact_type" => "contact_allocation_report.v2",
@@ -8079,7 +8079,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     capacity_pack_manifest =
       HandoffManifest.from_contact_allocation_capacity_pack_summary(capacity_pack_summary)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(capacity_pack_summary) ==
+    assert Orbital.Review.HandoffManifest.manifest(capacity_pack_summary) ==
              capacity_pack_manifest
 
     assert %{
@@ -8143,7 +8143,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         reservation_conflict_summary
       )
 
-    assert OrbitalDynamics.HandoffManifest.manifest(reservation_conflict_summary) ==
+    assert Orbital.Review.HandoffManifest.manifest(reservation_conflict_summary) ==
              reservation_conflict_manifest
 
     assert %{
@@ -10746,7 +10746,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     manifest = HandoffManifest.from_operator_review_package(package)
 
-    assert OrbitalDynamics.HandoffManifest.manifest(package) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(package) == manifest
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
@@ -11040,16 +11040,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
                    "must match source_timeline_dependency_impact on scheduler handoff row")
            )
 
-    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(
-             Map.delete(atom_key_summary, :schema_contract)
-           ) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_summary, :schema_contract)) ==
              manifest
   end
 
@@ -11246,16 +11244,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
                    "must match source_timeline_publication_summary on scheduler handoff row")
            )
 
-    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(
-             Map.delete(atom_key_summary, :schema_contract)
-           ) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_summary, :schema_contract)) ==
              manifest
   end
 
@@ -11357,16 +11353,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(Map.delete(summary, "schema_contract")) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(
-             Map.delete(atom_key_summary, :schema_contract)
-           ) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_summary, :schema_contract)) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
@@ -11495,16 +11489,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(summary) == manifest
     assert HandoffManifest.manifest(Map.delete(summary, "schema_contract")) == manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(summary) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(summary, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_summary) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_summary) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(
-             Map.delete(atom_key_summary, :schema_contract)
-           ) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_summary, :schema_contract)) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
@@ -11859,16 +11851,16 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert HandoffManifest.manifest(Map.delete(activity_state, "schema_contract")) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(activity_state) ==
+    assert Orbital.Review.HandoffManifest.manifest(activity_state) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(activity_state, "schema_contract")) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(activity_state, "schema_contract")) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_activity_state) ==
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_activity_state) ==
              activity_state_manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(
+    assert Orbital.Review.HandoffManifest.manifest(
              Map.delete(atom_key_activity_state, :schema_contract)
            ) == activity_state_manifest
 
@@ -11884,14 +11876,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
       fn {state, manifest} ->
         atom_key_state = atom_key_artifact.(state)
 
-        assert OrbitalDynamics.HandoffManifest.manifest(state) == manifest
+        assert Orbital.Review.HandoffManifest.manifest(state) == manifest
 
-        assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(state, "schema_contract")) ==
+        assert Orbital.Review.HandoffManifest.manifest(Map.delete(state, "schema_contract")) ==
                  manifest
 
-        assert OrbitalDynamics.HandoffManifest.manifest(atom_key_state) == manifest
+        assert Orbital.Review.HandoffManifest.manifest(atom_key_state) == manifest
 
-        assert OrbitalDynamics.HandoffManifest.manifest(
+        assert Orbital.Review.HandoffManifest.manifest(
                  Map.delete(atom_key_state, :schema_contract)
                ) ==
                  manifest
@@ -12100,14 +12092,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(report) == manifest
     assert HandoffManifest.manifest(Map.delete(report, "schema_contract")) == manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(report, "schema_contract")) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(report, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_report) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(atom_key_report, :schema_contract)) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_report, :schema_contract)) ==
              manifest
 
     status = Timeline.preservation_status(%{id: :bad_missing_type, status: :planned})
@@ -12123,15 +12115,15 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(status) == status_manifest
     assert HandoffManifest.manifest(Map.delete(status, "schema_contract")) == status_manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(status) == status_manifest
+    assert Orbital.Review.HandoffManifest.manifest(status) == status_manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(status, "schema_contract")) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(status, "schema_contract")) ==
              status_manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_status) ==
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_status) ==
              status_manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(atom_key_status, :schema_contract)) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_status, :schema_contract)) ==
              status_manifest
 
     assert get_in(manifest, [
@@ -12317,14 +12309,14 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
     assert HandoffManifest.manifest(report) == manifest
     assert HandoffManifest.manifest(atom_key_report) == manifest
-    assert OrbitalDynamics.HandoffManifest.manifest(report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(report) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(report, "schema_contract")) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(report, "schema_contract")) ==
              manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(atom_key_report) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(atom_key_report) == manifest
 
-    assert OrbitalDynamics.HandoffManifest.manifest(Map.delete(atom_key_report, :schema_contract)) ==
+    assert Orbital.Review.HandoffManifest.manifest(Map.delete(atom_key_report, :schema_contract)) ==
              manifest
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
@@ -13131,12 +13123,12 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
   defp operational_readiness_gate_summary do
     operational_readiness_resource_report()
-    |> OrbitalDynamics.OperationalReadiness.gate_summary()
+    |> Orbital.Review.OperationalReadiness.gate_summary()
   end
 
   defp operational_execution_boundary_summary do
     operational_readiness_resource_report()
-    |> OrbitalDynamics.OperationalReadiness.execution_boundary_summary()
+    |> Orbital.Review.OperationalReadiness.execution_boundary_summary()
   end
 
   defp operational_import_eligibility_summary do
@@ -13178,13 +13170,13 @@ defmodule OrbitalDynamics.HandoffManifestTest do
 
   defp operational_quality_gate_summary do
     operational_readiness_resource_report()
-    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
-    |> OrbitalDynamics.OperationalReadiness.quality_gate_summary()
+    |> Orbital.Review.OperationalReadiness.quality_gate_report()
+    |> Orbital.Review.OperationalReadiness.quality_gate_summary()
   end
 
   defp quality_gate_report do
     operational_readiness_resource_report()
-    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
+    |> Orbital.Review.OperationalReadiness.quality_gate_report()
   end
 
   defp stale_import_readiness_quality_gate_report do
@@ -13227,7 +13219,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "scheduler_handoff_status_counts" => %{"present" => 1}
       }
     })
-    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
+    |> Orbital.Review.OperationalReadiness.quality_gate_report()
   end
 
   defp analysis_only_quality_gate_report do
@@ -13246,11 +13238,11 @@ defmodule OrbitalDynamics.HandoffManifestTest do
         "reason" => "resource availability gate is analysis-only before execution"
       })
     end)
-    |> OrbitalDynamics.OperationalReadiness.quality_gate_report()
+    |> Orbital.Review.OperationalReadiness.quality_gate_report()
   end
 
   defp candidate_rejection_report do
-    OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
+    Orbital.Campaign.Planner.CandidateRejection.candidate_rejection_report(
       [
         %{
           id: :dl_reserved,

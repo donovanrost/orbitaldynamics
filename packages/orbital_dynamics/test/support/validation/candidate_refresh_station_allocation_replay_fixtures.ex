@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures do
   alias Orbital.Evidence
   alias Orbital.Contacts.ContactPlanning.ContactAllocation
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
 

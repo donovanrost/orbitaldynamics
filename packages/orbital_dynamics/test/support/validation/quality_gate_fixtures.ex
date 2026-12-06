@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Validation.QualityGateFixtures do
   alias Orbital.Evidence
-  alias OrbitalDynamics.OperationalReadiness
+  alias Orbital.Review.OperationalReadiness
 
   import OrbitalDynamics.Validation.OperationalReadinessFixtures,
     only: [operational_readiness_report_fixture: 0]
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
     review_source
     |> OperationalReadiness.report()
     |> OperationalReadiness.quality_gate_report()
-    |> OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary()
+    |> Orbital.Review.OperationalReadiness.quality_gate_unavailable_resource_summary()
   end
 
   def operational_quality_gate_unavailable_resource_summary_checked_in_observations do

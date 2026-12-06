@@ -6,9 +6,6 @@
 #     mix orbital.layers
 #
 [
-  # The artifact contract catalogue. Its contracts check campaign artifacts
-  # against their producers; campaign code validates through Orbital.Artifact.Catalog.
-  {:contracts, [paths: ["orbital_dynamics/contracts"]]},
   # Catalog export and lint, validation evidence, the thin public facade and the schema mix tasks.
   {:harness,
    [

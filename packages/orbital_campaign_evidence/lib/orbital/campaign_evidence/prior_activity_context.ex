@@ -1,0 +1,87 @@
+defmodule Orbital.CampaignEvidence.PriorActivityContext do
+  @moduledoc false
+
+  alias Orbital.CampaignEvidence.SourceEntries
+
+  alias Orbital.CampaignEvidence.CollectionLatencyMaps
+  alias Orbital.CampaignEvidence.RealizedFeedbackContext
+  alias Orbital.CampaignEvidence.StrategyPriorPlanCandidates
+
+  def enrich(realized_activities, prior_plan) do
+    RealizedFeedbackContext.enrich(realized_activities, rows(prior_plan))
+  end
+
+  def rows(prior_plan) do
+    [
+      activities(prior_plan),
+      candidate_activities(prior_plan),
+      proposed_contacts(prior_plan)
+    ]
+    |> List.flatten()
+    |> Enum.map(&CollectionLatencyMaps.stringify_keys/1)
+  end
+
+  def activities(activities) when is_list(activities), do: activities
+
+  def activities(%{} = prior_plan) do
+    prior_plan = CollectionLatencyMaps.stringify_keys(prior_plan)
+
+    case activity_rows(Map.get(prior_plan, "activities")) do
+      [] -> result_artifact_activity_rows(prior_plan)
+      rows -> normalize_rows(rows)
+    end
+  end
+
+  def activities(_prior_plan), do: []
+
+  def candidate_activities(prior_plan) do
+    StrategyPriorPlanCandidates.candidate_activities(prior_plan)
+  end
+
+  def proposed_contacts(%{} = prior_plan) do
+    prior_plan = CollectionLatencyMaps.stringify_keys(prior_plan)
+
+    case proposed_contact_rows(Map.get(prior_plan, "proposed_contacts")) do
+      [] -> result_artifact_proposed_contact_rows(prior_plan)
+      rows -> normalize_rows(rows)
+    end
+  end
+
+  def proposed_contacts(_prior_plan), do: []
+
+  defp result_artifact_activity_rows(prior_plan) do
+    prior_plan
+    |> result_artifacts_with_source()
+    |> Enum.flat_map(fn {_source_path, artifact} ->
+      artifact
+      |> Map.get("activities")
+      |> activity_rows()
+      |> normalize_rows()
+      |> Enum.map(&SourceEntries.inherit(&1, artifact))
+    end)
+  end
+
+  defp result_artifact_proposed_contact_rows(prior_plan) do
+    prior_plan
+    |> result_artifacts_with_source()
+    |> Enum.flat_map(fn {_source_path, artifact} ->
+      artifact
+      |> Map.get("proposed_contacts")
+      |> proposed_contact_rows()
+      |> normalize_rows()
+      |> Enum.map(&SourceEntries.inherit(&1, artifact))
+    end)
+  end
+
+  defp result_artifacts_with_source(prior_plan) do
+    SourceEntries.result_artifacts(prior_plan, "prior_plan")
+  end
+
+  defp activity_rows(rows) when is_list(rows), do: rows
+  defp activity_rows(_rows), do: []
+
+  defp proposed_contact_rows(rows) when is_list(rows), do: rows
+  defp proposed_contact_rows(_rows), do: []
+
+  defp normalize_rows(rows), do: Enum.map(rows, &CollectionLatencyMaps.stringify_keys/1)
+end

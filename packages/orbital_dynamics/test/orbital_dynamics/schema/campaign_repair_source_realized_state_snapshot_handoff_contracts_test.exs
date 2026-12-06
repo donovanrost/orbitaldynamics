@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.OperatorReview.RealizedStateSnapshot
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
+  alias Orbital.Review.OperatorReview.RealizedStateSnapshot
 
   @source "campaign_repair.source_realized_state_snapshot"
   @row_source @source <> ".activities"

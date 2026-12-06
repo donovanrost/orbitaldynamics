@@ -24,8 +24,8 @@ defmodule Mix.Tasks.Orbital.Bench.Propagation do
 
   use Mix.Task
 
-  alias OrbitalDynamics.Benchmark
-  alias OrbitalDynamics.Benchmark.Artifact
+  alias Orbital.Bench.Benchmark
+  alias Orbital.Bench.Benchmark.Artifact
 
   @shortdoc "Runs baseline propagation benchmarks"
 

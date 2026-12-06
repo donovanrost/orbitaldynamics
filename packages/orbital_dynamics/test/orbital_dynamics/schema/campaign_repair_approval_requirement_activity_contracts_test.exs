@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.Contracts.CampaignRepairApprovalRequirementActivityContracts
+  alias Orbital.Replanning.Contracts.CampaignRepairApprovalRequirementActivityContracts
 
   setup do
     %{

@@ -339,7 +339,7 @@ The same publication summary can be promoted through
 `OperatorReview.from_timeline_publication_summary/1`,
 `HandoffManifest.from_timeline_publication_summary/2`, and the public
 `OrbitalDynamics.operator_review_package/1` /
-`OrbitalDynamics.HandoffManifest.manifest/2` facades as handoff-only
+`Orbital.Review.HandoffManifest.manifest/2` facades as handoff-only
 `timeline_publication_review` and `review_timeline_publication` rows. Those rows
 preserve publication ID/sequence/status/authority, supersession and downstream
 invalidation IDs, dependency-impact counts, changed-field audit routing, and the
@@ -347,7 +347,7 @@ nested source publication summary for review without publishing, notifying,
 importing, or mutating schedules.
 CandidateRefresh replay can also carry the same publication evidence through
 `CandidateRefresh.timeline_publication_replay_summary/1` and
-`OrbitalDynamics.CandidateRefresh.timeline_publication_replay_summary/1`.
+`Orbital.Campaign.CandidateRefresh.timeline_publication_replay_summary/1`.
 The replay summary is branch-local and artifact-only: it preserves publication
 identity, source paths/counts, dependency-impact rollups, changed-field audit
 routing, downstream invalidation IDs, trust boundaries, and pressure booleans

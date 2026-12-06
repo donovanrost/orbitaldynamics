@@ -143,7 +143,7 @@ These preserve replacement IDs, semantic-change reasons, source-window lineage, 
 
 ### Candidate-diff model limits
 
-- Embedded and standalone `candidate_diff_report.v1` artifacts emit schema-visible `model_limits` copied from `OrbitalDynamics.CandidateRefresh.capabilities/0`, and executable validation checks them against `OrbitalDynamics.CandidateRefresh.model_limits/0`.
+- Embedded and standalone `candidate_diff_report.v1` artifacts emit schema-visible `model_limits` copied from `Orbital.Campaign.CandidateRefresh.capabilities/0`, and executable validation checks them against `Orbital.Campaign.CandidateRefresh.model_limits/0`.
 - Embedded diff reports also carry source-window lineage directly.
 - Candidate-refresh parent and subreport JSON Schema exports publish that model-limit boundary as exact string sets.
 
@@ -186,7 +186,7 @@ These preserve a `candidate_budget` gate status, overflow count, kept/dropped co
 ### Standalone freshness / refresh-budget artifacts
 
 - Standalone `freshness_report.v1` and `refresh_budget_report.v1` artifacts can be normalized directly into those same review/import gates without requiring a full candidate-refresh wrapper.
-- Both report contracts expose the same candidate-refresh `model_limits` as their embedded subreports, with executable validation against `OrbitalDynamics.CandidateRefresh.model_limits/0` and exact model-limit JSON Schema export for standalone and embedded import gates.
+- Both report contracts expose the same candidate-refresh `model_limits` as their embedded subreports, with executable validation against `Orbital.Campaign.CandidateRefresh.model_limits/0` and exact model-limit JSON Schema export for standalone and embedded import gates.
 - Freshness validation derives `status` from stale/unknown reason arrays so refresh trust gates cannot carry contradictory summaries.
 
 ## Contact-allocation policy

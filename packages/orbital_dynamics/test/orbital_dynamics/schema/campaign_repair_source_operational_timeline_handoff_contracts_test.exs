@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalTimelineHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.OperatorReview.OperationalTimeline
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
+  alias Orbital.Review.OperatorReview.OperationalTimeline
 
   @source "campaign_repair.source_operational_timeline_report"
   @row_source @source <> ".rows"

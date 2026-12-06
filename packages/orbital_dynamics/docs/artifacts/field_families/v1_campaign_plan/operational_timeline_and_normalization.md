@@ -3,7 +3,7 @@
 `Orbital.Timeline.operational_report/2` can build the same
 `operational_timeline_report.v2` shape for planned activity lists outside the
 campaign planner. `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/2` can now normalize standalone
+`Orbital.Review.HandoffManifest.manifest/2` can now normalize standalone
 operational-timeline rows that require command review, approval review,
 conflict resolution, terminal-exception review, or missing scheduler handoff
 preparation into deterministic artifact-only review/import queues.
@@ -23,10 +23,10 @@ Executable validation checks `operational_timeline_report.v2` report-level
 `model_limits` against `Orbital.Timeline.model_limits/0`, keeping the
 no-mutation and no-command-execution boundary machine-checkable.
 Executable validation checks `operator_review_package.v2` package-level
-`model_limits` against `OrbitalDynamics.OperatorReview.capabilities/0`, so
+`model_limits` against `Orbital.Review.OperatorReview.capabilities/0`, so
 review packages cannot drift from the artifact-only no-mutation boundary while
 still passing schema lint. `scheduler_handoff_manifest.v2` performs the same
-capability-exact check against `OrbitalDynamics.HandoffManifest.capability/0`, so
+capability-exact check against `Orbital.Review.HandoffManifest.capability/0`, so
 adapter handoff artifacts cannot overstate write, approval, or conflict
 resolution authority. scheduler handoff also advertises the supported
 `import_action`, `import_status`, `scheduler_handoff_status`, and
@@ -433,7 +433,7 @@ application status, required operator action, protection category, or timeline
 integrity context; the resulting rule matches and `policy_decision.v2` evidence
 are preserved through the import row. The top-level
 `OrbitalDynamics.operator_review_package/2` and
-`OrbitalDynamics.HandoffManifest.manifest/2` facades dispatch the same contract.
+`Orbital.Review.HandoffManifest.manifest/2` facades dispatch the same contract.
 V3 strategy branch derivation replays those standalone review/import rows back
 into timeline-diff pressure while preserving `approval_rule_matches`,
 `source_policy_decision`, and policy classification context on the generated

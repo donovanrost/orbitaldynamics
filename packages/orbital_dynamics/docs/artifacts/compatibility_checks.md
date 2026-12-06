@@ -600,7 +600,7 @@ validation-reference fixture for the base summary family. The fixture observes
 row-derived review and non-passed gate counts, status/classification routing,
 non-passed gate and row IDs, and the no-Cadence-write/no-authority assumptions.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.OperationalReadiness.quality_gate_summary/1` facade output from
+`Orbital.Review.OperationalReadiness.quality_gate_summary/1` facade output from
 `study_results/quality_gate_resource_pressure_v1.json` before schema
 validation.
 Executable validation rejects stale row-derived quality-gate classification,
@@ -643,7 +643,7 @@ quality-gate-row routing maps, and row-status counts before adapter queues can
 trust the compact summary.
 Focused schema-reference coverage also regenerates the checked-in fixture
 exactly through
-`OrbitalDynamics.OperationalReadiness.quality_gate_unavailable_resource_summary/2` from
+`Orbital.Review.OperationalReadiness.quality_gate_unavailable_resource_summary/2` from
 the checked-in `quality_gate_resource_pressure_v1.json` source report before
 schema validation, pinning source identity, unavailable-resource pressure
 counts, resource-availability row IDs, status routing, model limits, and the
@@ -676,7 +676,7 @@ no-authority assumptions, and executable verification rejects stale fail counts
 plus stale blocked-row evidence before adapter queues can trust the compact
 summary.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.OperationalReadiness.quality_gate_schema_validation_summary/1` facade
+`Orbital.Review.OperationalReadiness.quality_gate_schema_validation_summary/1` facade
 output from the deterministic planned-activity ready-import source with failed
 schema-validation evidence before schema validation.
 CandidateRefresh replay also derives reconstructed quality-gate row counts from
@@ -705,7 +705,7 @@ rejects stale requirement counts, stale role/training requirement routing keys,
 and stale review-row evidence before adapter queues can trust the compact
 summary.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.OperationalReadiness.quality_gate_operator_training_summary/1` facade
+`Orbital.Review.OperationalReadiness.quality_gate_operator_training_summary/1` facade
 output from the deterministic planned-activity ready-import source with
 operator-training requirements before schema validation.
 CandidateRefresh replay also derives reconstructed generic quality-gate row
@@ -733,7 +733,7 @@ boundaries, and the no-Cadence-write/no-authority assumptions, and executable
 verification rejects stale ready-for-import counts plus stale row-derived
 freshness evidence before adapter queues can trust the compact summary.
 Focused checked-in fixture coverage exact-compares the public
-`OrbitalDynamics.OperationalReadiness.quality_gate_import_readiness_summary/1` facade
+`Orbital.Review.OperationalReadiness.quality_gate_import_readiness_summary/1` facade
 output from the deterministic planned-activity ready-import source with stale
 freshness evidence before schema validation.
 CandidateRefresh replay also derives reconstructed quality-gate status,
@@ -1343,7 +1343,7 @@ top-level required-action aggregates cannot steer branch-local feedback
 pressure.
 `study_results/timeline_feedback_report_v2.json` now feeds a curated
 validation-reference fixture and focused schema-reference coverage
-exact-regenerates it through `OrbitalDynamics.TimelineFeedbackReport.reconcile/3`
+exact-regenerates it through `Orbital.Review.TimelineFeedbackReport.reconcile/3`
 from deterministic planned/realized activity inputs before schema validation. The
 observations check planned/realized reconciliation counts, feedback kind and
 match strategy maps, execution-uncertainty counts, nested operator-review and
@@ -1921,8 +1921,8 @@ track `OrbitalDynamics.Validation.reference_fixtures/0`.
 V1 campaign manifests plus V2 repair and V3 strategy request JSON files are
 executable request surfaces, not only documentation examples. Use the
 deterministic `mix orbital.studies.run` path for V1 result artifacts and
-`OrbitalDynamics.Replanning.repair_from_file!/2` and
-`OrbitalDynamics.Replanning.strategy_from_file!/2` to resolve `source_plan_ref`
+`Orbital.Replanning.repair_from_file!/2` and
+`Orbital.Replanning.strategy_from_file!/2` to resolve `source_plan_ref`
 and build artifacts from the checked-in request files.
 The checked-in V1 result's deterministic planning surface, plus the V2 repair
 and V3 strategy artifacts, are pinned in golden tests against those public paths

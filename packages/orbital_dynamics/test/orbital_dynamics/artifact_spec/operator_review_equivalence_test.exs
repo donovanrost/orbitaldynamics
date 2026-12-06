@@ -17,11 +17,11 @@ defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
 
   alias Orbital.Artifact.Spec.Equivalence
 
-  alias OrbitalDynamics.HandoffManifest.ManifestSpec
+  alias Orbital.Replanning.HandoffManifest.ManifestSpec
 
-  alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationSpec
+  alias Orbital.Replanning.StrategyRecommendationSpec
 
-  alias OrbitalDynamics.OperationalReadiness.{
+  alias Orbital.Campaign.OperationalReadiness.{
     ExecutionBoundarySummarySpec,
     GateSummarySpec,
     ImportEligibilitySummarySpec,
@@ -32,9 +32,9 @@ defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
     QualityGateUnavailableResourceSummarySpec
   }
 
-  alias OrbitalDynamics.OperatorReview.{
-    ExecutionReportSpec,
-    PackageSpec
+  alias Orbital.{
+    Campaign.OperatorReview.ExecutionReportSpec,
+    Replanning.OperatorReview.PackageSpec
   }
 
   import Orbital.Artifact.TestHelpers
@@ -60,10 +60,10 @@ defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
     {"operational_quality_gate_unavailable_resource_summary.v2",
      QualityGateUnavailableResourceSummarySpec},
     {"operational_readiness_gate_summary.v2", GateSummarySpec},
-    {"operational_readiness_report.v2", OrbitalDynamics.OperationalReadiness.ReportSpec},
+    {"operational_readiness_report.v2", Orbital.Campaign.OperationalReadiness.ReportSpec},
     {"operator_review_package.v2", PackageSpec},
     {"strategy_recommendation.v2", StrategyRecommendationSpec},
-    {"timeline_feedback_report.v2", OrbitalDynamics.TimelineFeedback.ReportSpec}
+    {"timeline_feedback_report.v2", Orbital.Replanning.TimelineFeedback.ReportSpec}
   ]
 
   for {name, spec} <- @specs do

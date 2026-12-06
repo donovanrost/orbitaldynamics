@@ -104,7 +104,7 @@ catalogs, V3 can:
   `source_activity_id` as a stable primary ID.
 - Standalone `maneuver_execution_delta.v1` rows can flow directly through
   `OrbitalDynamics.operator_review_package/1` and
-  `OrbitalDynamics.HandoffManifest.manifest/2` as `realized_only` maneuver
+  `Orbital.Review.HandoffManifest.manifest/2` as `realized_only` maneuver
   feedback until planned maneuver context is supplied.
 
 ## Operational feedback overlays

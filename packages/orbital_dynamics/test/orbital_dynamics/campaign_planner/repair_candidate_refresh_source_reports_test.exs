@@ -3,7 +3,7 @@ Code.require_file("support.exs", __DIR__)
 defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTest do
   use ExUnit.Case, async: true
 
-  import OrbitalDynamics.CampaignPlanner.TestSupport
+  import Orbital.Campaign.Planner.TestSupport
 
   test "repair can use candidate_refresh.v2 candidates instead of stale prior candidates" do
     refreshed_candidate = refreshed_downlink("dl_refreshed", 500.0, 560.0)
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       "source_family" => "fleet_snapshot"
     }
 
-    source_candidate_refresh_model_limits = OrbitalDynamics.CandidateRefresh.model_limits()
+    source_candidate_refresh_model_limits = Orbital.Campaign.CandidateRefresh.model_limits()
 
     source_candidate_refresh_warnings = [
       "resource summary filters suppressed refreshed candidates",
@@ -4478,8 +4478,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       |> Map.delete("operator_review_package")
       |> Map.delete("scheduler_handoff_manifest")
 
-    legacy_review = OrbitalDynamics.OperatorReview.from_repair_artifact(legacy_artifact)
-    legacy_cadence = OrbitalDynamics.HandoffManifest.from_repair_artifact(legacy_artifact)
+    legacy_review = Orbital.Review.OperatorReview.from_repair_artifact(legacy_artifact)
+    legacy_cadence = Orbital.Review.HandoffManifest.from_repair_artifact(legacy_artifact)
 
     assert Enum.any?(
              legacy_review["rows"],
@@ -4565,8 +4565,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       |> Map.delete("operator_review_package")
       |> Map.delete("scheduler_handoff_manifest")
 
-    legacy_review = OrbitalDynamics.OperatorReview.from_repair_artifact(legacy_artifact)
-    legacy_cadence = OrbitalDynamics.HandoffManifest.from_repair_artifact(legacy_artifact)
+    legacy_review = Orbital.Review.OperatorReview.from_repair_artifact(legacy_artifact)
+    legacy_cadence = Orbital.Review.HandoffManifest.from_repair_artifact(legacy_artifact)
 
     assert Enum.any?(
              legacy_review["rows"],
@@ -4652,8 +4652,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       |> Map.delete("operator_review_package")
       |> Map.delete("scheduler_handoff_manifest")
 
-    legacy_review = OrbitalDynamics.OperatorReview.from_repair_artifact(legacy_artifact)
-    legacy_cadence = OrbitalDynamics.HandoffManifest.from_repair_artifact(legacy_artifact)
+    legacy_review = Orbital.Review.OperatorReview.from_repair_artifact(legacy_artifact)
+    legacy_cadence = Orbital.Review.HandoffManifest.from_repair_artifact(legacy_artifact)
 
     assert Enum.any?(
              legacy_review["rows"],
@@ -4742,8 +4742,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       |> Map.delete("operator_review_package")
       |> Map.delete("scheduler_handoff_manifest")
 
-    legacy_review = OrbitalDynamics.OperatorReview.from_repair_artifact(legacy_artifact)
-    legacy_cadence = OrbitalDynamics.HandoffManifest.from_repair_artifact(legacy_artifact)
+    legacy_review = Orbital.Review.OperatorReview.from_repair_artifact(legacy_artifact)
+    legacy_cadence = Orbital.Review.HandoffManifest.from_repair_artifact(legacy_artifact)
 
     assert Enum.any?(
              legacy_review["rows"],
@@ -4828,8 +4828,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
       |> Map.delete("operator_review_package")
       |> Map.delete("scheduler_handoff_manifest")
 
-    legacy_review = OrbitalDynamics.OperatorReview.from_repair_artifact(legacy_artifact)
-    legacy_cadence = OrbitalDynamics.HandoffManifest.from_repair_artifact(legacy_artifact)
+    legacy_review = Orbital.Review.OperatorReview.from_repair_artifact(legacy_artifact)
+    legacy_cadence = Orbital.Review.HandoffManifest.from_repair_artifact(legacy_artifact)
 
     assert Enum.any?(
              legacy_review["rows"],
@@ -5362,7 +5362,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
         "output_step_s" => 60.0
       },
       "model_limits" =>
-        Keyword.get(opts, :model_limits, OrbitalDynamics.CandidateRefresh.model_limits()),
+        Keyword.get(opts, :model_limits, Orbital.Campaign.CandidateRefresh.model_limits()),
       "accepted_planning_state" =>
         Keyword.get(opts, :accepted_planning_state, %{
           "snapshot_id" => "ops-state-1",
@@ -5887,7 +5887,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshSourceReportsTes
   end
 
   defp passive_quality_gate_report do
-    OrbitalDynamics.OperationalReadiness.quality_gate_report(passive_readiness_report())
+    Orbital.Review.OperationalReadiness.quality_gate_report(passive_readiness_report())
   end
 
   defp passive_readiness_report do

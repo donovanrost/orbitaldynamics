@@ -1,7 +1,10 @@
 defmodule OrbitalDynamics.Validation.SafetyCaseEvidenceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Validation}
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
+  alias OrbitalDynamics.Schema
+  alias OrbitalDynamics.Validation
 
   test "summarizes validation safety-case evidence without granting authority" do
     model_acceptance_report =

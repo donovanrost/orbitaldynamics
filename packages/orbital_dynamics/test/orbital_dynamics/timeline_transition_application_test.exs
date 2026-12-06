@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
 
   alias Orbital.Timeline
 
@@ -507,8 +507,8 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              )
 
     transition_report = Timeline.transition_application_report(source, replacement)
-    review = OrbitalDynamics.OperatorReview.from_artifact(transition_report)
-    manifest = OrbitalDynamics.HandoffManifest.manifest(transition_report)
+    review = Orbital.Review.OperatorReview.from_artifact(transition_report)
+    manifest = Orbital.Review.HandoffManifest.manifest(transition_report)
 
     assert %{
              "source_artifact_type" => "timeline_transition_application_report.v2",
@@ -997,7 +997,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
              "selected_missing_dependency_activity_ids" => ["missing_gate"]
            } = List.first(gated_report["applications"])
 
-    review = OrbitalDynamics.OperatorReview.from_artifact(gated_report)
+    review = Orbital.Review.OperatorReview.from_artifact(gated_report)
 
     assert %{
              "review_count" => 1,
@@ -1087,7 +1087,7 @@ defmodule OrbitalDynamics.TimelineTransitionApplicationTest do
            } = List.first(duplicate_exclusivity_report["applications"])
 
     duplicate_exclusivity_review =
-      OrbitalDynamics.OperatorReview.from_artifact(duplicate_exclusivity_report)
+      Orbital.Review.OperatorReview.from_artifact(duplicate_exclusivity_report)
 
     assert [duplicate_exclusivity_review_row] = duplicate_exclusivity_review["rows"]
 

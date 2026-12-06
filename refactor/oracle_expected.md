@@ -140,3 +140,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## C6u2: remove the remaining spec bridges
 - Artifacts affected: none. `tools/oracle check` is identical to the integration corpus (397 files). Validation messages for malformed embedded artifacts inside campaign plans changed paths (see DEC-C6u2-3) but the corpus contains only valid artifacts.
 - Change: validators only; schemas and artifact content unchanged.
+
+## R3: rename barrier (no diffs)
+- Artifacts affected: none. `tools/oracle check` identical to the integration corpus (397 files).
+- Change: module renames only; artifact identifiers are declared strings.

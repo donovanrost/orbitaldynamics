@@ -1,0 +1,21 @@
+defmodule Orbital.CampaignEvidence.Families.TimelineIntegrity.Collect do
+  @moduledoc """
+  Timeline integrity reports (`timeline_integrity_report.v2`).
+  """
+
+  alias Orbital.CampaignEvidence.Families.Collect
+
+  @doc "The collect declaration of the family (see `Orbital.CampaignEvidence.Families.Collect`)."
+  def declaration do
+    keys = Collect.keys(["timeline_integrity_report"])
+
+    %{
+      refresh: %{
+        direct: keys,
+        artifact_fields: [:artifact | keys],
+        rules: [{:report, [{:rows, [nil, "timeline_integrity_report.v2"]}]}]
+      },
+      planner: %{prior_lists: true, keys: keys, self: {"timeline_integrity_report.v2", :as_is}}
+    }
+  end
+end

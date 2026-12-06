@@ -75,13 +75,13 @@ defmodule Mix.Tasks.Orbital.Replanning.Run do
   end
 
   defp run_request!("repair", request_path, opts),
-    do: OrbitalDynamics.Replanning.repair_from_file!(request_path, opts)
+    do: Orbital.Replanning.repair_from_file!(request_path, opts)
 
   defp run_request!("strategy", request_path, opts),
-    do: OrbitalDynamics.Replanning.strategy_from_file!(request_path, opts)
+    do: Orbital.Replanning.strategy_from_file!(request_path, opts)
 
   defp validate_request!(type, request_path, opts, format) do
-    report = OrbitalDynamics.Replanning.request_validation_report(type, request_path, opts)
+    report = Orbital.Replanning.request_validation_report(type, request_path, opts)
 
     if report["status"] == "fail" do
       print_lint_report(report, format)

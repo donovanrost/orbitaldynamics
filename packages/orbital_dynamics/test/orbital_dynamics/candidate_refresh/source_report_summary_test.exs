@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CandidateRefresh, Validation}
+  alias Orbital.Campaign.CandidateRefresh
+  alias OrbitalDynamics.Validation
 
   test "summarizes source report provenance without replaying refresh state" do
     refresh = %{
@@ -504,7 +505,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
     assert CandidateRefresh.contact_contention_replay_summary(refresh) ==
              contact_contention_replay_summary
 
-    assert OrbitalDynamics.CandidateRefresh.contact_contention_replay_summary(refresh) ==
+    assert Orbital.Campaign.CandidateRefresh.contact_contention_replay_summary(refresh) ==
              contact_contention_replay_summary
 
     assert %{
@@ -599,7 +600,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
       "provenance" => %{"source_reports" => source_reports}
     }
 
-    assert OrbitalDynamics.CandidateRefresh.source_report_summary(artifact) ==
+    assert Orbital.Campaign.CandidateRefresh.source_report_summary(artifact) ==
              CandidateRefresh.source_report_summary(artifact)
 
     assert %{
@@ -613,7 +614,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
     assert CandidateRefresh.contact_contention_replay_summary(artifact) ==
              contact_contention_replay_summary
 
-    assert OrbitalDynamics.CandidateRefresh.contact_contention_replay_summary(artifact) ==
+    assert Orbital.Campaign.CandidateRefresh.contact_contention_replay_summary(artifact) ==
              contact_contention_replay_summary
   end
 end

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
   alias Orbital.Evidence
 
   alias Orbital.Contacts.GroundNetwork.StationCalendar
-  alias OrbitalDynamics.OperationalReadiness
+  alias Orbital.Review.OperationalReadiness
   alias OrbitalDynamics.Schema
   alias OrbitalDynamics.Validation
 

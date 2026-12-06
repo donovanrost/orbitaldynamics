@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{HandoffManifest, OperatorReview}
+  alias Orbital.Review.{HandoffManifest, OperatorReview}
 
   @repair_feedback_source "campaign_repair.source_timeline_feedback_report.rows"
 
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRealizedFeedbackHandoffContractsT
   test "does not require review handoffs for planned-only feedback rows", %{repair: repair} do
     planned_only_report =
       repair["activities"]
-      |> OrbitalDynamics.TimelineFeedbackReport.reconcile([])
+      |> Orbital.Review.TimelineFeedbackReport.reconcile([])
       |> Map.put("source", "campaign_repair.realized_state_snapshot.activities")
 
     compatible = Map.put(repair, "source_timeline_feedback_report", planned_only_report)

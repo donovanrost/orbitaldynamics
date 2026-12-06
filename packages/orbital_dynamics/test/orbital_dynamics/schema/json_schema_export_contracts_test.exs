@@ -790,7 +790,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
            }
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.CampaignPlanner.branch_comparison_model_limits()
+             Orbital.Campaign.Planner.branch_comparison_model_limits()
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "deterministic_strategy_branch_score_comparison"
@@ -1167,7 +1167,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
            }
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.CampaignPlanner.score_report_model_limits()
+             Orbital.Campaign.Planner.score_report_model_limits()
   end
 
   test "exports nested link capacity report row schema" do
@@ -1416,7 +1416,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
     )
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.CampaignPlanner.objective_satisfaction_model_limits()
+             Orbital.Campaign.Planner.objective_satisfaction_model_limits()
   end
 
   test "exports nested timeline diff report row schema" do
@@ -1495,7 +1495,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
            }
 
     assert get_in(schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.CampaignPlanner.score_report_model_limits()
+             Orbital.Campaign.Planner.score_report_model_limits()
   end
 
   test "exports nested ranking comparison report row schema" do

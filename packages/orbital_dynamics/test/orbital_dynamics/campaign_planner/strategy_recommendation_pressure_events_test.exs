@@ -1,11 +1,11 @@
 Code.require_file("support.exs", __DIR__)
 
-Code.ensure_loaded!(OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsFixture)
+Code.ensure_loaded!(Orbital.Campaign.Planner.StrategyRecommendationPressureEventsFixture)
 
 defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsFixture
+  alias Orbital.Campaign.Planner.StrategyRecommendationPressureEventsFixture
 
   test "strategy recommendation explains selected readiness, quality-gate, and approval-boundary pressure events" do
     artifact = StrategyRecommendationPressureEventsFixture.artifact()

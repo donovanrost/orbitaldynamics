@@ -3,7 +3,7 @@ Code.require_file("../campaign_planner/support.exs", __DIR__)
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceContactContentionReportHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner.TestSupport
+  alias Orbital.Campaign.Planner.TestSupport
 
   @invalid_source "campaign_repair.source_contact_contention_report.invalid_contact_inputs"
   @group_source "campaign_repair.source_contact_contention_report.conflict_groups"

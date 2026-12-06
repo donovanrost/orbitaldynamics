@@ -120,7 +120,7 @@ schedule:
 report = Orbital.Timeline.operational_report(plan.activities)
 diff = OrbitalDynamics.timeline_diff_report(old_activities, plan.activities)
 command_windows = OrbitalDynamics.command_window_report(plan.activities)
-feedback = OrbitalDynamics.TimelineFeedbackReport.reconcile(plan.activities, realized_activities)
+feedback = Orbital.Review.TimelineFeedbackReport.reconcile(plan.activities, realized_activities)
 ```
 
 The report is an artifact-only `operational_timeline_report.v2` summary with
@@ -596,7 +596,7 @@ study_results/leo_constellation_campaign_repair_v2.json
 JSON repair requests that carry `source_plan_ref` can be executed directly:
 
 ```elixir
-OrbitalDynamics.Replanning.repair_from_file!("studies/leo_constellation_campaign_repair_v2.json")
+Orbital.Replanning.repair_from_file!("studies/leo_constellation_campaign_repair_v2.json")
 ```
 
 or from the command line:
@@ -682,7 +682,7 @@ Strategy requests use the same file-backed boundary and resolve
 `source_plan_ref` before branch evaluation:
 
 ```elixir
-OrbitalDynamics.Replanning.strategy_from_file!("studies/leo_constellation_campaign_strategy_v3.json")
+Orbital.Replanning.strategy_from_file!("studies/leo_constellation_campaign_strategy_v3.json")
 ```
 
 or from the command line:
@@ -938,10 +938,10 @@ V1 campaign plans also emit `objective_tradeoff_report.v1`, which turns ranked
 timeline score terms into deterministic per-scenario tradeoff rows without
 changing the selected plan.
 Planner-local V1/V2 constraints are summarized by
-`OrbitalDynamics.Constraints.CampaignLocal` as `constraint_report.v1` rows for
+`Orbital.Campaign.Constraints.CampaignLocal` as `constraint_report.v1` rows for
 active max-timeline-activity, minimum-duration, eclipse-avoidance,
 resource-projection margin, and fixed-rate link-capacity constraints. The
-top-level `OrbitalDynamics.Constraints.CampaignLocal.report/6` facade exposes
+top-level `Orbital.Campaign.Constraints.CampaignLocal.report/6` facade exposes
 the same row model for callers that already have candidate activities, ranked
 timelines, and optional resource/link reports. V3 branch-comparison rows
 preserve the nested V2 repair constraint counts/statuses so strategy review can

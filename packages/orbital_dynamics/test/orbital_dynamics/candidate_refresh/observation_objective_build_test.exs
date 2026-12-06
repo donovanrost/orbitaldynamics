@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.TargetObservationObjectiveType
+  alias Orbital.CampaignEvidence.TargetObservationObjectiveType
 
   test "applies target observation objectives to refreshed observation candidates" do
     artifact =

@@ -93,8 +93,8 @@ normalized into canonical downlink activities before repair, so preserved
 provider contacts remain schema-valid and continue to satisfy downlink
 objectives in V3 branch comparison.
 
-The public API is `OrbitalDynamics.CampaignPlanner.repair/1`. It accepts either
-a map or `%OrbitalDynamics.CampaignPlanner.ReplanRequest{}` with:
+The public API is `Orbital.Campaign.Planner.repair/1`. It accepts either
+a map or `%Orbital.CampaignEvidence.ReplanRequest{}` with:
 
 - `prior_plan`: a V1 `campaign_plan` artifact.
 - `realized_state`: realized activities plus optional spacecraft degraded-mode

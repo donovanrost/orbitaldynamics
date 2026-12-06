@@ -1,0 +1,160 @@
+defmodule Orbital.Campaign.Contracts.DecisionSupportValidation do
+  @moduledoc false
+
+  import Orbital.Artifact.PrimitiveValidation,
+    only: [
+      error: 2,
+      expect_optional_non_negative_integer: 4,
+      expect_optional_probability: 4,
+      require_fields: 4
+    ]
+
+  @ranking_comparison_report "ranking_comparison_report.v1"
+  @pareto_frontier_report "pareto_frontier_report.v1"
+  @maneuver_recommendation "maneuver_recommendation.v1"
+  @maneuver_review_report "maneuver_review_report.v2"
+
+  def validate_maneuver_recommendation_artifact(issues, path, maneuver) do
+    issues
+    |> require_registered_fields(
+      path,
+      maneuver,
+      nil,
+      @maneuver_recommendation
+    )
+    |> validate_maneuver_recommendation(path, maneuver)
+  end
+
+  def validate_maneuver_review_artifact(issues, path, report) do
+    issues
+    |> require_registered_fields(
+      path,
+      report,
+      nil,
+      @maneuver_review_report
+    )
+    |> validate_maneuver_review_report(path, report)
+  end
+
+  def validate_optional_maneuver_review_artifact(issues, _path, nil), do: issues
+
+  def validate_optional_maneuver_review_artifact(issues, path, %{} = report),
+    do: validate_maneuver_review_artifact(issues, path, report)
+
+  def validate_optional_maneuver_review_artifact(issues, path, _report),
+    do: [error(path, "must be an object") | issues]
+
+  def validate_maneuver_recommendation(issues, path, maneuver),
+    do:
+      validate_maneuver_recommendation(
+        issues,
+        path,
+        maneuver,
+        Orbital.Governance.ManeuverReview.recommendation_model_limits()
+      )
+
+  def validate_maneuver_recommendation(issues, path, maneuver, model_limits) do
+    Orbital.Governance.ManeuverReview.RecommendationSpec.Checks.validate(
+      issues,
+      path,
+      maneuver,
+      model_limits
+    )
+  end
+
+  def validate_maneuver_review_report(issues, path, report),
+    do:
+      validate_maneuver_review_report(
+        issues,
+        path,
+        report,
+        Orbital.Governance.ManeuverReview.report_model_limits()
+      )
+
+  def validate_maneuver_review_report(issues, path, report, model_limits) do
+    Orbital.Governance.ManeuverReview.ReportSpec.Checks.validate(
+      issues,
+      path,
+      report,
+      model_limits
+    )
+  end
+
+  # Spec-backed contracts owned by orbital_optimization, resolved through the catalogue.
+  def validate_ranking_comparison_report(issues, path, report),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(issues, path, @ranking_comparison_report, report)
+
+  def validate_pareto_frontier_report(issues, path, report),
+    do: Orbital.Artifact.Catalog.validate_embedded(issues, path, @pareto_frontier_report, report)
+
+  def validate_optimizer_contract(issues, path, contract),
+    do:
+      Orbital.Artifact.Catalog.validate_embedded(issues, path, "optimizer_contract.v1", contract)
+
+  def validate_optional_ranking_comparison_report(issues, report),
+    do:
+      validate_optional_ranking_comparison_report(
+        issues,
+        report,
+        &validate_ranking_comparison_report([], "$", &1)
+      )
+
+  def validate_optional_ranking_comparison_report(issues, nil, _validate_contract), do: issues
+
+  def validate_optional_ranking_comparison_report(issues, %{} = report, validate_contract),
+    do: validate_contract.(report) ++ issues
+
+  def validate_optional_ranking_comparison_report(issues, _report, _validate_contract),
+    do: [error("$.ranking_comparison_report", "must be an object") | issues]
+
+  def validate_optional_branch_comparison_source_row(issues, _path, nil), do: issues
+
+  def validate_optional_branch_comparison_source_row(issues, path, %{} = row) do
+    issues
+    |> expect_optional_non_negative_integer(path, row, "downlink_completion_required_contacts")
+    |> expect_optional_non_negative_integer(path, row, "downlink_completion_planned_contacts")
+    |> expect_optional_probability(path, row, "downlink_completion_ratio")
+    |> expect_optional_probability(path, row, "observation_success_factor")
+    |> Orbital.Activity.Contracts.BranchComparisonRowContracts.validate_row_counts(
+      path,
+      row
+    )
+  end
+
+  def validate_optional_branch_comparison_source_row(issues, path, _row),
+    do: [error(path, "must be an object") | issues]
+
+  def validate_optional_optimizer_contract(issues, contract),
+    do:
+      validate_optional_optimizer_contract(
+        issues,
+        contract,
+        &validate_optimizer_contract([], "$", &1)
+      )
+
+  def validate_optional_optimizer_contract(issues, nil, _validate_contract), do: issues
+
+  def validate_optional_optimizer_contract(issues, %{} = contract, validate_contract),
+    do: validate_contract.(contract) ++ issues
+
+  def validate_optional_optimizer_contract(issues, _contract, _validate_contract),
+    do: [error("$.optimizer_contract", "must be an object") | issues]
+
+  @doc false
+  def validate_optional_report(issues, nil, _path, _validate_contract), do: issues
+
+  def validate_optional_report(issues, %{} = report, _path, validate_contract),
+    do: validate_contract.(report) ++ issues
+
+  def validate_optional_report(issues, _report, path, _validate_contract),
+    do: [error(path, "must be an object") | issues]
+
+  @doc false
+  def require_registered_fields(issues, path, artifact, _registry_module, contract_name) do
+    {:ok, _module, contract} = Orbital.Artifact.Catalog.fetch(contract_name)
+    required_fields = Map.fetch!(contract, "required_fields")
+
+    require_fields(issues, path, artifact, required_fields)
+  end
+end

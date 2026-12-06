@@ -70,7 +70,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperatorReviewTest do
   end
 
   defp operator_review_package_model_limits do
-    OrbitalDynamics.OperatorReview.capabilities()
+    Orbital.Review.OperatorReview.capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end

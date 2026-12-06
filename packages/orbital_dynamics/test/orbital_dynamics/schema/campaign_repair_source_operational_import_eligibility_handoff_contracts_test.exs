@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalImportEligibilityHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.OperatorReview.OperationalReadiness
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
+  alias Orbital.Review.OperatorReview.OperationalReadiness
 
   @source "campaign_repair.source_operational_import_eligibility_summary"
 

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.ValidationScoringContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Campaign.Planner, as: CampaignPlanner
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema

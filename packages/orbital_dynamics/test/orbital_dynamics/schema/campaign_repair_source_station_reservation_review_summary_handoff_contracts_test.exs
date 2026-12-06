@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationReviewSummaryHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
-  alias OrbitalDynamics.OperatorReview.StationReservation
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
+  alias Orbital.Review.OperatorReview.StationReservation
 
   @source "campaign_repair.source_station_reservation_review_summary"
 

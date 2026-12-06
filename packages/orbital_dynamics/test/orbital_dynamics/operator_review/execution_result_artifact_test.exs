@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview}
+  alias Orbital.Review.{OperatorReview}
 
   test "execution report source ids use generated report ids" do
     assert %{"source_artifact_id" => "execution:study:run"} =
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
 
     package = OperatorReview.from_execution_report(report)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(report) == package
+    assert Orbital.Review.OperatorReview.from_artifact(report) == package
 
     assert %{
              "source_artifact_type" => "execution_report.v1",
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.OperatorReview.ExecutionResultArtifactTest do
 
     package = OperatorReview.from_result_artifact(artifact)
 
-    assert OrbitalDynamics.OperatorReview.from_artifact(artifact) == package
+    assert Orbital.Review.OperatorReview.from_artifact(artifact) == package
 
     assert %{
              "source_artifact_type" => "result_artifact.v2",

@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackSchemaContractsTest do
            ]) == ["trust_boundary"]
 
     assert get_in(realized_schema, ["properties", "model_limits", "items", "enum"]) ==
-             OrbitalDynamics.CampaignPlanner.realized_state_snapshot_model_limits()
+             Orbital.Campaign.Planner.realized_state_snapshot_model_limits()
 
     realized_activity_schema =
       get_in(realized_schema, ["properties", "activities", "items", "properties"])

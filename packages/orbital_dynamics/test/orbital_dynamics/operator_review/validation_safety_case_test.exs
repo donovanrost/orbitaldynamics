@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{OperatorReview}
+  alias Orbital.Review.{OperatorReview}
 
   test "validation safety-case summary source ids fall back through summary id generation" do
     assert %{"source_artifact_id" => "validation-safety:summary"} =
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
       )
 
     package = OperatorReview.from_validation_safety_case_summary(summary)
-    assert OrbitalDynamics.OperatorReview.from_artifact(summary) == package
+    assert Orbital.Review.OperatorReview.from_artifact(summary) == package
 
     assert %{
              "source_artifact_type" => "validation_safety_case_summary.v2",

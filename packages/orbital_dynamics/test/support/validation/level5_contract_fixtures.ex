@@ -3,9 +3,9 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport
+  alias Orbital.Campaign.Planner.LocalSearchSupport
   alias Orbital.Governance.AuthorityContext
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
   alias Orbital.Timeline
   alias OrbitalDynamics.Validation.RuntimeObservations
 
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Validation.Level5ContractFixtures do
 
   def campaign_plan_search_trace_fixture do
     LocalSearchSupport.result_set()
-    |> OrbitalDynamics.CampaignPlanner.build_with_local_search(
+    |> Orbital.Campaign.Planner.build_with_local_search(
       campaign: LocalSearchSupport.campaign(),
       generated_at: LocalSearchSupport.generated_at(),
       local_search: LocalSearchSupport.local_search()

@@ -131,6 +131,7 @@
   {"OrbitalDynamics.CampaignPlanner.StrategyResourceImpacts", "Orbital.Replanning.StrategyResourceImpacts"},
   {"OrbitalDynamics.CampaignPlanner.StrategyRiskIndicators", "Orbital.Replanning.StrategyRiskIndicators"},
   {"OrbitalDynamics.CandidateRefresh.InvalidatedCandidateSpec", "Orbital.Replanning.CandidateRefresh.InvalidatedCandidateSpec"},
+  {"OrbitalDynamics.Contracts.SchemaOperationsValidation", "Orbital.Replanning.Contracts.SchemaOperationsValidation"},
   {"OrbitalDynamics.Contracts.CampaignRepairApprovalDecisionContracts", "Orbital.Replanning.Contracts.CampaignRepairApprovalDecisionContracts"},
   {"OrbitalDynamics.Contracts.CampaignRepairApprovalHandoffContracts", "Orbital.Replanning.Contracts.CampaignRepairApprovalHandoffContracts"},
   {"OrbitalDynamics.Contracts.CampaignRepairApprovalRequirementActivityContracts", "Orbital.Replanning.Contracts.CampaignRepairApprovalRequirementActivityContracts"},

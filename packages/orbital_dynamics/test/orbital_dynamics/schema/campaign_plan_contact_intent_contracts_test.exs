@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanContactIntentContractsTest do
 
   alias Orbital.Contacts.ContactPlanning.ContactIntent
 
-  alias OrbitalDynamics.Contracts.CampaignPlanContactIntentContracts
+  alias Orbital.Campaign.Contracts.CampaignPlanContactIntentContracts
 
   setup do
     artifact =

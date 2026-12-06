@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures do
+defmodule Orbital.Campaign.Planner.ContactAllocationPressureFixtures do
   def contact_allocation_capacity_pack_summary_fixture(prefix) do
     primary_row = capacity_pack_row(prefix, "primary", "selected_by_contention_resolution")
 

@@ -2,8 +2,8 @@ defmodule OrbitalDynamics.TimelineTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Activity
-  alias OrbitalDynamics.HandoffManifest
-  alias OrbitalDynamics.OperatorReview
+  alias Orbital.Review.HandoffManifest
+  alias Orbital.Review.OperatorReview
   alias OrbitalDynamics.Schema
   alias Orbital.Timeline
   alias Orbital.Timeline.Feedback, as: TimelineFeedback
@@ -5484,7 +5484,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Orbital.Activity.Normalize.normalize_activity(activity)
 
     assert_raise ArgumentError,
-                 ~r/activity must be a map or an OrbitalDynamics.Activity struct/,
+                 ~r/activity must be a map or an Orbital.Activity struct/,
                  fn ->
                    Orbital.Activity.Normalize.normalize_activity(:not_an_activity)
                  end

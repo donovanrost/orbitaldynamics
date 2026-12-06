@@ -219,7 +219,7 @@ Expected properties:
 ### Constraint
 
 ```elixir
-defmodule OrbitalDynamics.Constraint do
+defmodule Orbital.Campaign.Constraint do
   @callback evaluate(term(), keyword()) ::
               {:ok, result()} | {:error, term()}
 

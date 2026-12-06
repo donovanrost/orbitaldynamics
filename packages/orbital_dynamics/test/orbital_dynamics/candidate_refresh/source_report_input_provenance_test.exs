@@ -1,19 +1,19 @@
-Code.ensure_loaded!(OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceFixture)
+Code.ensure_loaded!(Orbital.Campaign.CandidateRefresh.SourceReportInputProvenanceFixture)
 
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CandidateRefresh
+  alias Orbital.Campaign.CandidateRefresh
 
   alias Orbital.Timeline
   alias OrbitalDynamics.Validation
 
   alias Orbital.Contacts.ContactPlanning.CommandWindow
-  import OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceFixture
+  import Orbital.Campaign.CandidateRefresh.SourceReportInputProvenanceFixture
 
   test "preserves candidate refresh source report input provenance" do
     timeline_feedback_report =
-      OrbitalDynamics.TimelineFeedbackReport.reconcile(
+      Orbital.Review.TimelineFeedbackReport.reconcile(
         [
           %{
             "id" => "dl_feedback_planned",
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
       |> Map.put("trust_boundary", "mission_state_maneuver_review_report")
 
     candidate_rejection_report =
-      OrbitalDynamics.CampaignPlanner.CandidateRejection.candidate_rejection_report(
+      Orbital.Campaign.Planner.CandidateRejection.candidate_rejection_report(
         [
           %{
             id: :dl_reserved,

@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CampaignPlanner
+  alias Orbital.Campaign.Planner, as: CampaignPlanner
 
-  alias OrbitalDynamics.Replanning
+  alias Orbital.Replanning
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema

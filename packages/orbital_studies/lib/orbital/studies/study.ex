@@ -47,7 +47,7 @@ defmodule Orbital.Studies.Study do
 
       not valid_scenarios?(scenarios) ->
         raise ArgumentError,
-              "scenarios must be a non-empty list of OrbitalDynamics.Scenario structs"
+              "scenarios must be a non-empty list of Orbital.Astro.Scenario structs"
 
       not unique_scenario_ids?(scenarios) ->
         raise ArgumentError, "scenario ids must be unique within a study"

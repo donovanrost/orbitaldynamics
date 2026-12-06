@@ -1,6 +1,8 @@
 # Recorded by G2 from refactor/analysis/campaign_move_map.exs; applied by the rename barrier (R3).
 # Every module (lib and test) moved into orbital_campaign_evidence is listed explicitly.
 [
+  # R3: namespace prefix with no module of its own (aliases such as `alias OrbitalDynamics.CampaignEvidence.Families.X`).
+  {"OrbitalDynamics.CampaignEvidence", "Orbital.CampaignEvidence"},
   {"OrbitalDynamics.CampaignEvidence.ReviewServices", "Orbital.CampaignEvidence.ReviewServices"},
   {"OrbitalDynamics.CampaignEvidence.AvailabilityReasons", "Orbital.CampaignEvidence.AvailabilityReasons"},
   {"OrbitalDynamics.CampaignEvidence.Families.ApprovalBoundary.RiskContext", "Orbital.CampaignEvidence.Families.ApprovalBoundary.RiskContext"},

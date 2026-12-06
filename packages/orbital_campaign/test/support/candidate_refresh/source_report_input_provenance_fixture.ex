@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceFixture do
+defmodule Orbital.Campaign.CandidateRefresh.SourceReportInputProvenanceFixture do
   alias Orbital.{Foundation.Epoch, Studies.ResultSet}
 
   def result_set do

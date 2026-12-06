@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySchedulerHandoffContractsTe
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Schema
-  alias OrbitalDynamics.Contracts.CampaignPlanActivitySchedulerHandoffContracts
+  alias Orbital.Review.Contracts.CampaignPlanActivitySchedulerHandoffContracts
 
   setup do
     artifact =

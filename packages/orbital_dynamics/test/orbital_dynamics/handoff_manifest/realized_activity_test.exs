@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.HandoffManifest
+  alias Orbital.Review.HandoffManifest
 
   test "builds import manifest from standalone realized activity" do
     activity = %{
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
     }
 
     manifest = HandoffManifest.from_realized_activity(activity)
-    assert OrbitalDynamics.HandoffManifest.manifest(activity) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(activity) == manifest
 
     alias_manifest =
       activity
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.HandoffManifest.RealizedActivityTest do
     snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     manifest = HandoffManifest.from_realized_state_snapshot(snapshot)
-    assert OrbitalDynamics.HandoffManifest.manifest(snapshot) == manifest
+    assert Orbital.Review.HandoffManifest.manifest(snapshot) == manifest
 
     assert %{
              "source_artifact_type" => "realized_state_snapshot.v2",

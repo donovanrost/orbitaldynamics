@@ -310,7 +310,7 @@ Each summary carries paths plus its relevant counts/summaries:
 ### Inspection helpers
 
 Callers can also use `CandidateRefresh.source_report_summary/1` or
-`OrbitalDynamics.CandidateRefresh.source_report_summary/1` to inspect the same
+`Orbital.Campaign.CandidateRefresh.source_report_summary/1` to inspect the same
 normalized source-report provenance from a refresh request or built
 `candidate_refresh.v2` artifact **without replaying or mutating refresh
 state** — including top-level source-report path maps by family, contract, and

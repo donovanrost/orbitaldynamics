@@ -8,7 +8,7 @@ scenario ID. Candidate-diff review/import rows consume that lineage for paired
 replacement candidates and preserve the compact nested source-window evidence
 beside the invalidated candidate diff.
 Newly generated candidate-refresh artifacts also include a top-level
-`model_limits` array copied from `OrbitalDynamics.CandidateRefresh.capabilities/0`,
+`model_limits` array copied from `Orbital.Campaign.CandidateRefresh.capabilities/0`,
 covering the precomputed-event, sampled-window, thin resource/contact filter,
 and artifact-only schedule-mutation limits. The exported JSON Schema constrains
 that top-level array as the same exact candidate-refresh model-limit set.
@@ -382,12 +382,12 @@ lineage shape plus source-target metadata on candidate-diff rows, so contract
 consumers can lint the standalone handoff without a full candidate-refresh
 wrapper. Standalone
 `candidate_diff_report.v1` artifacts also emit `model_limits` copied from
-`OrbitalDynamics.CandidateRefresh.capabilities/0`, so candidate-refresh
+`Orbital.Campaign.CandidateRefresh.capabilities/0`, so candidate-refresh
 handoff queues can inspect the artifact-only model boundary without resolving
 the parent refresh artifact. Standalone
 `candidate_diff_report.v1` artifacts can also be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/2`, lifting invalidated candidates,
+`Orbital.Review.HandoffManifest.manifest/2`, lifting invalidated candidates,
 unpaired semantic or ambiguous new candidates, and retained semantic-change
 rows into `candidate_diff_review` and `review_candidate_diff` gates without
 requiring a full candidate-refresh wrapper; those review/import rows preserve
@@ -429,7 +429,7 @@ candidate IDs by row occurrence, so selecting one duplicate ID does not hide
 declaration, keeping refresh-trust and budget-gate imports explicit about their
 sampled-window, thin-filter, and artifact-only boundaries. They can
 also be normalized directly through `OrbitalDynamics.operator_review_package/1`
-and `OrbitalDynamics.HandoffManifest.manifest/2`, producing the same
+and `Orbital.Review.HandoffManifest.manifest/2`, producing the same
 `freshness_review`/`review_refresh_freshness` and
 `refresh_budget_review`/`review_refresh_budget` gates without requiring a full
 candidate-refresh wrapper. The exported operator-review and scheduler-handoff row

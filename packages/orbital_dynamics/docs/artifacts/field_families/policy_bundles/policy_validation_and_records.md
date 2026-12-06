@@ -125,7 +125,7 @@ metadata blocks, preserving duration, delta-mass, and maneuver reference-frame
 metadata when present while still applying no maneuver propagation. Standalone
 `maneuver_execution_delta.v1` rows can
 be normalized directly through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/2`; without planned maneuver context
+`Orbital.Review.HandoffManifest.manifest/2`; without planned maneuver context
 they are treated as `realized_only` maneuver feedback and routed to
 `review_unplanned_realization` / `review_realized_feedback` while preserving the
 original delta under `source_feedback`. The OEM adapter preserves the same header/object/frame/time
@@ -293,7 +293,7 @@ replacement IDs, source-window IDs, semantic change reasons, and budget-dropped
 match evidence can be linted outside the full candidate-refresh artifact.
 Standalone invalidated-candidate rows can be normalized directly through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.HandoffManifest.manifest/2` into `candidate_diff_review` and
+`Orbital.Review.HandoffManifest.manifest/2` into `candidate_diff_review` and
 `review_candidate_diff` gates.
 
 ## Environment Model and Capability Catalog
