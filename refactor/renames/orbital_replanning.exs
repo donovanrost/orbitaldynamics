@@ -513,5 +513,6 @@
   {"OrbitalDynamics.SchedulerHandoffWrappedSuppressionReportsTest", "Orbital.Replanning.SchedulerHandoffWrappedSuppressionReportsTest"},
   {"OrbitalDynamics.SchedulerHandoffWrappedTimelineGuardTest", "Orbital.Replanning.SchedulerHandoffWrappedTimelineGuardTest"},
   {"OrbitalDynamics.SchedulerHandoffWrappedTimelineSummariesTest", "Orbital.Replanning.SchedulerHandoffWrappedTimelineSummariesTest"},
-  {"OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContractsTest", "Orbital.Replanning.Schema.CampaignRepairGeneratedConstraintHandoffContractsTest"}
+  {"OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContractsTest", "Orbital.Replanning.Schema.CampaignRepairGeneratedConstraintHandoffContractsTest"},
+  {"OrbitalDynamics.HandoffManifest.CampaignLocalSearchImportTest", "Orbital.Replanning.HandoffManifest.CampaignLocalSearchImportTest"}
 ]

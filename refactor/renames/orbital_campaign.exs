@@ -433,6 +433,5 @@
   {"OrbitalDynamics.CampaignPlanner.CampaignStationAvailabilityTest", "Orbital.Campaign.Planner.CampaignStationAvailabilityTest"},
   {"OrbitalDynamics.CampaignPlanner.V1LocalSearchSelectionTest", "Orbital.Campaign.Planner.V1LocalSearchSelectionTest"},
   {"OrbitalDynamics.CampaignPlannerTest", "Orbital.Campaign.CampaignPlannerTest"},
-  {"OrbitalDynamics.HandoffManifest.CampaignLocalSearchImportTest", "Orbital.Campaign.HandoffManifest.CampaignLocalSearchImportTest"},
   {"OrbitalDynamics.StudyResultArtifactTest", "Orbital.Campaign.StudyResultArtifactTest"}
 ]
