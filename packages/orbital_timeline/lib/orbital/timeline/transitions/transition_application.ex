@@ -439,7 +439,7 @@ defmodule Orbital.Timeline.Transitions.TransitionApplication do
   def annotate_transition_selected_activities(selected_activities, opts) do
     validate_selected_dependencies? = Keyword.get(opts, :validate_selected_dependencies?, true)
 
-    Orbital.Activity.Normalize.annotate_timeline_integrity_rows(
+    Orbital.Activity.Timeline.Normalize.annotate_timeline_integrity_rows(
       selected_activities,
       validate_selected_dependencies?
     )
@@ -504,7 +504,7 @@ defmodule Orbital.Timeline.Transitions.TransitionApplication do
 
   @doc false
   def transition_application_activity(activity, opts) do
-    Orbital.Activity.Normalize.normalize_activity(activity, opts)
+    Orbital.Activity.Timeline.Normalize.normalize_activity(activity, opts)
   end
 
   @doc false

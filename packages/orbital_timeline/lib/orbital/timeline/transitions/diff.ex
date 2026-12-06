@@ -42,7 +42,7 @@ defmodule Orbital.Timeline.Transitions.Diff do
       source_activities
       |> Enum.with_index(1)
       |> Enum.map(&Orbital.Activity.Timeline.Rows.activity_input_to_timeline_row/1)
-      |> Orbital.Activity.Normalize.annotate_timeline_integrity_rows(
+      |> Orbital.Activity.Timeline.Normalize.annotate_timeline_integrity_rows(
         validate_missing_dependencies?
       )
 
@@ -50,14 +50,14 @@ defmodule Orbital.Timeline.Transitions.Diff do
       replacement_activities
       |> Enum.with_index(1)
       |> Enum.map(&Orbital.Activity.Timeline.Rows.activity_input_to_timeline_row/1)
-      |> Orbital.Activity.Normalize.annotate_timeline_integrity_rows(
+      |> Orbital.Activity.Timeline.Normalize.annotate_timeline_integrity_rows(
         validate_missing_dependencies?
       )
 
-    invalid_source_rows = Orbital.Activity.Normalize.InputPolicy.invalid_rows(source_rows)
+    invalid_source_rows = Orbital.Activity.Timeline.Normalize.InputPolicy.invalid_rows(source_rows)
 
     invalid_replacement_rows =
-      Orbital.Activity.Normalize.InputPolicy.invalid_rows(replacement_rows)
+      Orbital.Activity.Timeline.Normalize.InputPolicy.invalid_rows(replacement_rows)
 
     source_by_timeline =
       Orbital.Activity.Timeline.Rows.rows_by_timeline_id(source_rows)
@@ -252,8 +252,8 @@ defmodule Orbital.Timeline.Transitions.Diff do
       "timeline_ids_by_changed_field" =>
         timeline_ids_by_each(
           rows,
-          &Orbital.Activity.Normalize.list_value(&1, "changed_fields"),
-          &(Orbital.Activity.Normalize.list_value(&1, "changed_fields") != [])
+          &Orbital.Activity.Timeline.Normalize.list_value(&1, "changed_fields"),
+          &(Orbital.Activity.Timeline.Normalize.list_value(&1, "changed_fields") != [])
         ),
       "review_rows" => review_rows,
       "assumptions" => %{
@@ -295,10 +295,10 @@ defmodule Orbital.Timeline.Transitions.Diff do
   def dependency_impact_summary(source_activities, replacement_activities, opts)
       when is_list(source_activities) and is_list(replacement_activities) do
     diff_report = diff_report(source_activities, replacement_activities, opts)
-    source_rows = Orbital.Activity.Normalize.normalize_activities(source_activities, opts)
+    source_rows = Orbital.Activity.Timeline.Normalize.normalize_activities(source_activities, opts)
 
     replacement_rows =
-      Orbital.Activity.Normalize.normalize_activities(replacement_activities, opts)
+      Orbital.Activity.Timeline.Normalize.normalize_activities(replacement_activities, opts)
 
     build(
       diff_report,
@@ -341,13 +341,13 @@ defmodule Orbital.Timeline.Transitions.Diff do
   end
 
   defp timeline_link_side(prefix, activity) do
-    case Orbital.Activity.Normalize.activity_input_to_map(activity, 1) do
+    case Orbital.Activity.Timeline.Normalize.activity_input_to_map(activity, 1) do
       {:ok, activity} ->
-        activity = Orbital.Activity.Normalize.activity_to_map(activity)
+        activity = Orbital.Activity.Timeline.Normalize.activity_to_map(activity)
 
         %{
-          "#{prefix}_timeline_id" => Orbital.Activity.Normalize.activity_timeline_id(activity),
-          "#{prefix}_activity_id" => Orbital.Activity.Normalize.activity_id(activity)
+          "#{prefix}_timeline_id" => Orbital.Activity.Timeline.Normalize.activity_timeline_id(activity),
+          "#{prefix}_activity_id" => Orbital.Activity.Timeline.Normalize.activity_id(activity)
         }
 
       {:error, row} ->

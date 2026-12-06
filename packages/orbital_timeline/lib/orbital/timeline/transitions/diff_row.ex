@@ -237,12 +237,12 @@ defmodule Orbital.Timeline.Transitions.DiffRow do
       "replacement_starts_at_s" => replacement["starts_at_s"],
       "replacement_ends_at_s" => replacement["ends_at_s"],
       "start_delta_s" =>
-        Orbital.Activity.Normalize.delta(
+        Orbital.Activity.Timeline.Normalize.delta(
           replacement["starts_at_s"],
           source["starts_at_s"]
         ),
       "end_delta_s" =>
-        Orbital.Activity.Normalize.delta(replacement["ends_at_s"], source["ends_at_s"]),
+        Orbital.Activity.Timeline.Normalize.delta(replacement["ends_at_s"], source["ends_at_s"]),
       "source_status" => source["status"],
       "replacement_status" => replacement["status"],
       "source_approval_status" => source["approval_status"],
@@ -488,10 +488,10 @@ defmodule Orbital.Timeline.Transitions.DiffRow do
          approval_transition,
          changed_fields
        ) do
-    not Orbital.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+    not Orbital.Activity.Timeline.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
       status_transition
     ) and
-      not Orbital.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
+      not Orbital.Activity.Timeline.Lifecycle.TransitionReviewPolicy.requires_operator_review?(
         approval_transition
       ) and
       lifecycle_event_provenance_matches_transition?(
@@ -630,7 +630,7 @@ defmodule Orbital.Timeline.Transitions.DiffRow do
     Map.get(row, "activity_context") ||
       row
       |> Map.put("id", row["activity_id"])
-      |> Orbital.Activity.Normalize.activity_context()
+      |> Orbital.Activity.Timeline.Normalize.activity_context()
   end
 
   defp first_row([row | _rows]), do: row

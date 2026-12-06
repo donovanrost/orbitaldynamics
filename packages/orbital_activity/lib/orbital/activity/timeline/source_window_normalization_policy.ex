@@ -3,19 +3,19 @@ defmodule Orbital.Activity.Timeline.SourceWindowNormalizationPolicy do
 
   def normalize(%{"source_window" => %{} = source_window} = activity) do
     activity
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_id",
       source_window_id_value(source_window)
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_type",
       source_window_type_value(source_window)
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_type",
       Map.get(activity, "source_window_kind")
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_type",
       get_in(activity, ["metadata", "source_window_kind"])
     )
@@ -24,15 +24,15 @@ defmodule Orbital.Activity.Timeline.SourceWindowNormalizationPolicy do
   def normalize(%{"metadata" => %{"source_window" => %{} = source_window}} = activity) do
     activity
     |> Map.put("source_window", source_window)
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_id",
       source_window_id_value(source_window)
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_type",
       source_window_type_value(source_window)
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_type",
       get_in(activity, ["metadata", "source_window_kind"])
     )
@@ -40,11 +40,11 @@ defmodule Orbital.Activity.Timeline.SourceWindowNormalizationPolicy do
 
   def normalize(activity) do
     activity
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_type",
       Map.get(activity, "source_window_kind")
     )
-    |> Orbital.Activity.Normalize.put_new_present(
+    |> Orbital.Activity.Timeline.Normalize.put_new_present(
       "source_window_type",
       get_in(activity, ["metadata", "source_window_kind"])
     )

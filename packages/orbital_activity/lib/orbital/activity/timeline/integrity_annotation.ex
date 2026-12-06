@@ -141,7 +141,7 @@ defmodule Orbital.Activity.Timeline.IntegrityAnnotation do
       "duplicate_dependency_activity_id"
     ) ++
       (row
-       |> Orbital.Activity.Normalize.list_value("dependency_activity_ids")
+       |> Orbital.Activity.Timeline.Normalize.list_value("dependency_activity_ids")
        |> Enum.flat_map(fn dependency_id ->
          cond do
            dependency_id == row["activity_id"] ->
@@ -204,7 +204,7 @@ defmodule Orbital.Activity.Timeline.IntegrityAnnotation do
       "duplicate_dependency_timeline_id"
     ) ++
       (row
-       |> Orbital.Activity.Normalize.list_value("dependency_timeline_ids")
+       |> Orbital.Activity.Timeline.Normalize.list_value("dependency_timeline_ids")
        |> Enum.flat_map(fn dependency_id ->
          cond do
            dependency_id == row["timeline_id"] ->
@@ -256,7 +256,7 @@ defmodule Orbital.Activity.Timeline.IntegrityAnnotation do
 
   defp dependency_graph(rows, id_field, dependency_field) do
     Map.new(rows, fn row ->
-      {row[id_field], Orbital.Activity.Normalize.list_value(row, dependency_field)}
+      {row[id_field], Orbital.Activity.Timeline.Normalize.list_value(row, dependency_field)}
     end)
   end
 
@@ -298,7 +298,7 @@ defmodule Orbital.Activity.Timeline.IntegrityAnnotation do
       "duplicate_exclusivity_activity_id"
     ) ++
       (row
-       |> Orbital.Activity.Normalize.list_value("exclusive_with_activity_ids")
+       |> Orbital.Activity.Timeline.Normalize.list_value("exclusive_with_activity_ids")
        |> Enum.flat_map(fn exclusive_id ->
          case Map.get(by_activity_id, exclusive_id) do
            nil ->
@@ -330,7 +330,7 @@ defmodule Orbital.Activity.Timeline.IntegrityAnnotation do
       "duplicate_exclusivity_timeline_id"
     ) ++
       (row
-       |> Orbital.Activity.Normalize.list_value("exclusive_with_timeline_ids")
+       |> Orbital.Activity.Timeline.Normalize.list_value("exclusive_with_timeline_ids")
        |> Enum.flat_map(fn exclusive_id ->
          case Map.get(by_timeline_id, exclusive_id) do
            nil ->
@@ -356,7 +356,7 @@ defmodule Orbital.Activity.Timeline.IntegrityAnnotation do
 
   defp duplicate_reference_issues(row, row_field, issue_type, issue_field) do
     row
-    |> Orbital.Activity.Normalize.list_value(row_field)
+    |> Orbital.Activity.Timeline.Normalize.list_value(row_field)
     |> Enum.map(fn duplicate_id ->
       Orbital.Activity.Timeline.Integrity.issue(issue_type, %{
         issue_field => duplicate_id

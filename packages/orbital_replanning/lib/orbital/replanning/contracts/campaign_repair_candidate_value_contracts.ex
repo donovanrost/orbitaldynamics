@@ -1,7 +1,7 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairCandidateValueContracts do
   @moduledoc false
 
-  alias Orbital.Activity.Normalize
+  alias Orbital.Activity.Timeline.Normalize
   alias Orbital.CampaignEvidence.{ActivityIdentity, ScalarValues}
 
   alias Orbital.Replanning.Contracts.{CampaignRepairReplacementRankingVersion}

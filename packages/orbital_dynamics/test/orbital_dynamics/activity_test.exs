@@ -1631,7 +1631,7 @@ defmodule OrbitalDynamics.ActivityTest do
            }
 
     normalized =
-      Orbital.Activity.Normalize.normalize_activity(Activity.to_artifact_map(activity))
+      Orbital.Activity.Timeline.Normalize.normalize_activity(Activity.to_artifact_map(activity))
 
     assert normalized["timeline_identity"]["timeline_id"] == "timeline:dl_1"
     assert normalized["timeline_identity"]["scenario_id"] == "leo_1"
@@ -1933,7 +1933,7 @@ defmodule OrbitalDynamics.ActivityTest do
              exclusive_with_timeline_ids: ["timeline:dl_conflict"]
            } = Activity.from_map!(artifact_map)
 
-    normalized = Orbital.Activity.Normalize.normalize_activity(artifact_map)
+    normalized = Orbital.Activity.Timeline.Normalize.normalize_activity(artifact_map)
 
     assert normalized["dependency_activity_ids"] == ["cmd_prepare"]
     assert normalized["scenario_id"] == "leo_1"

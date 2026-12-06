@@ -1,0 +1,101 @@
+defmodule Orbital.Activity.Timeline.Normalize.ThermalContext do
+  @moduledoc false
+
+  alias Orbital.Artifact.Encoding
+
+  def build(activity, stable_id_validation) do
+    planned_temperature_c = planned_temperature_c(activity)
+    actual_temperature_c = actual_temperature_c(activity)
+
+    observed_temperature_c =
+      actual_temperature_c || planned_temperature_c || temperature_c(activity)
+
+    %{
+      "thermal_zone_id" =>
+        first_stable_identifier(
+          activity,
+          ["thermal_zone_id", "thermal_component_id", "thermal_node_id"],
+          stable_id_validation
+        ),
+      "temperature_c" => temperature_c(activity),
+      "planned_temperature_c" => planned_temperature_c,
+      "actual_temperature_c" => actual_temperature_c,
+      "temperature_delta_c" => delta(actual_temperature_c, planned_temperature_c),
+      "min_operating_temperature_c" => min_operating_temperature_c(activity),
+      "max_operating_temperature_c" => max_operating_temperature_c(activity),
+      "thermal_margin_c" => thermal_margin_c(activity, observed_temperature_c),
+      "thermal_status" => first_scalar_string(activity, ["thermal_status", "temperature_status"]),
+      "thermal_model" => first_scalar_string(activity, ["thermal_model", "temperature_model"]),
+      "thermal_source" => first_scalar_string(activity, ["thermal_source", "temperature_source"]),
+      "thermal_confidence" =>
+        first_number(activity, ["thermal_confidence", "temperature_confidence"])
+    }
+    |> Encoding.compact_map()
+  end
+
+  defp temperature_c(activity) do
+    Orbital.Activity.Timeline.Normalize.ThermalMetricPolicy.temperature_c(
+      activity,
+      &first_number/2
+    )
+  end
+
+  defp planned_temperature_c(activity) do
+    Orbital.Activity.Timeline.Normalize.ThermalMetricPolicy.planned_temperature_c(
+      activity,
+      &first_number/2
+    )
+  end
+
+  defp actual_temperature_c(activity) do
+    Orbital.Activity.Timeline.Normalize.ThermalMetricPolicy.actual_temperature_c(
+      activity,
+      &first_number/2
+    )
+  end
+
+  defp min_operating_temperature_c(activity) do
+    Orbital.Activity.Timeline.Normalize.ThermalMetricPolicy.min_operating_temperature_c(
+      activity,
+      &first_number/2
+    )
+  end
+
+  defp max_operating_temperature_c(activity) do
+    Orbital.Activity.Timeline.Normalize.ThermalMetricPolicy.max_operating_temperature_c(
+      activity,
+      &first_number/2
+    )
+  end
+
+  defp thermal_margin_c(activity, observed_temperature_c) do
+    Orbital.Activity.Timeline.Normalize.ThermalMetricPolicy.thermal_margin_c(
+      activity,
+      observed_temperature_c,
+      &first_number/2
+    )
+  end
+
+  defp first_stable_identifier(activity, keys, stable_id_validation) do
+    Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_stable_identifier(
+      activity,
+      keys,
+      &Orbital.Activity.Timeline.Rows.valid?(&1, stable_id_validation)
+    )
+  end
+
+  defp first_scalar_string(activity, keys) do
+    Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_scalar_string(activity, keys)
+  end
+
+  defp first_number(activity, keys) do
+    Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_number(
+      activity,
+      keys
+    )
+  end
+
+  defp delta(replacement, source) do
+    Orbital.Activity.Timeline.Normalize.MetricCalculationPolicy.delta(replacement, source)
+  end
+end

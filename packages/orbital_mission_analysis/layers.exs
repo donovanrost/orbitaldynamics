@@ -10,7 +10,6 @@
   {:mission_foundation,
    [
      # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
-     namespace_cycles: false,
      paths: [
        "orbital/mission_analysis/asset",
        "orbital/mission_analysis/budget",
@@ -30,7 +29,6 @@
   {:mission_parts,
    [
      # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
-     namespace_cycles: false,
      paths: [
        "orbital/mission_analysis/attitude/horizon",
        "orbital/mission_analysis/attitude/policy",

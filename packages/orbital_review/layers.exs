@@ -7,7 +7,6 @@
    [
      # Namespace cycles between operator_review, operational_readiness, handoff_manifest and
      # timeline_feedback_report are carried over from the campaign layer (BUG-D1-1); a follow-up splits the namespaces.
-     namespace_cycles: false,
      paths: ["orbital"]
    ]}
 ]

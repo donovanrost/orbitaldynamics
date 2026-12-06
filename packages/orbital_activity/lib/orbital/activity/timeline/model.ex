@@ -503,10 +503,11 @@ defmodule Orbital.Activity.Timeline.Model do
       provider_direction_aliases: provider_direction_aliases(),
       activity_status_aliases: activity_status_aliases(),
       approval_status_aliases: approval_status_aliases(),
-      provider_result_map_value_keys: Orbital.Activity.Normalize.provider_result_map_value_keys(),
+      provider_result_map_value_keys:
+        Orbital.Activity.Timeline.Normalize.provider_result_map_value_keys(),
       activity_lighting_field_aliases: field_alias_metadata(@activity_lighting_field_aliases),
       unit_interval_activity_field_aliases:
-        field_alias_metadata(Orbital.Activity.Normalize.unit_interval_field_aliases()),
+        field_alias_metadata(Orbital.Activity.Timeline.Normalize.unit_interval_field_aliases()),
       required_operator_actions: @required_operator_actions,
       timeline_diff_required_operator_actions: @timeline_diff_required_operator_actions,
       timeline_diff_statuses: @timeline_diff_statuses,
@@ -630,7 +631,7 @@ defmodule Orbital.Activity.Timeline.Model do
         :subject_id
       ],
       activity_stable_identity_paths:
-        field_path_metadata(Orbital.Activity.Normalize.stable_identity_paths()),
+        field_path_metadata(Orbital.Activity.Timeline.Normalize.stable_identity_paths()),
       row_semantics: [
         :operational_kind,
         :operational_kind_counts,
@@ -792,7 +793,7 @@ defmodule Orbital.Activity.Timeline.Model do
   end
 
   defp provider_direction_aliases do
-    Orbital.Activity.Normalize.ContactDirectionNormalizationPolicy.provider_direction_aliases()
+    Orbital.Activity.Timeline.Normalize.ContactDirectionNormalizationPolicy.provider_direction_aliases()
   end
 
   defp activity_status_aliases,

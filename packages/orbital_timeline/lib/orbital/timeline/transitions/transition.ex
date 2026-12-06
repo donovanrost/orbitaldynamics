@@ -10,10 +10,10 @@ defmodule Orbital.Timeline.Transitions.Transition do
   """
   def activity_transition(source_activity, replacement_activity) do
     source_activity =
-      Orbital.Activity.Normalize.OptionalInputPolicy.convert(source_activity)
+      Orbital.Activity.Timeline.Normalize.OptionalInputPolicy.convert(source_activity)
 
     replacement_activity =
-      Orbital.Activity.Normalize.OptionalInputPolicy.convert(replacement_activity)
+      Orbital.Activity.Timeline.Normalize.OptionalInputPolicy.convert(replacement_activity)
 
     %{
       "status_transition" => status_transition(source_activity, replacement_activity),
@@ -27,12 +27,12 @@ defmodule Orbital.Timeline.Transitions.Transition do
   """
   def status_transition(source_activity, replacement_activity) do
     source_activity =
-      Orbital.Activity.Normalize.OptionalInputPolicy.convert(source_activity)
+      Orbital.Activity.Timeline.Normalize.OptionalInputPolicy.convert(source_activity)
 
     replacement_activity =
-      Orbital.Activity.Normalize.OptionalInputPolicy.convert(replacement_activity)
+      Orbital.Activity.Timeline.Normalize.OptionalInputPolicy.convert(replacement_activity)
 
-    Orbital.Activity.Lifecycle.TransitionPolicy.build(
+    Orbital.Activity.Timeline.Lifecycle.TransitionPolicy.build(
       "status",
       source_activity && Orbital.Activity.Lifecycle.row_status(source_activity),
       replacement_activity &&
@@ -52,20 +52,20 @@ defmodule Orbital.Timeline.Transitions.Transition do
   @doc false
   def transition_activity_status(activity, status, opts)
       when is_map(activity) and is_list(opts) do
-    source_activity = Orbital.Activity.Normalize.activity_to_map(activity)
+    source_activity = Orbital.Activity.Timeline.Normalize.activity_to_map(activity)
     replacement_activity = Map.put(source_activity, "status", status)
 
     transition =
       source_activity
-      |> Orbital.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(1)
+      |> Orbital.Activity.Timeline.Lifecycle.InvalidStateInputPolicy.optional_input(1)
       |> Orbital.Activity.Timeline.ActivityState.activity_state_status_transition(
-        Orbital.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        Orbital.Activity.Timeline.Lifecycle.InvalidStateInputPolicy.optional_input(
           replacement_activity,
           2
         )
       )
 
-    if Orbital.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(transition) do
+    if Orbital.Activity.Timeline.Lifecycle.TransitionReviewPolicy.requires_operator_review?(transition) do
       {:error, transition}
     else
       replacement_activity
@@ -74,7 +74,7 @@ defmodule Orbital.Timeline.Transitions.Transition do
         "status",
         transition
       )
-      |> Orbital.Activity.Normalize.normalize_activity()
+      |> Orbital.Activity.Timeline.Normalize.normalize_activity()
       |> Orbital.Timeline.Transitions.TransitionIntegrity.validate(opts)
     end
   end
@@ -103,12 +103,12 @@ defmodule Orbital.Timeline.Transitions.Transition do
   """
   def approval_transition(source_activity, replacement_activity) do
     source_activity =
-      Orbital.Activity.Normalize.OptionalInputPolicy.convert(source_activity)
+      Orbital.Activity.Timeline.Normalize.OptionalInputPolicy.convert(source_activity)
 
     replacement_activity =
-      Orbital.Activity.Normalize.OptionalInputPolicy.convert(replacement_activity)
+      Orbital.Activity.Timeline.Normalize.OptionalInputPolicy.convert(replacement_activity)
 
-    Orbital.Activity.Lifecycle.TransitionPolicy.build(
+    Orbital.Activity.Timeline.Lifecycle.TransitionPolicy.build(
       "approval_status",
       source_activity &&
         Orbital.Activity.Lifecycle.row_approval_status(source_activity),
@@ -129,20 +129,20 @@ defmodule Orbital.Timeline.Transitions.Transition do
   @doc false
   def transition_activity_approval_status(activity, approval_status, opts)
       when is_map(activity) and is_list(opts) do
-    source_activity = Orbital.Activity.Normalize.activity_to_map(activity)
+    source_activity = Orbital.Activity.Timeline.Normalize.activity_to_map(activity)
     replacement_activity = Map.put(source_activity, "approval_status", approval_status)
 
     transition =
       source_activity
-      |> Orbital.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(1)
+      |> Orbital.Activity.Timeline.Lifecycle.InvalidStateInputPolicy.optional_input(1)
       |> Orbital.Activity.Timeline.ActivityState.activity_state_approval_transition(
-        Orbital.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+        Orbital.Activity.Timeline.Lifecycle.InvalidStateInputPolicy.optional_input(
           replacement_activity,
           2
         )
       )
 
-    if Orbital.Activity.Lifecycle.TransitionReviewPolicy.requires_operator_review?(transition) do
+    if Orbital.Activity.Timeline.Lifecycle.TransitionReviewPolicy.requires_operator_review?(transition) do
       {:error, transition}
     else
       replacement_activity
@@ -151,7 +151,7 @@ defmodule Orbital.Timeline.Transitions.Transition do
         "approval_status",
         transition
       )
-      |> Orbital.Activity.Normalize.normalize_activity()
+      |> Orbital.Activity.Timeline.Normalize.normalize_activity()
       |> Orbital.Timeline.Transitions.TransitionIntegrity.validate(opts)
     end
   end
@@ -187,19 +187,19 @@ defmodule Orbital.Timeline.Transitions.Transition do
 
   @doc false
   def apply_lifecycle_event(activity, event, opts) when is_map(activity) and is_list(opts) do
-    source_activity = Orbital.Activity.Normalize.activity_to_map(activity)
+    source_activity = Orbital.Activity.Timeline.Normalize.activity_to_map(activity)
 
     replacement_activity =
-      Orbital.Activity.Lifecycle.EventPolicy.replacement_activity!(source_activity, event)
+      Orbital.Activity.Timeline.Lifecycle.EventPolicy.replacement_activity!(source_activity, event)
 
     source_state =
-      Orbital.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+      Orbital.Activity.Timeline.Lifecycle.InvalidStateInputPolicy.optional_input(
         source_activity,
         1
       )
 
     replacement_state =
-      Orbital.Activity.Lifecycle.InvalidStateInputPolicy.optional_input(
+      Orbital.Activity.Timeline.Lifecycle.InvalidStateInputPolicy.optional_input(
         replacement_activity,
         2
       )
@@ -216,7 +216,7 @@ defmodule Orbital.Timeline.Transitions.Transition do
         replacement_state
       )
 
-    case Orbital.Activity.Lifecycle.EventPolicy.review_transition(
+    case Orbital.Activity.Timeline.Lifecycle.EventPolicy.review_transition(
            status_transition,
            approval_transition
          ) do
@@ -224,16 +224,16 @@ defmodule Orbital.Timeline.Transitions.Transition do
         replacement_activity
         |> put_provenance(
           "apply_lifecycle_event",
-          Orbital.Activity.Lifecycle.EventPolicy.provenance_field(
+          Orbital.Activity.Timeline.Lifecycle.EventPolicy.provenance_field(
             status_transition,
             approval_transition
           ),
-          Orbital.Activity.Lifecycle.EventPolicy.provenance_transition(
+          Orbital.Activity.Timeline.Lifecycle.EventPolicy.provenance_transition(
             status_transition,
             approval_transition
           )
         )
-        |> Orbital.Activity.Normalize.normalize_activity()
+        |> Orbital.Activity.Timeline.Normalize.normalize_activity()
         |> Orbital.Timeline.Transitions.TransitionIntegrity.validate(opts)
 
       transition ->

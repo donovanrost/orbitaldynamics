@@ -4,7 +4,6 @@
   {:replanning,
    [
      # Namespace cycles carried over from the campaign layer (BUG-D1-1); a follow-up splits the namespaces.
-     namespace_cycles: false,
      paths: ["orbital"]
    ]},
   # Request lint and run mix tasks.

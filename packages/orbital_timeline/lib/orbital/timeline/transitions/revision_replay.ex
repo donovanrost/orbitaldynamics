@@ -135,7 +135,7 @@ defmodule Orbital.Timeline.Transitions.RevisionReplay do
 
   defp revision_id(activities, opts) do
     activities
-    |> Orbital.Activity.Normalize.normalize_activities(opts)
+    |> Orbital.Activity.Timeline.Normalize.normalize_activities(opts)
     |> canonical_timeline_order()
     |> then(&content_id(@revision_id_prefix, &1))
   end

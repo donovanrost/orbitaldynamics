@@ -65,18 +65,18 @@ defmodule Orbital.Activity.Timeline.CandidateRejectionVocabulary do
   end
 
   defp first_scalar_string(activity, fields) do
-    Orbital.Activity.Normalize.FieldValuePolicy.first_scalar_string(activity, fields)
+    Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_scalar_string(activity, fields)
   end
 
   defp first_number(activity, fields) do
-    Orbital.Activity.Normalize.FieldValuePolicy.first_number(
+    Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_number(
       activity,
       fields
     )
   end
 
   defp activity_duration_s(activity) do
-    Orbital.Activity.Normalize.TimingPolicy.duration(activity)
+    Orbital.Activity.Timeline.Normalize.TimingPolicy.duration(activity)
   end
 
   defp activity_status(activity), do: Orbital.Activity.Lifecycle.row_status(activity)

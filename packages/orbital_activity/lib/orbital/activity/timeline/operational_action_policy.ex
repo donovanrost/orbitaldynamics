@@ -3,7 +3,7 @@ defmodule Orbital.Activity.Timeline.OperationalActionPolicy do
 
   def scheduler_handoff_status(activity, operational_kind) do
     cond do
-      Orbital.Activity.Normalize.invalid_scheduler_handoff?(activity) ->
+      Orbital.Activity.Timeline.Normalize.invalid_scheduler_handoff?(activity) ->
         "invalid"
 
       is_map(Map.get(activity, "scheduler_handoff")) ->
@@ -28,10 +28,10 @@ defmodule Orbital.Activity.Timeline.OperationalActionPolicy do
     approval_status = Orbital.Activity.Lifecycle.row_approval_status(activity)
 
     conflict_status =
-      Orbital.Activity.Normalize.activity_schedule_conflict_status(activity)
+      Orbital.Activity.Timeline.Normalize.activity_schedule_conflict_status(activity)
 
     provider_failure_reason =
-      Orbital.Activity.Normalize.provider_execution_failure_reason(
+      Orbital.Activity.Timeline.Normalize.provider_execution_failure_reason(
         activity,
         operational_kind
       )
@@ -60,7 +60,7 @@ defmodule Orbital.Activity.Timeline.OperationalActionPolicy do
 
       scheduler_handoff_status == "invalid" ->
         {"review_invalid_scheduler_handoff",
-         Orbital.Activity.Normalize.scheduler_handoff_issue(
+         Orbital.Activity.Timeline.Normalize.scheduler_handoff_issue(
            Map.get(activity, "scheduler_handoff")
          ) ||
            "scheduler_handoff_invalid_shape"}
@@ -74,7 +74,7 @@ defmodule Orbital.Activity.Timeline.OperationalActionPolicy do
       scheduler_handoff_status == "missing" ->
         {"prepare_scheduler_handoff", "scheduler_handoff_missing"}
 
-      Orbital.Activity.Normalize.activity_locked?(activity) ->
+      Orbital.Activity.Timeline.Normalize.activity_locked?(activity) ->
         {"none_locked_activity", "activity_locked"}
 
       true ->

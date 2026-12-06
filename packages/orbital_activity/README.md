@@ -8,7 +8,7 @@ The planned-activity model and the vocabulary every operations package shares: t
 
 - `Orbital.Activity`: the typed activity and its constructors
 - `Orbital.Activity.Facets` and the facet modules (`Contact`, `Link`, `Observation`, `Resource`, `ThermalPointing`)
-- `Orbital.Activity.Lifecycle`, `Orbital.Activity.Normalize`, `Orbital.Activity.TemplateCatalog`
+- `Orbital.Activity.Lifecycle`, `Orbital.Activity.Timeline.Normalize`, `Orbital.Activity.TemplateCatalog`
 - `Orbital.Activity.ContactDirection`
 
 ## Workspace dependencies

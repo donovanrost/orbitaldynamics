@@ -230,15 +230,15 @@ defmodule Orbital.Activity.Timeline.Preservation do
     sequence = Keyword.get(opts, :sequence, 1)
 
     cond do
-      Orbital.Activity.Lifecycle.InvalidStateInputPolicy.invalid_row?(activity) ->
+      Orbital.Activity.Timeline.Lifecycle.InvalidStateInputPolicy.invalid_row?(activity) ->
         activity
-        |> Orbital.Activity.Normalize.activity_to_map()
+        |> Orbital.Activity.Timeline.Normalize.activity_to_map()
         |> Orbital.Activity.Timeline.Rows.invalid_activity_protection_decision()
 
       true ->
-        case Orbital.Activity.Normalize.activity_input_to_map(activity, sequence) do
+        case Orbital.Activity.Timeline.Normalize.activity_input_to_map(activity, sequence) do
           {:ok, activity} ->
-            Orbital.Activity.Normalize.valid_protection_decision(activity, opts)
+            Orbital.Activity.Timeline.Normalize.valid_protection_decision(activity, opts)
 
           {:error, row} ->
             Orbital.Activity.Timeline.Rows.invalid_activity_protection_decision(row)

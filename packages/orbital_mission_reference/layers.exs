@@ -5,7 +5,6 @@
   {:reference_adapters,
    [
      # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
-     namespace_cycles: false,
      paths: [
        "orbital/mission_reference/j2_sampler",
        "orbital/mission_reference/models",
@@ -22,7 +21,6 @@
   {:revision,
    [
      # Pre-R1 the namespace check saw one namespace here (BUG-R1-1).
-     namespace_cycles: false,
      paths: [
        "orbital/mission_reference/attitude",
        "orbital/mission_reference/operations",

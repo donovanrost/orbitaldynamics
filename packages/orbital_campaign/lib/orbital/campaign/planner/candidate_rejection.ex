@@ -95,9 +95,9 @@ defmodule Orbital.Campaign.Planner.CandidateRejection do
 
   defp candidate_rejection_row({candidate, sequence}) do
     {activity, timeline_row} =
-      case Orbital.Activity.Normalize.activity_input_to_map(candidate, sequence) do
+      case Orbital.Activity.Timeline.Normalize.activity_input_to_map(candidate, sequence) do
         {:ok, activity} ->
-          {activity, Orbital.Activity.Normalize.operational_timeline_row(activity, sequence)}
+          {activity, Orbital.Activity.Timeline.Normalize.operational_timeline_row(activity, sequence)}
 
         {:error, row} ->
           {%{}, row}
@@ -125,17 +125,17 @@ defmodule Orbital.Campaign.Planner.CandidateRejection do
       "reviewable" => reviewable,
       "required_operator_action" => action,
       "violated_constraint" =>
-        Orbital.Activity.Normalize.first_scalar_string(activity, [
+        Orbital.Activity.Timeline.Normalize.first_scalar_string(activity, [
           "violated_constraint",
           "constraint"
         ]),
       "required_margin" =>
-        Orbital.Activity.Normalize.first_number(activity, [
+        Orbital.Activity.Timeline.Normalize.first_number(activity, [
           "required_margin",
           "required_margin_value"
         ]),
       "actual_margin" =>
-        Orbital.Activity.Normalize.first_number(activity, [
+        Orbital.Activity.Timeline.Normalize.first_number(activity, [
           "actual_margin",
           "observed_margin"
         ]),
@@ -147,7 +147,7 @@ defmodule Orbital.Campaign.Planner.CandidateRejection do
 
   defp candidate_id(activity, timeline_row, sequence) do
     [
-      Orbital.Activity.Normalize.first_scalar_string(activity, [
+      Orbital.Activity.Timeline.Normalize.first_scalar_string(activity, [
         "candidate_id",
         "id",
         "activity_id"
@@ -155,7 +155,7 @@ defmodule Orbital.Campaign.Planner.CandidateRejection do
       timeline_row["activity_id"],
       "candidate:#{sequence}"
     ]
-    |> Enum.find(&(is_binary(&1) and Orbital.Activity.Normalize.stable_activity_id?(&1)))
+    |> Enum.find(&(is_binary(&1) and Orbital.Activity.Timeline.Normalize.stable_activity_id?(&1)))
   end
 
   defp candidate_rejection_reasons(activity, timeline_row) do
@@ -179,7 +179,7 @@ defmodule Orbital.Campaign.Planner.CandidateRejection do
   defp candidate_reviewable?(_activity, []), do: false
 
   defp candidate_reviewable?(activity, _reasons) do
-    case Orbital.Activity.Normalize.first_boolean(activity, [
+    case Orbital.Activity.Timeline.Normalize.first_boolean(activity, [
            "reviewable",
            "candidate_reviewable"
          ]) do
@@ -260,7 +260,7 @@ defmodule Orbital.Campaign.Planner.CandidateRejection do
   end
 
   defp first_boolean(activity, fields) do
-    Orbital.Activity.Normalize.BooleanPolicy.first_boolean(activity, fields)
+    Orbital.Activity.Timeline.Normalize.BooleanPolicy.first_boolean(activity, fields)
   end
 
   defp reason_counts(rows) do

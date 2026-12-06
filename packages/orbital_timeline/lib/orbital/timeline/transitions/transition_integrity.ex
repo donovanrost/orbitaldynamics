@@ -59,7 +59,7 @@ defmodule Orbital.Timeline.Transitions.TransitionIntegrity do
        ) do
     if Orbital.Activity.Timeline.Rows.integrity_review?(selected_activity) do
       issue_types =
-        Orbital.Activity.Normalize.list_value(
+        Orbital.Activity.Timeline.Normalize.list_value(
           selected_activity,
           "timeline_integrity_issue_types"
         )
@@ -86,7 +86,7 @@ defmodule Orbital.Timeline.Transitions.TransitionIntegrity do
       "selected_timeline_integrity_issue_count" =>
         selected_activity["timeline_integrity_issue_count"],
       "selected_timeline_integrity_issue_types" =>
-        Orbital.Activity.Normalize.list_value(
+        Orbital.Activity.Timeline.Normalize.list_value(
           selected_activity,
           "timeline_integrity_issue_types"
         ),
@@ -201,7 +201,7 @@ defmodule Orbital.Timeline.Transitions.TransitionIntegrity do
        ) do
     if Orbital.Activity.Timeline.Rows.integrity_review?(selected_activity) do
       issue_types =
-        Orbital.Activity.Normalize.list_value(
+        Orbital.Activity.Timeline.Normalize.list_value(
           selected_activity,
           "timeline_integrity_issue_types"
         )
@@ -287,7 +287,7 @@ defmodule Orbital.Timeline.Transitions.TransitionIntegrity do
       "required_operator_action" => "review_timeline_integrity",
       "operator_action_reason" =>
         reason(
-          Orbital.Activity.Normalize.list_value(
+          Orbital.Activity.Timeline.Normalize.list_value(
             selected_activity,
             "timeline_integrity_issue_types"
           )
