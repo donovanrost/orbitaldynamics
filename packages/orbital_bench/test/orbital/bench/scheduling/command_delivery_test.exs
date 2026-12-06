@@ -1,4 +1,4 @@
-defmodule Orbital.Contacts.CommandDeliveryTest do
+defmodule Orbital.Bench.Scheduling.CommandDeliveryTest do
   use ExUnit.Case, async: true
   alias Orbital.MissionReference.ReferenceMission
   alias Orbital.MissionReference.PlanRevision.{Reference, Prediction, Advance}
