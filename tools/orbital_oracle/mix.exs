@@ -16,6 +16,8 @@ defmodule OrbitalOracle.MixProject do
   # The oracle drives the library only through its public mix tasks and functions.
   defp deps do
     [
+      # dev/test-only in orbital_dynamics, so a dependent loads it explicitly (study_benchmark.v1)
+      {:orbital_bench, path: "../../packages/orbital_bench"},
       {:orbital_dynamics, path: "../../packages/orbital_dynamics"},
       {:orbital_mission_reference, path: "../../packages/orbital_mission_reference"}
     ]
