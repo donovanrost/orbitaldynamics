@@ -9,20 +9,17 @@
      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
+       "orbital/resources/contracts",
        "orbital/resources/resource_filter",
        "orbital/resources/resource_projection",
        "orbital/resources/resource_state_trace",
        "orbital/resources/resource_summary",
+       "orbital/resources/resource_summary/report_spec/checks",
        "orbital/resources/subsystem_model"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts,
-   [
-     paths: [
-       "orbital/resources/contracts"
-     ]
-   ]},
+  {:contracts, [paths: []]},
   # Artifact specs.
   {:artifact_specs,
    [

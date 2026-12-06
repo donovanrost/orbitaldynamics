@@ -9,16 +9,21 @@
      # Moved contract helpers, specs and resource producers reference each other (BUG-R1-1, BUG-C5d-1, DEC-C5c-4).
      namespace_cycles: false,
      paths: [
-       "orbital/timeline"
+       "orbital/timeline",
+       "orbital/timeline/activity_precondition_summary_spec/checks",
+       "orbital/timeline/activity_state_spec/checks",
+       "orbital/timeline/dependency_impact_summary_spec/checks",
+       "orbital/timeline/diff_report_spec/checks",
+       "orbital/timeline/diff_summary_spec/checks",
+       "orbital/timeline/integrity_report_spec/checks",
+       "orbital/timeline/lifecycle_state_summary_spec/checks",
+       "orbital/timeline/operational_timeline_report_spec/checks",
+       "orbital/timeline/publication_summary_spec/checks",
+       "orbital/timeline/revision_spec/checks"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts,
-   [
-     paths: [
-       "orbital/timeline/contracts"
-     ]
-   ]},
+  {:contracts, [paths: []]},
   # Shared fragments the specs nest.
   {:artifact_fragments,
    [

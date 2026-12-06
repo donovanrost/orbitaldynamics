@@ -23,7 +23,7 @@ for pkg in PKGS:
     f = f"{ROOT}/packages/{pkg}/layers.exs"
     old_txt = git("show", f"{base}:packages/{pkg}/layers.exs")
     layers = [re.findall(r'"([^"]+)"', m) for m in PATHS.findall(old_txt)]
-    prefixes = sorted(((p, i) for i, ps in enumerate(layers) for p in ps), key=lambda x: (-len(x[0]), -x[1]))  # ties: the later layer wins
+    prefixes = sorted(((p, i) for i, ps in enumerate(layers) for p in ps), key=lambda x: (-len(x[0]), x[1]))  # ties: the first layer wins (as the checker does)
     def rank(s):
         for p, i in prefixes:
             if s == p or s.startswith(p + "/"): return i
@@ -56,7 +56,14 @@ for pkg in PKGS:
     it = iter(range(len(layers)))
     def fix(m):
         i = next(it)
-        keep = sorted(q for q in out[i] if not any(q != o and q.startswith(o + "/") for o in out[i]))
+        # an entry is redundant only if no other layer has a longer prefix path between it and its cover
+        others = {o for j, os_ in enumerate(out) if j != i for o in os_}
+        def redundant(q):
+            for o in out[i]:
+                if q != o and q.startswith(o + "/") and not any(x.startswith(o + "/") and (q == x or q.startswith(x + "/")) for x in others):
+                    return True
+            return False
+        keep = sorted(q for q in out[i] if not redundant(q))
         return "paths: [\n" + ",\n".join(f'"{c}"' for c in keep) + "\n]"
     new_txt = PATHS.sub(fix, old_txt)
     open(f, "w").write(new_txt); print("rewrote", pkg)

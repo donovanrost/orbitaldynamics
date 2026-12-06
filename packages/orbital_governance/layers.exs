@@ -10,17 +10,19 @@
      namespace_cycles: false,
      paths: [
        "orbital/governance/authority_context",
+       "orbital/governance/authority_context/context_spec/checks",
+       "orbital/governance/contracts",
        "orbital/governance/maneuver_review",
-       "orbital/governance/policy"
+       "orbital/governance/maneuver_review/recommendation_spec/checks",
+       "orbital/governance/maneuver_review/report_spec/checks",
+       "orbital/governance/policy",
+       "orbital/governance/policy/approval_requirement_spec/checks",
+       "orbital/governance/policy/policy_bundle_spec/checks",
+       "orbital/governance/policy/policy_decision_spec/checks"
      ]
    ]},
   # Hand-written contract validators the bridged specs still call (C5 follow-up: split them).
-  {:contracts,
-   [
-     paths: [
-       "orbital/governance/contracts"
-     ]
-   ]},
+  {:contracts, [paths: []]},
   # Shared fragments the specs nest.
   {:artifact_fragments,
    [
