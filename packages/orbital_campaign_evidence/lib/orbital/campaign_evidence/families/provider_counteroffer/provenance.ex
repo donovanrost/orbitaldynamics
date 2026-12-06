@@ -32,8 +32,6 @@ defmodule Orbital.CampaignEvidence.Families.ProviderCounteroffer.Provenance do
     %{
       key: "provider_counteroffer_report",
       name: "provider_counteroffer",
-      # The old replay named the timeline activity state as the source of a candidate source summary.
-      branch_source_key: "timeline_activity_state",
       replay: %{
         contract: "provider_counteroffer_report.v2",
         assumptions: [
