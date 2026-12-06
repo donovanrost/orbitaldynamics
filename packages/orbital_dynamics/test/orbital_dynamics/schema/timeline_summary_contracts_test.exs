@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     ]
 
     generated_preservation_report =
-      OrbitalDynamics.FacadeCompat.timeline_preservation_report(
+      Orbital.Timeline.preservation_report(
         activities,
         source: "validation.timeline_preservation_report"
       )
@@ -299,7 +299,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     preservation_status = read_json!("study_results/timeline_preservation_status_v1.json")
 
     generated_preservation_status =
-      OrbitalDynamics.FacadeCompat.timeline_preservation_status(%{
+      Orbital.Timeline.preservation_status(%{
         id: :dl_locked,
         type: :downlink,
         timeline_id: :"timeline:dl_locked",
@@ -630,7 +630,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     }
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.timeline_transition_application_summary(
+      Orbital.Timeline.transition_application_summary(
         [protected_source, unchanged],
         [protected_replacement, unchanged, added]
       )
@@ -748,7 +748,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     }
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.timeline_transition_application_summary(
+      Orbital.Timeline.transition_application_summary(
         [dependency, protected_source],
         [protected_replacement],
         source: "fixture.timeline.transition_application.selected_integrity"
@@ -895,7 +895,7 @@ defmodule OrbitalDynamics.Schema.TimelineSummaryContractsTest do
     }
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.timeline_activity_precondition_summary(source_activity)
+      Orbital.Timeline.activity_precondition_summary(source_activity)
 
     assert generated_summary == summary
 

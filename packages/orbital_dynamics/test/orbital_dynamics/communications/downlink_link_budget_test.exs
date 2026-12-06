@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     assert OrbitalDynamics.capability_catalog().operations.downlink_link_budget ==
              DownlinkLinkBudget.capabilities()
 
-    assert function_exported?(OrbitalDynamics, :downlink_link_budget, 2)
+    assert function_exported?(Orbital.Link.DownlinkLinkBudget, :build, 2)
     assert function_exported?(LinkCapacity, :downlink_link_budget, 2)
 
     assert {:ok, contract} = Schema.contract("downlink_link_budget.v1")
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
   end
 
   test "derives received power, C/N0, Eb/N0, fixed-mode rate, bounded volume, and margin" do
-    budget = OrbitalDynamics.FacadeCompat.downlink_link_budget(contact(), parameters())
+    budget = Orbital.Link.DownlinkLinkBudget.build(contact(), parameters())
 
     assert %{
              "schema_contract" => "downlink_link_budget.v1",

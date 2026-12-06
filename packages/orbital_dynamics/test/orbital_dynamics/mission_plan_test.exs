@@ -38,43 +38,45 @@ defmodule OrbitalDynamics.MissionPlanTest do
              OrbitalDynamics.capability_catalog()
 
     summary =
-      OrbitalDynamics.FacadeCompat.mission_plan_activity_precondition_summary(%{
-        "id" => "cmd_preflight",
-        "activity_type" => "command",
-        "starts_at_s" => 0.0,
-        "ends_at_s" => 10.0,
-        "payload_available" => "false",
-        "degraded" => "true",
-        "fuel_margin" => "0.0",
-        "resource_blocking_dimension" => "payload_power",
-        "incompatible_activity_types" => "command",
-        "metadata" => %{
-          "command_authority_status" => "operator_required",
-          "required_authority" => "flight_director",
-          "command_authorized" => "false",
-          "command_safety_status" => "unsafe",
-          "command_safety_checked" => "false",
-          "activity_template" => %{
-            "schema_contract" => "activity_template.v1",
-            "id" => "command_template",
-            "activity_type" => "command",
-            "subsystem_state_hints" => %{
-              "required_states" => [
-                %{"subsystem" => "thermal"},
-                %{
-                  "subsystem" => "commanding",
-                  "state" => "armed",
-                  "reason" => "template requires armed commanding state",
-                  "blocking" => true
-                }
-              ],
-              "produced_states" => [
-                %{"subsystem" => "commanding", "state" => "executed"}
-              ]
+      Orbital.Activity.precondition_summary(
+        Orbital.Activity.from_map!(%{
+          "id" => "cmd_preflight",
+          "activity_type" => "command",
+          "starts_at_s" => 0.0,
+          "ends_at_s" => 10.0,
+          "payload_available" => "false",
+          "degraded" => "true",
+          "fuel_margin" => "0.0",
+          "resource_blocking_dimension" => "payload_power",
+          "incompatible_activity_types" => "command",
+          "metadata" => %{
+            "command_authority_status" => "operator_required",
+            "required_authority" => "flight_director",
+            "command_authorized" => "false",
+            "command_safety_status" => "unsafe",
+            "command_safety_checked" => "false",
+            "activity_template" => %{
+              "schema_contract" => "activity_template.v1",
+              "id" => "command_template",
+              "activity_type" => "command",
+              "subsystem_state_hints" => %{
+                "required_states" => [
+                  %{"subsystem" => "thermal"},
+                  %{
+                    "subsystem" => "commanding",
+                    "state" => "armed",
+                    "reason" => "template requires armed commanding state",
+                    "blocking" => true
+                  }
+                ],
+                "produced_states" => [
+                  %{"subsystem" => "commanding", "state" => "executed"}
+                ]
+              }
             }
           }
-        }
-      })
+        })
+      )
 
     assert %{
              "model" => "typed_activity_precondition_summary",
@@ -836,16 +838,16 @@ defmodule OrbitalDynamics.MissionPlanTest do
                "operator_authority" => "not_granted_by_transition_validation"
              }
            } =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_status_transition(
-               completed_activity,
+             Orbital.Activity.status_transition(
+               Orbital.Activity.from_map!(completed_activity),
                "partially executed"
              )
 
     assert_raise ArgumentError,
                  ~r/unsafe lifecycle status transition completed -> partial/,
                  fn ->
-                   OrbitalDynamics.FacadeCompat.mission_plan_activity_transition_status(
-                     completed_activity,
+                   Orbital.Activity.transition_status!(
+                     Orbital.Activity.from_map!(completed_activity),
                      "partially executed"
                    )
                  end
@@ -853,8 +855,8 @@ defmodule OrbitalDynamics.MissionPlanTest do
     executing_activity = %{completed_activity | "status" => "In Progress"}
 
     assert %Activity{status: :failed} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_transition_status(
-               executing_activity,
+             Orbital.Activity.transition_status!(
+               Orbital.Activity.from_map!(executing_activity),
                "timed-out"
              )
 
@@ -869,16 +871,16 @@ defmodule OrbitalDynamics.MissionPlanTest do
              "requires_operator_review" => true,
              "operator_action_reason" => "approval_grant_requires_operator_authority"
            } =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_approval_transition(
-               completed_activity,
+             Orbital.Activity.approval_transition(
+               Orbital.Activity.from_map!(completed_activity),
                "approved"
              )
 
     assert_raise ArgumentError,
                  ~r/unsafe approval status transition operator_review_required -> approved/,
                  fn ->
-                   OrbitalDynamics.FacadeCompat.mission_plan_activity_transition_approval_status(
-                     completed_activity,
+                   Orbital.Activity.transition_approval_status!(
+                     Orbital.Activity.from_map!(completed_activity),
                      "approved"
                    )
                  end
@@ -886,8 +888,8 @@ defmodule OrbitalDynamics.MissionPlanTest do
     review_activity = %{completed_activity | "approval_status" => "No Review Required"}
 
     assert %Activity{approval_status: :operator_review_required} =
-             OrbitalDynamics.FacadeCompat.mission_plan_activity_transition_approval_status(
-               review_activity,
+             Orbital.Activity.transition_approval_status!(
+               Orbital.Activity.from_map!(review_activity),
                "under review"
              )
   end
@@ -947,7 +949,9 @@ defmodule OrbitalDynamics.MissionPlanTest do
 
     scenario = MissionPlan.to_scenario!(plan)
 
-    assert {:ok, trajectory} = OrbitalDynamics.FacadeCompat.propagate(scenario, max_step_s: 10.0)
+    assert {:ok, trajectory} =
+             Orbital.Astro.Propagators.TwoBody.propagate(scenario, max_step_s: 10.0)
+
     assert trajectory.scenario_id == :burn_plan
     assert trajectory.assumptions.maneuver_count == 1
   end
@@ -1099,7 +1103,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
         output_step_s: 60.0
       )
 
-    assert {:ok, %Scenario{id: :api_plan}} = OrbitalDynamics.FacadeCompat.compile_plan(plan)
+    assert {:ok, %Scenario{id: :api_plan}} = Orbital.Studies.MissionPlan.to_scenario(plan)
   end
 
   defp spacecraft do

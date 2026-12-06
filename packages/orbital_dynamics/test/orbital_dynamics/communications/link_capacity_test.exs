@@ -469,7 +469,9 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
     assert model_limits == LinkCapacity.capabilities().relay_data_path_model_limits
 
-    assert OrbitalDynamics.FacadeCompat.relay_data_path_summary(routes, source: "relay_ops") ==
+    assert Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary(routes,
+             source: "relay_ops"
+           ) ==
              summary
 
     assert LinkCapacity.relay_data_path_summary(summary) == summary
@@ -684,7 +686,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              }
            } = summary = LinkCapacity.summary(report)
 
-    assert OrbitalDynamics.FacadeCompat.link_capacity_summary(report) == summary
+    assert Orbital.Contacts.ContactPlanning.LinkCapacity.summary(report) == summary
     assert read_json!("study_results/link_capacity_summary_v2.json") == summary
 
     expected_model_limits =
@@ -839,15 +841,15 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
            } = LinkCapacity.summary(stale_count_report)
 
     assert LinkCapacity.summary(summary) == summary
-    assert OrbitalDynamics.FacadeCompat.link_capacity_summary(summary) == summary
+    assert Orbital.Contacts.ContactPlanning.LinkCapacity.summary(summary) == summary
 
     atom_keyed_summary =
       Map.new(summary, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert LinkCapacity.summary(atom_keyed_summary) == summary
-    assert OrbitalDynamics.FacadeCompat.link_capacity_summary(atom_keyed_summary) == summary
+    assert Orbital.Contacts.ContactPlanning.LinkCapacity.summary(atom_keyed_summary) == summary
 
-    assert OrbitalDynamics.FacadeCompat.link_capacity_summary(
+    assert Orbital.Contacts.ContactPlanning.LinkCapacity.summary(
              [
                %{
                  id: :science_downlink,
@@ -4665,7 +4667,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
 
   test "public facade builds link capacity reports" do
     report =
-      OrbitalDynamics.FacadeCompat.link_capacity_report(
+      Orbital.Contacts.ContactPlanning.LinkCapacity.report(
         [
           %{
             id: :dl_1,
@@ -4691,13 +4693,13 @@ defmodule OrbitalDynamics.Communications.LinkCapacityTest do
              Schema.validate_artifact(report)
 
     assert LinkCapacity.report(report) == report
-    assert OrbitalDynamics.FacadeCompat.link_capacity_report(report) == report
+    assert Orbital.Contacts.ContactPlanning.LinkCapacity.report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert LinkCapacity.report(atom_keyed_report) == report
-    assert OrbitalDynamics.FacadeCompat.link_capacity_report(atom_keyed_report) == report
+    assert Orbital.Contacts.ContactPlanning.LinkCapacity.report(atom_keyed_report) == report
   end
 
   test "returns empty capacity report when no downlink contacts are present" do

@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.TimelineRevisionReplayTest do
     assert replayed == report
 
     assert {:ok, ^report} =
-             OrbitalDynamics.FacadeCompat.timeline_replay_transition_application_report(
+             Orbital.Timeline.replay_transition_application_report(
                source,
                replacement,
                report,
@@ -220,7 +220,7 @@ defmodule OrbitalDynamics.TimelineRevisionReplayTest do
     refute Map.has_key?(legacy, "timeline_revision")
     assert Enum.all?(legacy["applications"], &(not Map.has_key?(&1, "timeline_revision")))
     assert Timeline.transition_application_report(legacy) == legacy
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_application_report(legacy) == legacy
+    assert Orbital.Timeline.transition_application_report(legacy) == legacy
   end
 
   test "revision evidence survives JSON round trip and executable schema validation" do

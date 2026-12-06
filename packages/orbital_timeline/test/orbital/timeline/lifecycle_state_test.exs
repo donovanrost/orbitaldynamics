@@ -1,7 +1,5 @@
-defmodule OrbitalDynamics.TimelineLifecycleStateTest do
+defmodule Orbital.Timeline.LifecycleStateTest do
   use ExUnit.Case, async: true
-
-  alias OrbitalDynamics.Schema
   alias Orbital.Timeline
 
   test "builds reusable status and approval transition helpers" do
@@ -192,13 +190,13 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
                %{id: :provider_cmd, approval_status: "provider magic"}
              )
 
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_transition(source, replacement) ==
+    assert Orbital.Timeline.activity_transition(source, replacement) ==
              Timeline.activity_transition(source, replacement)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_status_transition(source, replacement) ==
+    assert Orbital.Timeline.status_transition(source, replacement) ==
              Timeline.status_transition(source, replacement)
 
-    assert OrbitalDynamics.FacadeCompat.timeline_approval_transition(source, replacement) ==
+    assert Orbital.Timeline.approval_transition(source, replacement) ==
              Timeline.approval_transition(source, replacement)
   end
 
@@ -248,10 +246,10 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     assert completed["activity_context"]["transition_application_provenance"] ==
              completed["transition_application_provenance"]
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_activity_status(activity, "succeeded") ==
+    assert Orbital.Timeline.transition_activity_status(activity, "succeeded") ==
              {:ok, completed}
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_activity_status!(
+    assert Orbital.Timeline.transition_activity_status!(
              activity,
              "succeeded"
            ) ==
@@ -282,12 +280,12 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              "requires_operator_review" => false
            } = no_review_required["transition_application_provenance"]
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_activity_approval_status(
+    assert Orbital.Timeline.transition_activity_approval_status(
              activity,
              "No Review Required"
            ) == {:ok, no_review_required}
 
-    assert OrbitalDynamics.FacadeCompat.timeline_transition_activity_approval_status!(
+    assert Orbital.Timeline.transition_activity_approval_status!(
              activity,
              "No Review Required"
            ) == no_review_required
@@ -319,13 +317,13 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     assert lifecycle_completed["activity_context"]["transition_application_provenance"] ==
              lifecycle_provenance
 
-    assert OrbitalDynamics.FacadeCompat.timeline_apply_lifecycle_event(
+    assert Orbital.Timeline.apply_lifecycle_event(
              activity,
              "record completion"
            ) ==
              {:ok, lifecycle_completed}
 
-    assert OrbitalDynamics.FacadeCompat.timeline_apply_lifecycle_event!(
+    assert Orbital.Timeline.apply_lifecycle_event!(
              activity,
              "record completion"
            ) ==
@@ -496,7 +494,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
               "selected_timeline_integrity_issue_types" => ["missing_dependency_activity"]
             }} = lifecycle_error
 
-    assert OrbitalDynamics.FacadeCompat.timeline_apply_lifecycle_event(
+    assert Orbital.Timeline.apply_lifecycle_event(
              activity,
              "record completion",
              validate_selected_integrity?: true
@@ -597,15 +595,15 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
            } = state = Timeline.activity_status_state(planned, realized)
 
     assert model_limits == Timeline.model_limits()
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_status_state(planned, realized) == state
+    assert Orbital.Timeline.activity_status_state(planned, realized) == state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_status_state.v1"}} =
-             Schema.validate_artifact(state)
+             Orbital.Artifact.Catalog.validate(state)
 
     stale_model_limits = Map.put(state, "model_limits", ["timeline_model_is_read_only"])
 
     assert {:error, stale_model_limits_validation} =
-             Schema.validate_artifact(stale_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_validation["errors"],
@@ -616,7 +614,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     stale_transition_decision = Map.put(state, "transition_decision", "none")
 
     assert {:error, stale_transition_decision_validation} =
-             Schema.validate_artifact(stale_transition_decision)
+             Orbital.Artifact.Catalog.validate(stale_transition_decision)
 
     assert Enum.any?(
              stale_transition_decision_validation["errors"],
@@ -679,7 +677,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_activity_status_state.v1"}} =
-             Schema.validate_artifact(invalid_state)
+             Orbital.Artifact.Catalog.validate(invalid_state)
 
     assert_raise ArgumentError, ~r/planned or realized activity is required/, fn ->
       Timeline.activity_status_state(nil, nil)
@@ -753,16 +751,16 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
 
     assert model_limits == Timeline.model_limits()
 
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_approval_state(planned, realized) ==
+    assert Orbital.Timeline.activity_approval_state(planned, realized) ==
              state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_approval_state.v1"}} =
-             Schema.validate_artifact(state)
+             Orbital.Artifact.Catalog.validate(state)
 
     stale_model_limits = Map.put(state, "model_limits", ["timeline_model_is_read_only"])
 
     assert {:error, stale_model_limits_validation} =
-             Schema.validate_artifact(stale_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_validation["errors"],
@@ -773,7 +771,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     stale_required_operator_action = Map.put(state, "required_operator_action", "none")
 
     assert {:error, stale_required_operator_action_validation} =
-             Schema.validate_artifact(stale_required_operator_action)
+             Orbital.Artifact.Catalog.validate(stale_required_operator_action)
 
     assert Enum.any?(
              stale_required_operator_action_validation["errors"],
@@ -836,7 +834,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_activity_approval_state.v1"}} =
-             Schema.validate_artifact(invalid_state)
+             Orbital.Artifact.Catalog.validate(invalid_state)
 
     assert_raise ArgumentError, ~r/planned or realized activity is required/, fn ->
       Timeline.activity_approval_state(nil, nil)
@@ -932,16 +930,16 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
 
     assert model_limits == Timeline.model_limits()
 
-    assert OrbitalDynamics.FacadeCompat.timeline_activity_lifecycle_state(planned, realized) ==
+    assert Orbital.Timeline.activity_lifecycle_state(planned, realized) ==
              state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
-             Schema.validate_artifact(state)
+             Orbital.Artifact.Catalog.validate(state)
 
     stale_model_limits = Map.put(state, "model_limits", ["timeline_model_is_read_only"])
 
     assert {:error, stale_model_limits_validation} =
-             Schema.validate_artifact(stale_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_validation["errors"],
@@ -952,7 +950,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     stale_required_operator_actions = Map.put(state, "required_operator_actions", ["none"])
 
     assert {:error, stale_required_operator_actions_validation} =
-             Schema.validate_artifact(stale_required_operator_actions)
+             Orbital.Artifact.Catalog.validate(stale_required_operator_actions)
 
     assert Enum.any?(
              stale_required_operator_actions_validation["errors"],
@@ -964,7 +962,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
       put_in(state, ["realized_protection_decision", "protection_decision"], "mutable")
 
     assert {:error, stale_realized_protection_decision_validation} =
-             Schema.validate_artifact(stale_realized_protection_decision)
+             Orbital.Artifact.Catalog.validate(stale_realized_protection_decision)
 
     assert Enum.any?(
              stale_realized_protection_decision_validation["errors"],
@@ -976,7 +974,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
       put_in(state, ["realized_protection_decision", "protection_category"], "none")
 
     assert {:error, stale_realized_protection_category_validation} =
-             Schema.validate_artifact(stale_realized_protection_category)
+             Orbital.Artifact.Catalog.validate(stale_realized_protection_category)
 
     assert Enum.any?(
              stale_realized_protection_category_validation["errors"],
@@ -988,7 +986,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
       put_in(state, ["realized_protection_decision", "approved"], false)
 
     assert {:error, stale_realized_protection_approval_validation} =
-             Schema.validate_artifact(stale_realized_protection_approval)
+             Orbital.Artifact.Catalog.validate(stale_realized_protection_approval)
 
     assert Enum.any?(
              stale_realized_protection_approval_validation["errors"],
@@ -1057,13 +1055,13 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
-             Schema.validate_artifact(done_state)
+             Orbital.Artifact.Catalog.validate(done_state)
 
     stale_planned_protection_decision =
       put_in(done_state, ["planned_protection_decision", "protection_decision"], "mutable")
 
     assert {:error, stale_planned_protection_decision_validation} =
-             Schema.validate_artifact(stale_planned_protection_decision)
+             Orbital.Artifact.Catalog.validate(stale_planned_protection_decision)
 
     assert Enum.any?(
              stale_planned_protection_decision_validation["errors"],
@@ -1096,7 +1094,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
-             Schema.validate_artifact(locked_review_state)
+             Orbital.Artifact.Catalog.validate(locked_review_state)
 
     assert %{
              "activity_id" => "cmd_missing_type",
@@ -1131,7 +1129,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              )
 
     assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
-             Schema.validate_artifact(invalid_state)
+             Orbital.Artifact.Catalog.validate(invalid_state)
 
     assert_raise ArgumentError, ~r/planned or realized activity is required/, fn ->
       Timeline.activity_lifecycle_state(nil, nil)
@@ -1274,14 +1272,16 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
              "required_operator_actions" => ["review_duplicate_timeline_identity"]
            } = Enum.find(summary["rows"], &(&1["timeline_id"] == "timeline:dup"))
 
-    assert OrbitalDynamics.FacadeCompat.timeline_lifecycle_state_summary(planned, realized) ==
+    assert Orbital.Timeline.lifecycle_state_summary(planned, realized) ==
              summary
 
     assert {:ok, %{"schema_contract" => "timeline_lifecycle_state_summary.v1"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     stale_review_count = Map.put(summary, "review_required_count", 99)
-    assert {:error, stale_review_count_report} = Schema.validate_artifact(stale_review_count)
+
+    assert {:error, stale_review_count_report} =
+             Orbital.Artifact.Catalog.validate(stale_review_count)
 
     assert Enum.any?(
              stale_review_count_report["errors"],
@@ -1294,7 +1294,8 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
         "activity_execution_recorded" => 1
       })
 
-    assert {:error, stale_reason_counts_report} = Schema.validate_artifact(stale_reason_counts)
+    assert {:error, stale_reason_counts_report} =
+             Orbital.Artifact.Catalog.validate(stale_reason_counts)
 
     assert Enum.any?(
              stale_reason_counts_report["errors"],
@@ -1309,7 +1310,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
         []
       )
 
-    assert {:error, stale_reason_ids_report} = Schema.validate_artifact(stale_reason_ids)
+    assert {:error, stale_reason_ids_report} = Orbital.Artifact.Catalog.validate(stale_reason_ids)
 
     assert Enum.any?(
              stale_reason_ids_report["errors"],
@@ -1319,7 +1320,9 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
            )
 
     stale_review_rows = Map.put(summary, "review_rows", [])
-    assert {:error, stale_review_rows_report} = Schema.validate_artifact(stale_review_rows)
+
+    assert {:error, stale_review_rows_report} =
+             Orbital.Artifact.Catalog.validate(stale_review_rows)
 
     assert Enum.any?(
              stale_review_rows_report["errors"],
@@ -1330,7 +1333,7 @@ defmodule OrbitalDynamics.TimelineLifecycleStateTest do
     stale_invalid_activity_ids = Map.put(summary, "invalid_activity_input_ids", ["stale"])
 
     assert {:error, stale_invalid_activity_ids_report} =
-             Schema.validate_artifact(stale_invalid_activity_ids)
+             Orbital.Artifact.Catalog.validate(stale_invalid_activity_ids)
 
     assert Enum.any?(
              stale_invalid_activity_ids_report["errors"],

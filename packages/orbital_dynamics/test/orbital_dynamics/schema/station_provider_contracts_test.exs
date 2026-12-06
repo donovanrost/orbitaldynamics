@@ -218,7 +218,8 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     reservation_report = station_reservation_summary_fixture_report()
 
     generated_review_summary =
-      OrbitalDynamics.FacadeCompat.station_reservation_review_summary(reservation_report,
+      Orbital.Contacts.GroundNetwork.StationCalendar.reservation_review_summary(
+        reservation_report,
         now_s: 300.0
       )
 
@@ -269,7 +270,7 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     station_calendar_report = station_calendar_precedence_summary_fixture_report()
 
     generated_precedence_summary =
-      OrbitalDynamics.FacadeCompat.station_calendar_precedence_summary(station_calendar_report)
+      Orbital.Contacts.GroundNetwork.StationCalendar.precedence_summary(station_calendar_report)
 
     assert generated_precedence_summary == precedence_summary
 
@@ -329,18 +330,19 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     counteroffer_report = provider_counteroffer_summary_fixture_report()
 
     generated_review_summary =
-      OrbitalDynamics.FacadeCompat.provider_counteroffer_review_summary(counteroffer_report,
+      Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_review_summary(
+        counteroffer_report,
         now_s: 160.0
       )
 
     generated_import_readiness_summary =
-      OrbitalDynamics.FacadeCompat.provider_counteroffer_import_readiness_summary(
+      Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_import_readiness_summary(
         counteroffer_report,
         now_s: 160.0
       )
 
     generated_impact_summary =
-      OrbitalDynamics.FacadeCompat.provider_counteroffer_plan_impact_summary(
+      Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_plan_impact_summary(
         counteroffer_report,
         now_s: 120.0
       )
@@ -442,12 +444,12 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     reservation_report = station_reservation_summary_fixture_report()
 
     generated_hold_summary =
-      OrbitalDynamics.FacadeCompat.station_reservation_hold_summary(reservation_report,
+      Orbital.Contacts.GroundNetwork.StationCalendar.reservation_hold_summary(reservation_report,
         now_s: 300.0
       )
 
     generated_hold_import_readiness_summary =
-      OrbitalDynamics.FacadeCompat.station_reservation_hold_import_readiness_summary(
+      Orbital.Contacts.GroundNetwork.StationCalendar.reservation_hold_import_readiness_summary(
         reservation_report,
         now_s: 300.0
       )
@@ -573,7 +575,7 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
       ]
     }
 
-    OrbitalDynamics.FacadeCompat.station_calendar_report(contacts, provider,
+    Orbital.Contacts.GroundNetwork.StationCalendar.report(contacts, provider,
       source: "ops_calendar"
     )
   end
@@ -614,14 +616,14 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     }
 
     contacts
-    |> OrbitalDynamics.FacadeCompat.station_calendar_report(provider,
+    |> Orbital.Contacts.GroundNetwork.StationCalendar.report(provider,
       source: "provider_counteroffers"
     )
-    |> OrbitalDynamics.FacadeCompat.provider_counteroffer_report()
+    |> Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_report()
   end
 
   defp station_reservation_summary_fixture_report do
-    OrbitalDynamics.FacadeCompat.station_reservation_report(%{
+    Orbital.Contacts.GroundNetwork.StationCalendar.reservation_report(%{
       "schema_contract" => "station_calendar_report.v2",
       "source" => "ops_calendar",
       "affected_contacts" => [

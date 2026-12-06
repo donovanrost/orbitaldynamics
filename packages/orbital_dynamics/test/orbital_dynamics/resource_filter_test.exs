@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              "min_downlink_margin" => 0.5
            }
 
-    assert OrbitalDynamics.FacadeCompat.resource_filter_policy(policy) ==
+    assert Orbital.Resources.ResourceFilter.resource_filter_policy(policy) ==
              ResourceFilter.resource_filter_policy(policy)
   end
 
@@ -736,19 +736,19 @@ defmodule OrbitalDynamics.ResourceFilterTest do
              }
            } = summary = ResourceFilter.summary(report)
 
-    assert OrbitalDynamics.FacadeCompat.resource_filter_summary(report) == summary
+    assert Orbital.Resources.ResourceFilter.summary(report) == summary
     assert ResourceFilter.summary(summary) == summary
 
     assert ResourceFilter.summary(summary, approval_policy: %{policy_bundle_id: "ignored"}) ==
              summary
 
-    assert OrbitalDynamics.FacadeCompat.resource_filter_summary(summary) == summary
+    assert Orbital.Resources.ResourceFilter.summary(summary) == summary
 
     atom_keyed_summary =
       Map.new(summary, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ResourceFilter.summary(atom_keyed_summary) == summary
-    assert OrbitalDynamics.FacadeCompat.resource_filter_summary(atom_keyed_summary) == summary
+    assert Orbital.Resources.ResourceFilter.summary(atom_keyed_summary) == summary
 
     assert {:ok, %{"schema_contract" => "resource_filter_summary.v2"}} =
              Schema.validate_artifact(summary)
@@ -3462,28 +3462,28 @@ defmodule OrbitalDynamics.ResourceFilterTest do
     summaries = [%{payload_available: false, antenna_available: true}]
 
     {kept, report} =
-      OrbitalDynamics.FacadeCompat.filter_resource_candidates(candidates, summaries)
+      Orbital.Resources.ResourceFilter.filter_candidates(candidates, summaries)
 
     assert Enum.map(kept, & &1["id"]) == ["dl_1"]
     assert report["suppressed_candidate_count"] == 1
 
-    assert OrbitalDynamics.FacadeCompat.resource_filter_report(candidates, summaries) == report
+    assert Orbital.Resources.ResourceFilter.report(candidates, summaries) == report
     assert ResourceFilter.report(report) == report
-    assert OrbitalDynamics.FacadeCompat.resource_filter_report(report) == report
+    assert Orbital.Resources.ResourceFilter.report(report) == report
 
     atom_keyed_report =
       Map.new(report, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ResourceFilter.report(atom_keyed_report) == report
-    assert OrbitalDynamics.FacadeCompat.resource_filter_report(atom_keyed_report) == report
+    assert Orbital.Resources.ResourceFilter.report(atom_keyed_report) == report
 
     assert %{
              "suppression_review_status" => "review_required",
              "suppressed_candidate_ids" => ["obs_1"],
              "suppressed_reason_counts" => %{"payload_unavailable" => 1}
-           } = OrbitalDynamics.FacadeCompat.resource_filter_summary(candidates, summaries)
+           } = Orbital.Resources.ResourceFilter.summary(candidates, summaries, [])
 
-    assert OrbitalDynamics.FacadeCompat.resource_filter_policy(%{
+    assert Orbital.Resources.ResourceFilter.resource_filter_policy(%{
              min_activity_thermal_margin_c: "2.0",
              min_downlink_margin: 0.5
            }) == %{

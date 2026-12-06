@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
       metadata: %{timeline_id: :"timeline:cmd_new"}
     }
 
-    generated_state = OrbitalDynamics.FacadeCompat.timeline_activity_state(planned, realized)
+    generated_state = Orbital.Timeline.Feedback.activity_state(planned, realized)
 
     assert generated_state == state
 
@@ -485,7 +485,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     }
 
     fixture = read_json!("study_results/timeline_activity_status_state_v1.json")
-    state = OrbitalDynamics.FacadeCompat.timeline_activity_status_state(planned, realized)
+    state = Orbital.Timeline.activity_status_state(planned, realized)
 
     assert state == fixture
     assert state["invalid_activity_input"] == false
@@ -622,7 +622,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     }
 
     fixture = read_json!("study_results/timeline_activity_approval_state_v1.json")
-    state = OrbitalDynamics.FacadeCompat.timeline_activity_approval_state(planned, realized)
+    state = Orbital.Timeline.activity_approval_state(planned, realized)
 
     assert state == fixture
     assert state["invalid_activity_input"] == false
@@ -805,7 +805,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     }
 
     fixture = read_json!("study_results/timeline_activity_lifecycle_state_v2.json")
-    state = OrbitalDynamics.FacadeCompat.timeline_activity_lifecycle_state(planned, realized)
+    state = Orbital.Timeline.activity_lifecycle_state(planned, realized)
 
     assert state == fixture
     assert state["invalid_activity_input"] == false
@@ -1185,7 +1185,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     ]
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.timeline_lifecycle_state_summary(
+      Orbital.Timeline.lifecycle_state_summary(
         planned,
         realized,
         source: "validation.timeline_lifecycle_state_summary"

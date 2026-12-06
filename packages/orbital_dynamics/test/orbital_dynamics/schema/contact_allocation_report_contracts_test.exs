@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContractsTest do
     ]
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.contact_allocation_report(
+      Orbital.Contacts.ContactPlanning.ContactAllocation.report(
         contacts,
         ground_network,
         source: "fixture.contact_allocation",
@@ -308,7 +308,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationReportContractsTest do
     ]
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.contact_allocation_report(
+      Orbital.Contacts.ContactPlanning.ContactAllocation.report(
         contacts,
         ground_network,
         source: "fixture.contact_allocation.capacity_pack",

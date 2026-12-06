@@ -1266,8 +1266,8 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
 
     assert ContactIntent.capabilities().summary_routing_fields -- Map.keys(summary) == []
 
-    assert OrbitalDynamics.FacadeCompat.contact_intent_summary(stale_rows) == summary
-    assert OrbitalDynamics.FacadeCompat.contact_intent_summary(activities, opts) == summary
+    assert Orbital.Contacts.ContactPlanning.ContactIntent.summary(stale_rows) == summary
+    assert Orbital.Contacts.ContactPlanning.ContactIntent.summary(activities, opts) == summary
     assert read_json!("study_results/contact_intent_summary_v2.json") == summary
 
     assert {:ok, %{"schema_contract" => "contact_intent_summary.v2"}} =
@@ -1492,13 +1492,13 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
            )
 
     assert ContactIntent.summary(summary) == summary
-    assert OrbitalDynamics.FacadeCompat.contact_intent_summary(summary) == summary
+    assert Orbital.Contacts.ContactPlanning.ContactIntent.summary(summary) == summary
 
     atom_keyed_summary =
       Map.new(summary, fn {key, value} -> {String.to_atom(key), value} end)
 
     assert ContactIntent.summary(atom_keyed_summary) == summary
-    assert OrbitalDynamics.FacadeCompat.contact_intent_summary(atom_keyed_summary) == summary
+    assert Orbital.Contacts.ContactPlanning.ContactIntent.summary(atom_keyed_summary) == summary
 
     assert Enum.all?(intents, fn intent ->
              {:ok, %{"schema_contract" => "contact_intent.v2"}} =
@@ -2508,7 +2508,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
       }
     ]
 
-    assert OrbitalDynamics.FacadeCompat.contact_intents_from_activities(
+    assert Orbital.Contacts.ContactPlanning.ContactIntent.from_activities(
              activities,
              approval_policy: %{bundle: "contact_command_review_v1"}
            ) ==
@@ -2517,7 +2517,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
                approval_policy: %{bundle: "contact_command_review_v1"}
              )
 
-    [intent] = OrbitalDynamics.FacadeCompat.contact_intents_from_activities(activities)
+    [intent] = Orbital.Contacts.ContactPlanning.ContactIntent.from_activities(activities)
 
     assert intent["schema_contract"] == "contact_intent.v2"
     assert intent["ground_station_id"] == "equator_prime"
@@ -2535,7 +2535,7 @@ defmodule OrbitalDynamics.Communications.ContactIntentTest do
       end_s: 20.0
     }
 
-    assert OrbitalDynamics.FacadeCompat.contact_intent_from_activity!(activity) ==
+    assert Orbital.Contacts.ContactPlanning.ContactIntent.from_activity!(activity) ==
              ContactIntent.from_activity!(activity)
   end
 

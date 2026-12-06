@@ -579,7 +579,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     summary = read_json!("study_results/contact_contention_resolution_summary_v2.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.contact_contention_resolution_summary(resolution_report)
+      Orbital.Contacts.ContactPlanning.ContactContention.resolution_summary(resolution_report)
 
     assert generated_summary == summary
 
@@ -695,7 +695,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     ]
 
     generated_report =
-      OrbitalDynamics.FacadeCompat.contact_contention_report(
+      Orbital.Contacts.ContactPlanning.ContactContention.report(
         contacts,
         source: "generated_cross_station_spacecraft_contention_fixture"
       )
@@ -793,7 +793,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     ]
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.contact_intent_summary(
+      Orbital.Contacts.ContactPlanning.ContactIntent.summary(
         activities,
         approval_policy: %{policy_bundle_id: "ground_network_allocation_v1"}
       )
@@ -908,7 +908,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     ]
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.link_capacity_summary(
+      Orbital.Contacts.ContactPlanning.LinkCapacity.summary(
         contacts,
         selected_contacts,
         policy: %{required_downlink_mb_by_ground_station: %{equator_prime: 100.0}},
@@ -992,7 +992,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsContractsTest do
     summary = read_json!("study_results/relay_data_path_summary_v1.json")
 
     generated_summary =
-      OrbitalDynamics.FacadeCompat.relay_data_path_summary(summary["rows"],
+      Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary(summary["rows"],
         source: summary["source"]
       )
 

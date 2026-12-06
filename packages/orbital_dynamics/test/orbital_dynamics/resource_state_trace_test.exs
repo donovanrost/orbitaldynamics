@@ -45,8 +45,6 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
 
     assert function_exported?(ResourceStateTrace, :trace, 2)
     assert function_exported?(ResourceStateTrace, :trace, 3)
-    assert function_exported?(OrbitalDynamics, :resource_state_trace, 2)
-    assert function_exported?(OrbitalDynamics, :resource_state_trace, 3)
 
     assert ResourceProjection.capabilities().public_facades == [
              :resource_projection_report,
@@ -104,7 +102,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
     ]
 
     trace =
-      OrbitalDynamics.FacadeCompat.resource_state_trace(activities, initial_summary(),
+      Orbital.Resources.ResourceStateTrace.trace(activities, initial_summary(),
         as_of_s: 5,
         source: "selected_timeline_revision:7",
         provenance: %{timeline_revision: 7}
@@ -156,7 +154,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
     assert trace["model_limits"] == ResourceStateTrace.model_limits()
 
     assert trace ==
-             OrbitalDynamics.FacadeCompat.resource_state_trace(
+             Orbital.Resources.ResourceStateTrace.trace(
                Enum.reverse(activities),
                initial_summary(),
                as_of_s: 5,
@@ -196,7 +194,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
       })
 
     trace =
-      OrbitalDynamics.FacadeCompat.resource_state_trace(
+      Orbital.Resources.ResourceStateTrace.trace(
         [activity("limit_crossing", 10, 20, energy_consumed_wh: 25, data_stored_mb: 30)],
         summary
       )
@@ -242,7 +240,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
         provenance: %{approval_revision: "approval:9"}
       )
 
-    trace = OrbitalDynamics.FacadeCompat.resource_state_trace([ignored], initial_summary())
+    trace = Orbital.Resources.ResourceStateTrace.trace([ignored], initial_summary())
 
     assert %{
              "status" => "clear",
@@ -273,7 +271,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
       :not_an_activity
     ]
 
-    trace = OrbitalDynamics.FacadeCompat.resource_state_trace(activities, initial_summary())
+    trace = Orbital.Resources.ResourceStateTrace.trace(activities, initial_summary())
 
     assert %{
              "status" => "review_required",
@@ -308,7 +306,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
     assert Enum.any?(invalid_activities, &(&1["reason_codes"] == ["invalid_activity_shape"]))
 
     assert trace ==
-             OrbitalDynamics.FacadeCompat.resource_state_trace(
+             Orbital.Resources.ResourceStateTrace.trace(
                Enum.reverse(activities),
                initial_summary()
              )
@@ -316,7 +314,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
     assert {:ok, _report} = Schema.validate_artifact(trace)
 
     assert_raise ArgumentError, ~r/invalid initial resource summary.*must not exceed/, fn ->
-      OrbitalDynamics.FacadeCompat.resource_state_trace(
+      Orbital.Resources.ResourceStateTrace.trace(
         [],
         initial_summary(%{storage_used_mb: 101})
       )
@@ -338,7 +336,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
       assert_raise ArgumentError,
                    ~r/(unsupported .* content|improper list|unsupported struct)/,
                    fn ->
-                     OrbitalDynamics.FacadeCompat.resource_state_trace([], initial_summary(),
+                     Orbital.Resources.ResourceStateTrace.trace([], initial_summary(),
                        provenance: %{unsafe: unsafe}
                      )
                    end
@@ -347,12 +345,12 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
     duplicate_declaration = %{:revision => "left", "revision" => "right"}
 
     assert_raise ArgumentError, ~r/duplicate atom\/string keys after normalization/, fn ->
-      OrbitalDynamics.FacadeCompat.resource_state_trace([], initial_summary(),
+      Orbital.Resources.ResourceStateTrace.trace([], initial_summary(),
         provenance: duplicate_declaration
       )
     end
 
-    trace = OrbitalDynamics.FacadeCompat.resource_state_trace([], initial_summary())
+    trace = Orbital.Resources.ResourceStateTrace.trace([], initial_summary())
 
     unsafe_core =
       trace
@@ -365,7 +363,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
   end
 
   test "executable trace schema rejects unsafe terms and normalized key collisions recursively" do
-    trace = OrbitalDynamics.FacadeCompat.resource_state_trace([], initial_summary())
+    trace = Orbital.Resources.ResourceStateTrace.trace([], initial_summary())
 
     unsafe_values = [
       self(),
@@ -405,7 +403,7 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
 
   test "executable validation rejects ordering, chain, and identity drift" do
     trace =
-      OrbitalDynamics.FacadeCompat.resource_state_trace(
+      Orbital.Resources.ResourceStateTrace.trace(
         [
           activity("first", 10, 20, energy_consumed_wh: 5),
           activity("second", 20, 30, data_stored_mb: 5)
