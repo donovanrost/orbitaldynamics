@@ -29,6 +29,7 @@ defmodule Orbital.Artifact.Spec.Validator do
   alias Orbital.Artifact.Spec.Types
 
   @nested_tag "__nested__"
+  @cache_key {__MODULE__, :cache}
 
   @doc "Validation issues for `artifact` under `spec`, rooted at `path`."
   @spec issues(Spec.t(), term(), String.t()) :: [map()]
@@ -42,8 +43,65 @@ defmodule Orbital.Artifact.Spec.Validator do
   end
 
   def issues(%Spec{} = spec, artifact, path) when is_binary(path) do
-    spec |> root_issues(artifact, path, :field, :root) |> Enum.map(&Map.delete(&1, @nested_tag))
+    with_cache(fn ->
+      spec |> root_issues(artifact, path, :field, :root) |> Enum.map(&Map.delete(&1, @nested_tag))
+    end)
   end
+
+  # Vocabulary sources (lazy `{module, function, args}` calls that may build large capability
+  # maps), constants and compiled regexes are resolved once per validation, not once per value.
+  # The cache lives in the process dictionary for the duration of the outermost call only, so
+  # it never goes stale across calls (registries and code may change between validations);
+  # nested validations (`contract/1` fields re-enter through `issues/3`) share it.
+  defp with_cache(fun) do
+    case Process.get(@cache_key) do
+      nil ->
+        Process.put(@cache_key, %{})
+
+        try do
+          fun.()
+        after
+          Process.delete(@cache_key)
+        end
+
+      _cache ->
+        fun.()
+    end
+  end
+
+  defp cached(key, compute) do
+    case Process.get(@cache_key) do
+      nil ->
+        compute.()
+
+      cache ->
+        case cache do
+          %{^key => value} ->
+            value
+
+          _ ->
+            value = compute.()
+            Process.put(@cache_key, Map.put(cache, key, value))
+            value
+        end
+    end
+  end
+
+  defp vocabulary(source) when is_list(source),
+    do: cached({:vocabulary, source}, fn -> Types.resolve_vocabulary(source) end)
+
+  defp vocabulary(source),
+    do: cached({:vocabulary, source}, fn -> Types.resolve_vocabulary(source) end)
+
+  defp regex(pattern), do: cached({:regex, pattern}, fn -> Regex.compile!(pattern) end)
+
+  defp resolve_const({:source, _} = const),
+    do: cached({:const, const}, fn -> Types.resolve_const(const) end)
+
+  defp resolve_const({:source, _, _} = const),
+    do: cached({:const, const}, fn -> Types.resolve_const(const) end)
+
+  defp resolve_const(value), do: value
 
   defp root_issues(spec, artifact, path, context, mode) do
     issues = object_issues(spec, artifact, path, context, mode)
@@ -93,24 +151,55 @@ defmodule Orbital.Artifact.Spec.Validator do
     |> Enum.map(&Spec.issue("#{path}.#{&1}", "is not a declared field"))
   end
 
+  # The field path is built only when it is needed (an issue, or a value that has to be
+  # descended into); a valid scalar costs no string allocation.
   defp field_issues(fields, map, path, catalog, mode) do
     Enum.flat_map(fields, fn field ->
-      field_path = "#{path}.#{field.name}"
-
       case Map.fetch(map, field.name) do
         :error ->
-          if required?(field, mode), do: [Spec.issue(field_path, "is required")], else: []
+          if required?(field, mode),
+            do: [Spec.issue("#{path}.#{field.name}", "is required")],
+            else: []
 
         {:ok, value} when value in [nil, :null] ->
           if field.nullable or not required?(field, mode),
             do: [],
-            else: value_issues(field.type, value, field_path, :field, catalog)
+            else: value_issues_cached(field.type, value, "#{path}.#{field.name}", :field, catalog)
 
         {:ok, value} ->
-          value_issues(field.type, value, field_path, :field, catalog)
+          if quick_valid?(field.type, value),
+            do: [],
+            else: value_issues_cached(field.type, value, "#{path}.#{field.name}", :field, catalog)
       end
     end)
   end
+
+  # Path-free acceptance for the common scalar cases (a plain, unconstrained or simply
+  # constrained type and a conforming value). `false` only means "not proven valid here":
+  # the full check then runs and produces the issue.
+  defp quick_valid?({:string, opts}, value),
+    do: simple?(opts) and is_binary(value) and String.valid?(value)
+
+  defp quick_valid?({:stable_id, opts}, value),
+    do: simple?(opts) and is_binary(value) and StableIdValidation.valid?(value)
+
+  defp quick_valid?({:integer, opts}, value), do: simple?(opts) and is_integer(value)
+  defp quick_valid?({:number, opts}, value), do: simple?(opts) and is_number(value)
+  defp quick_valid?({:boolean, opts}, value), do: simple?(opts) and is_boolean(value)
+  defp quick_valid?({:json_term, _opts}, _value), do: true
+
+  defp quick_valid?({:enum, source, opts}, value),
+    do: simple?(opts) and is_binary(value) and is_list(source) and value in source
+
+  defp quick_valid?(_type, _value), do: false
+
+  # No constraint that needs the full check (const, pattern, bounds, message override).
+  defp simple?([]), do: true
+
+  defp simple?(opts),
+    do:
+      not (Keyword.has_key?(opts, :const) or Keyword.has_key?(opts, :pattern) or
+             Keyword.has_key?(opts, :min) or Keyword.has_key?(opts, :max))
 
   # `required: :standalone` fields are required only when the spec is validated as the
   # contract itself, not when it is embedded in a parent artifact.
@@ -119,6 +208,10 @@ defmodule Orbital.Artifact.Spec.Validator do
 
   @doc "Issues for `value` against `type` at `path`."
   def value_issues(type, value, path, context \\ :field, catalog \\ nil) do
+    with_cache(fn -> value_issues_cached(type, value, path, context, catalog) end)
+  end
+
+  defp value_issues_cached(type, value, path, context, catalog) do
     opts = elem(type, tuple_size(type) - 1)
 
     if is_list(opts) and Keyword.has_key?(opts, :const),
@@ -146,7 +239,7 @@ defmodule Orbital.Artifact.Spec.Validator do
       not (is_binary(value) and String.valid?(value)) ->
         [Spec.issue(path, "must be a string")]
 
-      opts[:pattern] && not Regex.match?(Regex.compile!(opts[:pattern]), value) ->
+      opts[:pattern] && not Regex.match?(regex(opts[:pattern]), value) ->
         [Spec.issue(path, pattern_message(opts))]
 
       opts[:min] && String.length(value) < opts[:min] ->
@@ -193,11 +286,16 @@ defmodule Orbital.Artifact.Spec.Validator do
   defp base_issues({:json_term, _opts}, _value, _path, _context, _catalog), do: []
 
   defp base_issues({:enum, source, _opts}, value, path, _context, _catalog) do
-    allowed = Types.resolve_vocabulary(source)
+    # A literal list of strings needs no resolution when the value is one of them.
+    if is_binary(value) and is_list(source) and value in source do
+      []
+    else
+      allowed = vocabulary(source)
 
-    if value in allowed,
-      do: [],
-      else: [Spec.issue(path, "must be one of #{inspect(allowed)}")]
+      if value in allowed,
+        do: [],
+        else: [Spec.issue(path, "must be one of #{inspect(allowed)}")]
+    end
   end
 
   defp base_issues({:vector, n, _opts}, value, path, _context, _catalog) do
@@ -214,7 +312,9 @@ defmodule Orbital.Artifact.Spec.Validator do
           (value
            |> Enum.with_index()
            |> Enum.flat_map(fn {item, index} ->
-             item_issues(item_type, item, "#{path}[#{index}]", catalog)
+             if quick_valid?(item_type, item),
+               do: [],
+               else: item_issues(item_type, item, "#{path}[#{index}]", catalog)
            end))
 
       issues ->
@@ -230,7 +330,7 @@ defmodule Orbital.Artifact.Spec.Validator do
         (value
          |> Enum.sort_by(fn {key, _} -> to_string(key) end)
          |> Enum.flat_map(fn {key, item} ->
-           value_issues(item_type, item, "#{path}.#{key}", :field, catalog)
+           value_issues_cached(item_type, item, "#{path}.#{key}", :field, catalog)
          end))
     else
       [Spec.issue(path, "must be a map")]
@@ -266,16 +366,17 @@ defmodule Orbital.Artifact.Spec.Validator do
   end
 
   defp base_issues({:one_of, types, _opts}, value, path, context, catalog) do
-    if Enum.any?(types, &(value_issues(&1, value, path, context, catalog) == [])),
+    if Enum.any?(types, &(value_issues_cached(&1, value, path, context, catalog) == [])),
       do: [],
       else: [Spec.issue(path, "must match one of the declared alternatives")]
   end
 
   defp item_issues({kind, _, _} = type, item, path, catalog)
        when kind in [:object, :nested, :contract],
-       do: value_issues(type, item, path, :row, catalog)
+       do: value_issues_cached(type, item, path, :row, catalog)
 
-  defp item_issues(type, item, path, catalog), do: value_issues(type, item, path, :field, catalog)
+  defp item_issues(type, item, path, catalog),
+    do: value_issues_cached(type, item, path, :field, catalog)
 
   defp list_issues(value, path) do
     cond do
@@ -301,7 +402,7 @@ defmodule Orbital.Artifact.Spec.Validator do
   defp key_issues(nil, _map, _path), do: []
 
   defp key_issues(source, map, path) do
-    allowed = Types.resolve_vocabulary(source)
+    allowed = vocabulary(source)
 
     map
     |> Map.keys()
@@ -312,7 +413,7 @@ defmodule Orbital.Artifact.Spec.Validator do
 
   # A constant replaces the type checks: any other value is "must equal <const>".
   defp const_issues(opts, value, path) do
-    expected = Types.resolve_const(opts[:const])
+    expected = resolve_const(opts[:const])
 
     cond do
       value == expected -> []

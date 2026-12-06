@@ -86,6 +86,7 @@ defmodule Orbital.Activity do
     :provenance,
     :metadata
   ]
+  @preserved_fields @core_preserved_fields ++ Facets.flat_names()
   @precondition_statuses ~w(blocked clear review_required)
   @precondition_types Enum.sort(
                         [
@@ -265,7 +266,7 @@ defmodule Orbital.Activity do
       ],
       unit_interval_fields: @unit_interval_fields,
       unit_interval_field_aliases: @unit_interval_field_aliases,
-      preserved_fields: @core_preserved_fields ++ Facets.flat_names(),
+      preserved_fields: @preserved_fields,
       known_limits: [
         :artifact_level_only,
         :no_schedule_mutation,
