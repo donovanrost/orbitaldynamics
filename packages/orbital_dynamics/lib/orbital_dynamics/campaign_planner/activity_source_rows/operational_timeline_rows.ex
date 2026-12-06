@@ -95,14 +95,14 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceRows.OperationalTimeline
     end
   end
 
-  defp planned_activity_row?(%{"schema_contract" => "planned_activity.v1"}), do: true
+  defp planned_activity_row?(%{"schema_contract" => "planned_activity.v2"}), do: true
   defp planned_activity_row?(_row), do: false
 
-  defp standalone_proposed_contact_row?(%{"schema_contract" => "proposed_contact.v1"}),
+  defp standalone_proposed_contact_row?(%{"schema_contract" => "proposed_contact.v2"}),
     do: true
 
-  defp standalone_proposed_contact_row?(%{"cadence_import" => %{} = cadence_import}) do
-    Encoding.stringify_keys(cadence_import)["schema_contract"] == "proposed_contact.v1"
+  defp standalone_proposed_contact_row?(%{"scheduler_handoff" => %{} = scheduler_handoff}) do
+    Encoding.stringify_keys(scheduler_handoff)["schema_contract"] == "proposed_contact.v2"
   end
 
   defp standalone_proposed_contact_row?(_row), do: false

@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewRowContracts do
       callbacks
     )
     |> validate_resource_capacity_and_contention_fields(path, row, callbacks)
-    |> validate_cadence_policy_and_repair_fields(path, row, callbacks)
+    |> validate_scheduler_handoff_policy_and_repair_fields(path, row, callbacks)
     |> validate_timing_feedback_and_lifecycle_fields(path, row, callbacks)
     |> validate_contact_priority_and_capacity_pack_fields(path, row, callbacks)
     |> validate_source_context_fields(path, row, callbacks)
@@ -734,16 +734,16 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewRowContracts do
     |> expect_optional_type(path, row, "station_reservation_status", :binary)
   end
 
-  def validate_cadence_policy_and_repair_fields(issues, path, row, callbacks)
+  def validate_scheduler_handoff_policy_and_repair_fields(issues, path, row, callbacks)
       when is_list(callbacks) do
     issues
-    |> expect_optional_type(path, row, "cadence_import_status", :binary)
-    |> expect_optional_type(path, row, "cadence_import_type", :binary)
+    |> expect_optional_type(path, row, "scheduler_handoff_status", :binary)
+    |> expect_optional_type(path, row, "scheduler_handoff_type", :binary)
     |> expect_optional_type(path, row, "operator_action_reason", :binary)
     |> expect_optional_type(path, row, "execution_boundary", :binary)
     |> expect_optional_type(path, row, "source_window_type", :binary)
     |> expect_optional_type(path, row, "has_source_window", :boolean)
-    |> expect_optional_type(path, row, "has_cadence_import", :boolean)
+    |> expect_optional_type(path, row, "has_scheduler_handoff", :boolean)
     |> expect_optional_type(path, row, "planned_operator_action", :binary)
     |> expect_optional_type(
       path,

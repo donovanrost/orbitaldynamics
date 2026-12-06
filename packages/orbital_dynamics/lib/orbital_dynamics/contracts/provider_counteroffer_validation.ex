@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Contracts.ProviderCounterofferValidation do
     do: [error(path, "must be an object") | issues]
 
   def validate_report(issues, path, artifact),
-    do: validate(issues, path, artifact, "provider_counteroffer_report.v1")
+    do: validate(issues, path, artifact, "provider_counteroffer_report.v2")
 
   def validate_review_summary(issues, path, artifact),
     do: validate(issues, path, artifact, "provider_counteroffer_review_summary.v1")

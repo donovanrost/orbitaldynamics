@@ -267,15 +267,15 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
            )
 
     assert Enum.any?(
-             pressured_artifact["cadence_import_manifest"]["rows"],
+             pressured_artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_resource_projection" and
                  &1["spacecraft_id"] == "leo_1")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(nominal_artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(pressured_artifact)
 
     legacy_artifact =
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
         end
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(legacy_artifact)
 
     invalid_mixed_generation =
@@ -411,7 +411,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
       )
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "model" => "thin_repaired_activity_resource_projection",
              "input_resource_summary_count" => 1,
              "activity_count" => 2,
@@ -436,10 +436,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
 
     refute Map.has_key?(artifact["score_terms"], "resource_projection_pressure_penalty")
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(artifact["source_resource_projection_report"])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -506,7 +506,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
     assert_in_delta projected_storage_margin, 0.78, 1.0e-12
     assert_in_delta projected_downlink_margin, 0.94, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -583,7 +583,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
                  "projected_downlink_shortfall_mb" => 10.0,
                  "approval_status" => "blocked_by_policy",
                  "policy_decision" => %{
-                   "schema_contract" => "policy_decision.v1",
+                   "schema_contract" => "policy_decision.v2",
                    "classification" => "blocked_by_policy"
                  },
                  "warnings" => warnings
@@ -625,7 +625,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
 
     assert "resource_projection_pressure_penalty" in score_term_keys
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -657,7 +657,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
              "source_resource_projection" => ^row
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_resource_projection")
              )
 
@@ -674,7 +674,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
              }
            ] = review_package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review_package)
   end
 
@@ -738,7 +738,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
                &(&1["term_key"] == "resource_projection_pressure_penalty")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -794,7 +794,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
                &(&1["term_key"] == "resource_projection_pressure_penalty")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -861,17 +861,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairResourceProjectionTest do
                &(&1["term_key"] == "resource_projection_pressure_penalty")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

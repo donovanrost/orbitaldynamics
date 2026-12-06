@@ -65,11 +65,11 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
   end
 
   test "verifies curated resource filter report reference fixtures" do
-    fixture_id = "fixture.artifact.resource_filter_report.v1"
+    fixture_id = "fixture.artifact.resource_filter_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.resource_filter_report.v1"
+    assert fixture["model_id"] == "artifact.resource_filter_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = resource_filter_report_fixture()
@@ -98,13 +98,13 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "resource_filter_report.v1")
+             Schema.validate_artifact(report, schema_contract: "resource_filter_report.v2")
 
     stale_kept_candidate_count = Map.put(report, "kept_candidate_count", 0)
 
     assert {:error, stale_kept_candidate_count_report} =
              Schema.validate_artifact(stale_kept_candidate_count,
-               schema_contract: "resource_filter_report.v1"
+               schema_contract: "resource_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "resource_filter_report.v1"
+               schema_contract: "resource_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
 
     assert {:error, stale_suppressed_trust_counts_report} =
              Schema.validate_artifact(stale_suppressed_trust_counts,
-               schema_contract: "resource_filter_report.v1"
+               schema_contract: "resource_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -139,11 +139,11 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
   end
 
   test "verifies curated resource filter summary reference fixtures" do
-    fixture_id = "fixture.artifact.resource_filter_summary.v1"
+    fixture_id = "fixture.artifact.resource_filter_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.resource_filter_summary.v1"
+    assert fixture["model_id"] == "artifact.resource_filter_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = resource_filter_summary_fixture()
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
              "review_row_count" => 2,
              "review_row_ids" => "leo_1_observe_target_a_1|leo_1_downlink_equator_prime_1",
              "execution_boundary" => "artifact_only_no_schedule_mutation",
-             "assumption_source" => "resource_filter_report.v1",
+             "assumption_source" => "resource_filter_report.v2",
              "operator_authority" => "not_granted_by_resource_filter_summary",
              "resource_state_propagation" => "not_performed",
              "no_schedule_mutation" => true,
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.Validation.ResourceSummaryFixtureTest do
              &(&1["field"] == "execution_boundary" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "resource_filter_summary.v1"}} =
-             Schema.validate_artifact(report, schema_contract: "resource_filter_summary.v1")
+    assert {:ok, %{"schema_contract" => "resource_filter_summary.v2"}} =
+             Schema.validate_artifact(report, schema_contract: "resource_filter_summary.v2")
   end
 end

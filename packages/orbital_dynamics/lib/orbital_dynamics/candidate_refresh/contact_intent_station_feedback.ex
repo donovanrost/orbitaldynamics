@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentStationFeedback do
         "source_contact_intent" => intent,
         "provenance" =>
           %{
-            "source" => "contact_intent.v1",
+            "source" => "contact_intent.v2",
             "source_path" => path,
             "trust_boundary" => trust_boundary(intent)
           }

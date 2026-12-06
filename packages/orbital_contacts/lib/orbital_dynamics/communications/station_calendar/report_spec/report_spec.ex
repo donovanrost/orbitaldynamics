@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "station_calendar_report.v1",
+    contract: "station_calendar_report.v2",
     family: "station_calendar_report",
-    version: 1,
+    version: 2,
     nested_contracts: ["station_calendar_provider.v1"]
 
   schema_contract_field()
@@ -72,6 +72,6 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReportSpec do
         [],
         path,
         artifact,
-        "station_calendar_report.v1"
+        "station_calendar_report.v2"
       )
 end

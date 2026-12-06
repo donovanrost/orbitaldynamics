@@ -18,7 +18,7 @@
   source window, dependencies, exclusivity, approval status, lock state, and
   provenance.
 - `proposed_contact`: station/provider contact with direction, AOS/LOS,
-  expected throughput, capacity assumptions, conflicts, and Cadence import ID.
+  expected throughput, capacity assumptions, conflicts, and scheduler handoff ID.
 - `station_calendar_report`: artifact-only overlay of declared station
   availability/capacity intervals onto contact candidates with affected-contact
   IDs, timing, station-calendar lineage, availability, and capacity fractions.
@@ -34,7 +34,7 @@
   when supplied without claiming provider reconciliation.
 - `contact_intent`: artifact-only contact request with direction, ground
   station, timing, estimated throughput, station availability, conflict status,
-  source-window lineage, timeline identity, and Cadence import metadata.
+  source-window lineage, timeline identity, and scheduler handoff metadata.
 - `maneuver_recommendation`: maneuver activities with timing, frame, delta-v,
   assumptions, review boundary, uncertainty, fuel impact, and downstream review
   requirements.
@@ -104,12 +104,12 @@
   top-level normalization and JSON-row conversion facades.
 - `OrbitalDynamics.Communications.ContactIntent` for contact intent,
   directionality, throughput estimates, station availability, conflict status,
-  conservative station capacity context, source-window lineage, and Cadence import metadata, with top-level
+  conservative station capacity context, source-window lineage, and scheduler handoff metadata, with top-level
   `OrbitalDynamics.contact_intents_from_activities/2` and
   `OrbitalDynamics.contact_intent_from_activity!/1` facades for artifact-only
-  standalone conversion. Standalone `contact_intent.v1` rows can now flow
+  standalone conversion. Standalone `contact_intent.v2` rows can now flow
   directly through `OrbitalDynamics.operator_review_package/1` and
-  `OrbitalDynamics.cadence_import_manifest/2` into `contact_intent_review` and
+  `OrbitalDynamics.scheduler_handoff_manifest/2` into `contact_intent_review` and
   `review_contact_intent` gates when the row carries review-required policy
   evidence, preserving provider result labels as schema-safe row and approval
   context strings through review and import surfaces. Those handoff rows lift policy routing
@@ -123,8 +123,8 @@
   branch-local contact, throughput, observation, command, or maneuver pressure
   with source path and trust-boundary evidence preserved. V3 branch derivation keeps
   ordinary approval-required contact intents review-only, while direct
-  standalone, operator-review, or Cadence-import blocked-by-policy and
-  missing/invalid Cadence-import downlink intents replay into branch-local
+  standalone, operator-review, or scheduler-handoff blocked-by-policy and
+  missing/invalid scheduler-handoff downlink intents replay into branch-local
   downlink-completion pressure with source-window, approval, import-status,
   station-calendar provider, station reservation match, and trust-boundary
   evidence preserved. Contact intents also preserve `capacity_fraction`,
@@ -133,9 +133,9 @@
   `capacity_percent`, `station_capacity_percent`, and nested
   throughput/capacity/activity context variants through policy, review, and
   import rows without treating the intent as a link-budget or reservation
-  model. Standalone `proposed_contact.v1` rows can also flow into
+  model. Standalone `proposed_contact.v2` rows can also flow into
   V3 branch-local contact-success and station-throughput replay, and directly
-  into `OrbitalDynamics.cadence_import_manifest/2` as `import_proposed_contact`
+  into `OrbitalDynamics.scheduler_handoff_manifest/2` as `import_proposed_contact`
   adapter rows without requiring a surrounding campaign artifact. Mission-state
   standalone planned/proposed activity source fields now replay through the same
   branch-local feedback and operational-feedback merge path as prior-plan
@@ -145,13 +145,13 @@
   wrapper trust boundaries when a nested row has no explicit trust boundary,
   and strategy operational-feedback provenance now summarizes replayed
   planned/proposed/realized source rows with activity-type, direction,
-  Cadence-import status, planned-protection decision, and realized-status count
+  scheduler-handoff status, planned-protection decision, and realized-status count
   maps when those fields are present.
-  Standalone `planned_activity.v1` rows can flow through
+  Standalone `planned_activity.v2` rows can flow through
   `OrbitalDynamics.operator_review_package/1` and
-  `OrbitalDynamics.cadence_import_manifest/2` by reusing operational-timeline
+  `OrbitalDynamics.scheduler_handoff_manifest/2` by reusing operational-timeline
   classification, so command/contact review, approval review, conflict
-  resolution, terminal-exception review, and missing Cadence import preparation
+  resolution, terminal-exception review, and missing scheduler handoff preparation
   are available without wrapping the row in a full report. Standalone
   `realized_activity.v1` rows can likewise flow into V3 branch-local realized
   contact/throughput/observation/command/maneuver feedback, merge into
@@ -160,10 +160,10 @@
   reusing timeline-feedback reconciliation;
   without planned context they are kept as `realized_only` feedback and routed to
   `review_unplanned_realization` / `review_realized_feedback` gates.
-  `realized_state_snapshot.v1` rows route each embedded activity through V3
+  `realized_state_snapshot.v2` rows route each embedded activity through V3
   branch-local replay and through those same public review/import gates while
   preserving the snapshot artifact ID.
-  Top-level `result_artifact.v1` wrappers now dispatch before the generic
+  Top-level `result_artifact.v2` wrappers now dispatch before the generic
   V1 campaign fallback, so embedded execution failures become
   `execution_review` operator-review rows and `review_execution` Cadence
   import gates while completed runs produce empty handoff artifacts; embedded

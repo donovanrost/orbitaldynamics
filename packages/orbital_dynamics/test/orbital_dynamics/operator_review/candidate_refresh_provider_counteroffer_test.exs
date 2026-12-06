@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
 
   test "candidate refresh source provider counteroffer reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:provider_counteroffer_review:001",
       "source_provider_counteroffer_report" => provider_counteroffer_report()
     }
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:provider_counteroffer_review:001",
              "review_count" => 1,
              "provider_counteroffer_review_count" => 1
@@ -39,16 +39,16 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact provider counteroffer reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_provider_counteroffer_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "provider_counteroffer_report" => provider_counteroffer_report()
       }
     }
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_provider_counteroffer_review:001",
              "review_count" => 1,
              "provider_counteroffer_review_count" => 1
@@ -76,13 +76,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh provider counteroffer review and import summaries become review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:provider_counteroffer_summaries:001",
       "source_provider_counteroffer_review_summary" =>
         study_result_fixture("provider_counteroffer_review_summary_v1.json"),
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:provider_counteroffer_summaries:001",
              "review_count" => 2,
              "provider_counteroffer_review_count" => 2
@@ -140,17 +140,17 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
                    "candidate_refresh.source_provider_counteroffer_import_readiness_summary.import_readiness_rows")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact provider counteroffer summaries become review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_provider_counteroffer_summaries:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_provider_counteroffer_review_summary" =>
             study_result_fixture("provider_counteroffer_review_summary_v1.json"),
           "provider_counteroffer_import_readiness_summary" =>
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_provider_counteroffer_summaries:001",
              "review_count" => 2,
@@ -201,13 +201,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
                    "candidate_refresh.source_result_artifact[0].provider_counteroffer_import_readiness_summary.import_readiness_rows")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh source provider counteroffer plan-impact summaries become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:provider_counteroffer_plan_impact_review:001",
       "source_provider_counteroffer_plan_impact_summary" => [
         %{
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:provider_counteroffer_plan_impact_review:001",
              "review_count" => 1,
@@ -266,16 +266,16 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
 
     assert row["provider_counteroffer_duration_delta_s"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact provider counteroffer plan-impact summaries become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_provider_counteroffer_plan_impact_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "provider_counteroffer_plan_impact_summary" => %{
           "model" => "artifact_only_provider_counteroffer_plan_impact_summary",
           "plan_impact_status" => "review_required",
@@ -301,7 +301,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_provider_counteroffer_plan_impact_review:001",
              "review_count" => 1,
@@ -323,7 +323,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshProviderCounterofferTes
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

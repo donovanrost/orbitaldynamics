@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
     only: [result_set: 1]
 
   def candidate_refresh_contact_filter_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_contact_filter_fixture())
   end
 
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
       "scoring_policy" => %{},
       "model_assumptions" => %{"refresh_level" => "sampled_v1"},
       "source_contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "suppressed_candidates" => [
           %{
             "id" => "dl_station_unavailable",
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
   end
 
   def candidate_refresh_candidate_rejection_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_candidate_rejection_fixture())
   end
 
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtur
       "scoring_policy" => %{},
       "model_assumptions" => %{"refresh_level" => "sampled_v1"},
       "source_candidate_rejection_report" => %{
-        "schema_contract" => "candidate_rejection_report.v1",
+        "schema_contract" => "candidate_rejection_report.v2",
         "row_count" => 2,
         "rejected_count" => 2,
         "reviewable_count" => 1,

@@ -577,7 +577,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidence.HandoffSummary 
 
   @doc false
   def candidate_refresh_artifact?(%{} = value) do
-    EvidenceValues.field(value, "schema_contract") == "candidate_refresh.v1" or
+    EvidenceValues.field(value, "schema_contract") == "candidate_refresh.v2" or
       EvidenceValues.field(value, "artifact_type") == "candidate_refresh"
   end
 end

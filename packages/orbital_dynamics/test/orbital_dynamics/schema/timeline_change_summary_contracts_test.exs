@@ -4,11 +4,11 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
   alias OrbitalDynamics.Schema
 
   test "exports and validates timeline publication summary fields" do
-    assert {:ok, schema} = Schema.json_schema("timeline_publication_summary.v1")
+    assert {:ok, schema} = Schema.json_schema("timeline_publication_summary.v2")
     stable_id_pattern = Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schema, ["properties", "schema_contract", "const"]) ==
-             "timeline_publication_summary.v1"
+             "timeline_publication_summary.v2"
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_publication_summary"
@@ -97,23 +97,23 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     summary =
       OrbitalDynamics.Timeline.publication_summary(
         %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "id" => "timeline:published_plan:v2"
         },
         publication_sequence: 2,
         publication_authority: :mission_operations,
-        downstream_product_ids: ["cadence_import:plan:v1"],
-        invalidated_downstream_product_ids: ["cadence_import:plan:v1"],
+        downstream_product_ids: ["scheduler_handoff:plan:v1"],
+        invalidated_downstream_product_ids: ["scheduler_handoff:plan:v1"],
         timeline_diff_summary: timeline_diff_summary
       )
 
     assert summary["source_timeline_diff_summary"] == timeline_diff_summary
     assert summary["timeline_diff_changed_count"] == timeline_diff_summary["changed_count"]
 
-    assert {:ok, %{"schema_contract" => "timeline_publication_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_publication_summary.v2"}} =
              Schema.validate_artifact(summary)
 
-    stale_source = Map.put(summary, "source", "timeline_diff_report.v1")
+    stale_source = Map.put(summary, "source", "timeline_diff_report.v2")
 
     assert {:error, validation_report} = Schema.validate_artifact(stale_source)
 
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
   end
 
   test "validates checked-in timeline publication summary fixture" do
-    publication_summary = read_json!("study_results/timeline_publication_summary_v1.json")
+    publication_summary = read_json!("study_results/timeline_publication_summary_v2.json")
 
     source = [
       %{id: :health_gate, type: :health_check, starts_at_s: 0.0, ends_at_s: 10.0},
@@ -246,24 +246,24 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     generated_publication_summary =
       OrbitalDynamics.timeline_publication_summary(
         %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "id" => "timeline:published_plan:v2"
         },
         publication_sequence: 7,
         publication_authority: :mission_operations,
         supersedes_artifact_ids: ["timeline:published_plan:v1"],
-        downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+        downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
         dependency_impact_summary: dependency_impact,
         timeline_diff_summary: diff_summary
       )
 
     assert generated_publication_summary == publication_summary
 
-    assert {:ok, %{"schema_contract" => "timeline_publication_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_publication_summary.v2"}} =
              Schema.validate_artifact(publication_summary)
 
     assert %{
-             "source_artifact_type" => "operational_timeline_report.v1",
+             "source_artifact_type" => "operational_timeline_report.v2",
              "publication_id" =>
                "timeline_publication:7:timeline:published_plan:v2:timeline:published_plan:v1",
              "publication_sequence" => 7,
@@ -271,10 +271,10 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "downstream_invalidation_status" => "invalidated",
              "publication_authority" => "mission_operations",
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
-             "downstream_product_ids" => ["cadence_import:plan:v1", "operator_review:plan:v1"],
+             "downstream_product_ids" => ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "dependency_impact_status" => "review_required",
              "dependency_impact_row_count" => 2,
@@ -306,17 +306,17 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
   end
 
   test "exports and validates timeline dependency-impact summary fields" do
-    assert {:ok, schema} = Schema.json_schema("timeline_dependency_impact_summary.v1")
+    assert {:ok, schema} = Schema.json_schema("timeline_dependency_impact_summary.v2")
     stable_id_pattern = Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schema, ["properties", "schema_contract", "const"]) ==
-             "timeline_dependency_impact_summary.v1"
+             "timeline_dependency_impact_summary.v2"
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_dependency_impact_summary"
 
     assert get_in(schema, ["properties", "validation_level", "const"]) == "artifact_contract"
-    assert get_in(schema, ["properties", "source", "const"]) == "timeline_diff_report.v1"
+    assert get_in(schema, ["properties", "source", "const"]) == "timeline_diff_report.v2"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
              OrbitalDynamics.Timeline.model_limits()
@@ -391,17 +391,17 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
 
     summary = OrbitalDynamics.Timeline.dependency_impact_summary(source, replacement)
 
-    assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
              Schema.validate_artifact(summary)
 
-    invalid_source = Map.put(summary, "source", "timeline_diff_report.v2")
+    invalid_source = Map.put(summary, "source", "timeline_diff_report.v1")
 
     assert {:error, validation_report} = Schema.validate_artifact(invalid_source)
 
     assert Enum.any?(
              validation_report["errors"],
              &(&1["path"] == "$.source" and
-                 &1["message"] == "must equal \"timeline_diff_report.v1\"")
+                 &1["message"] == "must equal \"timeline_diff_report.v2\"")
            )
 
     invalid_model = Map.put(summary, "model", "custom")
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
   end
 
   test "validates checked-in timeline dependency impact summary fixture" do
-    summary = read_json!("study_results/timeline_dependency_impact_summary_v1.json")
+    summary = read_json!("study_results/timeline_dependency_impact_summary_v2.json")
 
     source = [
       %{id: :health_gate, type: :health_check, starts_at_s: 0.0, ends_at_s: 10.0},
@@ -549,14 +549,14 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
 
     assert generated_summary == summary
 
-    assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert %{
-             "schema_contract" => "timeline_dependency_impact_summary.v1",
+             "schema_contract" => "timeline_dependency_impact_summary.v2",
              "model" => "artifact_only_timeline_dependency_impact_summary",
              "validation_level" => "artifact_contract",
-             "source" => "timeline_diff_report.v1",
+             "source" => "timeline_diff_report.v2",
              "source_activity_count" => 4,
              "replacement_activity_count" => 3,
              "changed_source_activity_count" => 2,
@@ -609,10 +609,10 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
   end
 
   test "exports and validates timeline integrity report fields" do
-    assert {:ok, schema} = Schema.json_schema("timeline_integrity_report.v1")
+    assert {:ok, schema} = Schema.json_schema("timeline_integrity_report.v2")
 
     assert get_in(schema, ["properties", "schema_contract", "const"]) ==
-             "timeline_integrity_report.v1"
+             "timeline_integrity_report.v2"
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_integrity_summary"
@@ -647,7 +647,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "approval_status",
              "locked",
              "has_source_window",
-             "has_cadence_import",
+             "has_scheduler_handoff",
              "timeline_identity"
            ]
 
@@ -700,7 +700,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
 
     report = OrbitalDynamics.Timeline.integrity_report(activities, source: "repair.activities")
 
-    assert {:ok, %{"schema_contract" => "timeline_integrity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_model = Map.put(report, "model", "custom")
@@ -823,7 +823,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
   end
 
   test "validates checked-in timeline integrity report fixture" do
-    report = read_json!("study_results/timeline_integrity_report_v1.json")
+    report = read_json!("study_results/timeline_integrity_report_v2.json")
 
     activities = [
       %{
@@ -858,11 +858,11 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "timeline_integrity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
-             "schema_contract" => "timeline_integrity_report.v1",
+             "schema_contract" => "timeline_integrity_report.v2",
              "model" => "artifact_only_timeline_integrity_summary",
              "validation_level" => "artifact_contract",
              "source" => "timeline.activities",
@@ -1006,7 +1006,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
     assert get_in(schema, ["properties", "validation_level", "const"]) == "artifact_contract"
 
     assert get_in(schema, ["properties", "source_artifact_type", "const"]) ==
-             "timeline_diff_report.v1"
+             "timeline_diff_report.v2"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
              OrbitalDynamics.Timeline.model_limits()
@@ -1112,14 +1112,14 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
                  &1["message"] =~ "stable ID")
            )
 
-    invalid_source_contract = Map.put(summary, "source_artifact_type", "timeline_diff_report.v2")
+    invalid_source_contract = Map.put(summary, "source_artifact_type", "timeline_diff_report.v1")
 
     assert {:error, validation_report} = Schema.validate_artifact(invalid_source_contract)
 
     assert Enum.any?(
              validation_report["errors"],
              &(&1["path"] == "$.source_artifact_type" and
-                 &1["message"] == "must equal \"timeline_diff_report.v1\"")
+                 &1["message"] == "must equal \"timeline_diff_report.v2\"")
            )
 
     stale_model_limits = Map.put(summary, "model_limits", ["artifact_level_only"])
@@ -1244,7 +1244,7 @@ defmodule OrbitalDynamics.Schema.TimelineChangeSummaryContractsTest do
              "schema_contract" => "timeline_diff_summary.v1",
              "model" => "artifact_only_timeline_diff_summary",
              "validation_level" => "artifact_contract",
-             "source_artifact_type" => "timeline_diff_report.v1",
+             "source_artifact_type" => "timeline_diff_report.v2",
              "source" => "repair.activities",
              "source_activity_count" => 2,
              "replacement_activity_count" => 2,

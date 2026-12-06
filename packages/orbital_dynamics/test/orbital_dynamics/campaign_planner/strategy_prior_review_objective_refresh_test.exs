@@ -11,8 +11,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_repair.v2",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_repair.v3",
           "review_count" => 4,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -49,13 +49,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
           "source_artifact_type" => "objective_satisfaction_report.v1",
           "provenance" => %{"trust_boundary" => "cadence_objective_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:objective_satisfaction:downlink",
+              "id" => "scheduler_handoff:objective_satisfaction:downlink",
               "import_action" => "review_objective_satisfaction",
               "source_review_type" => "objective_satisfaction_review",
               "approval_status" => "operator_review_required",
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
               }
             },
             %{
-              "id" => "cadence_import:objective_satisfaction:downlink_flat",
+              "id" => "scheduler_handoff:objective_satisfaction:downlink_flat",
               "import_action" => "review_objective_satisfaction",
               "source_review_type" => "objective_satisfaction_review",
               "approval_status" => "operator_review_required",
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
 
     assert List.first(review_branch["events"])["planned_downlink_mb"] == 0.0
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              review_branch["assumptions"]["candidate_source"]
 
     flat_review_branch =
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "planned_contacts" => 0,
              "required_downlink_mb" => 75.0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_objective_satisfaction",
+               "prior_plan.scheduler_handoff_manifest.rows.source_objective_satisfaction",
              "feedback_scope" => "objective_satisfaction",
              "objective_status" => "partial",
              "trust_boundary" => "cadence_objective_import_queue"
@@ -156,13 +156,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "planned_contacts" => 0,
              "required_downlink_mb" => 55.0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.objective_satisfaction_review",
+               "prior_plan.scheduler_handoff_manifest.rows.objective_satisfaction_review",
              "feedback_scope" => "objective_satisfaction",
              "objective_status" => "partial",
              "trust_boundary" => "cadence_objective_import_queue"
            } = List.first(flat_cadence_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -229,7 +229,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
 
     assert planned_downlink_mb == 0.0
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = latency_branch["assumptions"]["candidate_source"]
 
     assert "prior_plan.source_objective_satisfaction_report" in candidate_source[
@@ -243,7 +243,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
                  &1["required_downlink_mb"] == 40.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
           |> Map.put("estimated_throughput_mb", 90.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
+          "schema_contract" => "operator_review_package.v2",
           "source_artifact_type" => "objective_tradeoff_report.v1",
           "review_count" => 3,
           "provenance" => %{"trust_boundary" => "ops_tradeoff_review"},
@@ -333,13 +333,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
           "source_artifact_type" => "objective_tradeoff_report.v1",
           "provenance" => %{"trust_boundary" => "cadence_tradeoff_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:objective_tradeoff:target_gap",
+              "id" => "scheduler_handoff:objective_tradeoff:target_gap",
               "import_action" => "review_objective_tradeoff",
               "source_review_type" => "objective_tradeoff_review",
               "approval_status" => "operator_review_required",
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
               }
             },
             %{
-              "id" => "cadence_import:objective_tradeoff:flat_target_gap",
+              "id" => "scheduler_handoff:objective_tradeoff:flat_target_gap",
               "import_action" => "review_objective_tradeoff",
               "source_review_type" => "objective_tradeoff_review",
               "approval_status" => "operator_review_required",
@@ -408,7 +408,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
 
     assert List.first(downlink_branch["events"])["planned_downlink_mb"] == 0.0
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              downlink_branch["assumptions"]["candidate_source"]
 
     flat_downlink_branch =
@@ -462,7 +462,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "required_observations" => 1,
              "planned_observations" => 0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_objective_tradeoff",
+               "prior_plan.scheduler_handoff_manifest.rows.source_objective_tradeoff",
              "feedback_scope" => "objective_tradeoff",
              "trust_boundary" => "cadence_tradeoff_import_queue"
            } = List.first(cadence_target_branch["events"])
@@ -478,12 +478,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "required_observations" => 1,
              "planned_observations" => 0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.objective_tradeoff_review",
+               "prior_plan.scheduler_handoff_manifest.rows.objective_tradeoff_review",
              "feedback_scope" => "objective_tradeoff",
              "trust_boundary" => "cadence_tradeoff_import_queue"
            } = List.first(flat_cadence_target_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -581,7 +581,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              )
            ) == MapSet.new([["dl_tradeoff_a"], ["dl_tradeoff_b"]])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -630,7 +630,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
 
     latency_branch = branch(artifact, "derived_objective_tradeoff_pressure_latency_gap")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              latency_branch["assumptions"]["candidate_source"]
 
     event = List.first(latency_branch["events"])
@@ -697,7 +697,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
                  get_in(&1, ["activity_context", "trust_boundary"]) == "ops_tradeoff_review")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -780,13 +780,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
                    "mission_state.source_objective_tradeoff_report")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives mission-state objective and constraint pressure from result artifact wrappers" do
     source_result_artifact = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "study_id" => "live_objective_result_artifact",
       "metadata" => %{"trust_boundary" => "live_objective_result_review"},
       "constraint_report" => %{
@@ -1160,13 +1160,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
     assert score_gap_summary["source_activity_id_counts"]["dl_score_live_result"] == 2
     assert score_gap_summary["trust_boundaries"] == ["live_objective_result_review"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy replays list-valued result-artifact source reports with indexed paths" do
     source_result_artifact = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "study_id" => "live_list_result_artifact",
       "metadata" => %{"trust_boundary" => "live_list_result_review"},
       "source_constraint_report" => [
@@ -1313,7 +1313,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              |> get_in(["assumptions", "candidate_source"])
              |> CandidateRefresh.constraint_replay_summary()
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1331,7 +1331,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
           observe("obs_prior_source_target_recovery", "leo_1", "target_b", 300.0, 360.0, 10.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "prior_source_objective_result_artifact",
           "provenance" => %{"trust_boundary" => "ops_prior_source_result_artifact"},
           "source_constraint_report" => %{
@@ -1497,7 +1497,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
                  &1["target_id"] == "target_b")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1593,12 +1593,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorReviewObjectiveRefreshTes
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

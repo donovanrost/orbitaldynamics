@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
   @moduledoc false
 
   alias OrbitalDynamics.Contracts.{
-    CadenceImportValidation,
+    SchedulerHandoffValidation,
     CampaignDecisionSupportValidation,
     CampaignPlanContracts,
     CampaignRepairContracts,
@@ -24,9 +24,9 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
     ValidationArtifactValidation
   }
 
-  @campaign_plan "campaign_plan.v1"
-  @strategy_recommendation "strategy_recommendation.v1"
-  @plan_delta "plan_delta.v1"
+  @campaign_plan "campaign_plan.v2"
+  @strategy_recommendation "strategy_recommendation.v2"
+  @plan_delta "plan_delta.v2"
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [require_fields: 4]
@@ -125,8 +125,8 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
         &CampaignDecisionSupportValidation.validate_optional_constraint_report/2,
       validate_optional_contact_allocation_report:
         &OrbitalDynamics.Communications.ContactAllocation.Checks.validate_optional_report/2,
-      validate_optional_cadence_import_manifest:
-        &CadenceImportValidation.validate_optional_manifest/2,
+      validate_optional_scheduler_handoff_manifest:
+        &SchedulerHandoffValidation.validate_optional_manifest/2,
       validate_optional_command_window_report:
         &CommandWindowValidation.validate_optional_report/2,
       validate_optional_link_capacity_report:
@@ -236,8 +236,8 @@ defmodule OrbitalDynamics.Contracts.CampaignArtifactValidation do
         &CommandWindowValidation.validate_optional_report/2,
       validate_optional_operator_review_package:
         &OperatorReviewValidation.validate_optional_package/2,
-      validate_optional_cadence_import_manifest:
-        &CadenceImportValidation.validate_optional_manifest/2,
+      validate_optional_scheduler_handoff_manifest:
+        &SchedulerHandoffValidation.validate_optional_manifest/2,
       validate_optional_operational_readiness_report:
         &OrbitalDynamics.OperationalReadiness.Checks.validate_optional_operational_readiness_report/3,
       validate_optional_operational_import_eligibility_summary:

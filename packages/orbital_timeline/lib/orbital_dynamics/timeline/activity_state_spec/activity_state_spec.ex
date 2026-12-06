@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "timeline_activity_state.v1",
+    contract: "timeline_activity_state.v2",
     family: "timeline_activity_state",
-    version: 1,
-    nested_contracts: ["timeline_feedback_report.v1"]
+    version: 2,
+    nested_contracts: ["timeline_feedback_report.v2"]
 
   schema_contract_field()
   field(:model, :string, required: true, const: "artifact_only_timeline_activity_state")
@@ -41,9 +41,9 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec do
     ]
   )
 
-  field(:cadence_import_status_counts, map_of(integer(min: 0)),
+  field(:scheduler_handoff_status_counts, map_of(integer(min: 0)),
     required: true,
-    keys: {OrbitalDynamics.Timeline, :capabilities, [], :cadence_import_statuses}
+    keys: {OrbitalDynamics.Timeline, :capabilities, [], :scheduler_handoff_statuses}
   )
 
   field(:planned_protection_decision_counts, map_of(integer(min: 0)),

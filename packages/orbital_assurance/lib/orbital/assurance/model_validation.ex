@@ -17,7 +17,7 @@ defmodule Orbital.Assurance.ModelValidation do
   }
 
   @model_acceptance_schema_contract "model_acceptance_report.v1"
-  @safety_case_schema_contract "validation_safety_case_summary.v1"
+  @safety_case_schema_contract "validation_safety_case_summary.v2"
   @schema_migration_schema_contract "schema_migration_report.v1"
   @model_acceptance_intended_uses [
     "demonstration",

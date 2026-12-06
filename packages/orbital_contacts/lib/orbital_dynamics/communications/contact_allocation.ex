@@ -37,12 +37,12 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
     ThroughputEvidence
   }
 
-  @schema_contract "contact_allocation_report.v1"
-  @summary_schema_contract "contact_allocation_summary.v1"
-  @station_pressure_summary_schema_contract "contact_allocation_station_pressure_summary.v1"
-  @capacity_pack_summary_schema_contract "contact_allocation_capacity_pack_summary.v1"
-  @reservation_conflict_summary_schema_contract "contact_allocation_reservation_conflict_summary.v1"
-  @provider_reservation_request_summary_schema_contract "contact_allocation_provider_reservation_request_summary.v1"
+  @schema_contract "contact_allocation_report.v2"
+  @summary_schema_contract "contact_allocation_summary.v2"
+  @station_pressure_summary_schema_contract "contact_allocation_station_pressure_summary.v2"
+  @capacity_pack_summary_schema_contract "contact_allocation_capacity_pack_summary.v2"
+  @reservation_conflict_summary_schema_contract "contact_allocation_reservation_conflict_summary.v2"
+  @provider_reservation_request_summary_schema_contract "contact_allocation_provider_reservation_request_summary.v2"
   @contact_types ~w(downlink planned_contact tracking command health_check)
   @contact_directions ~w(downlink uplink command tracking health_check)
   @command_contact_directions ~w(command uplink)
@@ -606,7 +606,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
     do: raise(ArgumentError, "contacts must be a list")
 
   @doc """
-  Builds only the `contact_allocation_report.v1`, discarding allocated contacts.
+  Builds only the `contact_allocation_report.v2`, discarding allocated contacts.
   """
   def report(contact_allocation_report)
 
@@ -633,8 +633,8 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   @doc """
   Builds a compact artifact-only allocation triage summary.
 
-  This helper accepts either an existing `contact_allocation_report.v1`, an
-  existing `contact_allocation_summary.v1`, or the source contacts and
+  This helper accepts either an existing `contact_allocation_report.v2`, an
+  existing `contact_allocation_summary.v2`, or the source contacts and
   ground-network inputs used to build one. It exposes allocation status
   counters, selected review rows, and queue identity lists without reserving
   provider time, mutating schedules, or approving contacts.
@@ -696,7 +696,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   Builds a compact station-pressure summary for a contact allocation report.
 
   The helper is a focused view over station-calendar pressure carried by
-  `contact_allocation_report.v1` rows. It derives contact ID and count maps for
+  `contact_allocation_report.v2` rows. It derives contact ID and count maps for
   station availability, precedence availability, and precedence rank without
   reserving provider time, mutating schedules, or approving contacts.
   """
@@ -774,7 +774,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   @doc """
   Builds a compact reduced-capacity pack summary for a contact allocation report.
 
-  The helper is a focused view over `contact_allocation_report.v1` capacity-pack
+  The helper is a focused view over `contact_allocation_report.v2` capacity-pack
   rows and reduced-capacity pack groups. It derives demand totals, selected and
   deferred routing, capacity requirement source maps, and pack review groups
   without reserving provider time, mutating schedules, or approving contacts.
@@ -851,7 +851,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   @doc """
   Builds a compact reservation-conflict summary for a contact allocation report.
 
-  The helper is a focused view over `contact_allocation_report.v1` reservation
+  The helper is a focused view over `contact_allocation_report.v2` reservation
   rows. It identifies reservation overlaps that are not matched by reservation
   identity or owner, carries expiration/status/owner routing, and preserves the
   artifact-only no-provider-reservation boundary.
@@ -931,7 +931,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation do
   @doc """
   Builds an artifact-only provider reservation request summary.
 
-  The helper is a focused handoff view over allocated `contact_allocation_report.v1`
+  The helper is a focused handoff view over allocated `contact_allocation_report.v2`
   rows with station-reservation evidence. It separates identity/owner-matched
   reservations that are ready for provider-request review from allocated
   reservation overlaps that still require operator review, without reserving

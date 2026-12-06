@@ -3,8 +3,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.Checks do
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
-  @report_contract "link_capacity_report.v1"
-  @summary_contract "link_capacity_summary.v1"
+  @report_contract "link_capacity_report.v2"
+  @summary_contract "link_capacity_summary.v2"
   @relay_data_path_summary "relay_data_path_summary.v1"
 
   def validate_report(issues, path, report),

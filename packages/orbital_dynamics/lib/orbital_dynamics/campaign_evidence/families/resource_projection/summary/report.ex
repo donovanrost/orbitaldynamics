@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.Summary.R
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Values read from one `resource_projection_report.v1`: its counts, invalid inputs
+  # Values read from one `resource_projection_report.v2`: its counts, invalid inputs
   # and trust boundaries, and the identities, pressure and direction each projected
   # resource row carries. Rows name the same entity in several places (direct
   # fields, the first pressure, the source activity or contact, nested entities),

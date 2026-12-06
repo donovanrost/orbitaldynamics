@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateRejectionTest 
 
   test "candidate refresh source candidate rejection reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_candidate_rejection_review:001",
       "source_candidate_rejection_report" => [
         %{
-          "schema_contract" => "candidate_rejection_report.v1",
+          "schema_contract" => "candidate_rejection_report.v2",
           "source" => "mission_state.source_candidate_rejection_report",
           "rows" => [
             %{
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateRejectionTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_candidate_rejection_review:001",
              "review_count" => 1,
              "candidate_rejection_review_count" => 1
@@ -65,13 +65,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateRejectionTest 
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact candidate rejection reports become operator review rows" do
     report = %{
-      "schema_contract" => "candidate_rejection_report.v1",
+      "schema_contract" => "candidate_rejection_report.v2",
       "source" => "mission_state.source_result_artifact.candidate_rejection_report",
       "rows" => [
         %{
@@ -93,10 +93,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateRejectionTest 
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_candidate_rejection_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "candidate_rejection_report" => report
       }
     }
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateRejectionTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_candidate_rejection_review:001",
              "review_count" => 1,
              "candidate_rejection_review_count" => 1
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshCandidateRejectionTest 
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

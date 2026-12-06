@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Schema.ProviderCounterofferContractsTest do
         source: :schema_test_provider_counteroffers
       )
 
-    assert {:ok, %{"schema_contract" => "provider_counteroffer_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "provider_counteroffer_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Schema.ProviderCounterofferContractsTest do
              &(&1["path"] == "$.rows[0].required_operator_action")
            )
 
-    assert {:ok, schema} = Schema.json_schema("provider_counteroffer_report.v1")
+    assert {:ok, schema} = Schema.json_schema("provider_counteroffer_report.v2")
 
     assert get_in(schema, ["properties", "counteroffer_count"]) == %{
              "type" => "integer",

@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Planned do
   field :bit_error_rate, :number, min: 0.0, max: 1.0
   field :blur_score, :number, min: 0.0, max: 1.0
 
-  field :cadence_import, :object do
+  field :scheduler_handoff, :object do
     field :external_id, :stable_id, required: true
     field :activity_type, :string, required: true
     field :schema_contract, :string

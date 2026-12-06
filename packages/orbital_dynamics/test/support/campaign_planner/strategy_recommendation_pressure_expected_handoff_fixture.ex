@@ -3,9 +3,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
     expected_handoff =
       %{
         "operational_readiness_report_ids" => [
-          "operational_readiness:resource_projection_report.v1:live_ops"
+          "operational_readiness:resource_projection_report.v2:live_ops"
         ],
-        "operational_readiness_source_artifact_types" => ["resource_projection_report.v1"],
+        "operational_readiness_source_artifact_types" => ["resource_projection_report.v2"],
         "operational_readiness_source_artifact_ids" => ["live_ops"],
         "operational_readiness_levels" => ["operator_review"],
         "operational_readiness_import_classifications" => ["review_only"],
@@ -22,11 +22,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         "operational_readiness_trust_boundaries" => [
           "mission_state_operational_readiness_report"
         ],
-        "quality_gate_report_ids" => ["quality_gate:resource_projection_report.v1:live_ops"],
-        "quality_gate_source_artifact_types" => ["resource_projection_report.v1"],
+        "quality_gate_report_ids" => ["quality_gate:resource_projection_report.v2:live_ops"],
+        "quality_gate_source_artifact_types" => ["resource_projection_report.v2"],
         "quality_gate_source_artifact_ids" => ["live_ops"],
         "quality_gate_source_readiness_report_ids" => [
-          "operational_readiness:resource_projection_report.v1:live_ops"
+          "operational_readiness:resource_projection_report.v2:live_ops"
         ],
         "quality_gate_readiness_levels" => ["operator_review"],
         "quality_gate_import_classifications" => ["review_only"],
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
             "activity_precondition_evaluation" => "not_performed_by_strategy_branch",
             "timeline_mutation" => "not_performed_by_strategy_branch",
             "operator_authority" => "not_granted_by_strategy_branch",
-            "cadence_import" => "not_performed_by_strategy_branch"
+            "scheduler_handoff" => "not_performed_by_strategy_branch"
           }
         ],
         "timeline_dependency_impact_activity_ids" => ["cmd_dependency_review"],
@@ -523,10 +523,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         ],
         "contact_intent_pressure_approval_statuses" => ["blocked_by_policy"],
         "contact_intent_pressure_required_operator_actions" => ["review_contact_intent"],
-        "contact_intent_pressure_cadence_import_statuses" => ["missing"],
-        "contact_intent_pressure_invalid_cadence_import_values" => [true],
-        "contact_intent_pressure_invalid_cadence_import_reasons" => [
-          "missing_cadence_import_row"
+        "contact_intent_pressure_scheduler_handoff_statuses" => ["missing"],
+        "contact_intent_pressure_invalid_scheduler_handoff_values" => [true],
+        "contact_intent_pressure_invalid_scheduler_handoff_reasons" => [
+          "missing_scheduler_handoff_row"
         ],
         "contact_intent_pressure_invalid_activity_input_values" => [false],
         "contact_intent_pressure_gate_statuses" => ["blocked_by_policy"],
@@ -1209,16 +1209,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         "timeline_publication_downstream_invalidation_statuses" => ["invalidated"],
         "timeline_publication_dependency_impact_statuses" => ["review_required"],
         "timeline_publication_source_artifact_ids" => ["timeline:selected_plan:v2"],
-        "timeline_publication_source_artifact_types" => ["operational_timeline_report.v1"],
+        "timeline_publication_source_artifact_types" => ["operational_timeline_report.v2"],
         "timeline_publication_authorities" => ["mission_operations"],
         "timeline_publication_supersedes_artifact_ids" => ["timeline:selected_plan:v1"],
         "timeline_publication_downstream_product_ids" => [
           "operator_review:selected:v1",
-          "cadence_import:selected:v1"
+          "scheduler_handoff:selected:v1"
         ],
         "timeline_publication_invalidated_downstream_product_ids" => [
-          "cadence_import:selected:v1",
-          "operator_review:selected:v1"
+          "operator_review:selected:v1",
+          "scheduler_handoff:selected:v1"
         ],
         "timeline_publication_downstream_invalidation_reason_count_maps" => [
           %{"dependency_impact_review_required" => 2}
@@ -1229,8 +1229,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         "timeline_publication_invalidated_downstream_product_ids_by_reason" => [
           %{
             "dependency_impact_review_required" => [
-              "cadence_import:selected:v1",
-              "operator_review:selected:v1"
+              "operator_review:selected:v1",
+              "scheduler_handoff:selected:v1"
             ]
           }
         ],
@@ -1381,7 +1381,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
             "timeline_lifecycle_application" => "not_performed_by_strategy_branch",
             "timeline_mutation" => "not_performed_by_strategy_branch",
             "operator_authority" => "not_granted_by_strategy_branch",
-            "cadence_import" => "not_performed_by_strategy_branch",
+            "scheduler_handoff" => "not_performed_by_strategy_branch",
             "command_execution" => "not_performed_by_strategy_branch"
           }
         ],
@@ -1477,7 +1477,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
             "timeline_lifecycle_application" => "not_performed_by_strategy_branch",
             "timeline_mutation" => "not_performed_by_strategy_branch",
             "operator_authority" => "not_granted_by_strategy_branch",
-            "cadence_import" => "not_performed_by_strategy_branch",
+            "scheduler_handoff" => "not_performed_by_strategy_branch",
             "command_execution" => "not_performed_by_strategy_branch"
           }
         ],
@@ -1528,7 +1528,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
             "timeline_preservation_application" => "not_performed_by_strategy_branch",
             "timeline_mutation" => "not_performed_by_strategy_branch",
             "operator_authority" => "not_granted_by_strategy_branch",
-            "cadence_import" => "not_performed_by_strategy_branch"
+            "scheduler_handoff" => "not_performed_by_strategy_branch"
           }
         ],
         "provider_reservation_request_contact_ids" => ["dl_provider_review"],
@@ -1905,7 +1905,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
           "station_calendar_report.reservation_evidence"
         ],
         "station_reservation_hold_import_readiness_source_artifact_types" => [
-          "station_reservation_report.v1"
+          "station_reservation_report.v2"
         ],
         "station_reservation_hold_import_readiness_statuses" => ["review_required"],
         "station_reservation_hold_import_classifications" => ["review_only"],
@@ -1963,10 +1963,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
           }
         ],
         "station_reservation_hold_import_execution_boundaries" => [
-          "artifact_only_no_provider_or_cadence_writes"
+          "artifact_only_no_provider_or_scheduler_writes"
         ],
         "station_reservation_hold_provider_write_values" => ["not_performed_by_summary"],
-        "station_reservation_hold_cadence_write_values" => ["not_performed_by_summary"],
+        "station_reservation_hold_scheduler_write_values" => ["not_performed_by_summary"],
         "station_reservation_hold_reservation_acceptance_values" => [
           "not_performed_by_summary"
         ],
@@ -1982,7 +1982,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         "source_station_reservation_hold_import_readiness_summaries" => [
           %{
             "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-            "source_artifact_type" => "station_reservation_report.v1",
+            "source_artifact_type" => "station_reservation_report.v2",
             "source" => "station_calendar_report.reservation_evidence",
             "reservation_hold_count" => 2,
             "import_readiness_status" => "review_required",
@@ -2070,7 +2070,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         ],
         "schema_validation_statuses" => ["fail"],
         "schema_validation_modes" => ["artifact_file"],
-        "schema_validation_validated_contracts" => ["candidate_refresh.v1"],
+        "schema_validation_validated_contracts" => ["candidate_refresh.v2"],
         "schema_validation_artifact_families" => ["candidate_refresh"],
         "schema_validation_artifact_paths" => ["study_results/candidate_refresh.json"],
         "schema_validation_issue_severities" => ["error"],
@@ -2094,7 +2094,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         "validation_safety_case_evidence_statuses" => ["blocked"],
         "validation_safety_case_input_contracts" => [
           "model_acceptance_report.v1",
-          "quality_gate_report.v1"
+          "quality_gate_report.v2"
         ],
         "validation_safety_case_evidence_refs" => [
           "model_acceptance_report.v1:model.blocked"
@@ -2114,13 +2114,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureExpected
         "validation_safety_case_evidence_refs_by_status" => [
           %{
             "blocked" => ["model_acceptance_report.v1:model.blocked"],
-            "review_required" => ["quality_gate_report.v1:gate.review"]
+            "review_required" => ["quality_gate_report.v2:gate.review"]
           }
         ],
         "validation_safety_case_evidence_refs_by_contract" => [
           %{
             "model_acceptance_report.v1" => ["model_acceptance_report.v1:model.blocked"],
-            "quality_gate_report.v1" => ["quality_gate_report.v1:gate.review"]
+            "quality_gate_report.v2" => ["quality_gate_report.v2:gate.review"]
           }
         ],
         "validation_safety_case_required_operator_actions" => [

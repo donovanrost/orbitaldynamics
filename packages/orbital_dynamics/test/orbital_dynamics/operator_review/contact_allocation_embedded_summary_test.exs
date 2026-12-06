@@ -1273,7 +1273,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
            ]
 
     for package <- [campaign, refresh, repair, strategy] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -1474,7 +1474,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(scalar_only, "station_pressure_contact_ids_by_ground_station_id")
 
     for package <- [repair, explicit_empty, routed_identity, scalar_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -1528,7 +1528,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(scalar_only, "station_pressure_contact_ids")
 
     for package <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -1618,7 +1618,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(scalar_only, "provider_reservation_review_contact_ids")
 
     for package <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -1708,7 +1708,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(scalar_only, "provider_reservation_request_contact_ids")
 
     for package <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -1787,7 +1787,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(scalar_only, "provider_reservation_no_request_contact_ids")
 
     for package <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -1851,7 +1851,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(scalar_only, "capacity_pack_group_ids_by_status")
 
     for package <- [repair, explicit_empty, scalar_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -1908,7 +1908,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(count_only, "capacity_pack_contact_ids_by_status")
 
     for package <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -1979,7 +1979,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(count_only, "station_reservation_contact_ids_by_match_status")
 
     for package <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -2050,7 +2050,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     assert explicit_empty["station_reservation_ids_by_match_status"] == %{"matched" => []}
 
     for package <- [repair, route_only, explicit_empty] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -2127,7 +2127,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     assert explicit_empty["station_reservation_statuses"] == []
 
     for package <- [repair, route_only, explicit_empty] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -2170,7 +2170,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(explicit_empty, "earliest_station_reservation_expires_at_s")
 
     for package <- [repair, scalar_only, explicit_empty] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -2218,7 +2218,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(package, "provider_reservation_request_contact_count")
     refute Map.has_key?(package, "provider_reservation_review_contact_count")
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -2269,7 +2269,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     assert package["provider_reservation_request_contact_count"] == 2
     assert package["provider_reservation_review_contact_count"] == 1
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -2337,7 +2337,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(count_only, "station_reservation_contact_ids_by_reserved_by")
 
     for package <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -2408,7 +2408,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(count_only, "station_reservation_contact_ids_by_status")
 
     for package <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -2491,7 +2491,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(count_only, "station_reservation_contact_ids_by_expiration_status")
 
     for package <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
@@ -2552,14 +2552,14 @@ defmodule OrbitalDynamics.OperatorReview.ContactAllocationEmbeddedSummaryTest do
     refute Map.has_key?(count_only, "required_capacity_fraction_contact_ids_by_source")
 
     for package <- [repair, explicit_empty, count_only] do
-      assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+      assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                Schema.validate_artifact(package)
     end
   end
 
   defp contact_allocation_summary(counts, summary) do
     %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "calendar_entry_trust_boundary_status_counts" => counts,
       "rows" => []
     }

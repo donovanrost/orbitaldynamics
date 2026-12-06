@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairFreshnessHandoffContracts do
 
     issues
     |> validate_operator_handoff(artifact, expected_sources, source_reports)
-    |> validate_cadence_handoff(artifact, expected_sources, source_reports)
+    |> validate_scheduler_handoff_fields(artifact, expected_sources, source_reports)
   end
 
   def validate(issues, _artifact), do: issues
@@ -60,30 +60,30 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairFreshnessHandoffContracts do
   defp validate_operator_handoff(issues, _artifact, _expected_sources, _source_reports),
     do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_reports
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_freshness_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_freshness_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain the Repair source freshness import row when required"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source freshness identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_reports,
       [
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairFreshnessHandoffContracts do
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _expected_sources, _source_reports),
+  defp validate_scheduler_handoff_fields(issues, _artifact, _expected_sources, _source_reports),
     do: issues
 
   defp source_rows(%{"source_freshness_report" => %{} = report}) do
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairFreshnessHandoffContracts do
     Map.get(row, "review_type") == "freshness_review" and source_report?(row_source(row))
   end
 
-  defp cadence_freshness_row?(row) do
+  defp scheduler_handoff_freshness_row?(row) do
     (Map.get(row, "source_review_type") == "freshness_review" or
        Map.get(row, "import_action") == "review_refresh_freshness") and
       source_report?(row_source(row))

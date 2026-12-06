@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_timeline_activity_precondition_fixture()
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh timeline lifecycle state replay fixtures" do
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_timeline_lifecycle_state_fixture()
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh timeline activity lifecycle replay fixtures" do
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_timeline_activity_lifecycle_fixture()
@@ -356,7 +356,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh timeline transition application replay fixtures" do
@@ -364,7 +364,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_timeline_transition_application_fixture()
@@ -417,7 +417,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtureTest d
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   defp input_node_count(%{} = map) do

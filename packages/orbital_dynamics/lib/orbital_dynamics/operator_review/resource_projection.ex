@@ -26,13 +26,13 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjection do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "resource_projection_report.v1", source_artifact_id, provenance)
+    build_package(rows, "resource_projection_report.v2", source_artifact_id, provenance)
   end
 
   def flow_summary_package(summary) do
     {rows, source_artifact_id, provenance} = flow_summary_package_input(summary)
 
-    build_package(rows, "resource_projection_flow_summary.v1", source_artifact_id, provenance)
+    build_package(rows, "resource_projection_flow_summary.v2", source_artifact_id, provenance)
   end
 
   def report_package_input(report) do
@@ -491,14 +491,14 @@ defmodule OrbitalDynamics.OperatorReview.ResourceProjection do
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "resource_projection_report.v1"} = report,
+         %{"schema_contract" => "resource_projection_report.v2"} = report,
          source
        ) do
     source_report_rows(report, source)
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "resource_projection_flow_summary.v1"} = summary,
+         %{"schema_contract" => "resource_projection_flow_summary.v2"} = summary,
          source
        ) do
     source_flow_summary_rows(summary, source)

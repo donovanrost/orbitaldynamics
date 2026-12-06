@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
   test "strategy carries mission-state timeline feedback and operational timeline reports into branch refresh requests" do
     timeline_feedback_report = fn prefix, status, feedback_kind ->
       %{
-        "schema_contract" => "timeline_feedback_report.v1",
+        "schema_contract" => "timeline_feedback_report.v2",
         "source" => "campaign_planner_test.#{prefix}.timeline_feedback_report",
         "operational_feedback" => %{
           "station_throughput_factor" => %{"equator_prime" => 0.5},
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
             "status" => status,
             "feedback_kind" => feedback_kind,
             "match_strategy" => "activity_id",
-            "cadence_import_status" => "present"
+            "scheduler_handoff_status" => "present"
           }
         ],
         "provenance" => %{
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
 
     operational_timeline_report = fn prefix, operational_kind, status ->
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "source" => "campaign_planner_test.#{prefix}.operational_timeline_report",
         "rows" => [
           %{
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
             "status" => status,
             "approval_status" => "review_required",
             "required_operator_action" => "review_#{prefix}_timeline",
-            "cadence_import_status" => "review",
+            "scheduler_handoff_status" => "review",
             "command_success_factor" => if(operational_kind == "command", do: 0.4, else: nil),
             "contact_success_factor" => if(operational_kind == "contact", do: 0.6, else: nil),
             "actual_throughput_mb" => if(operational_kind == "contact", do: 30.0, else: nil),
@@ -80,13 +80,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
       |> Map.put("source_operational_timeline_report", direct_timeline)
       |> Map.put("operational_timeline_report", canonical_timeline)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_feedback_report" => Map.delete(wrapped_feedback, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_timeline_feedback_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "operational_timeline_report" => Map.delete(wrapped_timeline, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_operational_timeline_boundary"}
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
                  },
                  "feedback_kind_counts" => %{"command" => 2, "contact" => 1},
                  "match_strategy_counts" => %{"activity_id" => 3},
-                 "cadence_import_status_counts" => %{"present" => 3}
+                 "scheduler_handoff_status_counts" => %{"present" => 3}
                },
                "operational_timeline_report" => %{
                  "count" => 3,
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
                    "planned" => 1
                  },
                  "approval_status_counts" => %{"review_required" => 3},
-                 "cadence_import_status_counts" => %{"review" => 3}
+                 "scheduler_handoff_status_counts" => %{"review" => 3}
                }
              }
            } = candidate_source["candidate_refresh_request_source_report_summary"]
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
     assert %{
              "source" =>
                "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_feedback_report",
-             "contract" => "timeline_feedback_report.v1",
+             "contract" => "timeline_feedback_report.v2",
              "source_report_count" => 3,
              "source_report_row_count" => 3,
              "source_report_paths" => timeline_feedback_source_paths,
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
              },
              "feedback_kind_counts" => %{"command" => 2, "contact" => 1},
              "match_strategy_counts" => %{"activity_id" => 3},
-             "cadence_import_status_counts" => %{"present" => 3},
+             "scheduler_handoff_status_counts" => %{"present" => 3},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => timeline_feedback_trust_boundaries,
              "branch_local_timeline_feedback_pressure" => true,
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
 
     timeline_feedback_pressure_risk = List.first(timeline_feedback_pressure_risks)
 
-    assert timeline_feedback_pressure_risk["contract"] == "timeline_feedback_report.v1"
+    assert timeline_feedback_pressure_risk["contract"] == "timeline_feedback_report.v2"
     assert timeline_feedback_pressure_risk["source_report_count"] == 3
     assert timeline_feedback_pressure_risk["source_report_row_count"] == 3
 
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
              "activity_id" => 3
            }
 
-    assert timeline_feedback_pressure_risk["cadence_import_status_counts"] == %{
+    assert timeline_feedback_pressure_risk["scheduler_handoff_status_counts"] == %{
              "present" => 3
            }
 
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
     assert %{
              "source" =>
                "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.operational_timeline_report",
-             "contract" => "operational_timeline_report.v1",
+             "contract" => "operational_timeline_report.v2",
              "source_report_count" => 3,
              "source_report_row_count" => 3,
              "source_report_paths" => operational_timeline_source_paths,
@@ -311,7 +311,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
                "planned" => 1
              },
              "approval_status_counts" => %{"review_required" => 3},
-             "cadence_import_status_counts" => %{"review" => 3},
+             "scheduler_handoff_status_counts" => %{"review" => 3},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => operational_timeline_trust_boundaries,
              "branch_local_operational_timeline_pressure" => true,
@@ -348,7 +348,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
 
     operational_timeline_pressure_risk = List.first(operational_timeline_pressure_risks)
 
-    assert operational_timeline_pressure_risk["contract"] == "operational_timeline_report.v1"
+    assert operational_timeline_pressure_risk["contract"] == "operational_timeline_report.v2"
     assert operational_timeline_pressure_risk["source_report_count"] == 3
     assert operational_timeline_pressure_risk["source_report_row_count"] == 3
     assert operational_timeline_pressure_risk["contact_feedback_count"] == 1
@@ -384,7 +384,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
              "review_wrapped_timeline" => 1
            }
 
-    assert operational_timeline_pressure_risk["cadence_import_status_counts"] == %{
+    assert operational_timeline_pressure_risk["scheduler_handoff_status_counts"] == %{
              "review" => 3
            }
 
@@ -455,7 +455,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineFeedbackSourceReportTe
              "wrapped_operational_timeline_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

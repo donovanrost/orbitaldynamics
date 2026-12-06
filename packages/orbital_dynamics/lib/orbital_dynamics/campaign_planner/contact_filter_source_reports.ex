@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.ContactFilterSourceReports do
   @moduledoc false
 
-  # contact_filter_report.v1 reports of a mission state or prior plan.
+  # contact_filter_report.v2 reports of a mission state or prior plan.
 
   alias OrbitalDynamics.CampaignPlanner.SourceEntries
 

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderContentionHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.StationReservation
   alias OrbitalDynamics.Schema
@@ -10,21 +10,21 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
 
   setup_all do
     source_report =
-      "study_results/station_calendar_report_v1.json"
+      "study_results/station_calendar_report_v2.json"
       |> read_json!()
       |> OrbitalDynamics.station_reservation_report()
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_station_reservation_report", source_report)
 
     repair =
       Map.put(repair, "operator_review_package", OperatorReview.from_repair_artifact(repair))
 
     repair =
-      Map.put(repair, "cadence_import_manifest", CadenceImport.from_repair_artifact(repair))
+      Map.put(repair, "scheduler_handoff_manifest", HandoffManifest.from_repair_artifact(repair))
 
     expected_rows =
       StationReservation.provider_contention_rows(
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     assert [%{"source" => @source} = review_row] = source_review_rows(repair)
     assert [import_row] = source_import_rows(repair)
@@ -56,9 +56,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
   end
 
   test "keeps additive review packages and source copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_source_copy/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_contention_row?(row) do
             row
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source provider-contention identity drift at every produced path", %{
@@ -95,11 +95,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -129,16 +129,16 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
          contention_reason_path("operator_review_package", review_index, false),
          reason
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_station_reservation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_station_reservation",
        put_in(
          repair,
-         contention_reason_path("cadence_import_manifest", import_index, false),
+         contention_reason_path("scheduler_handoff_manifest", import_index, false),
          reason
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_station_reservation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_station_reservation",
        put_in(
          repair,
-         contention_reason_path("cadence_import_manifest", import_index, true),
+         contention_reason_path("scheduler_handoff_manifest", import_index, true),
          reason
        )}
     ]
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
         &put_contention_reason_drift(&1, false)
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         &put_contention_reason_drift(&1, true)
       )
 
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -181,12 +181,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_station_reservation",
        coordinated_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_station_reservation",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_station_reservation",
        coordinated_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_contention_row?/1)
+    Enum.filter(get_in(repair, ["scheduler_handoff_manifest", "rows"]), &source_contention_row?/1)
   end
 
   defp source_review_index(repair) do
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceStationReservationProviderC
 
   defp source_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &source_contention_row?/1
     )
   end

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
 
   alias OrbitalDynamics.Communications.CommandWindow
 
-  test "replays command window feedback rows from Cadence import manifests" do
+  test "replays command window feedback rows from scheduler handoff manifests" do
     report =
       CommandWindow.report([
         %{
@@ -24,18 +24,18 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
           ends_at_s: 40.0,
           command_success_factor: 0.25,
           command_success_factor_source: :ops_command_window,
-          cadence_import: %{activity_type: :command, external_id: :cmd_import_feedback}
+          scheduler_handoff: %{activity_type: :command, external_id: :cmd_import_feedback}
         }
       ])
 
-    manifest = CadenceImport.from_command_window_report(report)
+    manifest = HandoffManifest.from_command_window_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
              "provenance",
              "operational_feedback",
              "source_command_window_report_paths"
-           ]) == ["source_cadence_import_manifest.rows.source_command_window"]
+           ]) == ["source_scheduler_handoff_manifest.rows.source_command_window"]
 
     assert get_in(artifact, [
              "provenance",
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
              "source_command_window_command_feedback_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
              "source_command_window_trust_boundaries"
            ]) == ["ops_review_queue"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -132,13 +132,13 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
       ])
 
     package = OperatorReview.from_command_window_report(report)
-    manifest = CadenceImport.from_command_window_report(report)
+    manifest = HandoffManifest.from_command_window_report(report)
 
     for {source, expected_path} <- [
           {
             %{
               "source_result_artifact" => %{
-                "schema_contract" => "result_artifact.v1",
+                "schema_contract" => "result_artifact.v2",
                 "operator_review_package" => package,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
@@ -148,12 +148,12 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
           {
             %{
               "source_result_artifact" => %{
-                "schema_contract" => "result_artifact.v1",
-                "cadence_import_manifest" => manifest,
+                "schema_contract" => "result_artifact.v2",
+                "scheduler_handoff_manifest" => manifest,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
             },
-            "source_result_artifact.cadence_import_manifest.rows.source_command_window"
+            "source_result_artifact.scheduler_handoff_manifest.rows.source_command_window"
           }
         ] do
       artifact =
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
 
       assert %{
                "paths" => [^expected_path],
-               "contract" => "command_window_report.v1",
+               "contract" => "command_window_report.v2",
                "count" => 1,
                "row_count" => 1,
                "command_feedback_count" => 1,
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackReviewImportBuil
                "trust_boundaries" => ["mission_planning"]
              } = get_in(artifact, ["provenance", "source_reports", "command_window_report"])
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end

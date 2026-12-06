@@ -7,28 +7,28 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineActivityLifecycleStatesSo
 
   setup do
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
-    source_state = read_json!("study_results/timeline_activity_lifecycle_state_v1.json")
+    source_state = read_json!("study_results/timeline_activity_lifecycle_state_v2.json")
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put(@source_field, [source_state])
 
     %{artifact: artifact}
   end
 
   test "validates every optional V2 source activity-lifecycle state", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert Enum.all?(artifact[@source_field], fn state ->
              match?(
-               {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v1"}},
+               {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}},
                Schema.validate_artifact(state)
              )
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -54,10 +54,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineActivityLifecycleStatesSo
   end
 
   test "exports the plural source activity-lifecycle property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "array"
 
-    assert get_in(schema, ["$defs", "timeline_activity_lifecycle_state.v1", "type"]) ==
+    assert get_in(schema, ["$defs", "timeline_activity_lifecycle_state.v2", "type"]) ==
              "object"
   end
 

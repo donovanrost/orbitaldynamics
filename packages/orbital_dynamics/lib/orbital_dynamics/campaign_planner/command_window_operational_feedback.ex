@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CommandWindowOperationalFeedback do
     |> put_default_if_present("command_success", row["command_success"])
     |> put_default_if_present("command_result", row["command_result"])
     |> put_default_if_present("required_operator_action", row["required_operator_action"])
-    |> put_default_if_present("cadence_import_status", row["cadence_import_status"])
+    |> put_default_if_present("scheduler_handoff_status", row["scheduler_handoff_status"])
     |> put_default_if_present("trust_boundary", row["trust_boundary"])
     |> put_default_if_present("provenance", row["provenance"])
     |> put_default_if_present("station_availability", row["station_availability"])
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CommandWindowOperationalFeedback do
         "command_success_factor" => FeedbackNumericValues.clamp_unit_interval(value),
         "command_result" => ProviderResultValues.artifact_value(row["command_result"]),
         "required_operator_action" => row["required_operator_action"],
-        "cadence_import_status" => row["cadence_import_status"],
+        "scheduler_handoff_status" => row["scheduler_handoff_status"],
         "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
         "direction" => row["direction"],
         "ground_station_id" => row["ground_station_id"] || row["station_id"],

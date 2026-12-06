@@ -236,9 +236,9 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     {"required_operator_action", "required_operator_action"},
     {"operator_action_reason", "operator_action_reason"},
     {"execution_boundary", "execution_boundary"},
-    {"cadence_import_type", "cadence_import_type"},
-    {"cadence_import_id", "cadence_import_id"},
-    {"cadence_import_contract", "cadence_import_contract"},
+    {"scheduler_handoff_type", "scheduler_handoff_type"},
+    {"scheduler_handoff_id", "scheduler_handoff_id"},
+    {"scheduler_handoff_contract", "scheduler_handoff_contract"},
     {"source_window_id", "source_window_id"},
     {"source_window_type", "source_window_type"},
     {"schedule_conflict_status", "schedule_conflict_status"},
@@ -290,9 +290,9 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
                                                  "reason",
                                                  "operator_action_reason",
                                                  "execution_boundary",
-                                                 "cadence_import_type",
-                                                 "cadence_import_id",
-                                                 "cadence_import_contract",
+                                                 "scheduler_handoff_type",
+                                                 "scheduler_handoff_id",
+                                                 "scheduler_handoff_contract",
                                                  "source_window_id",
                                                  "source_window_type",
                                                  "schedule_conflict_status",
@@ -398,13 +398,13 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
 
   def validate_timeline_diff_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_timeline_diff_matches(
+  def validate_scheduler_handoff_source_review_timeline_diff_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if timeline_diff_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -416,7 +416,8 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_timeline_diff_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_timeline_diff_matches(issues, _path, _row),
+    do: issues
 
   def validate_timeline_transition_application_matches_source(
         issues,
@@ -439,13 +440,13 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
 
   def validate_timeline_transition_application_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_timeline_transition_application_matches(
+  def validate_scheduler_handoff_source_review_timeline_transition_application_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if timeline_transition_application_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -457,7 +458,7 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_timeline_transition_application_matches(
+  def validate_scheduler_handoff_source_review_timeline_transition_application_matches(
         issues,
         _path,
         _row
@@ -485,13 +486,13 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
 
   def validate_operational_timeline_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_operational_timeline_matches(
+  def validate_scheduler_handoff_source_review_operational_timeline_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if operational_timeline_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -503,16 +504,16 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_operational_timeline_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_operational_timeline_matches(issues, _path, _row),
     do: issues
 
-  def validate_cadence_source_review_timeline_publication_matches(
+  def validate_scheduler_handoff_source_review_timeline_publication_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if timeline_publication_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -524,7 +525,7 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_timeline_publication_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_timeline_publication_matches(issues, _path, _row),
     do: issues
 
   def validate_optional_timeline_publication_summary_source(issues, _path, nil),
@@ -576,13 +577,13 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     )
   end
 
-  def validate_cadence_source_review_timeline_dependency_impact_matches(
+  def validate_scheduler_handoff_source_review_timeline_dependency_impact_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if timeline_dependency_impact_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -594,16 +595,20 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_timeline_dependency_impact_matches(issues, _path, _row),
-    do: issues
+  def validate_scheduler_handoff_source_review_timeline_dependency_impact_matches(
+        issues,
+        _path,
+        _row
+      ),
+      do: issues
 
-  def validate_cadence_source_review_timeline_activity_precondition_matches(
+  def validate_scheduler_handoff_source_review_timeline_activity_precondition_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if timeline_activity_precondition_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -615,16 +620,20 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_timeline_activity_precondition_matches(issues, _path, _row),
-    do: issues
+  def validate_scheduler_handoff_source_review_timeline_activity_precondition_matches(
+        issues,
+        _path,
+        _row
+      ),
+      do: issues
 
-  def validate_cadence_source_review_timeline_lifecycle_state_matches(
+  def validate_scheduler_handoff_source_review_timeline_lifecycle_state_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if timeline_lifecycle_state_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -636,16 +645,20 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_timeline_lifecycle_state_matches(issues, _path, _row),
-    do: issues
+  def validate_scheduler_handoff_source_review_timeline_lifecycle_state_matches(
+        issues,
+        _path,
+        _row
+      ),
+      do: issues
 
-  def validate_cadence_source_review_timeline_preservation_matches(
+  def validate_scheduler_handoff_source_review_timeline_preservation_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if timeline_preservation_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -657,7 +670,7 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_timeline_preservation_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_timeline_preservation_matches(issues, _path, _row),
     do: issues
 
   def timeline_diff_handoff_row?(row) do
@@ -719,7 +732,7 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
     end)
   end
 
-  defp validate_cadence_source_review_pairs(
+  defp validate_scheduler_handoff_source_review_pairs(
          issues,
          path,
          row,
@@ -734,7 +747,7 @@ defmodule OrbitalDynamics.Contracts.TimelineHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{source_field}",
-            "must match #{row_field} on Cadence import row"
+            "must match #{row_field} on scheduler handoff row"
           )
           | acc
         ]

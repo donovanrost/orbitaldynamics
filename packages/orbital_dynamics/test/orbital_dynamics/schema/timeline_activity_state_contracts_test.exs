@@ -4,16 +4,16 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
   alias OrbitalDynamics.Schema
 
   test "exports timeline activity-state adapter source enums" do
-    assert {:ok, cadence_schema} = Schema.json_schema("cadence_import_manifest.v1")
-    assert {:ok, operator_review_schema} = Schema.json_schema("operator_review_package.v1")
+    assert {:ok, cadence_schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
+    assert {:ok, operator_review_schema} = Schema.json_schema("operator_review_package.v2")
 
-    assert "timeline_activity_state.v1" in get_in(cadence_schema, [
+    assert "timeline_activity_state.v2" in get_in(cadence_schema, [
              "properties",
              "source_artifact_type",
              "enum"
            ])
 
-    assert "timeline_activity_state.v1" in get_in(operator_review_schema, [
+    assert "timeline_activity_state.v2" in get_in(operator_review_schema, [
              "properties",
              "source_artifact_type",
              "enum"
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
   end
 
   test "exports timeline activity-state handoff schema fields" do
-    assert {:ok, schema} = Schema.json_schema("timeline_activity_state.v1")
+    assert {:ok, schema} = Schema.json_schema("timeline_activity_state.v2")
 
     assert schema["required"] == [
              "schema_contract",
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
              "status_counts",
              "feedback_kind_counts",
              "match_strategy_counts",
-             "cadence_import_status_counts",
+             "scheduler_handoff_status_counts",
              "planned_protection_decision_counts",
              "review_required",
              "review_activity_ids",
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
            ]
 
     assert get_in(schema, ["properties", "schema_contract", "const"]) ==
-             "timeline_activity_state.v1"
+             "timeline_activity_state.v2"
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_activity_state"
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     )
 
     assert get_in(schema, ["x-orbital-dynamics", "nested_contracts"]) == [
-             "timeline_feedback_report.v1"
+             "timeline_feedback_report.v2"
            ]
 
     capabilities = OrbitalDynamics.TimelineFeedback.capabilities()
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
   end
 
   test "validates checked-in timeline activity-state fixture regenerates through public facade" do
-    state = read_json!("study_results/timeline_activity_state_v1.json")
+    state = read_json!("study_results/timeline_activity_state_v2.json")
 
     planned = %{
       id: :cmd_lock,
@@ -183,10 +183,10 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
 
     assert generated_state == state
 
-    assert {:ok, %{"schema_contract" => "timeline_activity_state.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
              Schema.validate_artifact(state)
 
-    assert state["schema_contract"] == "timeline_activity_state.v1"
+    assert state["schema_contract"] == "timeline_activity_state.v2"
     assert state["model"] == "artifact_only_timeline_activity_state"
     assert state["validation_level"] == "artifact_contract"
     assert state["state_status"] == "review_required"
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
 
     valid_state = OrbitalDynamics.TimelineFeedback.activity_state(planned, realized)
 
-    assert {:ok, %{"schema_contract" => "timeline_activity_state.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
              Schema.validate_artifact(valid_state)
 
     invalid_planned_status_category = Map.put(valid_state, "planned_status_category", 42)
@@ -704,10 +704,10 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
   end
 
   test "exports and validates timeline activity lifecycle-state fields" do
-    assert {:ok, schema} = Schema.json_schema("timeline_activity_lifecycle_state.v1")
+    assert {:ok, schema} = Schema.json_schema("timeline_activity_lifecycle_state.v2")
 
     assert get_in(schema, ["properties", "schema_contract", "const"]) ==
-             "timeline_activity_lifecycle_state.v1"
+             "timeline_activity_lifecycle_state.v2"
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_activity_lifecycle_state"
@@ -804,13 +804,13 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
       metadata: %{timeline_id: :"timeline:cmd_provider"}
     }
 
-    fixture = read_json!("study_results/timeline_activity_lifecycle_state_v1.json")
+    fixture = read_json!("study_results/timeline_activity_lifecycle_state_v2.json")
     state = OrbitalDynamics.timeline_activity_lifecycle_state(planned, realized)
 
     assert state == fixture
     assert state["invalid_activity_input"] == false
 
-    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_activity_lifecycle_state.v2"}} =
              Schema.validate_artifact(state)
 
     stale_model_limits = Map.put(state, "model_limits", ["timeline_model_is_read_only"])
@@ -903,13 +903,13 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
              &(&1["path"] == "$.activity_id" and &1["message"] =~ "stable ID")
            )
 
-    invalid_assumption = put_in(state, ["assumptions", "no_cadence_import"], false)
+    invalid_assumption = put_in(state, ["assumptions", "no_scheduler_handoff"], false)
 
     assert {:error, validation_report} = Schema.validate_artifact(invalid_assumption)
 
     assert Enum.any?(
              validation_report["errors"],
-             &(&1["path"] == "$.assumptions.no_cadence_import" and
+             &(&1["path"] == "$.assumptions.no_scheduler_handoff" and
                  &1["message"] == "must equal true")
            )
   end
@@ -942,7 +942,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
     row_properties = get_in(schema, ["properties", "rows", "items", "properties"])
 
     assert get_in(row_properties, ["schema_contract", "const"]) ==
-             "timeline_activity_lifecycle_state.v1"
+             "timeline_activity_lifecycle_state.v2"
 
     assert get_in(row_properties, ["model", "const"]) ==
              "artifact_only_timeline_activity_lifecycle_state"
@@ -1252,7 +1252,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
                "approval_granted" => ["timeline:cmd_provider"]
              },
              "assumptions" => %{
-               "cadence_import" => "not_performed_by_summary",
+               "scheduler_handoff" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
                "execution_boundary" => "artifact_only_no_schedule_mutation",
                "identity_match" => "planned and realized rows are paired by timeline identity",
@@ -1278,7 +1278,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
                ],
                "assumptions" => %{
                  "artifact_only" => true,
-                 "no_cadence_import" => true,
+                 "no_scheduler_handoff" => true,
                  "no_command_execution" => true,
                  "no_operator_authority_grant" => true,
                  "no_schedule_mutation" => true
@@ -1371,7 +1371,7 @@ defmodule OrbitalDynamics.Schema.TimelineActivityStateContractsTest do
       "artifact_only",
       "no_schedule_mutation",
       "no_operator_authority_grant",
-      "no_cadence_import",
+      "no_scheduler_handoff",
       "no_command_execution"
     ]
   end

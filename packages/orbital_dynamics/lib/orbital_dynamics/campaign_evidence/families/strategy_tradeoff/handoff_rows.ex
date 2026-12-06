@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyTradeoff.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a strategy tradeoff review row."
+  @moduledoc "The scheduler handoff manifest row of a strategy tradeoff review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
-  alias OrbitalDynamics.CadenceImport.{BranchEvidenceFields, ImportReadinessPolicy}
+  alias OrbitalDynamics.HandoffManifest.{BranchEvidenceFields, ImportReadinessPolicy}
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyTradeoff.HandoffRows
              {:fun, fn row -> if row["recommendation_counterfactual"] == true, do: true end}},
             {"importable",
              {:fun, fn row -> if row["recommendation_counterfactual"] == true, do: false end}},
-            {"cadence_import_status", {:bound, :cadence_import_status}}
+            {"scheduler_handoff_status", {:bound, :scheduler_handoff_status}}
           ],
       passthrough: ~w(
         source subject_id branch_id recommendation_eligibility_status
@@ -131,13 +131,13 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StrategyTradeoff.HandoffRows
 
   defp bind(row) do
     if row["recommendation_counterfactual"] == true do
-      %{cadence_import_status: "not_applicable", import_status: "not_applicable"}
+      %{scheduler_handoff_status: "not_applicable", import_status: "not_applicable"}
     else
-      status = Map.get(row, "cadence_import_status", "present")
+      status = Map.get(row, "scheduler_handoff_status", "present")
       approval = Map.get(row, "approval_status", "operator_review_required")
 
       %{
-        cadence_import_status: status,
+        scheduler_handoff_status: status,
         import_status: ImportReadinessPolicy.adapter_import_status(status, approval)
       }
     end

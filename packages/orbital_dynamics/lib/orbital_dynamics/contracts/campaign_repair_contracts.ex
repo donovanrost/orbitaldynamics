@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContracts do
     CampaignRepairApprovalDecisionContracts,
     CampaignRepairApprovalHandoffContracts,
     CampaignRepairApprovalRequirementActivityContracts,
-    CampaignRepairCadenceImportContracts,
+    CampaignRepairSchedulerHandoffContracts,
     CampaignRepairCandidateDiffHandoffContracts,
     CampaignRepairCandidateDiffRankingContracts,
     CampaignRepairCandidatePoolContracts,
@@ -261,10 +261,10 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairContracts do
     |> call(callbacks, :validate_optional_operator_review_package, [
       Map.get(artifact, "operator_review_package")
     ])
-    |> call(callbacks, :validate_optional_cadence_import_manifest, [
-      Map.get(artifact, "cadence_import_manifest")
+    |> call(callbacks, :validate_optional_scheduler_handoff_manifest, [
+      Map.get(artifact, "scheduler_handoff_manifest")
     ])
-    |> CampaignRepairCadenceImportContracts.validate(artifact)
+    |> CampaignRepairSchedulerHandoffContracts.validate(artifact)
     |> CampaignRepairCommandWindowHandoffContracts.validate(artifact)
     |> CampaignRepairManeuverReviewHandoffContracts.validate(artifact)
     |> CampaignRepairGeneratedConstraintHandoffContracts.validate(artifact)

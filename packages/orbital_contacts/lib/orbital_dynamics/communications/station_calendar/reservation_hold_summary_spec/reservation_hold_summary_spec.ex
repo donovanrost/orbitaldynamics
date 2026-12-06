@@ -2,14 +2,14 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldSummaryS
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "station_reservation_hold_summary.v1",
+    contract: "station_reservation_hold_summary.v2",
     family: "station_reservation_hold_summary",
-    version: 1,
-    nested_contracts: ["station_reservation_review_summary.v1"]
+    version: 2,
+    nested_contracts: ["station_reservation_review_summary.v2"]
 
   schema_contract_field(description: nil)
   field(:model, :string, required: true, const: "artifact_only_station_reservation_hold_summary")
-  field(:source_artifact_type, enum(["station_reservation_report.v1"]), required: true)
+  field(:source_artifact_type, enum(["station_reservation_report.v2"]), required: true)
   field(:source, :string, required: true)
   field(:reservation_hold_count, :integer, required: true, min: 0)
   field(:affected_contact_reservation_hold_count, :integer, required: true, min: 0)
@@ -66,6 +66,6 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationHoldSummaryS
         [],
         path,
         artifact,
-        "station_reservation_hold_summary.v1"
+        "station_reservation_hold_summary.v2"
       )
 end

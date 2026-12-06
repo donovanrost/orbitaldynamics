@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReviewSummary do
   @moduledoc false
 
-  @counteroffer_schema_contract "provider_counteroffer_report.v1"
+  @counteroffer_schema_contract "provider_counteroffer_report.v2"
   @schema_contract "provider_counteroffer_review_summary.v1"
 
   alias Orbital.Artifact.Encoding
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRev
       "assumptions" =>
         %{
           "execution_boundary" => "artifact_only_no_provider_writes",
-          "source" => "provider_counteroffer_report.v1",
+          "source" => "provider_counteroffer_report.v2",
           "operator_authority" => "not_granted_by_summary",
           "deadline_evaluation" =>
             if(is_number(now_s), do: "relative_to_now_s", else: "not_evaluated")

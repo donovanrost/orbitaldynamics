@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackValidationBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackValidationBuildTes
            } in invalid_sections
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_operational_feedback_provenance" => %{
@@ -156,13 +156,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalFeedbackValidationBuildTes
            } =
              Enum.find(import["rows"], &(&1["reason"] == "operational feedback input is invalid"))
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 

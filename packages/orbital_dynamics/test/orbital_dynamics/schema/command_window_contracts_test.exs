@@ -4,9 +4,9 @@ defmodule OrbitalDynamics.Schema.CommandWindowContractsTest do
   alias OrbitalDynamics.Schema
 
   test "validates and exports command window report scalar counters" do
-    report = read_json!("study_results/command_window_report_v1.json")
+    report = read_json!("study_results/command_window_report_v2.json")
 
-    assert {:ok, %{"schema_contract" => "command_window_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "command_window_report.v2"}} =
              Schema.validate_artifact(report)
 
     stale_model = Map.put(report, "model", "stale_command_window_report")
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Schema.CommandWindowContractsTest do
              &(&1["path"] == "$.source_window_lineage_count")
            )
 
-    assert {:ok, schema} = Schema.json_schema("command_window_report.v1")
+    assert {:ok, schema} = Schema.json_schema("command_window_report.v2")
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "artifact_only_command_window_report"

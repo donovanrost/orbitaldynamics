@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.ResourceSummary do
   Thin planning-grade spacecraft resource summary.
 
   This is not a subsystem simulator. It normalizes externally supplied resource
-  state into deterministic artifact rows that planners can score and Cadence can
+  state into deterministic artifact rows that planners can score and the scheduler can
   inspect without implying higher fidelity than the source supports.
   """
 

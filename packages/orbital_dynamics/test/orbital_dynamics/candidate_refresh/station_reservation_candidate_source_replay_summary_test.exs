@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationCandidateSourceRepl
 
   test "station reservation replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "station_reservation_report" => %{
-              "contract" => "station_reservation_report.v1",
+              "contract" => "station_reservation_report.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationCandidateSourceRepl
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.station_reservation_report"
 
-    assert summary["contract"] == "station_reservation_report.v1"
+    assert summary["contract"] == "station_reservation_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationCandidateSourceRepl
 
   test "station reservation replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{"station_reservation_report" => %{}}
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationCandidateSourceRepl
       "provenance" => %{
         "source_reports" => %{
           "station_reservation_report" => %{
-            "contract" => "station_reservation_report.v1",
+            "contract" => "station_reservation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_station_reservation_report"],
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationCandidateSourceRepl
 
   test "station reservation replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationCandidateSourceRepl
       "provenance" => %{
         "source_reports" => %{
           "station_reservation_report" => %{
-            "contract" => "station_reservation_report.v1",
+            "contract" => "station_reservation_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_station_reservation_report"],

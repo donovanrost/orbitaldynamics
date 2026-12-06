@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDiff.Summary.Report do
   @moduledoc false
-  # Values read from one `timeline_diff_report.v1`: its rows' statuses, the source
+  # Values read from one `timeline_diff_report.v2`: its rows' statuses, the source
   # and replacement activity ids they name, duplicate timeline identities and the
   # operational feedback changes they carry. Explicit report fields are used when
   # the report has no rows.

@@ -29,5 +29,5 @@
   },
   "description" => "Require operator review for contact schedule and command review boundaries.",
   "id" => "contact_command_review_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

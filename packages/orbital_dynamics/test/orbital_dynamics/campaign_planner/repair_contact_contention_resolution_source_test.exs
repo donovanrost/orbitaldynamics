@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactContentionResolutionSourc
 
   test "resolves direct, collected, and allocation-embedded resolution reports" do
     report = %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "recommendations" => [%{"group_id" => "contention:1"}]
     }
 

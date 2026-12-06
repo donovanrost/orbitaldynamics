@@ -1,7 +1,7 @@
 # Maneuver Review Report
 
 `OrbitalDynamics.maneuver_review_report/2` builds
-`maneuver_review_report.v1` rows from `maneuver_recommendation.v1` entries.
+`maneuver_review_report.v2` rows from `maneuver_recommendation.v1` entries.
 Rows carry maneuver IDs, scenario IDs, epoch, frame, delta-v vector and
 magnitude, approval status, required operator action, source recommendation,
 declared/missing execution-uncertainty metadata, optional maneuver-success
@@ -32,10 +32,10 @@ Malformed numeric maneuver metadata stays on the invalid recommendation review
 path with the raw source evidence preserved.
 Supplying an
 `approval_policy` classifies each maneuver-review row with approval
-requirements, approval-rule matches, and embedded `policy_decision.v1` evidence;
+requirements, approval-rule matches, and embedded `policy_decision.v2` evidence;
 `maneuver_authority_v1` is the built-in artifact-only bundle for maneuver timing
 and impulsive-burn authority review.
-Cadence import manifests preserve maneuver rows as typed `review_maneuver`
+scheduler handoff manifests preserve maneuver rows as typed `review_maneuver`
 adapter gates with delta-v vector/magnitude, timing, frame, maneuver-success
 confidence, source recommendation, source maneuver-review row, policy evidence,
 and matched policy-escalation level, queue, role, authority, and SLA metadata
@@ -43,10 +43,10 @@ for downstream review tooling. Study result artifacts with maneuver recommendati
 the same report for downstream review tooling.
 Standalone `maneuver_recommendation.v1` rows can also be normalized directly
 through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/2`, producing the same
+`OrbitalDynamics.scheduler_handoff_manifest/2`, producing the same
 `maneuver_review` / `review_maneuver` handoff rows without requiring a wrapper
-`maneuver_review_report.v1`. When a result artifact carries both
-`maneuver_recommendations` and an embedded `maneuver_review_report.v1`,
+`maneuver_review_report.v2`. When a result artifact carries both
+`maneuver_recommendations` and an embedded `maneuver_review_report.v2`,
 the embedded review rows are treated as authoritative and duplicate
 recommendation-derived rows are suppressed, avoiding duplicate Cadence review
 or import queue entries for the same burn. V3 strategy replay applies the same
@@ -61,7 +61,7 @@ or maneuver-success confidence metadata is treated the same way, so raw provider
 values remain in `source_recommendation` without leaking invalid typed fields
 into review/import rows. When an approval policy is supplied, invalid
 recommendation rows carry the same approval requirements, rule matches, and
-`policy_decision.v1` evidence as valid maneuver-review rows.
+`policy_decision.v2` evidence as valid maneuver-review rows.
 The exported maneuver recommendation and review schemas type `delta_v_km_s` as
 three-number vectors. The standalone `maneuver_recommendation_v1.json` fixture
 keeps the source recommendation contract lintable before it is lifted into a

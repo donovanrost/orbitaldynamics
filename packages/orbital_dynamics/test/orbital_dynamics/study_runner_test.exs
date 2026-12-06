@@ -849,12 +849,12 @@ defmodule OrbitalDynamics.StudyRunnerTest do
                2
              ]
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
+    assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> :json.encode()
              |> IO.iodata_to_binary()
              |> :json.decode()
-             |> OrbitalDynamics.Schema.validate_artifact(contract: "result_artifact.v1")
+             |> OrbitalDynamics.Schema.validate_artifact(contract: "result_artifact.v2")
   end
 
   test "rejects invalid failed-scenario retry reports" do

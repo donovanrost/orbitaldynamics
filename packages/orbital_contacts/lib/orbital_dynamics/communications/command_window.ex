@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   alias OrbitalDynamics.Communications.StationCalendar
   alias OrbitalDynamics.Policy
 
-  @schema_contract "command_window_report.v1"
+  @schema_contract "command_window_report.v2"
   @window_directions ~w(command tracking uplink health_check)
   @window_activity_types ~w(command tracking health_check)
   @unavailable_aliases ["outage", "down", "offline"]
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
         :command_window_activity_types,
         :required_operator_action,
         :operator_action_reason,
-        :cadence_import_status,
+        :scheduler_handoff_status,
         :execution_boundary,
         :timeline_identity,
         :timeline_integrity_review,
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   end
 
   @doc """
-  Builds a `command_window_report.v1` from planned activities.
+  Builds a `command_window_report.v2` from planned activities.
   """
   def report(command_window_report)
 
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
     do:
       raise(
         ArgumentError,
-        "command window report must be a command_window_report.v1 map or activities must be a list"
+        "command window report must be a command_window_report.v2 map or activities must be a list"
       )
 
   def report(activities, opts) when is_list(activities) do
@@ -394,8 +394,8 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       "exclusivity_violation_timeline_ids" => row["exclusivity_violation_timeline_ids"],
       "exclusivity_violation_group" => row["exclusivity_violation_group"],
       "execution_boundary" => row["execution_boundary"],
-      "cadence_import_status" => row["cadence_import_status"],
-      "cadence_import_type" => row["cadence_import_type"],
+      "scheduler_handoff_status" => row["scheduler_handoff_status"],
+      "scheduler_handoff_type" => row["scheduler_handoff_type"],
       "dependency_activity_ids" => row_context_value(row, "dependency_activity_ids"),
       "dependency_timeline_ids" => row_context_value(row, "dependency_timeline_ids"),
       "exclusive_with_activity_ids" => row_context_value(row, "exclusive_with_activity_ids"),
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
       "source_window_id" => row["source_window_id"],
       "source_window_type" => row["source_window_type"],
       "has_source_window" => row["has_source_window"],
-      "has_cadence_import" => row["has_cadence_import"],
+      "has_scheduler_handoff" => row["has_scheduler_handoff"],
       "timeline_identity" => row["timeline_identity"],
       "invalid_activity_input" => row["invalid_activity_input"],
       "invalid_activity_input_reason" => row["invalid_activity_input_reason"],
@@ -1147,8 +1147,8 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
           "station_reserved_by" => row["station_reserved_by"],
           "station_reservation_status" => row["station_reservation_status"],
           "station_reservation_match_status" => row["station_reservation_match_status"],
-          "cadence_import_status" => row["cadence_import_status"],
-          "cadence_import_type" => row["cadence_import_type"],
+          "scheduler_handoff_status" => row["scheduler_handoff_status"],
+          "scheduler_handoff_type" => row["scheduler_handoff_type"],
           "timeline_integrity_status" => row["timeline_integrity_status"],
           "timeline_integrity_issue_count" => row["timeline_integrity_issue_count"],
           "timeline_integrity_issue_types" => row["timeline_integrity_issue_types"],
@@ -1170,7 +1170,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
           "source_window_id" => row["source_window_id"],
           "source_window_type" => row["source_window_type"],
           "has_source_window" => row["has_source_window"],
-          "has_cadence_import" => row["has_cadence_import"],
+          "has_scheduler_handoff" => row["has_scheduler_handoff"],
           "timeline_identity" => row["timeline_identity"]
         })
         |> Encoding.compact_map()
@@ -1477,7 +1477,7 @@ defmodule OrbitalDynamics.Communications.CommandWindow do
   end
 
   defp station_calendar_review_supersedable_actions do
-    no_review_actions() ++ ["prepare_cadence_import"]
+    no_review_actions() ++ ["prepare_scheduler_handoff"]
   end
 
   defp context_value(row, field), do: get_in(row, ["activity_context", field])

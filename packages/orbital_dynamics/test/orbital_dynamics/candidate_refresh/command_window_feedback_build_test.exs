@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CommandWindowFeedbackBuildTest do
              "source_command_window_required_operator_action_counts"
            ]) == %{"review_terminal_activity_exception" => 1.0}
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

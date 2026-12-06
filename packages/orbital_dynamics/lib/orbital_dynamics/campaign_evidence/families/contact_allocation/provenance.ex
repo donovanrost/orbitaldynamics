@@ -483,7 +483,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Provenance
       name: "contact_allocation",
       replay: %{
         assumptions: ["contact_allocation", "candidate_selection", :import_approval],
-        contract: "contact_allocation_report.v1",
+        contract: "contact_allocation_report.v2",
         steps: [
           {:fun, &source_counts/2},
           {:copy, Enum.map(@schema_contract_fields, &{&1, :value})},

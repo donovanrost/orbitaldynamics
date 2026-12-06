@@ -25,5 +25,5 @@
   },
   "description" => "Block high-risk resource and downlink branches; review all approval requirements.",
   "id" => "conservative_ops_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

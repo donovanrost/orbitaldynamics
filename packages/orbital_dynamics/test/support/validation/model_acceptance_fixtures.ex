@@ -20,12 +20,12 @@ defmodule OrbitalDynamics.Validation.ModelAcceptanceFixtures do
   end
 
   def validation_safety_case_summary_fixture_observations do
-    "validation_safety_case_summary.v1"
+    "validation_safety_case_summary.v2"
     |> Evidence.artifact_observations(validation_safety_case_summary_fixture())
   end
 
   def validation_safety_case_summary_fixture do
-    read_json!("study_results/validation_safety_case_summary_v1.json")
+    read_json!("study_results/validation_safety_case_summary_v2.json")
   end
 
   defp read_json!(path) do

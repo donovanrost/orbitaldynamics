@@ -86,7 +86,7 @@ Normalization happens before branch-local candidate refresh, resource filtering,
 
 Downlink-demand feedback derives its own strategy branch and carries required-demand evidence into refreshed downlink scoring and branch risk rows. Branch-local downlink-demand context also carries collection, product, payload, instrument, target, latency, source-activity, and trust-boundary evidence into branch-generated downlink candidates. Therefore objective-satisfaction collection-latency replay does not lose provider scoping before V2 repair tries to stage a replacement.
 
-Branch risk indicators, branch-comparison rows, selected-recommendation risk-driver rows, operator-review rows, and Cadence import manifest rows flatten the same scoped downlink completion evidence for review/import routing without reopening raw branch events.
+Branch risk indicators, branch-comparison rows, selected-recommendation risk-driver rows, operator-review rows, and scheduler handoff manifest rows flatten the same scoped downlink completion evidence for review/import routing without reopening raw branch events.
 
 ### Collection-latency derivation
 
@@ -101,13 +101,13 @@ Collection-latency derivation now treats the following as no-collected-data case
 
 Priority-commitment branch derivation and objective-satisfaction summaries now honor explicit `target_id`, `target_ids`, and `required_target_ids` selectors. List-scoped commitments generate per-target branch refreshes without counting the commitment row ID as a required target. Inline target specs are carried into branch refresh when no separate target catalog row is present.
 
-Priority-commitment scoring now measures required, planned, and missing observation counts, so a target with a `required_count` above one is not treated as satisfied by a single selected observation. Branch-comparison, operator-review, and Cadence-import rows flatten those required/planned/missing observation counts plus the priority-commitment ratio for adapter routing.
+Priority-commitment scoring now measures required, planned, and missing observation counts, so a target with a `required_count` above one is not treated as satisfied by a single selected observation. Branch-comparison, operator-review, and scheduler-handoff rows flatten those required/planned/missing observation counts plus the priority-commitment ratio for adapter routing.
 
 ### Target-revisit and target-observation derivation
 
 Target-revisit and target-observation branch derivation uses the same explicit target-selector and inline target-spec handling, while keeping distinct branch IDs, labels, and strategic-addition repair reasons for `target_revisit` versus `target_observation` objectives. Campaign `target_commitment` rows use the shared target-observation alias contract at direct CandidateRefresh, mission-objective, and objective-satisfaction replay boundaries; V3 decision events and repair reasons are canonical `target_observation`, while standalone candidate evidence retains the supplied label for audit.
 
-Multiple scoped objectives for the same target keep disambiguated branch IDs plus base-branch lineage in branch metadata. Branch-comparison, operator-review, and Cadence-import rows flatten that target-branch lineage so adapter queues can route scoped target futures without reopening branch internals.
+Multiple scoped objectives for the same target keep disambiguated branch IDs plus base-branch lineage in branch metadata. Branch-comparison, operator-review, and scheduler-handoff rows flatten that target-branch lineage so adapter queues can route scoped target futures without reopening branch internals.
 
 ## Branch feedback scoring and comparison rows
 
@@ -115,7 +115,7 @@ Branch feedback score/risk fields use the same branch-local feedback merge, so b
 
 Strategy branch events preserve numeric what-if feedback inputs for audit, while executable schema validation bounds station-throughput plus contact, command, observation, and maneuver success factors to the same unit interval as refreshed candidate rows.
 
-Link-capacity pressure branches also carry prior realized `actual_downlink_completion_ratio` into branch-comparison, operator-review, and Cadence-import rows, so adapter queues can see whether the pressure came from selected-capacity planning shortfall, realized delivery shortfall, or both.
+Link-capacity pressure branches also carry prior realized `actual_downlink_completion_ratio` into branch-comparison, operator-review, and scheduler-handoff rows, so adapter queues can see whether the pressure came from selected-capacity planning shortfall, realized delivery shortfall, or both.
 
 Branch-comparison rows keep the applied success confidence in that same unit interval.
 
@@ -155,11 +155,11 @@ Direct candidate-refresh resource summaries normalize trimmed case-insensitive `
 
 The same branch-local refresh route as planning-grade projected resource pressure (with report or wrapper trust provenance) can be driven by:
 
-- Prior source and canonical repair or plan `resource_projection_report.v1` pressure rows.
-- `resource_projection_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, or mission-state `source_result_artifact` / `result_artifact` wrappers.
-- Resource-projection rows preserved in operator-review packages or Cadence-import manifests.
+- Prior source and canonical repair or plan `resource_projection_report.v2` pressure rows.
+- `resource_projection_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, or mission-state `source_result_artifact` / `result_artifact` wrappers.
+- Resource-projection rows preserved in operator-review packages or scheduler-handoff manifests.
 
-Prior source, canonical, and result-artifact-embedded `station_calendar_report.v1` affected-contact and provider-contention rows can likewise drive branch-local station outage, reservation, and reduced-capacity refreshes without re-entering the provider calendar interval by hand.
+Prior source, canonical, and result-artifact-embedded `station_calendar_report.v2` affected-contact and provider-contention rows can likewise drive branch-local station outage, reservation, and reduced-capacity refreshes without re-entering the provider calendar interval by hand.
 
 `operational_feedback.resource_availability_overrides` can drive branch-local payload/antenna availability refreshes through the resource filter. Spacecraft-level degraded/unavailable feedback can derive a `degraded_spacecraft` branch event that suppresses incompatible generated candidates while lowering branch-comparison spacecraft, payload, and antenna availability according to the event's incompatible activity types.
 
@@ -184,9 +184,9 @@ Branch-comparison rows also lift resource-projection source-quality and trust-bo
 
 Contact-success and station-throughput feedback scoring applies to native downlinks and direction-`downlink` `planned_contact` rows selected by branch repair. It falls back to branch-generated source candidates when a refresh branch has not selected those contacts into the repaired activity list yet.
 
-Branch-comparison, operator-review, and Cadence-import rows expose the corresponding feedback activity source so reviewers can distinguish selected plan activities from refresh-only source candidates.
+Branch-comparison, operator-review, and scheduler-handoff rows expose the corresponding feedback activity source so reviewers can distinguish selected plan activities from refresh-only source candidates.
 
-The exported JSON Schema now exposes the known nested operational-feedback maps and branch rows. Operator-review/Cadence-import rows preserve those branch-comparison feedback factor source labels plus raw observation provider results while still allowing future feedback or branch context keys.
+The exported JSON Schema now exposes the known nested operational-feedback maps and branch rows. Operator-review/scheduler-handoff rows preserve those branch-comparison feedback factor source labels plus raw observation provider results while still allowing future feedback or branch context keys.
 
 ### Sparse realized-row identity matching
 
@@ -226,13 +226,13 @@ Explicit branch-authored scalar feedback preserves the declared raw scalar, weig
 
 Strategic additions staged from those branch events also carry the event `feedback_source`, `feedback_scope`, `trust_boundary`, source activity/timeline identity, and derivation reasons in their feasibility evidence. The generated approval-requirement `activity_context` exposes the same fields, so operator review can audit why the candidate was inserted without rejoining against branch events.
 
-Branch-comparison, operator-review, and Cadence-import rows also expose row-derived `branch_event_trust_boundary_status_counts` for those event drivers. Executable validation checks that the declared and missing counts use only those two status keys and add up to `branch_event_count`.
+Branch-comparison, operator-review, and scheduler-handoff rows also expose row-derived `branch_event_trust_boundary_status_counts` for those event drivers. Executable validation checks that the declared and missing counts use only those two status keys and add up to `branch_event_count`.
 
 Command feedback still requires selected command or health-check activities to scope the event.
 
-## `strategy_recommendation.v1` exports
+## `strategy_recommendation.v2` exports
 
-`strategy_recommendation.v1` exports nested ranked branch ID arrays, tradeoff rows, risk rows, explanation rows, feedback factor activity-source provenance, and approval-requirement rows, so downstream review tooling can inspect recommendation rationale and approval boundaries without treating those fields as free-form lists.
+`strategy_recommendation.v2` exports nested ranked branch ID arrays, tradeoff rows, risk rows, explanation rows, feedback factor activity-source provenance, and approval-requirement rows, so downstream review tooling can inspect recommendation rationale and approval boundaries without treating those fields as free-form lists.
 
 `branch_event_summary` explanation rows expose, with executable type checks:
 
@@ -245,17 +245,17 @@ Command feedback still requires selected command or health-check activities to s
 
 ### Resource-pressure explanation rows
 
-Resource-pressure explanation rows preserve first-pressure activity, direction, ground-station, station-calendar entry, provider, provider-entry, and resource availability status/type evidence when the selected recommendation is driven by projected resource pressure. Operator-review and Cadence-import recommendation rows flatten that resource-pressure status/type and first-pressure-kind context for adapter routing.
+Resource-pressure explanation rows preserve first-pressure activity, direction, ground-station, station-calendar entry, provider, provider-entry, and resource availability status/type evidence when the selected recommendation is driven by projected resource pressure. Operator-review and scheduler-handoff recommendation rows flatten that resource-pressure status/type and first-pressure-kind context for adapter routing.
 
 ## Policy surfaces and approval enums
 
-`campaign_strategy.v3.recommendation` exports the same nested recommendation shape. Recommendation `approval_status` is constrained to the policy classification enum. `campaign_strategy.v3.strategy_policy` exports string-keyed numeric scoring-weight fields instead of an opaque object.
+`campaign_strategy.v4.recommendation` exports the same nested recommendation shape. Recommendation `approval_status` is constrained to the policy classification enum. `campaign_strategy.v4.strategy_policy` exports string-keyed numeric scoring-weight fields instead of an opaque object.
 
-The embedded `campaign_strategy.v3.approval_policy` exports the same typed approval-rule surface as `policy_bundle.v1`, including schema-constrained policy-classification selectors. `campaign_repair.v2.approval_policy` uses the same nested approval-policy schema, so repair-time approval rules are checked before Cadence-facing review or import.
+The embedded `campaign_strategy.v4.approval_policy` exports the same typed approval-rule surface as `policy_bundle.v2`, including schema-constrained policy-classification selectors. `campaign_repair.v3.approval_policy` uses the same nested approval-policy schema, so repair-time approval rules are checked before scheduler-facing review or import.
 
 ### Policy-decision shape
 
-Embedded V2 repair and V3 branch `policy_decision` objects also export the same policy-decision classification, rule-match, escalation, and model-limit shape as standalone `policy_decision.v1`. Direct row-level policy decisions use that same canonical policy-decision shape instead of opaque objects in these schemas:
+Embedded V2 repair and V3 branch `policy_decision` objects also export the same policy-decision classification, rule-match, escalation, and model-limit shape as standalone `policy_decision.v2`. Direct row-level policy decisions use that same canonical policy-decision shape instead of opaque objects in these schemas:
 
 - link-capacity
 - contact-allocation
@@ -271,15 +271,15 @@ Embedded V2 repair and V3 branch `policy_decision` objects also export the same 
 
 ### Source-evidence snapshots
 
-Operator-review package rows and Cadence import manifest rows keep `source_policy_decision` as optional snapshot evidence, but its known fields now expose the same schema-constrained policy classification, schema-contract, rule-match, escalation, and count surface.
+Operator-review package rows and scheduler handoff manifest rows keep `source_policy_decision` as optional snapshot evidence, but its known fields now expose the same schema-constrained policy classification, schema-contract, rule-match, escalation, and count surface.
 
 Their `source_policy_escalation` snapshots likewise expose schema-constrained classification, authority, queue/role/level, rule ID, and SLA fields without turning the source evidence into executable workflow.
 
 ## Standalone fixtures and wrappers
 
-The standalone `strategy_recommendation_v1.json` fixture keeps that Cadence-facing import surface lintable without requiring consumers to load a full V3 strategy artifact.
+The standalone `strategy_recommendation_v2.json` fixture keeps that scheduler-facing import surface lintable without requiring consumers to load a full V3 strategy artifact.
 
-`strategy_branch.v1` is also exported as a standalone wrapper around the V3 branch row shape, preserving:
+`strategy_branch.v2` is also exported as a standalone wrapper around the V3 branch row shape, preserving:
 
 - Branch probability.
 - Numeric score terms.

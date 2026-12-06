@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
     assert {:ok, fixture} =
              Evidence.reference_fixture("fixture.artifact.campaign_plan.leo_constellation_v1")
 
-    assert fixture["model_id"] == "artifact.campaign_plan.v1"
+    assert fixture["model_id"] == "artifact.campaign_plan.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert {:ok, report} =
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
                "fixture.artifact.result_artifact.leo_constellation_campaign"
              )
 
-    assert fixture["model_id"] == "artifact.result_artifact.v1"
+    assert fixture["model_id"] == "artifact.result_artifact.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert {:ok, report} =
@@ -90,9 +90,9 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     artifact = result_artifact_fixture()
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
+    assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              Schema.validate_artifact(artifact,
-               schema_contract: "result_artifact.v1"
+               schema_contract: "result_artifact.v2"
              )
 
     stale_payload_top_level_count =
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_payload_top_level_count_report} =
              Schema.validate_artifact(stale_payload_top_level_count,
-               schema_contract: "result_artifact.v1"
+               schema_contract: "result_artifact.v2"
              )
 
     assert Enum.any?(
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_payload_sections_report} =
              Schema.validate_artifact(stale_payload_sections,
-               schema_contract: "result_artifact.v1"
+               schema_contract: "result_artifact.v2"
              )
 
     assert Enum.any?(
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, invalid_payload_section_bytes_report} =
              Schema.validate_artifact(invalid_payload_section_bytes,
-               schema_contract: "result_artifact.v1"
+               schema_contract: "result_artifact.v2"
              )
 
     assert Enum.any?(
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
     for {fixture_id, _artifact, observations, stale_field, stale_value} <- fixtures do
       assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-      assert fixture["model_id"] == "artifact.result_artifact.v1"
+      assert fixture["model_id"] == "artifact.result_artifact.v2"
       assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
       assert {:ok, verification} =
@@ -225,7 +225,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
     assert {:ok, fixture} =
              Evidence.reference_fixture("fixture.artifact.campaign_repair.leo_constellation_v2")
 
-    assert fixture["model_id"] == "artifact.campaign_repair.v2"
+    assert fixture["model_id"] == "artifact.campaign_repair.v3"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert {:ok, report} =
@@ -238,13 +238,13 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
     assert Enum.all?(report["checks"], &(&1["status"] == "pass"))
   end
 
-  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
   test "verifies curated strategy artifact reference fixtures" do
     assert {:ok, fixture} =
              Evidence.reference_fixture("fixture.artifact.campaign_strategy.leo_constellation_v3")
 
-    assert fixture["model_id"] == "artifact.campaign_strategy.v3"
+    assert fixture["model_id"] == "artifact.campaign_strategy.v4"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
@@ -320,7 +320,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(artifact, schema_contract: "campaign_strategy.v3")
+             Schema.validate_artifact(artifact, schema_contract: "campaign_strategy.v4")
 
     stale_policy_decision_count =
       put_in(
@@ -331,7 +331,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_count_report} =
              Schema.validate_artifact(stale_policy_decision_count,
-               schema_contract: "campaign_strategy.v3"
+               schema_contract: "campaign_strategy.v4"
              )
 
     assert Enum.any?(
@@ -357,7 +357,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_safety_case_event_report} =
              Schema.validate_artifact(stale_validation_safety_case_event,
-               schema_contract: "campaign_strategy.v3"
+               schema_contract: "campaign_strategy.v4"
              )
 
     assert Enum.any?(
@@ -383,7 +383,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_safety_case_action_report} =
              Schema.validate_artifact(stale_validation_safety_case_action,
-               schema_contract: "campaign_strategy.v3"
+               schema_contract: "campaign_strategy.v4"
              )
 
     assert Enum.any?(
@@ -411,7 +411,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_safety_case_status_report} =
              Schema.validate_artifact(stale_validation_safety_case_status,
-               schema_contract: "campaign_strategy.v3"
+               schema_contract: "campaign_strategy.v4"
              )
 
     assert Enum.any?(
@@ -443,7 +443,7 @@ defmodule OrbitalDynamics.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, missing_safety_case_evidence_status_report} =
              Schema.validate_artifact(missing_validation_safety_case_evidence_status,
-               schema_contract: "campaign_strategy.v3"
+               schema_contract: "campaign_strategy.v4"
              )
 
     assert Enum.any?(

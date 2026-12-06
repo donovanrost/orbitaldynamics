@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
                "contact_allocation_report" => %{
                  "paths" => ["source_contact_allocation_station_pressure_summary"],
                  "station_pressure_summary_schema_contract" =>
-                   "contact_allocation_station_pressure_summary.v1"
+                   "contact_allocation_station_pressure_summary.v2"
                }
              }
            } = CandidateRefresh.source_report_summary(refresh)
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
              },
              "station_pressure_availability_counts" => %{"reserved" => 1},
              "station_pressure_summary_schema_contract" =>
-               "contact_allocation_station_pressure_summary.v1",
+               "contact_allocation_station_pressure_summary.v2",
              "branch_local_contact_allocation_pressure" => true,
              "branch_local_station_pressure" => true,
              "assumptions" => %{
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
            } = CandidateRefresh.contact_allocation_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -146,11 +146,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
 
   test "contact allocation source summary rederives stale station-pressure provenance counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "station_pressure_contact_count" => 99,
@@ -239,11 +239,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
 
   test "station-pressure replay correlates parent routes and local counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "station_pressure_contact_count" => 99,
@@ -448,11 +448,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
 
   test "undersized station-pressure counts do not suppress parent identity routes" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "station_pressure_ground_station_counts" => %{"equator_prime" => 1},
             "station_pressure_contact_ids_by_ground_station" => %{
@@ -513,11 +513,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
 
   test "contact allocation replay treats explicit empty station-pressure maps as zero counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "station_pressure_contact_count" => 99,
@@ -640,9 +640,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
     }
 
     %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "model" => "artifact_only_contact_allocation_station_pressure_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.contact_allocation_station_pressure_summary",
       "input_contact_count" => 2,
       "station_pressure_contact_count" => 1,
@@ -673,7 +673,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureRepla
       "review_rows" => [station_pressure_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_station_pressure_summary"
       },
       "provenance" => %{"trust_boundary" => "station_pressure_fixture"}

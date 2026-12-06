@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionBuil
              }
            } = get_in(artifact, ["provenance", "source_reports", "station_calendar_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionBuil
 
     assert capacity_pack_capacity_fraction == 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionBuil
              }
            ] = artifact["contact_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -392,7 +392,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarProviderContentionBuil
 
   defp station_calendar_provider_contention_report do
     %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [],
       "provider_calendar_contention_groups" => [
         %{

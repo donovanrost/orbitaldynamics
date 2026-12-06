@@ -1,14 +1,14 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "candidate refresh source station calendar reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:station_calendar_review:001",
       "source_station_calendar_report" => %{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "affected_contacts" => [
           %{
             "contact_id" => "dl_station_unavailable",
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:station_calendar_review:001",
              "review_count" => 2,
              "station_calendar_review_count" => 2
@@ -114,15 +114,15 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
                    "candidate_refresh.source_station_calendar_report.provider_calendar_contention_groups")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh station calendar precedence summaries become operator review rows" do
-    summary = study_result_fixture("station_calendar_precedence_summary_v1.json")
+    summary = study_result_fixture("station_calendar_precedence_summary_v2.json")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:station_calendar_precedence_summary:001",
       "source_station_calendar_precedence_summary" => summary
     }
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:station_calendar_precedence_summary:001",
              "review_count" => 1,
              "station_calendar_review_count" => 1
@@ -163,8 +163,8 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
                  "no_conflict_resolution"
                ],
                "source_station_calendar_precedence_summary" => %{
-                 "schema_contract" => "station_calendar_precedence_summary.v1",
-                 "source_summary_schema_contract" => "station_calendar_precedence_summary.v1",
+                 "schema_contract" => "station_calendar_precedence_summary.v2",
+                 "source_summary_schema_contract" => "station_calendar_precedence_summary.v2",
                  "source_summary_model" => "artifact_only_station_calendar_precedence_summary",
                  "assumptions" => %{
                    "execution_boundary" => "artifact_only_no_provider_reservation",
@@ -174,10 +174,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
              }
            ] = package["rows"]
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:station_calendar_precedence_summary:001",
              "row_count" => 1,
              "source_review_type_counts" => %{"station_calendar_review" => 1},
@@ -192,28 +192,28 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
                  "source" => "candidate_refresh.source_station_calendar_precedence_summary",
                  "station_calendar_precedence_review_status" => "review_required",
                  "source_station_calendar_precedence_summary" => %{
-                   "schema_contract" => "station_calendar_precedence_summary.v1"
+                   "schema_contract" => "station_calendar_precedence_summary.v2"
                  }
                }
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
   test "candidate refresh result artifact station calendar precedence summaries become review rows" do
-    summary = study_result_fixture("station_calendar_precedence_summary_v1.json")
+    summary = study_result_fixture("station_calendar_precedence_summary_v2.json")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_station_calendar_precedence_summary:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_station_calendar_precedence_summary" => summary,
           "station_calendar_precedence_summary" => summary
         }
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_station_calendar_precedence_summary:001",
              "review_count" => 2,
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
                "candidate_refresh.source_result_artifact[0].station_calendar_precedence_summary",
              "station_calendar_precedence_reserved_under_higher_precedence_contact_count" => 1,
              "source_station_calendar_precedence_summary" => %{
-               "source_summary_schema_contract" => "station_calendar_precedence_summary.v1",
+               "source_summary_schema_contract" => "station_calendar_precedence_summary.v2",
                "model_limits" => [
                  "declared_data_only",
                  "no_network_calls",
@@ -257,18 +257,18 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
                    "candidate_refresh.source_result_artifact[0].station_calendar_precedence_summary")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact station calendar reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_station_calendar_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "station_calendar_report" => %{
-          "schema_contract" => "station_calendar_report.v1",
+          "schema_contract" => "station_calendar_report.v2",
           "affected_contacts" => [
             %{
               "contact_id" => "dl_wrapped_station_unavailable",
@@ -320,7 +320,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_station_calendar_review:001",
              "review_count" => 2,
              "station_calendar_review_count" => 2
@@ -372,7 +372,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationCalendarTest do
                    "candidate_refresh.source_result_artifact.station_calendar_report.provider_calendar_contention_groups")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

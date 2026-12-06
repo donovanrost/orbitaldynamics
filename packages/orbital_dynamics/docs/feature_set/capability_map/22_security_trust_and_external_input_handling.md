@@ -8,7 +8,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 - Study manifests are decoded from JSON, and constructors perform basic domain validation.
 - `mix orbital.study.lint` validates manifests without running propagation.
-- `mix orbital_dynamics.manifest.schema.export` writes the `study_manifest.v1` JSON Schema for external tooling, including nested candidate-refresh input fields.
+- `mix orbital_dynamics.manifest.schema.export` writes the `study_manifest.v2` JSON Schema for external tooling, including nested candidate-refresh input fields.
 - Manifest lint can emit a JSON validation report with stable error codes, paths, messages, executable-validator metadata, export-command metadata, and supported value lists.
 
 ### Orbit-data import provenance and trust boundaries
@@ -41,7 +41,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 ### No-network policy and result-artifact validation
 
 - Study run assumptions and metadata declare that planning runs make no hidden network calls unless external providers are explicitly configured.
-- `result_artifact.v1` validation rejects:
+- `result_artifact.v2` validation rejects:
   - hidden network calls under offline/no-network policy;
   - negative or mismatched provider counts;
   - explicit provider rows without stable provider IDs.
@@ -63,13 +63,13 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 - Provider-shaped `realized_activity.v1` rows that declare provider or adapter identity must also declare external identity and trust boundary before they pass import-gate validation.
 - Realized rows expose actual start/end timing, completion fraction, reason, and received/ingested timestamps through the standalone schema, with executable completion-fraction bounds.
 - Realized rows can declare provider-shaped `target`, `station`, `ground_station`, `spacecraft`, and `satellite` objects, whose nested identity fields are covered by JSON Schema and stable-ID validation.
-- **Nested Cadence import metadata** applies the same adapter/provider trust-boundary rule when adapter context is present.
+- **Nested scheduler handoff metadata** applies the same adapter/provider trust-boundary rule when adapter context is present.
 
-### Cadence import metadata trust boundaries
+### scheduler handoff metadata trust boundaries
 
-- **Proposed-contact** Cadence import metadata that declares provider or adapter identity must declare a direct or provenance-supplied trust boundary.
-- **Nested activity-context** Cadence import metadata preserves partial activity identity but applies the same adapter/provider trust-boundary rule when adapter context is present.
-- Generated Cadence import manifest rows preserve that adapter/provider trust context for downstream import gates.
+- **Proposed-contact** scheduler handoff metadata that declares provider or adapter identity must declare a direct or provenance-supplied trust boundary.
+- **Nested activity-context** scheduler handoff metadata preserves partial activity identity but applies the same adapter/provider trust-boundary rule when adapter context is present.
+- Generated scheduler handoff manifest rows preserve that adapter/provider trust context for downstream import gates.
 
 ### Station-calendar provider inputs
 
@@ -79,7 +79,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 ### Resource summary and projection rows
 
 - `resource_summary.v1` rows preserve declared or provenance-supplied trust boundaries as schema-visible fields while remaining planning-grade external summaries.
-- Resource filter/projection rows expose declared-vs-missing trust-boundary status counts while carrying row-level resource trust provenance through approval, operator-review, and Cadence import contexts.
+- Resource filter/projection rows expose declared-vs-missing trust-boundary status counts while carrying row-level resource trust provenance through approval, operator-review, and scheduler handoff contexts.
 
 ### Policy-adapter bundles
 
@@ -92,8 +92,8 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 ### Realized-feedback trust boundaries
 
-- Timeline-feedback, operator-review, and Cadence-import rows that declare realized provider, adapter, or adapter-version metadata now require `realized_trust_boundary` or `realized_provenance.trust_boundary` before schema validation accepts that external feedback context.
-- Standalone `realized_activity.v1` and `realized_state_snapshot.v1` activity rows now expose and enforce the same provider feedback boundary in exported JSON Schema and executable validation, requiring `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary` whenever provider, adapter, adapter-version, or external-ID metadata is declared.
+- Timeline-feedback, operator-review, and scheduler-handoff rows that declare realized provider, adapter, or adapter-version metadata now require `realized_trust_boundary` or `realized_provenance.trust_boundary` before schema validation accepts that external feedback context.
+- Standalone `realized_activity.v1` and `realized_state_snapshot.v2` activity rows now expose and enforce the same provider feedback boundary in exported JSON Schema and executable validation, requiring `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary` whenever provider, adapter, adapter-version, or external-ID metadata is declared.
 
 ### Reconciliation stable-ID guards
 
@@ -112,7 +112,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
   orbit-data import adapters stamp input format, adapter, trust-boundary, and
   no-network-access provenance, and one orbit-data plus one provider-table file
   boundary enforce exact-byte SHA-256 identity before consumption.
-- Broader mission-state, provider, policy, and Cadence file inputs; declaring
+- Broader mission-state, provider, policy, and the scheduler file inputs; declaring
   authority; backend trust; and unsafe/ambiguous input rejection policies remain
   incomplete.
 - Result-artifact `external_provider_policy` rows now require direct or provenance-supplied trust boundaries when external providers are explicitly configured.

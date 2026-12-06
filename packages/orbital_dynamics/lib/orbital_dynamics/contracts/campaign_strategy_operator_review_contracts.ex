@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyOperatorReviewContracts do
     |> validate_equal(
       "$.operator_review_package.source_artifact_type",
       package["source_artifact_type"],
-      "campaign_strategy.v3",
+      "campaign_strategy.v4",
       "must identify the enclosing CampaignStrategy artifact type"
     )
     |> validate_equal(

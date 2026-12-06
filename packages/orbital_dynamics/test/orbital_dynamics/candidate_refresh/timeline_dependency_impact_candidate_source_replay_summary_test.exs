@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactCandidateSour
 
   test "timeline dependency impact replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_dependency_impact_summary" => %{
-              "contract" => "timeline_dependency_impact_summary.v1",
+              "contract" => "timeline_dependency_impact_summary.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactCandidateSour
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_dependency_impact_summary"
 
-    assert summary["contract"] == "timeline_dependency_impact_summary.v1"
+    assert summary["contract"] == "timeline_dependency_impact_summary.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactCandidateSour
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "timeline_dependency_impact_summary" => %{
-            "contract" => "timeline_dependency_impact_summary.v1",
+            "contract" => "timeline_dependency_impact_summary.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -129,13 +129,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactCandidateSour
 
   test "timeline dependency impact replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_dependency_impact_summary" => %{},
             "timeline_diff_report" => %{
-              "contract" => "timeline_diff_report.v1",
+              "contract" => "timeline_diff_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_timeline_diff_report"
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactCandidateSour
       "provenance" => %{
         "source_reports" => %{
           "timeline_dependency_impact_summary" => %{
-            "contract" => "timeline_dependency_impact_summary.v1",
+            "contract" => "timeline_dependency_impact_summary.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_timeline_dependency_impact_summary"],
@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactCandidateSour
 
   test "timeline dependency impact replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactCandidateSour
       "provenance" => %{
         "source_reports" => %{
           "timeline_dependency_impact_summary" => %{
-            "contract" => "timeline_dependency_impact_summary.v1",
+            "contract" => "timeline_dependency_impact_summary.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_timeline_dependency_impact_summary"],

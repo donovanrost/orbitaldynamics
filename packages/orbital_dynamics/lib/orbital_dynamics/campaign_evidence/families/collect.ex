@@ -28,8 +28,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Collect do
   alias OrbitalDynamics.CandidateRefresh.ResultArtifactTrustBoundary
 
   @families %{
-    cadence_import_manifest:
-      OrbitalDynamics.CampaignEvidence.Families.CadenceImportManifest.Collect,
+    scheduler_handoff_manifest:
+      OrbitalDynamics.CampaignEvidence.Families.SchedulerHandoffManifest.Collect,
     candidate_diff: OrbitalDynamics.CampaignEvidence.Families.CandidateDiff.Collect,
     candidate_rejection: OrbitalDynamics.CampaignEvidence.Families.CandidateRejection.Collect,
     command_window: OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Collect,
@@ -100,10 +100,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Collect do
     Profile.new(
       scopes: ["accepted_planning_state", "mission_state"],
       artifact_keys: ["source_result_artifact", "result_artifact"],
-      artifact_contract: "result_artifact.v1",
+      artifact_contract: "result_artifact.v2",
       container_kinds: [
         {"operator_review_package", &package_row?/2},
-        {"cadence_import_manifest", &manifest_row?/2}
+        {"scheduler_handoff_manifest", &manifest_row?/2}
       ],
       inherit: &ResultArtifactTrustBoundary.inherit/2
     )

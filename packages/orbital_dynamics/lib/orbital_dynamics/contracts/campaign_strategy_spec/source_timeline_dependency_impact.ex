@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceTimelineDep
           "monitor_activity",
           "none_locked_activity",
           "none_terminal_activity",
-          "prepare_cadence_import",
+          "prepare_scheduler_handoff",
           "resolve_blocked_activity",
           "resolve_contact_conflict",
           "resolve_rejected_activity",
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceTimelineDep
           "review_command_contact",
           "review_duplicate_timeline_identity",
           "review_invalid_activity_input",
-          "review_invalid_cadence_import",
+          "review_invalid_scheduler_handoff",
           "review_terminal_activity_exception",
           "review_timeline_integrity"
         ]),

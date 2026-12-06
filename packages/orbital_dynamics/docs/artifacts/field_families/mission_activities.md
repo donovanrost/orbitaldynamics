@@ -92,7 +92,7 @@ no-authority assumptions, and generated summaries pin the Timeline
 `model_limits` boundary.
 Those compact precondition summaries now route through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/1` as
+`OrbitalDynamics.scheduler_handoff_manifest/1` as
 `timeline_activity_precondition_review` handoffs. Review/import rows preserve
 the summary precondition status, counts, typed rows, dependency/exclusivity
 arrays, duplicate dependency/exclusivity evidence, `allow_overlap`,
@@ -101,20 +101,20 @@ directly or through CandidateRefresh direct/result artifact wrappers.
 Operational timeline review/import handoffs also preserve row-derived
 precondition status, counts, type arrays, and typed precondition rows from the
 source operational timeline row; schema validation rejects stale copied
-precondition values across `source_operational_timeline` and Cadence
+precondition values across `source_operational_timeline` and the scheduler
 `source_review_row` boundaries.
 Operational timeline review rows also lift template-derived
 `setup_duration_s`, `cooldown_duration_s`, `telemetry_confirmation_required`,
 and `telemetry_confirmation_status` fields to top-level adapter metadata while
 preserving the same values in the source activity context.
-Existing `operational_timeline_report.v1` artifacts are accepted as idempotent
+Existing `operational_timeline_report.v2` artifacts are accepted as idempotent
 inputs by the operational timeline report facade when queues already hold the
 root timeline artifact.
 `Timeline.capabilities/0` publishes the same status and approval alias maps as
 string-keyed values for raw timeline-map adapters, and advertises the compact
-`timeline_activity_state.v1` planned/realized state facade alongside the
+`timeline_activity_state.v2` planned/realized state facade alongside the
 single-activity status, approval, and lifecycle-state handoffs.
-The same capability surface now declares `candidate_rejection_report.v1`, its
+The same capability surface now declares `candidate_rejection_report.v2`, its
 canonical rejection reasons, and review actions. The report keeps candidate,
 timeline, activity, source-window, rejected/not-rejected, reason-count,
 reviewability, violated-constraint, margin, and activity-context fields together
@@ -124,7 +124,7 @@ action so review queues can route `review_candidate_rejection` work without
 scanning every row or granting approval/import authority.
 Generated reports publish a four-item `model_limits` list that runtime
 validation and schema export pin for handoff queues.
-Existing `candidate_rejection_report.v1` artifacts are accepted as idempotent
+Existing `candidate_rejection_report.v2` artifacts are accepted as idempotent
 inputs by the candidate-rejection report facade when queues already hold the
 standalone explanation artifact.
 Reduced station-capacity rejection metadata includes the same
@@ -173,8 +173,8 @@ activities as provider-calendar review context without creating, extending,
 approving, or importing those reservations.
 Nested source-station-calendar availability/status evidence also derives
 station unavailable and reserved rejection reasons for generated candidates.
-Reviewable rejected rows can now be lifted into `operator_review_package.v1`
-`candidate_rejection_review` rows and `cadence_import_manifest.v1`
+Reviewable rejected rows can now be lifted into `operator_review_package.v2`
+`candidate_rejection_review` rows and `scheduler_handoff_manifest.v2`
 `review_candidate_rejection` rows without approving, selecting, or importing the
 candidate.
 Approval and lock helpers preserve
@@ -220,7 +220,7 @@ as canonical `allow_overlap` booleans, and timeline diffs compare that field so
 repair/review handoffs cannot silently relax or tighten schedule-overlap
 constraints. Selected transition-application handoffs preserve
 `selected_exclusivity_violation_group` alongside selected violation activity and
-timeline IDs, so operator review and Cadence import rows keep group-level
+timeline IDs, so operator review and scheduler handoff rows keep group-level
 overlap conflicts self-contained.
 Typed activities preserve explicit `source_window_type` and nested
 `source_window` provenance next to `source_window_id`, deriving the canonical
@@ -233,7 +233,7 @@ timeline review/import rows already understand. They also preserve explicit
 `command_window_id`, `command_window_type`, and nested `command_window`
 provenance, including `window_type`/nested ID aliases, so command-window review
 handoffs do not have to recover this context from metadata. Typed activity and
-raw timeline-map Cadence import metadata canonicalizes provider-shaped aliases
+raw timeline-map scheduler handoff metadata canonicalizes provider-shaped aliases
 such as `id`, `import_type`, and `contract` into `external_id`,
 `activity_type`, and `schema_contract` before review/import rows are emitted,
 while preserving the artifact-only no-schedule-mutation boundary. They preserve canonical
@@ -267,13 +267,13 @@ Timeline-feedback rows also preserve planned, realized, and match-status fields
 for spacecraft/payload/antenna availability, degraded-state, and mode. Completed
 realized feedback with contradictory resource context is excluded from effective
 operational feedback as `review_only_resource_variance` while remaining visible
-in operator-review and Cadence-import variance rows.
+in operator-review and scheduler-handoff variance rows.
 Typed activities also preserve lighting/eclipsing evidence,
 including eclipse overlap fraction/duration, lighting condition/detail/model
 labels, and numeric or qualitative lighting confidence, so manifest-authored
 observation constraints reach operational timeline review without being hidden
 in metadata. Typed
-activities also preserve artifact-only `cadence_import` metadata for downstream
+activities also preserve artifact-only `scheduler_handoff` metadata for downstream
 adapter preflight without approving schedules or executing commands. Typed
 activities preserve explicit `scenario_id` and `spacecraft_id` scope, including
 provider-shaped nested `spacecraft` / `satellite` identity objects normalized
@@ -285,7 +285,7 @@ evidence, observation-objective context, collection-latency objective context,
 feedback success evidence, observation/product quality evidence,
 lighting/eclipsing context, source-window and command-window context, Cadence
 import metadata, and dependency/exclusivity arrays in
-`study_manifest.v1.schema.json`;
+`study_manifest.v2.schema.json`;
 manifest-backed activities inherit the parent
 mission-plan ID and spacecraft ID when those scope fields are omitted, and
 conflicting child scope is rejected.
@@ -322,18 +322,18 @@ transition-category vocabularies in exported JSON Schema and executable
 validation, with non-negative integer counts required before row-derived
 summary checks. `Timeline.diff_summary/1`/`3` and
 `OrbitalDynamics.timeline_diff_summary/1`/`3` expose compact timeline-diff
-triage over `timeline_diff_report.v1`, preserving review rows, changed-field
+triage over `timeline_diff_report.v2`, preserving review rows, changed-field
 counts, transition decision counts, review timeline ID maps by required action,
 transition category, and changed field, plus no-authority assumptions without
 schedule mutation. The summary is emitted as the executable
 `timeline_diff_summary.v1` contract with artifact-contract validation over
 review-row-derived counts and timeline ID maps. Runtime validation and JSON
 Schema export pin the timeline model-limit boundary, so schema-only diff-summary
-handoffs cannot accept stale model-limit lists. Existing `timeline_diff_report.v1`
+handoffs cannot accept stale model-limit lists. Existing `timeline_diff_report.v2`
 artifacts are accepted as idempotent inputs by the diff-report facade when queues
 already hold the standalone diff artifact. Schema-backed diff summaries can also
 be promoted through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/1` as `timeline_diff_summary.v1` handoffs,
+`OrbitalDynamics.scheduler_handoff_manifest/1` as `timeline_diff_summary.v1` handoffs,
 preserving review rows and summary-level timeline ID maps.
 CandidateRefresh accepts direct, accepted-state, mission-state, and
 result-artifact-wrapped `timeline_diff_summary.v1` handoffs as compact
@@ -341,7 +341,7 @@ timeline-diff source provenance, preserving the summary contract, paths, and
 trust boundaries without expanding the handoff into schedule mutation.
 `Timeline.transition_application_summary/1`/`3` and
 `OrbitalDynamics.timeline_transition_application_summary/1`/`3` expose a
-compact selected/review-gated `timeline_transition_application_summary.v1`
+compact selected/review-gated `timeline_transition_application_summary.v2`
 artifact over the same report,
 including selected activity IDs, selected/review/preserved/recorded/withheld
 timeline ID sets, row-derived review activity IDs, review timeline ID maps by
@@ -351,15 +351,15 @@ Executable validation checks review-application-derived review counts and
 timeline ID maps while preserving full-report counters as source evidence.
 Those schema-backed summaries can also be promoted through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/1` as
-`timeline_transition_application_summary.v1` handoffs, preserving review
+`OrbitalDynamics.scheduler_handoff_manifest/1` as
+`timeline_transition_application_summary.v2` handoffs, preserving review
 applications and summary-level selected/review activity and timeline routing.
 CandidateRefresh accepts those compact transition-application summaries as
 direct or result-artifact-wrapped source-report provenance, preserving the
 summary contract, selected/review/preserved/withheld counts, routing maps,
 source paths, and trust-boundary evidence without applying transitions or
 mutating timelines.
-Existing `timeline_transition_application_report.v1` artifacts are accepted as
+Existing `timeline_transition_application_report.v2` artifacts are accepted as
 idempotent inputs by the transition-application report facade when queues
 already hold the standalone transition artifact. Both transition-application
 reports and summaries pin the timeline model-limit boundary in runtime
@@ -367,7 +367,7 @@ validation and JSON Schema export, so schema-only transition handoffs cannot
 accept stale model-limit lists. Transition-application reports also preserve
 `transition_application_provenance` from safe status/approval helper outputs on
 the selected activity context, selected activity row, application row, and
-operator-review/Cadence-import handoff rows so review/import consumers can
+operator-review/scheduler-handoff handoff rows so review/import consumers can
 distinguish helper-applied lifecycle state from hand-authored replacement rows
 without applying transitions. Direct status, approval, and lifecycle-event
 helpers can also opt into the same selected-activity dependency/exclusivity
@@ -377,7 +377,7 @@ order-violation, and exclusivity-overlap ID families onto transition
 decision/application evidence and review/import handoff rows.
 `Timeline.integrity_report/2` exposes the same
 dependency/exclusivity validation as a compact validated
-`timeline_integrity_report.v1` artifact-only summary with review rows,
+`timeline_integrity_report.v2` artifact-only summary with review rows,
 issue-type counts, activity/timeline missing-dependency validation enabled by
 default, and separate flattened self-dependency ID sets so self references are
 not routed as missing dependency evidence. Duplicate dependency and exclusivity
@@ -393,7 +393,7 @@ missing `dependency_timeline_ids` fail with the same timeline-integrity issue
 model as missing `dependency_activity_ids`.
 The validated integrity report also routes through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/1` as `timeline_integrity_review`
+`OrbitalDynamics.scheduler_handoff_manifest/1` as `timeline_integrity_review`
 adapter rows, preserving each source integrity row plus dependency and
 exclusivity issue IDs under the same schema-backed no-mutation boundary.
 Explicit activity-ID exclusivity overlaps carry the conflicting timeline ID when
@@ -440,12 +440,12 @@ adapters can consume without scanning source rows.
 `OrbitalDynamics.timeline_lifecycle_state_summary/3` pair planned and realized
 activity sets by durable timeline identity, derive row-based record/review/
 preserve counts and action maps, and preserve duplicate or invalid timeline
-inputs as review rows without mutating schedules, importing to Cadence, granting
+inputs as review rows without mutating schedules, importing to the scheduler, granting
 operator authority, or executing commands. Those summaries publish the validated
 `timeline_lifecycle_state_summary.v1` schema contract so row-derived counts,
 review rows, invalid activity input IDs, identity maps, and action/category maps
 remain adapter-safe while pinning the Timeline `model_limits` boundary.
-Operator-review packages and Cadence-import manifests can now consume those
+Operator-review packages and scheduler-handoff manifests can now consume those
 lifecycle-state summaries directly, preserving review timeline/activity IDs,
 transition decisions, status/approval transitions, protection context, source
 rows, and the no-schedule-mutation/no-import/no-operator-authority boundary as
@@ -460,12 +460,12 @@ row-derived status/match/feedback/protection count maps, realized provider and
 source-quality counts, realized trust-boundary status/boundaries, model limits, and
 row-level evidence without mutating schedules or executing commands. The facade
 publishes the validated
-`timeline_activity_state.v1` schema contract so stale row counts, stale
+`timeline_activity_state.v2` schema contract so stale row counts, stale
 count maps, realized provenance summaries, review IDs, and schema-pinned
 no-mutation/no-command assumptions remain
 adapter-safe. Runtime validation and schema export also pin its timeline
 model-limit boundary, so schema-only handoffs cannot accept stale model-limit
-lists. Operator-review packages and Cadence-import manifests accept the
+lists. Operator-review packages and scheduler-handoff manifests accept the
 same compact activity-state artifact directly, preserving source activity-state
 rows under `source_timeline_activity_state`, source artifact identity, and the
 no-schedule-mutation/no-command-execution boundary as adapter handoff evidence.
@@ -489,16 +489,16 @@ no-schedule-mutation and no-operator-authority boundary.
 `Timeline.activity_lifecycle_state/2` and
 `OrbitalDynamics.timeline_activity_lifecycle_state/2` combine those status and
 approval handoffs with lock, executed, and protection evidence into one compact
-validated `timeline_activity_lifecycle_state.v1` artifact-only lifecycle state
+validated `timeline_activity_lifecycle_state.v2` artifact-only lifecycle state
 for adapters that need a single review/import preflight without mutating
-schedules, granting operator authority, importing to Cadence, or executing
+schedules, granting operator authority, importing to the scheduler, or executing
 commands.
 The exported schemas for the single-activity status, approval, and lifecycle
 state handoffs pin the same no-authority assumption flags that runtime
-validation enforces, including the lifecycle state's no-Cadence-import boundary.
+validation enforces, including the lifecycle state's no-scheduler-handoff boundary.
 The single-activity status, approval, and lifecycle-state artifacts also route
 through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/1`, preserving their activity/timeline
+`OrbitalDynamics.scheduler_handoff_manifest/1`, preserving their activity/timeline
 identity, transition decisions, source state, and review-required versus
 ready-for-import boundary as adapter evidence only.
 CandidateRefresh also preserves single-activity lifecycle states through
@@ -543,7 +543,7 @@ approving work, or executing commands.
 Both batch preservation reports and single-activity
 `timeline_preservation_status.v1` artifacts can be routed through
 `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/1` as `timeline_preservation_review`
+`OrbitalDynamics.scheduler_handoff_manifest/1` as `timeline_preservation_review`
 adapter rows, keeping preservation-required evidence ready to record while
 leaving invalid or review-change evidence review-required before import.
 Their exported schemas pin the same execution-boundary and scope assumptions
@@ -563,7 +563,7 @@ and selected application timeline-integrity issue counters also reject negative
 values before transition-application reports are accepted.
 `Timeline.dependency_impact_summary/3` and
 `OrbitalDynamics.timeline_dependency_impact_summary/3` expose a compact
-schema-backed `timeline_dependency_impact_summary.v1` dependency-impact view over
+schema-backed `timeline_dependency_impact_summary.v2` dependency-impact view over
 source/replacement timelines, listing source and replacement activities whose
 dependencies or explicit exclusivity links still point at changed or removed
 source timeline identities, with row-derived dependent activity/timeline ID sets
@@ -573,7 +573,7 @@ row-derived dependent counts or dependency/exclusivity ID sets without mutating
 schedules or granting operator authority. Runtime validation and JSON Schema
 export also pin its timeline model-limit boundary, so schema-only dependency
 impact handoffs cannot accept stale model-limit lists. The summary can also be
-routed into `operator_review_package.v1` and `cadence_import_manifest.v1`
+routed into `operator_review_package.v2` and `scheduler_handoff_manifest.v2`
 handoff rows that preserve source/replacement scope, scoped dependent IDs, and
 impacted dependency/exclusivity IDs while leaving any schedule mutation to
 downstream review. The generic `OrbitalDynamics.operator_review_package/1` facade
@@ -581,7 +581,7 @@ accepts the same dependency-impact summary artifacts, including schema-contract
 and model-only inputs.
 `Timeline.publication_summary/2` and
 `OrbitalDynamics.timeline_publication_summary/2` expose
-`timeline_publication_summary.v1` as an artifact-only publication metadata
+`timeline_publication_summary.v2` as an artifact-only publication metadata
 handoff. It preserves deterministic publication ID/sequence, source artifact
 identity/type, superseded artifact IDs, downstream product IDs, invalidated
 downstream product IDs, an explicit downstream invalidation status, reason
@@ -599,7 +599,7 @@ diff summaries. The summary does not mutate schedules, deliver notifications,
 approve imports, or grant operator authority.
 Publication summaries can now route through
 `OperatorReview.from_timeline_publication_summary/1`,
-`CadenceImport.from_timeline_publication_summary/2`, and the matching public
+`HandoffManifest.from_timeline_publication_summary/2`, and the matching public
 facades as `timeline_publication_review` / `review_timeline_publication`
 handoff rows. Those rows preserve publication identity, sequence, status,
 explicit downstream invalidation status, authority, supersession, downstream
@@ -609,7 +609,7 @@ summary while leaving publication execution, notification delivery, and import
 authorization to downstream operators or host systems.
 Operational-readiness and quality-gate summaries preserve that same publication
 context when classifying direct publication summaries, their review packages, or
-Cadence-import manifests. The context explains review-only routing with
+scheduler-handoff manifests. The context explains review-only routing with
 publication status, downstream invalidations, dependency-impact IDs/counts, and
 changed-field review counts, but remains artifact-only and does not publish,
 notify, import, mutate schedules, or grant operator authority.
@@ -640,7 +640,7 @@ collision evidence consistent before review/import handoff.
 Timeline-diff and transition-application rows preserve self-dependency activity
 and timeline IDs separately from missing-dependency IDs when integrity review
 blocks a source/replacement row.
-Operator-review and Cadence-import handoff rows retain those source,
+Operator-review and scheduler-handoff handoff rows retain those source,
 replacement, and selected self-dependency evidence fields from timeline diff and
 transition-application artifacts, so adapter routing does not collapse self
 references into missing-dependency evidence.
@@ -653,7 +653,7 @@ runtime validation and JSON Schema export, so schema-only feedback handoffs
 cannot accept stale model-limit lists.
 Timeline-feedback thermal zone, temperature, operating-bound, margin,
 status/model/source, and confidence evidence is preserved on operator-review
-and Cadence-import realized-feedback handoff rows, so adapter queues can route
+and scheduler-handoff realized-feedback handoff rows, so adapter queues can route
 thermal variance without reopening nested activity contexts.
 Timeline-feedback command authority and command-safety evidence is likewise
 preserved as artifact-only handoff context, including planned and realized

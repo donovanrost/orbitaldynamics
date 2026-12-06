@@ -22,12 +22,12 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
   end
 
   def timeline_integrity_report_fixture_observations do
-    "timeline_integrity_report.v1"
+    "timeline_integrity_report.v2"
     |> Evidence.artifact_observations(timeline_integrity_report_fixture())
   end
 
   def timeline_integrity_report_fixture do
-    read_json!("study_results/timeline_integrity_report_v1.json")
+    read_json!("study_results/timeline_integrity_report_v2.json")
   end
 
   def generated_timeline_integrity_report_fixture do
@@ -63,12 +63,12 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
   end
 
   def timeline_dependency_impact_summary_fixture_observations do
-    "timeline_dependency_impact_summary.v1"
+    "timeline_dependency_impact_summary.v2"
     |> Evidence.artifact_observations(timeline_dependency_impact_summary_fixture())
   end
 
   def timeline_dependency_impact_summary_fixture do
-    read_json!("study_results/timeline_dependency_impact_summary_v1.json")
+    read_json!("study_results/timeline_dependency_impact_summary_v2.json")
   end
 
   def timeline_diff_summary_fixture_observations do
@@ -81,12 +81,12 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
   end
 
   def timeline_publication_summary_fixture_observations do
-    "timeline_publication_summary.v1"
+    "timeline_publication_summary.v2"
     |> Evidence.artifact_observations(timeline_publication_summary_fixture())
   end
 
   def timeline_publication_summary_fixture do
-    read_json!("study_results/timeline_publication_summary_v1.json")
+    read_json!("study_results/timeline_publication_summary_v2.json")
   end
 
   def generated_timeline_publication_summary_fixture do
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
     ]
 
     source_artifact = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "id" => "timeline:published_plan:v2"
     }
 
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtures do
       publication_sequence: 7,
       publication_authority: :mission_operations,
       supersedes_artifact_ids: ["timeline:published_plan:v1"],
-      downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+      downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
       dependency_impact_summary:
         OrbitalDynamics.timeline_dependency_impact_summary(source, replacement),
       timeline_diff_summary: OrbitalDynamics.timeline_diff_summary(source, replacement)

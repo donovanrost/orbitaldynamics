@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshContactFilterTes
            ]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "suppressed_candidate_count" => 2,
              "suppressed_candidates" => suppressed_candidates
            } = artifact["source_contact_filter_report"]
@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshContactFilterTes
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_suppression" and
                  &1["source_review_type"] == "contact_suppression" and
                  &1["activity_id"] == "contact_filter:dl_contact_blocked" and
@@ -143,23 +143,23 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshContactFilterTes
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_suppression" and
                  &1["source_review_type"] == "contact_suppression" and
                  &1["activity_id"] == "dl_contact_bare_id_blocked")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshContactFilterTes
 
   defp contact_filter_report do
     %{
-      "schema_contract" => "contact_filter_report.v1",
+      "schema_contract" => "contact_filter_report.v2",
       "model" => "thin_ground_network_availability_filter",
       "input_candidate_count" => 2,
       "kept_candidate_count" => 1,

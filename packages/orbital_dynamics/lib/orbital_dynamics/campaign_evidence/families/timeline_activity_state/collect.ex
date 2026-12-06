@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineActivityState.Collec
           {:report,
            [
              {:field_in, "schema_contract",
-              ~w(timeline_activity_state.v1 timeline_activity_status_state.v1
+              ~w(timeline_activity_state.v2 timeline_activity_status_state.v1
                  timeline_activity_approval_state.v1)},
              {:field_in, "model",
               ~w(artifact_only_timeline_activity_state artifact_only_timeline_activity_status_state

@@ -9,9 +9,9 @@
       "candidate_count": 0,
       "contact_intent_count": 0,
       "eclipse_interval_count": 0,
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_contact_allocation_branch_local_provider_reservation_request_pressure": true,
       "source_contact_allocation_branch_local_reservation_conflict_pressure": true,
       "source_contact_allocation_path_keys": "source_contact_allocation_reservation_conflict_summary|source_contact_allocation_provider_reservation_request_summary",
@@ -50,8 +50,8 @@
       },
       "source_contact_allocation_row_count": 6,
       "source_contact_allocation_source_summary_schema_contract_counts": {
-        "contact_allocation_provider_reservation_request_summary.v1": 1,
-        "contact_allocation_reservation_conflict_summary.v1": 1
+        "contact_allocation_provider_reservation_request_summary.v2": 1,
+        "contact_allocation_reservation_conflict_summary.v2": 1
       },
       "source_contact_allocation_station_reservation_expiration_status_counts": {
         "declared": 2,
@@ -85,14 +85,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.candidate_refresh.contact_allocation_contradiction_replay",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_contact_allocation_contradiction_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not provider-reservation execution validation",
-      "checks branch-local replay of contradictory provider-calendar, reservation, and contact-allocation evidence without schedule mutation, candidate selection, import approval, provider reservation, or Cadence writes"
+      "checks branch-local replay of contradictory provider-calendar, reservation, and contact-allocation evidence without schedule mutation, candidate selection, import approval, provider reservation, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "generated candidate refresh replay of contradictory provider-calendar, reservation, and contact-allocation evidence",
     "tolerances": {
       "access_window_count": 0,
@@ -132,7 +132,7 @@
       "candidate_rejection_contact_allocation_filter_source_report_id_keys": "contact_allocation:resource_selection:stale_aggregate_challenge",
       "candidate_rejection_contact_allocation_filter_source_report_path_keys": "source_contact_allocation_report",
       "candidate_rejection_contact_allocation_filter_source_report_source_keys": "validation.contact_allocation_resource_selection",
-      "candidate_rejection_contact_allocation_filter_source_schema_contract_keys": "contact_allocation_report.v1",
+      "candidate_rejection_contact_allocation_filter_source_schema_contract_keys": "contact_allocation_report.v2",
       "candidate_rejection_contact_allocation_filter_trust_boundary_keys": "allocation_resource_challenge|generated_contact_allocation_resource_selection_challenge",
       "candidate_rejection_reason_counts": {
         "quality_gate_failed": 1
@@ -148,9 +148,9 @@
       "invalidated_candidate_reason_counts": {
         "dropped_by_contact_allocation_unavailable_resource": 1
       },
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_contact_allocation_path_keys": "source_contact_allocation_report",
       "source_contact_allocation_report_count": 1,
       "source_contact_allocation_resource_blocked_contact_count": 2,
@@ -173,15 +173,15 @@
     "fixture_type": "curated_internal_artifact_challenge",
     "id": "fixture.artifact.candidate_refresh.contact_allocation_resource_selection_challenge",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_contact_allocation_resource_selection_challenge"
     },
     "known_limits": [
       "internal deterministic selection challenge, not external operations validation",
       "the intentionally stale aggregate source map is challenge input; only exact row-derived contact and spacecraft evidence is selection-authoritative",
-      "proves review-only filtering without granting execution, operator authority, import approval, provider reservation, or Cadence writes"
+      "proves review-only filtering without granting execution, operator authority, import approval, provider reservation, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "row-derived allocation resource evidence rejects an exact contact without stale aggregate or cross-spacecraft leakage",
     "tolerances": {
       "access_window_count": 0,
@@ -213,9 +213,9 @@
       "candidate_count": 0,
       "contact_intent_count": 0,
       "eclipse_interval_count": 0,
-      "planner": "candidate_refresh.v1",
-      "schema_contract": "candidate_refresh.v1",
-      "schema_version": 1,
+      "planner": "candidate_refresh.v2",
+      "schema_contract": "candidate_refresh.v2",
+      "schema_version": 2,
       "source_report_family_count": 1,
       "source_report_row_count": 4,
       "source_station_calendar_affected_contact_availability_counts": {
@@ -267,14 +267,14 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.candidate_refresh.station_calendar_replay",
     "inputs": {
-      "contract": "candidate_refresh.v1",
+      "contract": "candidate_refresh.v2",
       "source": "generated_candidate_refresh_station_calendar_fixture"
     },
     "known_limits": [
       "internal generated artifact regression, not station-calendar policy validation",
-      "checks candidate-refresh replay of station-calendar provenance without schedule mutation, candidate selection, import approval, or Cadence writes"
+      "checks candidate-refresh replay of station-calendar provenance without schedule mutation, candidate selection, import approval, or scheduler writes"
     ],
-    "model_id": "artifact.candidate_refresh.v1",
+    "model_id": "artifact.candidate_refresh.v2",
     "reference_case": "generated candidate refresh replay of station-calendar provider-contention provenance",
     "tolerances": {
       "access_window_count": 0,

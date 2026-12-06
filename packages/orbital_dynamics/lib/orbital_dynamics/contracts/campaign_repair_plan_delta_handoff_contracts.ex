@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairPlanDeltaHandoffContracts do
   def validate(issues, %{"deltas" => deltas} = artifact) when is_list(deltas) do
     issues
     |> validate_operator_review_handoff(artifact, deltas)
-    |> validate_cadence_handoff(artifact, deltas)
+    |> validate_scheduler_handoff_fields(artifact, deltas)
   end
 
   def validate(issues, _artifact), do: issues
@@ -45,22 +45,23 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairPlanDeltaHandoffContracts do
 
   defp validate_operator_review_handoff(issues, _artifact, _deltas), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          deltas
        ) do
-    plan_delta_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_plan_delta_row?/1)
+    plan_delta_rows =
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_plan_delta_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(plan_delta_rows),
       length(deltas),
       "must contain one plan-delta import row per enclosing Repair delta"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       plan_delta_rows,
       deltas,
       [["source_delta"]],
@@ -68,14 +69,14 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairPlanDeltaHandoffContracts do
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _deltas), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _deltas), do: issues
 
   defp operator_plan_delta_row?(row) do
     Map.get(row, "review_type") == "plan_delta_review" and
       Map.get(row, "source") == @repair_delta_source
   end
 
-  defp cadence_plan_delta_row?(row) do
+  defp scheduler_handoff_plan_delta_row?(row) do
     Map.get(row, "source_review_type") == "plan_delta_review" or
       Map.get(row, "import_action") == "review_plan_delta"
   end

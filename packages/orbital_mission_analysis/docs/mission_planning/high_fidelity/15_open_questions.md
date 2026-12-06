@@ -9,11 +9,11 @@
 - Should subsystem models be pure Elixir modules, JSON/data-driven models, or
   adapter-backed external services?
 - How should model ownership and review authority be represented?
-- Which model outputs should be mandatory for Cadence import gates?
+- Which model outputs should be mandatory for scheduler handoff gates?
 - What is the minimum useful power/battery projection?
 - What is the minimum useful storage/downlink projection?
 - Should station reservation and contention be solved inside OrbitalDynamics or
-  emitted as reviewable recommendations for Cadence?
+  emitted as reviewable recommendations for the scheduler?
 - What validation label should mean "safe for ops review"?
 - Which external simulator should be compared first?
 

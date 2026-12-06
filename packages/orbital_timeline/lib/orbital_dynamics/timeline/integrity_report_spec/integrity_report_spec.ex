@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Timeline.IntegrityReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "timeline_integrity_report.v1",
+    contract: "timeline_integrity_report.v2",
     family: "timeline_integrity_report",
-    version: 1,
-    nested_contracts: ["operational_timeline_report.v1"]
+    version: 2,
+    nested_contracts: ["operational_timeline_report.v2"]
 
   schema_contract_field()
   field(:model, :string, required: true, const: "artifact_only_timeline_integrity_summary")

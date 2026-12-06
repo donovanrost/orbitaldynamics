@@ -14,14 +14,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_model_acceptance_report", source_report)
 
     %{artifact: artifact}
   end
 
   test "validates the optional V2 source model-acceptance report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "model_acceptance_report.v1"}} =
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
              |> Map.fetch!("source_model_acceptance_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_model_acceptance_report")
              |> Schema.validate_artifact()
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairModelAcceptanceSourceContractsTes
   end
 
   test "exports the source model-acceptance property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "source_model_acceptance_report", "type"]) ==
              "object"

@@ -80,7 +80,7 @@
   {"OrbitalDynamics.Planning.ArtifactFragments.ActivityContext", "Orbital.Activity.ArtifactFragments.ActivityContext"},
   {"OrbitalDynamics.Planning.ArtifactFragments.SourceWindow", "Orbital.Activity.ArtifactFragments.SourceWindow"},
   {"OrbitalDynamics.Timeline.ActivityState", "Orbital.Activity.Timeline.ActivityState"},
-  {"OrbitalDynamics.Timeline.CadenceImportPolicy", "Orbital.Activity.Timeline.CadenceImportPolicy"},
+  {"OrbitalDynamics.Timeline.SchedulerHandoffPolicy", "Orbital.Activity.Timeline.SchedulerHandoffPolicy"},
   {"OrbitalDynamics.Timeline.CandidateRejectionVocabulary", "Orbital.Activity.Timeline.CandidateRejectionVocabulary"},
   {"OrbitalDynamics.Timeline.Integrity", "Orbital.Activity.Timeline.Integrity"},
   {"OrbitalDynamics.Timeline.IntegrityAnnotation", "Orbital.Activity.Timeline.IntegrityAnnotation"},

@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     assert %{
              "source" => "prior_plan.source_timeline_feedback_report.operational_feedback",
              "input_keys" => ["resource_margin_overrides"],
-             "source_report_contract" => "timeline_feedback_report.v1",
+             "source_report_contract" => "timeline_feedback_report.v2",
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["ops_telemetry"]
            } =
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
                    "prior_plan.source_timeline_feedback_report.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     assert %{
              "source" => "prior_plan.source_timeline_feedback_report.operational_feedback",
              "input_keys" => ["resource_margin_overrides"],
-             "source_report_contract" => "timeline_feedback_report.v1",
+             "source_report_contract" => "timeline_feedback_report.v2",
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["ops_thermal_telemetry"]
            } =
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
                    "prior_plan.source_timeline_feedback_report.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              "feedback_source" => "operational_feedback.resource_availability_overrides"
            } = List.first(availability_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              availability_branch["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            )
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => suppressed
            } = availability_branch["repair_result"]["source_resource_filter_report"]
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_resource_suppression" and
                  &1["source_review_type"] == "resource_suppression" and
                  &1["branch_id"] == "derived_resource_availability_feedback" and
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_warning" and
                  &1["source_review_type"] == "warning" and
                  get_in(&1, ["source_review_row", "branch_id"]) ==
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              "leo_1" => %{"antenna_available" => false, "antenna_status" => "Maintenance"}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -338,7 +338,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -411,7 +411,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
                &(&1["resource_field"] == "payload_available")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -456,7 +456,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            )
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => suppressed_candidates
            } = availability_branch["repair_result"]["source_resource_filter_report"]
@@ -481,7 +481,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
            )
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "projected_resources" => [
                %{
                  "spacecraft_id" => "leo_1",
@@ -521,7 +521,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              }
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -692,7 +692,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              "equator_prime" => 0.5
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -765,7 +765,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -809,7 +809,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              &(&1["type"] == "contact_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -848,7 +848,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
 
     assert get_in(downlink, ["throughput_model", "contact_success_factor"]) == 0.35
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -953,7 +953,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
       |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(recommendation_review, [
@@ -970,7 +970,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
              "invalid_operational_feedback_sections"
            ]) == invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1172,7 +1172,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
 
     feedback_branch = branch(artifact, "branch_feedback")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              feedback_branch["assumptions"]["candidate_source"]
 
     downlink =
@@ -1203,7 +1203,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     assert "station_throughput_factor_low" in feedback_row["feedback_risk_types"]
     assert "contact_success_rate_low" in feedback_row["feedback_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1250,7 +1250,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     urgent_branch = branch(artifact, "urgent")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = candidate_source = urgent_branch["assumptions"]["candidate_source"]
 
@@ -1286,7 +1286,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     assert %{
              "source" =>
                "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_feedback_report",
-             "contract" => "timeline_feedback_report.v1",
+             "contract" => "timeline_feedback_report.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => ["source_timeline_feedback_report"],
@@ -1310,7 +1310,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackTelemetryRe
     assert "downlink_demand_mb" in timeline_feedback_input_keys
     assert "station_throughput_factor" in timeline_feedback_input_keys
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

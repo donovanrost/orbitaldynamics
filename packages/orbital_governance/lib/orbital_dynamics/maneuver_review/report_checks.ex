@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.ManeuverReview.ReportSpec.Checks do
 
   defp validate_json_safe(issues, path, report, maneuver_review_report_model_limits) do
     issues
-    |> expect_equal(path, report, "schema_contract", "maneuver_review_report.v1")
+    |> expect_equal(path, report, "schema_contract", "maneuver_review_report.v2")
     |> expect_equal(path, report, "model", "artifact_only_maneuver_review_report")
     |> expect_type(path, report, "source", :binary)
     |> validate_stable_ids(path, report, ["source_artifact_id"])

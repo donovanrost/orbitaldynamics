@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCommandWindowSourceTest do
 
   test "resolves source, collected, and canonical command-window reports" do
     report = %{
-      "schema_contract" => "command_window_report.v1",
+      "schema_contract" => "command_window_report.v2",
       "window_count" => 1
     }
 

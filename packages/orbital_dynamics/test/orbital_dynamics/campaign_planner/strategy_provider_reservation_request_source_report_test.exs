@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderReservationRequestSour
       |> Map.put("source_contact_allocation_provider_reservation_request_summary", direct_summary)
       |> Map.put("contact_allocation_provider_reservation_request_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_contact_allocation_provider_reservation_request_summary" =>
           Map.delete(wrapped_summary, "provenance"),
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderReservationRequestSour
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderReservationRequestSour
              "provider_reservation_no_request_contact_count" => 4,
              "provider_reservation_request_status_counts" => %{"review_required" => 4},
              "provider_reservation_request_summary_schema_contract" =>
-               "contact_allocation_provider_reservation_request_summary.v1",
+               "contact_allocation_provider_reservation_request_summary.v2",
              "provider_reservation_request_contact_ids" => [
                "canonical_dl_reserved_owner",
                "direct_dl_reserved_owner",
@@ -196,9 +196,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderReservationRequestSour
 
   test "strategy ignores generic review rows on provider-reservation summaries" do
     summary = %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "rows" => [],
       "provider_reservation_request_rows" => [],
       "provider_reservation_review_rows" => [],
@@ -235,9 +235,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderReservationRequestSour
 
   test "strategy rejects provider-review subset rows absent from canonical rows" do
     summary = %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "provider_reservation_request_status" => "review_required",
       "rows" => [],
       "provider_reservation_request_rows" => [],
@@ -300,9 +300,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderReservationRequestSour
     }
 
     %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" =>
         "campaign_planner_test.#{prefix}.contact_allocation_provider_reservation_request_summary",
       "provider_reservation_candidate_contact_count" => 2,

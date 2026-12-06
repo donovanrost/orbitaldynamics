@@ -29,27 +29,27 @@ defmodule OrbitalDynamics.OperationalReadiness.AdapterBoundaryEvidence do
       adapter
       adapter_version
       import_adapter
-      cadence_import_adapter
-      cadence_import_adapter_version
+      scheduler_handoff_adapter
+      scheduler_handoff_adapter_version
       external_id
     )
 
     nested_values =
       [
-        get_in(value, ["cadence_import", "provider"]),
-        get_in(value, ["cadence_import", "adapter"]),
-        get_in(value, ["cadence_import", "adapter_version"]),
-        get_in(value, ["cadence_import", "external_id"]),
+        get_in(value, ["scheduler_handoff", "provider"]),
+        get_in(value, ["scheduler_handoff", "adapter"]),
+        get_in(value, ["scheduler_handoff", "adapter_version"]),
+        get_in(value, ["scheduler_handoff", "external_id"]),
         get_in(value, ["source_review_row", "provider"]),
         get_in(value, ["source_review_row", "adapter"]),
         get_in(value, ["source_review_row", "adapter_version"]),
         get_in(value, ["source_review_row", "import_adapter"]),
-        get_in(value, ["source_review_row", "cadence_import_adapter"]),
-        get_in(value, ["source_review_row", "cadence_import_adapter_version"]),
-        get_in(value, ["source_review_row", "cadence_import", "provider"]),
-        get_in(value, ["source_review_row", "cadence_import", "adapter"]),
-        get_in(value, ["source_review_row", "cadence_import", "adapter_version"]),
-        get_in(value, ["source_review_row", "cadence_import", "external_id"])
+        get_in(value, ["source_review_row", "scheduler_handoff_adapter"]),
+        get_in(value, ["source_review_row", "scheduler_handoff_adapter_version"]),
+        get_in(value, ["source_review_row", "scheduler_handoff", "provider"]),
+        get_in(value, ["source_review_row", "scheduler_handoff", "adapter"]),
+        get_in(value, ["source_review_row", "scheduler_handoff", "adapter_version"]),
+        get_in(value, ["source_review_row", "scheduler_handoff", "external_id"])
       ]
 
     Enum.any?(direct_keys, &nonempty_string?(Map.get(value, &1))) or
@@ -79,15 +79,15 @@ defmodule OrbitalDynamics.OperationalReadiness.AdapterBoundaryEvidence do
   defp adapter_trust_boundary_values(%{} = value) do
     [
       value["trust_boundary"],
-      value["cadence_import_trust_boundary"],
+      value["scheduler_handoff_trust_boundary"],
       get_in(value, ["provenance", "trust_boundary"]),
-      get_in(value, ["cadence_import", "trust_boundary"]),
-      get_in(value, ["cadence_import", "provenance", "trust_boundary"]),
+      get_in(value, ["scheduler_handoff", "trust_boundary"]),
+      get_in(value, ["scheduler_handoff", "provenance", "trust_boundary"]),
       get_in(value, ["source_review_row", "trust_boundary"]),
-      get_in(value, ["source_review_row", "cadence_import_trust_boundary"]),
+      get_in(value, ["source_review_row", "scheduler_handoff_trust_boundary"]),
       get_in(value, ["source_review_row", "provenance", "trust_boundary"]),
-      get_in(value, ["source_review_row", "cadence_import", "trust_boundary"]),
-      get_in(value, ["source_review_row", "cadence_import", "provenance", "trust_boundary"])
+      get_in(value, ["source_review_row", "scheduler_handoff", "trust_boundary"]),
+      get_in(value, ["source_review_row", "scheduler_handoff", "provenance", "trust_boundary"])
     ]
     |> Enum.filter(&nonempty_string?/1)
   end

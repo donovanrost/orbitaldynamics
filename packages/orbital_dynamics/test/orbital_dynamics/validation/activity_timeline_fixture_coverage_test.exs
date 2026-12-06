@@ -9,14 +9,14 @@ defmodule OrbitalDynamics.Validation.ActivityTimelineFixtureCoverageTest do
   @family_contract_prefix "timeline_"
   @explicit_family_contracts ~w(
     activity_template.v1
-    approval_requirement.v1
-    candidate_activity.v1
-    candidate_rejection_report.v1
-    command_window_report.v1
+    approval_requirement.v2
+    candidate_activity.v2
+    candidate_rejection_report.v2
+    command_window_report.v2
     invalidated_candidate.v1
-    operational_timeline_report.v1
-    plan_delta.v1
-    planned_activity.v1
+    operational_timeline_report.v2
+    plan_delta.v2
+    planned_activity.v2
     realized_activity.v1
     source_window_lineage.v1
   )
@@ -47,9 +47,9 @@ defmodule OrbitalDynamics.Validation.ActivityTimelineFixtureCoverageTest do
 
   test "family scope includes typed handoffs without absorbing adjacent planner contracts" do
     assert family_contract?("timeline_future_contract.v1")
-    assert family_contract?("planned_activity.v1")
-    assert family_contract?("command_window_report.v1")
-    refute family_contract?("campaign_plan.v1")
+    assert family_contract?("planned_activity.v2")
+    assert family_contract?("command_window_report.v2")
+    refute family_contract?("campaign_plan.v2")
     refute family_contract?("maneuver_recommendation.v1")
   end
 

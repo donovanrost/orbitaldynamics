@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
 
   test "contact contention replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "contact_contention_report" => %{
-              "contract" => "contact_contention_report.v1",
+              "contract" => "contact_contention_report.v2",
               "count" => 1,
               "row_count" => 3,
               "paths" => [
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["source_contact_contention_report"],
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 1,
             "paths" => [
               "candidate_source.candidate_refresh_request.source_contact_contention_report"
@@ -178,13 +178,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
 
   test "contact contention replay falls back when branch summary is empty" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "contact_contention_report" => %{},
             "contact_filter_report" => %{
-              "contract" => "contact_filter_report.v1",
+              "contract" => "contact_filter_report.v2",
               "count" => 1
             }
           }
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_contact_contention_report"],
@@ -222,12 +222,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
 
   test "contact contention replay falls back when branch family is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "contact_filter_report" => %{
-              "contract" => "contact_filter_report.v1",
+              "contract" => "contact_filter_report.v2",
               "count" => 1
             }
           }
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 1,
             "paths" => ["source_contact_contention_report"],
             "contact_contention_contact_id_counts" => %{"provenance_contact" => 1},
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
 
   test "contact contention replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_contact_contention_report"],

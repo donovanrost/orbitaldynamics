@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionFlowSummaryT
       |> Map.put("source_resource_projection_flow_summary", direct_summary)
       |> Map.put("resource_projection_flow_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_resource_projection_flow_summary" => Map.delete(wrapped_summary, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_resource_projection_flow_boundary"}
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionFlowSummaryT
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionFlowSummaryT
 
   defp resource_projection_flow_summary_fixture(prefix) do
     %{
-      "schema_contract" => "resource_projection_flow_summary.v1",
+      "schema_contract" => "resource_projection_flow_summary.v2",
       "model" => "artifact_only_resource_projection_flow_summary",
       "source" => "campaign_planner_test.#{prefix}.resource_projection_flow_summary",
       "projected_resource_count" => 2,

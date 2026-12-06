@@ -13,8 +13,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
         "planning_horizon" => %{"duration_s" => 2_000.0},
         "activities" => [downlink("dl_operator_feedback", 100.0, 160.0)],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "provenance" => %{"trust_boundary" => "operator_review_feedback_archive"},
           "rows" => [
             %{
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
 
     assert %{
              "source" => "prior_plan.operator_review_package.rows.source_operational_feedback",
-             "source_report_contract" => "operator_review_package.v1",
+             "source_report_contract" => "operator_review_package.v2",
              "source_report_row_count" => 1,
              "source_review_type_counts" => %{"strategy_recommendation" => 1},
              "source_review_action_counts" => %{"review_strategy_recommendation" => 1},
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
              "contact_success_factor" => 0.58
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -89,8 +89,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
           |> Map.put("required_downlink_mb", 120.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "rows" => [
             %{
               "id" => "operator_review:strategy_recommendation:malformed_feedback",
@@ -103,12 +103,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "rows" => [
             %{
-              "id" => "cadence_import:strategy_branch:malformed_feedback",
+              "id" => "scheduler_handoff:strategy_branch:malformed_feedback",
               "import_action" => "import_strategy_recommendation",
               "source_review_type" => "strategy_branch_comparison",
               "source_operational_feedback" => :bad_feedback
@@ -139,11 +139,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
       Enum.find(
         artifact["operational_feedback_provenance"]["sources"],
         &(&1["source"] ==
-            "prior_plan.cadence_import_manifest.rows.source_operational_feedback")
+            "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback")
       )
 
     assert %{
-             "source_report_contract" => "operator_review_package.v1",
+             "source_report_contract" => "operator_review_package.v2",
              "source_report_row_count" => 1,
              "input_keys" => ["invalid_operational_feedback_input"],
              "invalid_operational_feedback_input" => true,
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
            ] = operator_source["invalid_operational_feedback_sections"]
 
     assert %{
-             "source_report_contract" => "cadence_import_manifest.v1",
+             "source_report_contract" => "scheduler_handoff_manifest.v2",
              "source_report_row_count" => 1,
              "input_keys" => ["invalid_operational_feedback_input"],
              "invalid_operational_feedback_input" => true,
@@ -178,12 +178,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
                "field" => "source_operational_feedback",
                "reason" => "strategy_operational_feedback_must_be_object",
                "invalid_feedback_shape" => "bad_feedback",
-               "row_id" => "cadence_import:strategy_branch:malformed_feedback",
+               "row_id" => "scheduler_handoff:strategy_branch:malformed_feedback",
                "source_review_type" => "strategy_branch_comparison"
              }
            ] = cadence_source["invalid_operational_feedback_sections"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -206,8 +206,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
           |> Map.put("required_downlink_mb", 120.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "candidate_refresh.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "candidate_refresh.v2",
           "rows" => [
             %{
               "id" => "operator_review:warning:candidate_refresh_feedback",
@@ -224,12 +224,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "rows" => [
             %{
-              "id" => "cadence_import:warning:candidate_refresh_feedback",
+              "id" => "scheduler_handoff:warning:candidate_refresh_feedback",
               "import_action" => "review_warning",
               "source_review_type" => "warning",
               "source_operational_feedback" => %{
@@ -262,11 +262,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
       Enum.find(
         artifact["operational_feedback_provenance"]["sources"],
         &(&1["source"] ==
-            "prior_plan.cadence_import_manifest.rows.source_operational_feedback")
+            "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback")
       )
 
     assert %{
-             "source_report_contract" => "operator_review_package.v1",
+             "source_report_contract" => "operator_review_package.v2",
              "source_report_row_count" => 1,
              "input_keys" => ["invalid_operational_feedback_input"],
              "invalid_operational_feedback_input" => true,
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
            ] = operator_source["invalid_operational_feedback_sections"]
 
     assert %{
-             "source_report_contract" => "cadence_import_manifest.v1",
+             "source_report_contract" => "scheduler_handoff_manifest.v2",
              "source_report_row_count" => 1,
              "input_keys" => ["invalid_operational_feedback_input"],
              "invalid_operational_feedback_input" => true,
@@ -298,13 +298,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceFeedbackProvenanceTest d
                "field" => "source_operational_feedback",
                "reason" => "strategy_operational_feedback_must_be_object",
                "invalid_feedback_shape" => "feedback_snapshot",
-               "row_id" => "cadence_import:warning:candidate_refresh_feedback",
+               "row_id" => "scheduler_handoff:warning:candidate_refresh_feedback",
                "source_review_type" => "warning",
                "import_action" => "review_warning"
              }
            ] = cadence_source["invalid_operational_feedback_sections"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

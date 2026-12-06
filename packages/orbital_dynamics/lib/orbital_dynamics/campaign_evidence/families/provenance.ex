@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
 
     * `replay` is the engine's replay declaration (`Orbital.Lineage.Provenance`) without
       `assumptions`/`model`: `model` defaults to `artifact_only_candidate_refresh_<name>_replay_summary`
-      and the assumptions are the common template (execution boundary, operator authority, cadence
+      and the assumptions are the common template (execution boundary, operator authority, scheduler
       write, candidate generation) plus `assumptions: [...]` of the declaration: `:import_approval`
       adds the import approval entry, a string adds `"<string>" => "not_performed_by_summary"` and
       `{key, value}` adds a pair.
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Provenance do
     %{
       "execution_boundary" => "artifact_only_no_refresh_replay_mutation",
       "operator_authority" => "not_granted_by_#{name}_replay_summary",
-      "cadence_write" => "not_performed_by_summary",
+      "scheduler_write" => "not_performed_by_summary",
       "candidate_generation" => "not_performed_by_summary"
     }
   end

@@ -5,7 +5,7 @@
 The mission-ops escalation bundle classifies command, contact, strategic
 addition, and downlink-loss authority boundaries with artifact-only escalation
 fields: `escalation_level`, `escalation_queue`, `escalation_role`,
-`required_authority`, and `sla_s`. The checked-in `policy_bundle_v1.json`
+`required_authority`, and `sla_s`. The checked-in `policy_bundle_v2.json`
 fixture includes all four built-in mission-ops escalation rules so import gates
 can review the full authority-boundary vocabulary.
 
@@ -62,7 +62,7 @@ schedules.
 The checked-in `policy_bundle_resource_projection_authority_v1.json` fixture
 covers the resource-projection authority bundle. It matches resource pressure
 status/types, source quality, trust-boundary status, and first pressure kind
-from `resource_projection_report.v1` approval context so Cadence import gates
+from `resource_projection_report.v2` approval context so scheduler handoff gates
 can route resource pressure review without reopening raw resource rows. It also
 routes invalid resource-projection activity and resource-summary inputs through
 resource-model authority review with explicit rule-match evidence. It
@@ -98,7 +98,7 @@ aliases such as `rejected` or `timed-out` to the same authority, routes failed
 contact evidence or low `contact_success_factor` confidence to ground-network
 review, routes normalized scalar, list-valued, or map-valued raw `contact_result` failure aliases such as
 `dropped` or `no-contact` to the same ground-network queue, and routes
-missing or invalid `cadence_import_status` handoff context to mission-planning
+missing or invalid `scheduler_handoff_status` handoff context to mission-planning
 adapter review. It also matches `review_command_window_station_calendar`
 requirements emitted from direct command-window station-calendar overlays:
 unavailable or maintenance station time is blocked by policy, while reserved or
@@ -106,12 +106,12 @@ reduced-capacity station time is routed to ground-network review with
 `contact_schedule_authority` escalation metadata. It also routes invalid
 command-window activity inputs to mission-planning review with
 `invalid_command_window_input_review` evidence. Policy action rules can match
-`cadence_import_status`/`cadence_import_statuses`, and `policy_decision.v1`
+`scheduler_handoff_status`/`scheduler_handoff_statuses`, and `policy_decision.v2`
 rule matches preserve the matched status for import gates and operator-review
 handoffs. Runtime policy normalization, executable artifact validation, and the
 exported JSON Schemas all constrain those selector values to the same
 `invalid` / `missing` / `not_applicable` / `present` vocabulary used by
-Cadence import rows, with the schema/validation vocabulary derived from
+scheduler handoff rows, with the schema/validation vocabulary derived from
 `Policy.capabilities/0` for adapter preflight checks. Direction
 selectors are applied consistently to approval requirements, risk indicators,
 branch events, and validated strategic-addition feasibility evidence, so a
@@ -125,7 +125,7 @@ the lighter review-gate bundle for contact schedules, command/health-review
 boundaries, and invalid contact-intent activity inputs. Malformed contact-intent
 rows remain review/import artifacts, and when this bundle is supplied they now
 carry `invalid_contact_intent_input_review` rule evidence through the same
-operator-review and Cadence-import handoff fields as valid contact intents.
+operator-review and scheduler-handoff handoff fields as valid contact intents.
 Station-calendar, contact-filter, resource-filter, contact-contention,
 link-capacity, contact-allocation, contact-intent, and command-window
 validation now keep those contact/command confidence factors in the same unit
@@ -139,12 +139,12 @@ bounds.
 Runtime normalization enforces map-shaped action rules, stable action-rule IDs,
 unique action-rule IDs, unit-interval threshold fields, boolean action-rule
 fields, selector string fields/lists, and escalation SLA numbers for inline
-policies before classification. The executable `policy_bundle.v1` validator
+policies before classification. The executable `policy_bundle.v2` validator
 applies the same action-rule ID uniqueness boundary to artifact-backed bundles.
 It also validates fallback risk/approval limits and
 blocked-risk type lists before applying the fallback classifier, so bad operator
 or adapter policy input fails deterministically instead of producing a
-misleading `policy_decision.v1`.
+misleading `policy_decision.v2`.
 Policy rule matching canonicalizes station-calendar availability, contention,
 reservation status, reservation match status, and provider-calendar reservation
 status tokens on both action rules and approval-requirement context before
@@ -155,7 +155,7 @@ fallback count limits, unit-interval action-rule thresholds, non-negative
 station-calendar ambiguity count thresholds, and escalation SLA seconds before
 classification and artifact generation; malformed numeric strings still fail
 the same runtime validation instead of being applied as policy.
-`policy_decision.v1` rule-match evidence enforces those same unit-interval
+`policy_decision.v2` rule-match evidence enforces those same unit-interval
 bounds for the matched source confidence factors carried forward to review and
 import surfaces.
 Station provider/calendar, link-capacity, allocation, contact-filter, policy,
@@ -174,7 +174,7 @@ escalation metadata, but it does not approve burns or mutate schedules.
 
 ## Organization-Specific Policy Bundles
 
-Organization-specific policy bundles can be built as `policy_bundle.v1` rows
+Organization-specific policy bundles can be built as `policy_bundle.v2` rows
 with adapter provenance and passed inline as `policy_bundle` to
 `Policy.decide/5`. Inline bundles remain classification-only; they do not look
 up external authorities or execute Cadence workflows. Adapter-shaped

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Collect do
   @moduledoc """
-  Contact intents (`contact_intent.v1`) and contact intent summaries
-  (`contact_intent_summary.v1`). The review rows of a package or manifest are one intent each,
+  Contact intents (`contact_intent.v2`) and contact intent summaries
+  (`contact_intent_summary.v2`). The review rows of a package or manifest are one intent each,
   inheriting the container's trust boundary.
   """
 
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Collect do
         direct: keys,
         artifact_fields: keys,
         rules: [
-          {:report, [&intent?/1, {:field_in, "schema_contract", ["contact_intent_summary.v1"]}]}
+          {:report, [&intent?/1, {:field_in, "schema_contract", ["contact_intent_summary.v2"]}]}
         ],
         review: &review_intents/4
       },
@@ -44,19 +44,19 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Collect do
         keys: row_keys,
         prior_lists: true,
         list_paths: :flat,
-        keep: &(&1["schema_contract"] == "contact_intent.v1")
+        keep: &(&1["schema_contract"] == "contact_intent.v2")
       }
     }
   end
 
   @doc false
-  def intent_contract(_row), do: "contact_intent.v1"
+  def intent_contract(_row), do: "contact_intent.v2"
 
-  @doc "Whether a report is a contact intent: contract `contact_intent.v1` (or none), an id and a ground station."
+  @doc "Whether a report is a contact intent: contract `contact_intent.v2` (or none), an id and a ground station."
   def intent?(%{} = intent) do
     id = intent["id"] || intent["activity_id"]
 
-    intent["schema_contract"] in [nil, "contact_intent.v1"] and id not in [nil, ""] and
+    intent["schema_contract"] in [nil, "contact_intent.v2"] and id not in [nil, ""] and
       intent["ground_station_id"] not in [nil, ""]
   end
 

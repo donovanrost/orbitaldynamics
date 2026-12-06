@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
   @moduledoc """
-  The handoff-rows stage's registry: the Cadence import manifest row of a review row.
+  The handoff-rows stage's registry: the scheduler handoff manifest row of a review row.
 
   Specs live in `Families.<Family>.HandoffRows.spec/0` (`spec/1` for `{module, argument}` entries);
   the engine is `Orbital.Lineage.Rows`. A spec may carry `bind: fun` (`row -> map`), the values
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
 
   alias OrbitalDynamics.Communications.ProviderResult
 
-  alias OrbitalDynamics.CadenceImport.{
+  alias OrbitalDynamics.HandoffManifest.{
     CandidateDiffFields,
     GenericReviewActionPolicy,
     ImportReadinessPolicy,
@@ -138,10 +138,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
 
   @doc """
   The computed fields every manifest row starts with: id, rank, import action and status,
-  the review row it reflects and its approval and Cadence import status. `status` is the
-  default of the review row's `cadence_import_status` (`nil` leaves both status fields to
+  the review row it reflects and its approval and scheduler handoff status. `status` is the
+  default of the review row's `scheduler_handoff_status` (`nil` leaves both status fields to
   the spec), `action` the import action expression (`nil` leaves it to the spec), and
-  `has_import: false` adds `has_cadence_import: false`, `except: [field]` leaves fields out.
+  `has_import: false` adds `has_scheduler_handoff: false`, `except: [field]` leaves fields out.
   """
   @spec header(String.t(), String.t() | nil, String.t() | nil, keyword()) :: list()
   def header(id_type, action, status, opts \\ []) do
@@ -159,11 +159,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
 
     status_fields =
       if status do
-        default = {:default, "cadence_import_status", status}
+        default = {:default, "scheduler_handoff_status", status}
 
         [
           {"import_status", {:call, :adapter_import_status, [default, approval]}},
-          {"cadence_import_status", default}
+          {"scheduler_handoff_status", default}
         ]
       else
         []
@@ -171,14 +171,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
 
     Enum.reject(
       if(id_type,
-        do: [{"id", {:text, ["cadence_import:#{id_type}:", {:first, ["id", {:env, :rank}]}]}}],
+        do: [{"id", {:text, ["scheduler_handoff:#{id_type}:", {:first, ["id", {:env, :rank}]}]}}],
         else: []
       ) ++
         fixed ++
         if(action, do: [{"import_action", {:const, action}}], else: []) ++
         status_fields ++
         if(Keyword.get(opts, :has_import) == false,
-          do: [{"has_cadence_import", {:const, false}}],
+          do: [{"has_scheduler_handoff", {:const, false}}],
           else: []
         ),
       fn {key, _expression} -> key in Keyword.get(opts, :except, []) end
@@ -188,7 +188,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
   defp functions do
     %{
       adapter_import_status: &ImportReadinessPolicy.adapter_import_status/2,
-      cadence_import_present: &ImportReadinessPolicy.cadence_import_present?/2,
+      scheduler_handoff_present: &ImportReadinessPolicy.scheduler_handoff_present?/2,
       candidate_diff_changed_field_count: &CandidateDiffFields.count/1,
       candidate_diff_changed_fields: &CandidateDiffFields.derive/1,
       generic_review_activity_context: &ReviewRowMetadata.activity_context/1,
@@ -196,7 +196,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.HandoffRows do
       normalize_provider_result_artifact_fields: &ProviderResult.normalize_artifact_fields/1,
       operational_readiness_adapter_boundary_context:
         &OperationalReadinessContext.adapter_boundary/1,
-      operational_readiness_cadence_import_context: &OperationalReadinessContext.cadence_import/1,
+      operational_readiness_scheduler_handoff_context:
+        &OperationalReadinessContext.scheduler_handoff/1,
       operational_readiness_operator_training_context:
         &OperationalReadinessContext.operator_training/1,
       operational_readiness_resource_context: &OperationalReadinessContext.resource/1,

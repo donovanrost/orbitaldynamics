@@ -372,7 +372,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranchIds do
         "observation_success_factor",
         "command_success_factor",
         "maneuver_success_factor",
-        "cadence_import_status",
+        "scheduler_handoff_status",
         "required_operator_action"
       ]
     }

@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Timeline.ActivityLifecycleStateSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "timeline_activity_lifecycle_state.v1",
+    contract: "timeline_activity_lifecycle_state.v2",
     family: "timeline_activity_lifecycle_state",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Timeline.ActivityLifecycleStateSpec do
     field(:artifact_only, :boolean, required: true, const: true)
     field(:no_schedule_mutation, :boolean, required: true, const: true)
     field(:no_operator_authority_grant, :boolean, required: true, const: true)
-    field(:no_cadence_import, :boolean, required: true, const: true)
+    field(:no_scheduler_handoff, :boolean, required: true, const: true)
     field(:no_command_execution, :boolean, required: true, const: true)
   end
 

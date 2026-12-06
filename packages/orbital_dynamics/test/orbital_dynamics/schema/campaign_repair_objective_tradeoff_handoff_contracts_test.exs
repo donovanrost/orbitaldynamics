@@ -15,15 +15,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffHandoffContracts
 
   test "validates checked Repair objective-tradeoff review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "keeps additive objective-tradeoff review handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = tradeoff_review_index(repair)
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffHandoffContracts
         &Map.delete(&1, "source_objective_tradeoff")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.delete("source_objective_tradeoff")
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffHandoffContracts
         end
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(older)
   end
 
@@ -62,12 +62,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffHandoffContracts
     cadence_count_drift =
       repair
       |> put_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index), "source"],
         "campaign_repair.source_objective_tradeoff_report.tradeoffs"
       )
       |> put_in(
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffHandoffContracts
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffHandoffContracts
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> drift_tradeoff_row()
@@ -109,14 +109,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffHandoffContracts
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source",
        cadence_nested_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_objective_tradeoff",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_objective_tradeoff",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_objective_tradeoff",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source_objective_tradeoff",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source_objective_tradeoff",
        cadence_copy_drift}
     ]
 
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffHandoffContracts
 
   defp tradeoff_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "objective_tradeoff_review" and
           Map.get(&1, "source") == @repair_tradeoff_source)
     )

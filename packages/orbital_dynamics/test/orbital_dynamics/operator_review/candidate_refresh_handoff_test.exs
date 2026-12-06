@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
 
   test "builds candidate refresh review package from contact and filter handoff rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
-      "schema_version" => 1,
+      "schema_contract" => "candidate_refresh.v2",
+      "schema_version" => 2,
       "refresh_id" => "candidate_refresh:ops_state:001",
       "contact_intents" => [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "refresh_downlink",
           "activity_id" => "refresh_downlink",
           "activity_type" => "downlink",
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
           "approval_status" => "operator_review_required",
           "approval_requirements" => [
             %{
-              "schema_contract" => "approval_requirement.v1",
+              "schema_contract" => "approval_requirement.v2",
               "id" => "approval:refresh_downlink",
               "activity_id" => "refresh_downlink",
               "activity_type" => "downlink",
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "policy_bundle_id" => "command_contact_authority_v1",
             "classification" => "operator_review_required",
             "escalations" => [
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
         }
       ],
       "contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => [
           %{
             "contact_id" => "refresh_downlink_deferred",
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
               }
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "policy_bundle_id" => "ground_network_allocation_v1",
               "classification" => "operator_review_required",
               "escalations" => [
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
         ]
       },
       "contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "suppressed_candidates" => [
           %{
             "id" => "refresh_contact_suppressed",
@@ -201,7 +201,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
         }
       ],
       "candidate_rejection_report" => %{
-        "schema_contract" => "candidate_rejection_report.v1",
+        "schema_contract" => "candidate_rejection_report.v2",
         "model" => "artifact_only_candidate_rejection_explanation",
         "source" => "candidate_refresh.candidate_filter",
         "candidate_count" => 1,
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
         "dropped_candidate_ids" => ["old_refresh_downlink"]
       },
       "resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "suppressed_candidates" => [
           %{
             "id" => "refresh_observe_suppressed",
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
         "source_reports" => %{
           "operational_readiness_report" => %{
             "paths" => ["mission_state.source_operational_readiness_report"],
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 1,
             "readiness_level_counts" => %{"operator_review" => 1},
@@ -338,7 +338,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
     assert OrbitalDynamics.operator_review_package(artifact) == package
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:ops_state:001",
              "review_count" => 10,
              "contact_intent_review_count" => 1,
@@ -373,7 +373,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
              "escalation_queue" => "contact_intent_review",
              "escalation_role" => "contact_scheduler",
              "sla_s" => 600,
-             "source_contact_intent" => %{"schema_contract" => "contact_intent.v1"}
+             "source_contact_intent" => %{"schema_contract" => "contact_intent.v2"}
            } = Enum.find(package["rows"], &(&1["review_type"] == "contact_intent_review"))
 
     assert %{
@@ -514,7 +514,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
              "subject_id" => "candidate_refresh.operational_readiness_source_reports",
              "required_operator_action" => "review_operational_readiness",
              "approval_status" => "operator_review_required",
-             "source_artifact_type" => "operational_readiness_report.v1",
+             "source_artifact_type" => "operational_readiness_report.v2",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
              "operational_readiness_status" => "review_required",
@@ -559,7 +559,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
                "resource_blocking_dimension_counts" => %{"communications" => 1}
              },
              "source_operational_readiness_report" => %{
-               "schema_contract" => "operational_readiness_report.v1",
+               "schema_contract" => "operational_readiness_report.v2",
                "paths" => ["mission_state.source_operational_readiness_report"],
                "trust_boundary_status" => "declared"
              }
@@ -580,7 +580,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshHandoffTest do
              }
            } = Enum.find(package["rows"], &(&1["review_type"] == "warning"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     candidate_diff_index =

@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceScoreTermHandoffContract
 
     issues
     |> validate_operator_review_handoff(artifact, rows)
-    |> validate_cadence_handoff(artifact, rows)
+    |> validate_scheduler_handoff_fields(artifact, rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -53,29 +53,29 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceScoreTermHandoffContract
 
   defp validate_operator_review_handoff(issues, _artifact, _source_rows), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          source_rows
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_score_term_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_score_term_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(source_rows),
       "must contain one Repair source score-term import row per enclosing report row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       List.duplicate(@repair_source_score_term, length(source_rows)),
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source score-term family"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_rows,
       [["source_score_term"], ["source_review_row", "source_score_term"]],
@@ -83,14 +83,14 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceScoreTermHandoffContract
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _source_rows), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _source_rows), do: issues
 
   defp operator_score_term_row?(row) do
     Map.get(row, "review_type") == "score_term_review" and
       row_source(row) == @repair_source_score_term
   end
 
-  defp cadence_score_term_row?(row) do
+  defp scheduler_handoff_score_term_row?(row) do
     (Map.get(row, "source_review_type") == "score_term_review" or
        Map.get(row, "import_action") == "review_score_term") and
       row_source(row) == @repair_source_score_term

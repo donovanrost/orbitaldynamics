@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "contact_intent.v1",
+    contract: "contact_intent.v2",
     family: "contact_intent",
-    version: 1,
-    nested_contracts: ["approval_requirement.v1", "policy_decision.v1"]
+    version: 2,
+    nested_contracts: ["approval_requirement.v2", "policy_decision.v2"]
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
     field(:type, enum(@issue_types), required: true)
   end
 
-  field(:cadence_import, :map)
+  field(:scheduler_handoff, :map)
   field(:approval_status, :string)
   field(:approval_requirements, list_of(nested(ApprovalRequirements)))
   field(:approval_rule_matches, list_of(nested(ApprovalRuleMatches)))
@@ -72,13 +72,13 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
 
   field(:model_limits, list_of(enum(@model_limits)))
 
-  # Checks the schema does not declare: capacity evidence, cadence identity, policy identity
+  # Checks the schema does not declare: capacity evidence, scheduler handoff identity, policy identity
   # and the contact counts the evidence lists imply.
   def semantic_checks(intent, path) do
     []
     |> optional_evidence(path, intent)
     |> model_limits(path, intent)
-    |> cadence_import(path, intent)
+    |> scheduler_handoff(path, intent)
     |> policy(path, intent)
     |> StationCalendarContactCountContracts.validate(path, intent)
     |> validate_interval(path, intent)
@@ -127,23 +127,26 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
 
   defp model_limits(issues, _path, _intent), do: issues
 
-  defp cadence_import(issues, path, %{"cadence_import" => %{} = cadence_import} = intent) do
+  defp scheduler_handoff(issues, path, %{"scheduler_handoff" => %{} = scheduler_handoff} = intent) do
     issues
-    |> require_nested(path <> ".cadence_import", cadence_import, ["external_id", "activity_type"])
-    |> validate_stable_ids(path <> ".cadence_import", cadence_import, ["external_id"])
+    |> require_nested(path <> ".scheduler_handoff", scheduler_handoff, [
+      "external_id",
+      "activity_type"
+    ])
+    |> validate_stable_ids(path <> ".scheduler_handoff", scheduler_handoff, ["external_id"])
     |> expect_field_equals(
-      path <> ".cadence_import",
-      cadence_import,
+      path <> ".scheduler_handoff",
+      scheduler_handoff,
       "external_id",
       intent["id"],
       "must match contact intent id"
     )
   end
 
-  defp cadence_import(issues, path, %{"cadence_import" => value}) when not is_nil(value),
-    do: expect_type(issues, path, %{"cadence_import" => value}, "cadence_import", :map)
+  defp scheduler_handoff(issues, path, %{"scheduler_handoff" => value}) when not is_nil(value),
+    do: expect_type(issues, path, %{"scheduler_handoff" => value}, "scheduler_handoff", :map)
 
-  defp cadence_import(issues, _path, _intent), do: issues
+  defp scheduler_handoff(issues, _path, _intent), do: issues
 
   defp policy(issues, path, %{"policy_decision" => %{} = decision} = intent) do
     issues
@@ -152,7 +155,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
     |> expect_type(path, intent, "approval_rule_matches", :list)
     |> approval_requirements(path, intent)
     |> then(
-      &Catalog.validate_embedded(&1, path <> ".policy_decision", "policy_decision.v1", decision)
+      &Catalog.validate_embedded(&1, path <> ".policy_decision", "policy_decision.v2", decision)
     )
     |> expect_field_equals(
       path <> ".policy_decision",
@@ -174,7 +177,7 @@ defmodule OrbitalDynamics.Communications.ContactIntent.Spec do
         row_path = "#{path}.approval_requirements[#{index}]"
 
         acc
-        |> Catalog.validate_embedded(row_path, "approval_requirement.v1", requirement)
+        |> Catalog.validate_embedded(row_path, "approval_requirement.v2", requirement)
         |> expect_field_equals(
           row_path,
           requirement,

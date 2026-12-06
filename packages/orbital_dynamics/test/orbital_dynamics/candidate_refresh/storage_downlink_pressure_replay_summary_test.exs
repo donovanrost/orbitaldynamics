@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureReplaySummaryT
   test "storage downlink pressure replay summary composes allocation link and projection provenance" do
     refresh = %{
       "source_contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => [
           %{
             "contact_id" => "selected_pack_contact",
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureReplaySummaryT
         "provenance" => %{"trust_boundary" => "ops_contact_allocation"}
       },
       "source_link_capacity_report" => %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "rows" => [
           %{
             "ground_station_id" => "equator_prime",
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureReplaySummaryT
         "provenance" => %{"trust_boundary" => "ops_link_capacity"}
       },
       "source_resource_projection_report" => %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "projected_resources" => [
           %{
             "spacecraft_id" => "leo_1",
@@ -103,9 +103,9 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureReplaySummaryT
                "resource_projection_report"
              ],
              "source_report_contracts" => [
-               "contact_allocation_report.v1",
-               "link_capacity_report.v1",
-               "resource_projection_report.v1"
+               "contact_allocation_report.v2",
+               "link_capacity_report.v2",
+               "resource_projection_report.v2"
              ],
              "source_report_counts_by_family" => %{
                "contact_allocation_report" => 1,
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureReplaySummaryT
                "resource_projection" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
                "import_approval" => "not_granted_by_storage_downlink_pressure_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary
@@ -364,7 +364,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StorageDownlinkPressureReplaySummaryT
            ] == %{"downlink_shortfall" => ["provider_api_window_1"]}
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 

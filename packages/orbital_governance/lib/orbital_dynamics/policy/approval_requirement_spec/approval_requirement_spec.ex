@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Policy.ApprovalRequirementSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "approval_requirement.v1",
+    contract: "approval_requirement.v2",
     family: "approval_requirement",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()

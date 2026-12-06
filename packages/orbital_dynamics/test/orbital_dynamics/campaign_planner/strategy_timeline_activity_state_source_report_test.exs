@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       activity_state.("result_wrapped_activity_state")
       |> Map.put("trust_boundary", "result_wrapped_activity_state_boundary")
 
-    assert {:ok, %{"schema_contract" => "timeline_activity_state.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
              Schema.validate_artifact(direct_state)
 
     mission_state =
@@ -56,13 +56,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       |> Map.put("source_timeline_activity_state", [direct_state])
       |> Map.put("timeline_activity_state", canonical_state)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_activity_state" => wrapped_state,
         "provenance" => %{"trust_boundary" => "wrapped_activity_state_artifact_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_activity_state" => result_wrapped_state,
         "provenance" => %{"trust_boundary" => "result_wrapped_activity_state_artifact_boundary"}
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
              "source_report_timeline_activity_state_row_count" => 4,
              "source_report_timeline_activity_state_review_required_count" => 0,
              "source_report_timeline_activity_state_source_summary_schema_contract_counts" => %{
-               "timeline_activity_state.v1" => 4
+               "timeline_activity_state.v2" => 4
              },
              "source_report_timeline_activity_state_source_summary_model_counts" => %{
                "artifact_only_timeline_activity_state" => 4
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       assert source_path in replay_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -189,13 +189,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       |> Map.put("source_timeline_activity_status_state", [direct_state])
       |> Map.put("timeline_activity_status_state", canonical_state)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_activity_status_state" => wrapped_state,
         "provenance" => %{"trust_boundary" => "wrapped_status_state_artifact_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_activity_status_state" => result_wrapped_state,
         "provenance" => %{"trust_boundary" => "result_wrapped_status_state_artifact_boundary"}
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       assert source_path in replay_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -327,13 +327,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
       |> Map.put("source_timeline_activity_approval_state", [direct_state])
       |> Map.put("timeline_activity_approval_state", canonical_state)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_activity_approval_state" => wrapped_state,
         "provenance" => %{"trust_boundary" => "wrapped_approval_state_artifact_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_activity_approval_state" => result_wrapped_state,
         "provenance" => %{
@@ -356,7 +356,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -462,7 +462,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityStateSourceRep
              "approval_granted"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

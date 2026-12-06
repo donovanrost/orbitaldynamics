@@ -28,11 +28,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
           |> Map.put("estimated_throughput_mb", 90.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "source_resource_comms_result_artifact",
           "metadata" => %{"trust_boundary" => "ops_source_resource_comms_artifact"},
           "source_resource_projection_report" => %{
-            "schema_contract" => "resource_projection_report.v1",
+            "schema_contract" => "resource_projection_report.v2",
             "projected_resources" => [
               %{
                 "spacecraft_id" => "leo_source_wrapper",
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
             ]
           },
           "source_resource_filter_report" => %{
-            "schema_contract" => "resource_filter_report.v1",
+            "schema_contract" => "resource_filter_report.v2",
             "model" => "resource_summary_availability_and_margin_filter",
             "input_candidate_count" => 1,
             "kept_candidate_count" => 0,
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
             ]
           },
           "source_contact_filter_report" => %{
-            "schema_contract" => "contact_filter_report.v1",
+            "schema_contract" => "contact_filter_report.v2",
             "model" => "thin_ground_network_availability_filter",
             "input_candidate_count" => 1,
             "kept_candidate_count" => 0,
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
             ]
           },
           "source_contact_allocation_report" => %{
-            "schema_contract" => "contact_allocation_report.v1",
+            "schema_contract" => "contact_allocation_report.v2",
             "model" => "deterministic_station_contact_allocation",
             "input_contact_count" => 1,
             "allocated_contact_count" => 0,
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
             ]
           },
           "source_contact_contention_resolution_report" => %{
-            "schema_contract" => "contact_contention_resolution_report.v1",
+            "schema_contract" => "contact_contention_resolution_report.v2",
             "model" => "deterministic_contact_contention_recommendation",
             "conflict_group_count" => 1,
             "recommendation_count" => 1,
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
             ]
           },
           "source_link_capacity_report" => %{
-            "schema_contract" => "link_capacity_report.v1",
+            "schema_contract" => "link_capacity_report.v2",
             "model" => "fixed_rate_downlink_capacity_summary",
             "source" => "adapter.link_capacity",
             "contact_count" => 1,
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
             ]
           },
           "source_station_calendar_report" => %{
-            "schema_contract" => "station_calendar_report.v1",
+            "schema_contract" => "station_calendar_report.v2",
             "model" => "campaign_ground_network_interval_overlay",
             "affected_contacts" => [
               %{
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
              "trust_boundary" => "ops_source_resource_comms_artifact"
            } = List.first(calendar_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
           |> Map.put("estimated_storage_mb", 30.0)
         ],
         "source_resource_projection_report" => %{
-          "schema_contract" => "resource_projection_report.v1",
+          "schema_contract" => "resource_projection_report.v2",
           "provenance" => %{"trust_boundary" => "ops_resource_projection"},
           "projected_resources" => [
             %{
@@ -396,7 +396,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySourceReportPressureTest do
     assert alpha_branch_id in comparison_branch_ids
     assert beta_branch_id in comparison_branch_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

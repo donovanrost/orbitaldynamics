@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
 
-    build_package(rows, "station_calendar_report.v1", source_artifact_id, provenance)
+    build_package(rows, "station_calendar_report.v2", source_artifact_id, provenance)
   end
 
   def package_input(report) do
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
     schema_contract = summary["schema_contract"] || summary[:schema_contract]
 
     model == "artifact_only_station_calendar_precedence_summary" or
-      schema_contract == "station_calendar_precedence_summary.v1"
+      schema_contract == "station_calendar_precedence_summary.v2"
   end
 
   defp station_calendar_precedence_summary?(_summary), do: false
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.OperatorReview.StationCalendar do
       ["source_station_calendar_precedence_summary"],
       ["station_calendar_precedence_summary"]
     ],
-    result_contract: "station_calendar_report.v1",
+    result_contract: "station_calendar_report.v2",
     result_keys: [
       ["source_station_calendar_report"],
       ["station_calendar_report"],

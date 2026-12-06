@@ -6,25 +6,25 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
     only: [operational_readiness_report_fixture: 0]
 
   def operational_quality_gate_summary_fixture_observations do
-    "operational_quality_gate_summary.v1"
+    "operational_quality_gate_summary.v2"
     |> Evidence.artifact_observations(operational_quality_gate_summary_fixture())
   end
 
   def operational_quality_gate_summary_fixture do
-    read_json!("study_results/operational_quality_gate_summary_v1.json")
+    read_json!("study_results/operational_quality_gate_summary_v2.json")
   end
 
   def operational_quality_gate_import_readiness_summary_fixture_observations do
-    "operational_quality_gate_import_readiness_summary.v1"
+    "operational_quality_gate_import_readiness_summary.v2"
     |> Evidence.artifact_observations(operational_quality_gate_import_readiness_summary_fixture())
   end
 
   def operational_quality_gate_import_readiness_summary_fixture do
-    read_json!("study_results/operational_quality_gate_import_readiness_summary_v1.json")
+    read_json!("study_results/operational_quality_gate_import_readiness_summary_v2.json")
   end
 
   def operational_quality_gate_unavailable_resource_summary_fixture_observations do
-    "operational_quality_gate_unavailable_resource_summary.v1"
+    "operational_quality_gate_unavailable_resource_summary.v2"
     |> Evidence.artifact_observations(
       operational_quality_gate_unavailable_resource_summary_fixture()
     )
@@ -32,8 +32,8 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
 
   def operational_quality_gate_unavailable_resource_summary_fixture do
     review_source = %{
-      "schema_contract" => "operator_review_package.v1",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "schema_contract" => "operator_review_package.v2",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "package_id" => "validation_unavailable_resource_fixture",
       "rows" => [
         %{
@@ -71,40 +71,40 @@ defmodule OrbitalDynamics.Validation.QualityGateFixtures do
   end
 
   def operational_quality_gate_unavailable_resource_summary_checked_in_observations do
-    "operational_quality_gate_unavailable_resource_summary.v1"
+    "operational_quality_gate_unavailable_resource_summary.v2"
     |> Evidence.artifact_observations(
       operational_quality_gate_unavailable_resource_summary_checked_in_fixture()
     )
   end
 
   def operational_quality_gate_unavailable_resource_summary_checked_in_fixture do
-    read_json!("study_results/operational_quality_gate_unavailable_resource_summary_v1.json")
+    read_json!("study_results/operational_quality_gate_unavailable_resource_summary_v2.json")
   end
 
   def operational_quality_gate_operator_training_summary_fixture_observations do
-    "operational_quality_gate_operator_training_summary.v1"
+    "operational_quality_gate_operator_training_summary.v2"
     |> Evidence.artifact_observations(
       operational_quality_gate_operator_training_summary_fixture()
     )
   end
 
   def operational_quality_gate_operator_training_summary_fixture do
-    read_json!("study_results/operational_quality_gate_operator_training_summary_v1.json")
+    read_json!("study_results/operational_quality_gate_operator_training_summary_v2.json")
   end
 
   def operational_quality_gate_schema_validation_summary_fixture_observations do
-    "operational_quality_gate_schema_validation_summary.v1"
+    "operational_quality_gate_schema_validation_summary.v2"
     |> Evidence.artifact_observations(
       operational_quality_gate_schema_validation_summary_fixture()
     )
   end
 
   def operational_quality_gate_schema_validation_summary_fixture do
-    read_json!("study_results/operational_quality_gate_schema_validation_summary_v1.json")
+    read_json!("study_results/operational_quality_gate_schema_validation_summary_v2.json")
   end
 
   def quality_gate_report_fixture_observations do
-    "quality_gate_report.v1"
+    "quality_gate_report.v2"
     |> Evidence.artifact_observations(quality_gate_report_fixture())
   end
 

@@ -1,20 +1,20 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ProposedContact.HandoffRows do
   @moduledoc """
-  The Cadence import manifest row of a proposed contact (not a review row): its own optional
-  `cadence_import` object decides the import status.
+  The scheduler handoff manifest row of a proposed contact (not a review row): its own optional
+  `scheduler_handoff` object decides the import status.
   """
 
-  alias OrbitalDynamics.CadenceImport.JsonNormalization
+  alias OrbitalDynamics.HandoffManifest.JsonNormalization
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do
     %{
       bind: &bind/1,
       computed: [
-        {"id", {:text, ["cadence_import:proposed_contact:", {:first, ["id", {:env, :rank}]}]}},
+        {"id", {:text, ["scheduler_handoff:proposed_contact:", {:first, ["id", {:env, :rank}]}]}},
         {"rank", {:env, :rank}},
         {"import_action", {:const, "import_proposed_contact"}},
-        {"import_status", {:map, &import_status/1, {:bound, :cadence_import_status}}},
+        {"import_status", {:map, &import_status/1, {:bound, :scheduler_handoff_status}}},
         {"import_side", {:const, "source"}},
         {"source_review_row_id", {:text, ["proposed_contact:", {:first, ["id", {:env, :rank}]}]}},
         {"source_review_type", {:const, "proposed_contact"}},
@@ -22,24 +22,24 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProposedContact.HandoffRows 
         {"subject_id", "id"},
         {"activity_id", "id"},
         {"activity_type", {:first, ["type", {:const, "downlink"}]}},
-        {"cadence_import_status", {:bound, :cadence_import_status}},
-        {"cadence_import_type", {:from, :cadence_import, "activity_type"}},
-        {"cadence_import_id", {:from, :cadence_import, "external_id"}},
-        {"cadence_import_contract", {:from, :cadence_import, "schema_contract"}},
-        {"cadence_import_provider", {:from, :cadence_import, "provider"}},
-        {"cadence_import_adapter", {:from, :cadence_import, "adapter"}},
-        {"cadence_import_adapter_version", {:from, :cadence_import, "adapter_version"}},
-        {"cadence_import_trust_boundary",
+        {"scheduler_handoff_status", {:bound, :scheduler_handoff_status}},
+        {"scheduler_handoff_type", {:from, :scheduler_handoff, "activity_type"}},
+        {"scheduler_handoff_id", {:from, :scheduler_handoff, "external_id"}},
+        {"scheduler_handoff_contract", {:from, :scheduler_handoff, "schema_contract"}},
+        {"scheduler_handoff_provider", {:from, :scheduler_handoff, "provider"}},
+        {"scheduler_handoff_adapter", {:from, :scheduler_handoff, "adapter"}},
+        {"scheduler_handoff_adapter_version", {:from, :scheduler_handoff, "adapter_version"}},
+        {"scheduler_handoff_trust_boundary",
          {:first,
           [
-            {:from, :cadence_import, "trust_boundary"},
-            {:from_path, :cadence_import, ["provenance", "trust_boundary"]}
+            {:from, :scheduler_handoff, "trust_boundary"},
+            {:from_path, :scheduler_handoff, ["provenance", "trust_boundary"]}
           ]}},
-        {"cadence_import_provenance", {:from, :cadence_import, "provenance"}},
-        {"invalid_cadence_import", {:bound, :invalid_cadence_import}},
-        {"invalid_cadence_import_reason", {:bound, :invalid_cadence_import_reason}},
-        {"source_cadence_import", {:bound, :source_cadence_import}},
-        {"has_cadence_import", {:bound, :has_import}},
+        {"scheduler_handoff_provenance", {:from, :scheduler_handoff, "provenance"}},
+        {"invalid_scheduler_handoff", {:bound, :invalid_scheduler_handoff}},
+        {"invalid_scheduler_handoff_reason", {:bound, :invalid_scheduler_handoff_reason}},
+        {"source_scheduler_handoff", {:bound, :source_scheduler_handoff}},
+        {"has_scheduler_handoff", {:bound, :has_import}},
         {"import_activity_context",
          {:call, :normalize_provider_result_artifact_fields, [{:bound, :activity_context}]}}
       ],
@@ -60,27 +60,27 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProposedContact.HandoffRows 
   end
 
   defp bind(contact) do
-    raw = Map.get(contact, "cadence_import")
+    raw = Map.get(contact, "scheduler_handoff")
     has_import? = is_map(raw)
-    invalid? = Map.has_key?(contact, "cadence_import") and not has_import?
+    invalid? = Map.has_key?(contact, "scheduler_handoff") and not has_import?
     invalid_shape = %{"invalid_import_shape" => JsonNormalization.encode_json_value(raw)}
 
     %{
-      cadence_import: if(has_import?, do: raw, else: %{}),
+      scheduler_handoff: if(has_import?, do: raw, else: %{}),
       has_import: has_import?,
-      cadence_import_status: status(has_import?, invalid?),
-      invalid_cadence_import: if(invalid?, do: true),
-      invalid_cadence_import_reason: if(invalid?, do: "cadence_import_must_be_object"),
-      source_cadence_import: if(invalid?, do: invalid_shape),
+      scheduler_handoff_status: status(has_import?, invalid?),
+      invalid_scheduler_handoff: if(invalid?, do: true),
+      invalid_scheduler_handoff_reason: if(invalid?, do: "scheduler_handoff_must_be_object"),
+      source_scheduler_handoff: if(invalid?, do: invalid_shape),
       activity_context:
         if(invalid?,
           do:
             contact
-            |> Map.delete("cadence_import")
+            |> Map.delete("scheduler_handoff")
             |> Map.merge(%{
-              "invalid_cadence_import" => true,
-              "invalid_cadence_import_reason" => "cadence_import_must_be_object",
-              "source_cadence_import" => invalid_shape
+              "invalid_scheduler_handoff" => true,
+              "invalid_scheduler_handoff_reason" => "scheduler_handoff_must_be_object",
+              "source_scheduler_handoff" => invalid_shape
             }),
           else: contact
         )
@@ -93,5 +93,5 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProposedContact.HandoffRows 
 
   defp import_status("present"), do: "ready_for_import"
   defp import_status("invalid"), do: "review_required_before_import"
-  defp import_status(_status), do: "blocked_missing_cadence_import"
+  defp import_status(_status), do: "blocked_missing_scheduler_handoff"
 end

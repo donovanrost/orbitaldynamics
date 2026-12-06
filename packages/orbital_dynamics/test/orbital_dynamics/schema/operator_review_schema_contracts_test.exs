@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
   alias OrbitalDynamics.Schema
 
   test "exports nested operator review package row schema" do
-    assert {:ok, schema} = Schema.json_schema("operator_review_package.v1")
+    assert {:ok, schema} = Schema.json_schema("operator_review_package.v2")
 
     row_schema = get_in(schema, ["properties", "rows", "items"])
 
@@ -487,7 +487,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
              "schema_contract",
              "const"
            ]) ==
-             "approval_requirement.v1"
+             "approval_requirement.v2"
 
     assert get_in(row_schema, [
              "properties",
@@ -1267,7 +1267,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
 
     assert get_in(schema, ["properties", "capacity_pack_group_ids", "uniqueItems"]) == true
 
@@ -1362,7 +1362,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
     status = "deferred_by_reduced_station_capacity_pack"
 
     assert get_in(schema, [
@@ -1435,7 +1435,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
     status = "overlap"
 
     assert get_in(schema, [
@@ -1506,7 +1506,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(["station_reservation_ids" | route_fields])
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
 
     assert get_in(schema, ["properties", "station_reservation_ids", "uniqueItems"]) == true
 
@@ -1581,7 +1581,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
           owner_evidence_fields ++ status_evidence_fields
       )
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
     assert get_in(schema, ["properties", "station_reserved_bys", "uniqueItems"]) == true
 
     assert get_in(schema, ["properties", "station_reservation_statuses", "uniqueItems"]) ==
@@ -1638,7 +1638,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
         "earliest_station_reservation_expires_at_s"
       ])
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
 
     assert get_in(schema, ["properties", "station_reservation_expires_at_s"]) == %{
              "type" => "array",
@@ -1692,7 +1692,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
     owner = "mission_ops"
 
     assert get_in(schema, [
@@ -1760,7 +1760,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
     status = "confirmed"
 
     assert get_in(schema, [
@@ -1831,7 +1831,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
     status = "declared"
 
     assert get_in(schema, [
@@ -1916,7 +1916,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v1.schema.json")
+    schema = read_json!("schemas/operator_review_package.v2.schema.json")
     source = "capacity_model"
 
     assert get_in(schema, [

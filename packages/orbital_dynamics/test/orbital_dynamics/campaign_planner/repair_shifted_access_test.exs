@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
              "preserved_locked_or_approved_activity_ids" => ["locked_contact"]
            } = get_in(shifted, ["repair_metadata", "timeline_protection"])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(shifted)
   end
 
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
     assert error.message ==
              "invalid repair candidate_refresh_request: {:duplicate_normalized_key, \"$\", \"execution_path\"}"
 
-    refute error.message =~ "campaign_repair.v2"
+    refute error.message =~ "campaign_repair.v3"
   end
 
   test "rejects atom/string candidate-refresh collisions before either execution path" do
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
     assert error.message ==
              "invalid repair candidate_refresh_request: {:duplicate_normalized_key, \"$\", \"candidate_refresh\"}"
 
-    refute error.message =~ "campaign_repair.v2"
+    refute error.message =~ "campaign_repair.v3"
   end
 
   test "a present nil selector cannot disable opt-in into the legacy default" do
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
     assert error.message ==
              "unsupported repair candidate_refresh_request execution_path: nil"
 
-    refute error.message =~ "campaign_repair.v2"
+    refute error.message =~ "campaign_repair.v3"
   end
 
   test "nested candidate payload collisions retain public validate-input typing" do
@@ -300,8 +300,8 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
     assert nil_error.message =~
              "{:candidate_refresh_execution_failed, :validate_input, {:duplicate_normalized_key, \"$.model_assumptions\", \"nil\"}}"
 
-    refute snapshot_error.message =~ "campaign_repair.v2"
-    refute nil_error.message =~ "campaign_repair.v2"
+    refute snapshot_error.message =~ "campaign_repair.v3"
+    refute nil_error.message =~ "campaign_repair.v3"
   end
 
   test "a selected non-map refresh preserves public validate-input typing and returns no repair" do
@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
     assert error.message =~
              "{:candidate_refresh_execution_failed, :validate_input, {:invalid_input, :candidate_refresh}}"
 
-    refute error.message =~ "campaign_repair.v2"
+    refute error.message =~ "campaign_repair.v3"
   end
 
   test "improper, deep, and oversized raw payloads return typed errors and no repair" do
@@ -343,7 +343,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
         end
 
       assert error.message =~ "{:candidate_refresh_execution_failed, :validate_input,"
-      refute error.message =~ "campaign_repair.v2"
+      refute error.message =~ "campaign_repair.v3"
     end
   end
 
@@ -450,10 +450,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairShiftedAccessTest do
       "score" => 10.0,
       "source_window_id" => "window:#{id}",
       "source_window" => %{"id" => "window:#{id}", "type" => "ground_station_access"},
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       }
     }
   end

@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.ResourceProjection.FlowSummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "resource_projection_flow_summary.v1",
+    contract: "resource_projection_flow_summary.v2",
     family: "resource_projection_flow_summary",
-    version: 1,
-    nested_contracts: ["resource_projection_report.v1"]
+    version: 2,
+    nested_contracts: ["resource_projection_report.v2"]
 
   schema_contract_field()
   schema_version_field()

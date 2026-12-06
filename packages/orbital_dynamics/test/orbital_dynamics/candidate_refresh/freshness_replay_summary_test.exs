@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReplaySummaryTest do
                "replay_scope" => "freshness_source_report_provenance_only",
                "operator_authority" => "not_granted_by_freshness_replay_summary",
                "import_approval" => "not_granted_by_freshness_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.freshness_replay_summary(refresh)
@@ -120,11 +120,11 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "quality_gate_report", %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "status_counts" => %{"stale" => 99},
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReplaySummaryTest do
 
   test "freshness replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReplaySummaryTest do
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "freshness_report" =>
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReplaySummaryTest do
 
   test "freshness source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "freshness_report" => %{
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReplaySummaryTest do
 
   test "freshness source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "freshness_report" => %{
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReplaySummaryTest do
 
   test "freshness source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "freshness_report" => %{
@@ -299,7 +299,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessReplaySummaryTest do
 
   test "freshness replay treats reason lists and maps as freshness pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "freshness_report" => %{

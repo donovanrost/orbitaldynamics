@@ -58,11 +58,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
 
     resource_branch = branch(artifact, "manual_resource")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              resource_branch["assumptions"]["candidate_source"]
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "operational_feedback_input_keys" => [
                "resource_availability_overrides",
                "resource_margin_overrides"
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
            )
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "projected_resources" => [
                %{
                  "spacecraft_id" => "leo_1",
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
 
     assert suppressed_count > 0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
     assert degraded_row["payload_availability"] == 0.0
     assert degraded_row["antenna_availability"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -220,14 +220,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
              "feedback_source" => "operational_feedback.resource_availability_overrides"
            } = List.first(availability_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              availability_branch["assumptions"]["candidate_source"]
 
     assert get_in(artifact, ["operational_feedback", "resource_availability_overrides"]) == %{
              "leo_1" => %{"payload_available" => false}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
              "leo_1" => %{"antenna_available" => false}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -302,7 +302,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFeedbackTest do
              "equator_prime" => 0.9
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

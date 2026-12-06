@@ -241,10 +241,10 @@ defmodule OrbitalDynamics.TimelineRevisionReplayTest do
     assert {:ok, %{"schema_contract" => "timeline_revision.v1"}} =
              Schema.validate_artifact(report["timeline_revision"])
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
              Schema.validate_artifact(round_tripped)
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert {:ok, revision_schema} = Schema.json_schema("timeline_revision.v1")
@@ -253,7 +253,7 @@ defmodule OrbitalDynamics.TimelineRevisionReplayTest do
              "timeline_revision.v1"
 
     assert {:ok, report_schema} =
-             Schema.json_schema("timeline_transition_application_report.v1")
+             Schema.json_schema("timeline_transition_application_report.v2")
 
     assert get_in(report_schema, [
              "properties",

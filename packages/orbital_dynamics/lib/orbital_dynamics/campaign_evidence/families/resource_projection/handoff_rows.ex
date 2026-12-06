@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a resource projection review row."
+  @moduledoc "The scheduler handoff manifest row of a resource projection review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceProjection.HandoffRo
              {:first, ["source_window_type", "first_resource_pressure_source_window_type"]}},
             {"source_window",
              {:first, ["source_window", "first_resource_pressure_source_window"]}},
-            {"cadence_import_status", {:const, "present"}}
+            {"scheduler_handoff_status", {:const, "present"}}
           ],
       passthrough: ~w(
         subject_id activity_id activity_ids activity_type branch_id spacecraft_id

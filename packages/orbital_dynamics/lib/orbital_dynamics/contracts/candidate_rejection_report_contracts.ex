@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRejectionReportContracts do
   def validate(issues, path, report, candidate_rejection_report_model_limits)
       when is_list(candidate_rejection_report_model_limits) do
     issues
-    |> expect_equal(path, report, "schema_contract", "candidate_rejection_report.v1")
+    |> expect_equal(path, report, "schema_contract", "candidate_rejection_report.v2")
     |> expect_equal(
       path,
       report,

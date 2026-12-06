@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Timeline.OperationalTimelineReportSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operational_timeline_report.v1",
+    contract: "operational_timeline_report.v2",
     family: "operational_timeline_report",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()
@@ -51,8 +51,8 @@ defmodule OrbitalDynamics.Timeline.OperationalTimelineReportSpec do
     keys: {OrbitalDynamics.Timeline, :capabilities, [], :required_operator_actions}
   )
 
-  field(:cadence_import_status_counts, map_of(integer(min: 0)),
-    keys: {OrbitalDynamics.Timeline, :capabilities, [], :cadence_import_statuses}
+  field(:scheduler_handoff_status_counts, map_of(integer(min: 0)),
+    keys: {OrbitalDynamics.Timeline, :capabilities, [], :scheduler_handoff_statuses}
   )
 
   field(:operational_kind_counts, map_of(integer(min: 0)),

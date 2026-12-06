@@ -105,8 +105,8 @@ defmodule OrbitalDynamics.Policy.RequirementMatcher do
         not is_nil(rule["replacement_protection_categories"]) or
         not is_nil(rule["review_queue"]) or not is_nil(rule["review_queues"]) or
         not is_nil(rule["review_queue_key"]) or not is_nil(rule["review_queue_keys"]) or
-        not is_nil(rule["cadence_import_status"]) or
-        not is_nil(rule["cadence_import_statuses"]) or
+        not is_nil(rule["scheduler_handoff_status"]) or
+        not is_nil(rule["scheduler_handoff_statuses"]) or
         not is_nil(rule["capacity_fraction_min"]) or
         not is_nil(rule["capacity_fraction_max"]) or
         not is_nil(rule["actual_completion_fraction_min"]) or
@@ -696,13 +696,13 @@ defmodule OrbitalDynamics.Policy.RequirementMatcher do
         "review_queue_key"
       )
 
-    cadence_import_status_match? =
+    scheduler_handoff_status_match? =
       requirement_context_match?(
         rule,
         requirement,
-        "cadence_import_status",
-        "cadence_import_statuses",
-        "cadence_import_status"
+        "scheduler_handoff_status",
+        "scheduler_handoff_statuses",
+        "scheduler_handoff_status"
       )
 
     capacity_fraction_match? =
@@ -927,7 +927,7 @@ defmodule OrbitalDynamics.Policy.RequirementMatcher do
       source_protection_decision_match? and source_protection_category_match? and
       replacement_protection_decision_match? and replacement_protection_category_match? and
       review_queue_match? and review_queue_key_match? and
-      cadence_import_status_match? and
+      scheduler_handoff_status_match? and
       capacity_fraction_match? and actual_completion_fraction_match? and contact_success_match? and
       contact_success_factor_match? and
       contact_result_match? and

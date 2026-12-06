@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Provena
       # The old replay named the timeline activity state as the source of a candidate source summary.
       branch_source_key: "timeline_activity_state",
       replay: %{
-        contract: "provider_counteroffer_report.v1",
+        contract: "provider_counteroffer_report.v2",
         assumptions: [
           "provider_write",
           "schedule_mutation",

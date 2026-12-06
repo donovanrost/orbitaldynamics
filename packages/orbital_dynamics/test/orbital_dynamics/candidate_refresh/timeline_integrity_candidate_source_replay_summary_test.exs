@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityCandidateSourceRepla
 
   test "timeline integrity replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_integrity_report" => %{
-              "contract" => "timeline_integrity_report.v1",
+              "contract" => "timeline_integrity_report.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityCandidateSourceRepla
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_integrity_report"
 
-    assert summary["contract"] == "timeline_integrity_report.v1"
+    assert summary["contract"] == "timeline_integrity_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityCandidateSourceRepla
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "timeline_integrity_report" => %{
-            "contract" => "timeline_integrity_report.v1",
+            "contract" => "timeline_integrity_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -163,13 +163,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityCandidateSourceRepla
 
   test "timeline integrity replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_integrity_report" => %{},
             "timeline_diff_report" => %{
-              "contract" => "timeline_diff_report.v1",
+              "contract" => "timeline_diff_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_timeline_diff_report"
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "timeline_integrity_report" => %{
-            "contract" => "timeline_integrity_report.v1",
+            "contract" => "timeline_integrity_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_timeline_integrity_report"],
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityCandidateSourceRepla
 
   test "timeline integrity replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityCandidateSourceRepla
       "provenance" => %{
         "source_reports" => %{
           "timeline_integrity_report" => %{
-            "contract" => "timeline_integrity_report.v1",
+            "contract" => "timeline_integrity_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_timeline_integrity_report"],

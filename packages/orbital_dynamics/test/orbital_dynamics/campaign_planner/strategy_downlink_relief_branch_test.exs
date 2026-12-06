@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              &(&1["reason"] == "downlink_margin_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              &(&1["id"] == "dl_too_late")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              }
            ] = latency_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              }
            ] = latency_branch["objective_satisfaction"]["collection_latency"]["rows"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              }
            ] = fast_branch["objective_satisfaction"]["collection_latency"]["rows"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -532,7 +532,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
            )
 
     strategy_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert Enum.any?(
@@ -547,7 +547,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
                  &1["unsatisfied_observation_count"] == 0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -623,7 +623,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              }
            ] = latency_branch["objective_satisfaction"]["collection_latency"]["rows"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -685,7 +685,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              }
            ] = latency_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -781,7 +781,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              &(&1["id"] == "dl_delivery_wrong_product")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -820,7 +820,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              &(&1["branch_id"] == "derived_collection_latency_obs_target_a")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -853,7 +853,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
     latency_branch = branch(artifact, "derived_collection_latency_obs_target_a")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "snapshot_id" => "ops-rich",
              "scope" => "branch_generated"
            } = latency_branch["assumptions"]["candidate_source"]
@@ -874,7 +874,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              }
            ] = latency_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -943,7 +943,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              }
            ] = second_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1001,7 +1001,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
     assert get_in(generated_downlink, ["throughput_model", "required_downlink_mb"]) == 2_000.0
     assert get_in(generated_downlink, ["activity_context", "required_downlink_mb"]) == 2_000.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1038,7 +1038,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              &(&1["branch_id"] == "derived_collection_latency_obs_target_a")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1093,7 +1093,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
                  &1["repair_action"] == "moved")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1151,7 +1151,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              &(&1["id"] == "dl_unneeded_without_collected_data")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1204,7 +1204,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              &(&1["id"] == "dl_unneeded_without_observation_data")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1265,7 +1265,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1302,7 +1302,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
 
     refute branch(artifact, "derived_collection_latency_obs_target_a")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1339,7 +1339,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
 
     refute branch(artifact, "derived_collection_latency_obs_target_a")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1386,7 +1386,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
     refute Map.has_key?(event, "missed_downlink_activity_id")
     refute Map.has_key?(event, "realized_status")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1462,7 +1462,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1506,7 +1506,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkReliefBranchTest do
              }
            ] = downlink_gap["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

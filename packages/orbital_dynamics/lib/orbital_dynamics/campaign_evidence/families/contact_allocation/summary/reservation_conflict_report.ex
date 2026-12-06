@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.ReservationConflictReport do
   @moduledoc false
-  # Values read from one `contact_allocation_report.v1` about station reservation
+  # Values read from one `contact_allocation_report.v2` about station reservation
   # conflicts: the rows whose station reservation did not match, grouped by match
   # status and direction. Explicit report fields are used when the report has no
   # such rows.

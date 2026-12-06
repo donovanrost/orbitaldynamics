@@ -310,7 +310,7 @@ defmodule OrbitalDynamics.Policy.BlockedRiskMatcher do
       positive_count?(risk["blocked_import_count"]) or
       nonempty_list?(risk["blocked_import_quality_gate_row_ids"]) or
       positive_count_for_key?(risk["import_status_counts"], "blocked") or
-      positive_count_for_key?(risk["import_status_counts"], "blocked_missing_cadence_import")
+      positive_count_for_key?(risk["import_status_counts"], "blocked_missing_scheduler_handoff")
   end
 
   defp blocked_refresh_budget_pressure?(risk) do

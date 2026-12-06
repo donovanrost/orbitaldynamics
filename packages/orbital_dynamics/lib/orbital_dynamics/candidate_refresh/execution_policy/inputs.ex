@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ExecutionPolicy.Inputs do
         {:error, {:unsupported_horizon, :maximum_24_hours}}
 
       output_step_s != @output_step_s ->
-        {:error, {:unsupported_cadence, output_step_s}}
+        {:error, {:unsupported_scheduler, output_step_s}}
 
       true ->
         :ok

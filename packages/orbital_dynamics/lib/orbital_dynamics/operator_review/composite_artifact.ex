@@ -54,12 +54,12 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifact do
 
   alias OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows, as: LinkCapacity
 
-  @schema_contract "operator_review_package.v1"
+  @schema_contract "operator_review_package.v2"
 
   def campaign_package(artifact) do
     {rows, source_artifact_id, provenance} = campaign_package_input(artifact)
 
-    package(rows, "campaign_plan.v1", source_artifact_id, provenance)
+    package(rows, "campaign_plan.v2", source_artifact_id, provenance)
     |> ContactAllocationSummary.put_from_paths(artifact, [
       ["contact_allocation_report"]
     ])
@@ -68,21 +68,21 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifact do
   def candidate_refresh_package(artifact) do
     {rows, source_artifact_id, provenance} = candidate_refresh_package_input(artifact)
 
-    package(rows, "candidate_refresh.v1", source_artifact_id, provenance)
+    package(rows, "candidate_refresh.v2", source_artifact_id, provenance)
     |> ContactAllocationSummary.put_candidate_refresh(artifact)
   end
 
   def repair_package(artifact) do
     {rows, source_artifact_id, provenance} = repair_package_input(artifact)
 
-    package(rows, "campaign_repair.v2", source_artifact_id, provenance)
+    package(rows, "campaign_repair.v3", source_artifact_id, provenance)
     |> ContactAllocationSummary.put_repair(artifact)
   end
 
   def strategy_package(artifact) do
     {rows, source_artifact_id, provenance} = strategy_package_input(artifact)
 
-    package(rows, "campaign_strategy.v3", source_artifact_id, provenance)
+    package(rows, "campaign_strategy.v4", source_artifact_id, provenance)
     |> put_authority_context(artifact)
     |> ContactAllocationSummary.put_strategy(artifact)
   end

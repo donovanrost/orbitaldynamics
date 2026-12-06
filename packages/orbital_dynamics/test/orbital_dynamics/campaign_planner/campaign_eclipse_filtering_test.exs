@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CampaignPlanner
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert candidate["source_window"]["event_time_tolerance_s"] == 60.0
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "input_candidate_count" => 1,
              "kept_candidate_count" => 1,
              "suppressed_candidate_count" => 0,
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              Schema.validate_artifact(artifact["objective_satisfaction_report"])
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "model" => "thin_campaign_selected_activity_resource_projection",
              "input_resource_summary_count" => 1,
              "activity_count" => 1,
@@ -162,11 +162,11 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
 
     assert_in_delta projected_storage_margin, 0.9, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(artifact["resource_projection_report"])
 
     assert %{
-             "schema_contract" => "resource_projection_flow_summary.v1",
+             "schema_contract" => "resource_projection_flow_summary.v2",
              "model" => "artifact_only_selected_activity_resource_flow_summary",
              "source" => "campaign.resource_summaries",
              "activity_count" => 1,
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              }
            } = artifact["resource_projection_flow_summary"]
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(artifact["resource_projection_flow_summary"])
 
     assert [
@@ -225,7 +225,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              Schema.validate_artifact(activity_precondition_summary)
 
     assert %{
-             "schema_contract" => "timeline_integrity_report.v1",
+             "schema_contract" => "timeline_integrity_report.v2",
              "model" => "artifact_only_timeline_integrity_summary",
              "source" => "campaign_plan.activities",
              "activity_count" => 1,
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              }
            } = artifact["timeline_integrity_report"]
 
-    assert {:ok, %{"schema_contract" => "timeline_integrity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
              Schema.validate_artifact(artifact["timeline_integrity_report"])
 
     assert %{
@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "spacecraft_id" => "sunlit",
              "resource_flow_count" => 1,
              "source_resource_projection_flow_summary" => %{
-               "schema_contract" => "resource_projection_flow_summary.v1",
+               "schema_contract" => "resource_projection_flow_summary.v2",
                "source" => "campaign.resource_summaries",
                "resource_flow_status" => "clear"
              },
@@ -313,7 +313,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "source_resource_projection" => %{"spacecraft_id" => "sunlit"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "resource_projection_review")
              )
 
@@ -323,13 +323,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "spacecraft_id" => "sunlit",
              "resource_flow_count" => 1,
              "source_resource_projection_flow_summary" => %{
-               "schema_contract" => "resource_projection_flow_summary.v1",
+               "schema_contract" => "resource_projection_flow_summary.v2",
                "source" => "campaign.resource_summaries",
                "resource_flow_status" => "clear"
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(get_in(&1, ["source_review_row", "source"]) ==
                    "campaign_plan.resource_projection_flow_summary.projected_resources")
              )
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(get_in(&1, ["source_review_row", "source"]) ==
                    "campaign_plan.timeline_activity_precondition_summaries[0].summary")
              )
@@ -403,7 +403,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
                &(&1["review_type"] == "timeline_integrity_review")
              )
 
-    integrity_issue_import = CadenceImport.from_campaign_artifact(integrity_issue_artifact)
+    integrity_issue_import = HandoffManifest.from_campaign_artifact(integrity_issue_artifact)
 
     assert %{
              "import_action" => "review_timeline_integrity",
@@ -452,7 +452,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              )
 
     blocked_precondition_import =
-      CadenceImport.from_campaign_artifact(blocked_precondition_artifact)
+      HandoffManifest.from_campaign_artifact(blocked_precondition_artifact)
 
     assert %{
              "import_action" => "review_timeline_precondition",
@@ -470,8 +470,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              )
 
     assert %{
-             "schema_contract" => "operational_readiness_report.v1",
-             "source_artifact_type" => "campaign_plan.v1",
+             "schema_contract" => "operational_readiness_report.v2",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => source_artifact_id,
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
@@ -485,12 +485,12 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert readiness_evidence["import_action_counts"]["review_resource_projection"] == 2
     assert readiness_evidence["import_action_counts"]["review_timeline_precondition"] == 1
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
              Schema.validate_artifact(artifact["operational_readiness_report"])
 
     assert %{
-             "schema_contract" => "quality_gate_report.v1",
-             "source_artifact_type" => "campaign_plan.v1",
+             "schema_contract" => "quality_gate_report.v2",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => ^source_artifact_id,
              "source_readiness_report_id" => source_readiness_report_id,
              "readiness_level" => "operator_review",
@@ -498,20 +498,20 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "status" => "review_required",
              "handoff_only" => true,
              "execution_allowed" => false,
-             "cadence_write_allowed" => false,
+             "scheduler_write_allowed" => false,
              "operator_authority_granted" => false,
              "review_required_gate_ids" => review_required_gate_ids
            } = artifact["quality_gate_report"]
 
     assert source_readiness_report_id == artifact["operational_readiness_report"]["report_id"]
     assert "operator_review" in review_required_gate_ids
-    assert "cadence_import" in review_required_gate_ids
+    assert "scheduler_handoff" in review_required_gate_ids
 
-    assert {:ok, %{"schema_contract" => "quality_gate_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
              Schema.validate_artifact(artifact["quality_gate_report"])
 
     assert %{
-             "schema_contract" => "operational_timeline_report.v1",
+             "schema_contract" => "operational_timeline_report.v2",
              "model" => "selected_activity_operational_context_summary",
              "activity_count" => 1,
              "row_count" => 1,
@@ -530,7 +530,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
                  "locked" => false,
                  "target_id" => "target_a",
                  "has_source_window" => true,
-                 "has_cadence_import" => true,
+                 "has_scheduler_handoff" => true,
                  "timeline_identity" => %{
                    "activity_id" => ^selected_id,
                    "activity_type" => "observe",
@@ -541,7 +541,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              ]
            } = artifact["operational_timeline_report"]
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              Schema.validate_artifact(artifact["operational_timeline_report"])
 
     assert [
@@ -681,7 +681,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "source_score_term" => %{"term_key" => "activity_score"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "score_term_review" and
                    &1["term_key"] == "activity_score")
              )
@@ -696,13 +696,13 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
              "source_objective_tradeoff" => %{"scenario_id" => "sunlit"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "objective_tradeoff_review")
              )
 
     assert import_score_delta == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -763,7 +763,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignEclipseFilteringTest do
     assert candidate["eclipse_overlap_s"] == 10.0
     assert candidate["lighting_condition"] == "eclipsed"
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

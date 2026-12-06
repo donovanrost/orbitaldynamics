@@ -19,10 +19,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRefreshedWindowsSourceContractsTe
   test "validates every raw CandidateRefresh window at the Repair V2 source path", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRefreshedWindowsSourceContractsTe
   end
 
   test "exports the optional raw refreshed-window source property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "object"
 
     assert {:ok, refreshed_window_schema} = Schema.json_schema("refreshed_window.v1")

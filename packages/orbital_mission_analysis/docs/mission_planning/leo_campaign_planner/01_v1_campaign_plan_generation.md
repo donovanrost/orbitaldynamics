@@ -13,7 +13,7 @@ It answers:
 - `campaign.spacecraft`: multiple spacecraft with metadata and initial states.
 - `ground_stations`: surface stations and minimum elevation constraints.
 - `campaign.ground_network`: optional station availability/capacity intervals
-  that annotate affected contacts and feed `station_calendar_report.v1`.
+  that annotate affected contacts and feed `station_calendar_report.v2`.
   Entries may use `status` or `availability`; numeric `availability` is treated
   as a capacity-fraction alias. File-backed campaign and candidate-refresh
   manifests preserve reservation metadata and row provenance for downstream
@@ -128,7 +128,7 @@ It answers:
 - Activity `type` is a required nonblank string across selected, candidate, and
   ranked rows. The vocabulary remains open so later planners can add richer
   activity kinds without silently accepting malformed tokens.
-- Every activity also carries a required `cadence_import` envelope with a stable
+- Every activity also carries a required `scheduler_handoff` envelope with a stable
   external ID equal to the activity ID and a nonblank Cadence activity type.
   Current dispatch mapping is exact: observe becomes `observation`, command
   becomes `command`, and downlink/tracking/health-check become `contact`. This
@@ -138,25 +138,25 @@ It answers:
   and compatible future non-contact activity tokens do not inherit that contact
   routing requirement.
 - Those contact-family activity envelopes also declare the exact
-  `proposed_contact.v1` Cadence adapter schema. Observation and future non-contact
+  `proposed_contact.v2` Cadence adapter schema. Observation and future non-contact
   envelopes do not claim that contact shape.
 - `campaign_plan.proposed_contacts` with stable external IDs for later Cadence
   import.
-- `campaign_plan.contact_intents` as artifact-only `contact_intent.v1` rows for
+- `campaign_plan.contact_intents` as artifact-only `contact_intent.v2` rows for
   proposed downlink/contact activities, preserving campaign approval-policy
   requirements, rule matches, and policy decisions when supplied. Reviewable
   contact intents are also lifted into `contact_intent_review` operator-review
-  rows and `review_contact_intent` Cadence import rows before schedule handoff;
+  rows and `review_contact_intent` scheduler handoff rows before schedule handoff;
   station-calendar entry IDs are flattened from nested provider source evidence
   when needed while preserving the full source entry and overlap context. V2
   repair and V3 branch-repair artifacts perform the same lift for
   refresh-sourced `source_contact_intents`. V3 branch replay keeps ordinary
   approval-required intents review-only, but direct standalone or wrapped
-  blocked-by-policy and missing/invalid Cadence-import downlink intents become
+  blocked-by-policy and missing/invalid scheduler-handoff downlink intents become
   branch-local pressure events with provider-calendar and reservation-match
   evidence preserved.
 - `campaign_plan.contact_allocation_report` as artifact-only
-  `contact_allocation_report.v1` rows over proposed contact candidates, with
+  `contact_allocation_report.v2` rows over proposed contact candidates, with
   allocated/deferred/blocked status for review-gated handoff; duplicate contact
   IDs are blocked before contention allocation to preserve deterministic contact
   identity joins, and overlapping contacts for the same spacecraft across
@@ -167,7 +167,7 @@ It answers:
   explicit link-capacity policy requirement overrides it.
 - Access and eclipse summaries.
 - Target visibility summaries.
-- `station_calendar_report.v1` when manifest `campaign.ground_network`
+- `station_calendar_report.v2` when manifest `campaign.ground_network`
   intervals annotate generated contacts; duplicate contact IDs on affected rows
   are preserved with deterministic suffixed row IDs.
 - Unique non-empty warning strings, assumptions, provenance, ranking score, and

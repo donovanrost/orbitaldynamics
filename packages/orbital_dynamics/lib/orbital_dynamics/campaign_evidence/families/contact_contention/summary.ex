@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Summary do
   @moduledoc """
-  The summary declaration of the `contact_contention_report.v1` reports of a candidate refresh
+  The summary declaration of the `contact_contention_report.v2` reports of a candidate refresh
   (see `Orbital.Lineage.Summary`). Every count map, id list and direction route is kept only
   when it correlates with the conflict group and invalid input counts the reports declare
   (`__MODULE__.Correlation`, shared with the replay summary and the communication pressure
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Summary do
     %{
       prepare: &Map.put(&1, "__view", view(&1)),
       header: %{
-        contract: {:constant, "contact_contention_report.v1"},
+        contract: {:constant, "contact_contention_report.v2"},
         trust: {:report, [{:fun, &row_trust_boundaries/1}]},
         counts: false
       },

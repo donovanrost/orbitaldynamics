@@ -3,12 +3,12 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
   alias OrbitalDynamics.Communications.StationCalendar
 
   def station_calendar_report_fixture_observations do
-    "station_calendar_report.v1"
+    "station_calendar_report.v2"
     |> Evidence.artifact_observations(station_calendar_report_fixture())
   end
 
   def station_reservation_report_fixture_observations do
-    "station_reservation_report.v1"
+    "station_reservation_report.v2"
     |> Evidence.artifact_observations(station_reservation_report_fixture())
   end
 
@@ -18,39 +18,39 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
   end
 
   def station_reservation_review_summary_fixture_observations do
-    "station_reservation_review_summary.v1"
+    "station_reservation_review_summary.v2"
     |> Evidence.artifact_observations(station_reservation_review_summary_fixture())
   end
 
   def station_reservation_review_summary_fixture do
-    read_json!("study_results/station_reservation_review_summary_v1.json")
+    read_json!("study_results/station_reservation_review_summary_v2.json")
   end
 
   def station_reservation_hold_summary_fixture_observations do
-    "station_reservation_hold_summary.v1"
+    "station_reservation_hold_summary.v2"
     |> Evidence.artifact_observations(station_reservation_hold_summary_fixture())
   end
 
   def station_reservation_hold_summary_fixture do
-    read_json!("study_results/station_reservation_hold_summary_v1.json")
+    read_json!("study_results/station_reservation_hold_summary_v2.json")
   end
 
   def station_reservation_hold_import_readiness_summary_fixture_observations do
-    "station_reservation_hold_import_readiness_summary.v1"
+    "station_reservation_hold_import_readiness_summary.v2"
     |> Evidence.artifact_observations(station_reservation_hold_import_readiness_summary_fixture())
   end
 
   def station_reservation_hold_import_readiness_summary_fixture do
-    read_json!("study_results/station_reservation_hold_import_readiness_summary_v1.json")
+    read_json!("study_results/station_reservation_hold_import_readiness_summary_v2.json")
   end
 
   def station_calendar_precedence_summary_fixture_observations do
-    "station_calendar_precedence_summary.v1"
+    "station_calendar_precedence_summary.v2"
     |> Evidence.artifact_observations(station_calendar_precedence_summary_fixture())
   end
 
   def station_calendar_precedence_summary_fixture do
-    read_json!("study_results/station_calendar_precedence_summary_v1.json")
+    read_json!("study_results/station_calendar_precedence_summary_v2.json")
   end
 
   def station_calendar_provider_fixture_observations do
@@ -63,12 +63,12 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
   end
 
   def checked_in_station_calendar_report_fixture_observations do
-    "station_calendar_report.v1"
+    "station_calendar_report.v2"
     |> Evidence.artifact_observations(checked_in_station_calendar_report_fixture())
   end
 
   def checked_in_station_calendar_report_fixture do
-    read_json!("study_results/station_calendar_report_v1.json")
+    read_json!("study_results/station_calendar_report_v2.json")
   end
 
   def station_calendar_report_fixture do
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.Validation.StationReservationFixtures do
   end
 
   def provider_counteroffer_report_fixture_observations do
-    "provider_counteroffer_report.v1"
+    "provider_counteroffer_report.v2"
     |> Evidence.artifact_observations(provider_counteroffer_report_fixture())
   end
 

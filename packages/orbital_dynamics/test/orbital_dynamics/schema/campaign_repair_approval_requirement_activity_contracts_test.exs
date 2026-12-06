@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
 
   test "validates selected-activity and cancellation approval relationships", context do
     for artifact <- [context.selected_activity_repair, context.cancellation_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
       )
       |> drop_approval_handoffs()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(older)
   end
 
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
         )
         |> drop_approval_handoffs()
 
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(older)
     end
   end
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalRequirementActivityContra
   end
 
   defp drop_approval_handoffs(repair) do
-    Map.drop(repair, ["operator_review_package", "cadence_import_manifest"])
+    Map.drop(repair, ["operator_review_package", "scheduler_handoff_manifest"])
   end
 
   defp read_json!(path) do

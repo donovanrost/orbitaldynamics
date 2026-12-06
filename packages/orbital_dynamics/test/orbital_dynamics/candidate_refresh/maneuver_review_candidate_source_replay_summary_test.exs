@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewCandidateSourceReplaySu
 
   test "maneuver review replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "maneuver_review_report" => %{
-              "contract" => "maneuver_review_report.v1",
+              "contract" => "maneuver_review_report.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewCandidateSourceReplaySu
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.maneuver_review_report"
 
-    assert summary["contract"] == "maneuver_review_report.v1"
+    assert summary["contract"] == "maneuver_review_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -74,12 +74,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewCandidateSourceReplaySu
 
   test "maneuver review replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "command_window_report" => %{
-              "contract" => "command_window_report.v1",
+              "contract" => "command_window_report.v2",
               "count" => 1,
               "row_count" => 1,
               "paths" => [
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewCandidateSourceReplaySu
       "provenance" => %{
         "source_reports" => %{
           "maneuver_review_report" => %{
-            "contract" => "maneuver_review_report.v1",
+            "contract" => "maneuver_review_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_maneuver_review_report"],
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewCandidateSourceReplaySu
 
   test "maneuver review replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewCandidateSourceReplaySu
       "provenance" => %{
         "source_reports" => %{
           "maneuver_review_report" => %{
-            "contract" => "maneuver_review_report.v1",
+            "contract" => "maneuver_review_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_maneuver_review_report"],

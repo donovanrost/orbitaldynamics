@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReadinessEvidence do
     import_action_counts = row_counts(import_rows, "import_action")
     source_review_type_counts = row_counts(import_rows, "source_review_type")
     import_status_counts = row_counts(import_rows, "import_status")
-    cadence_import_status_counts = row_counts(import_rows, "cadence_import_status")
+    scheduler_handoff_status_counts = row_counts(import_rows, "scheduler_handoff_status")
     freshness_status_counts = freshness_status_counts(artifact, review_rows, import_rows)
 
     schema_validation_status_counts =
@@ -74,9 +74,10 @@ defmodule OrbitalDynamics.OperationalReadiness.ReadinessEvidence do
       "manifest_review_required_count" =>
         count_values(import_status_counts, ["review_required_before_import"]),
       "blocked_import_count" =>
-        count_values(import_status_counts, ["blocked_missing_cadence_import"]),
-      "missing_import_count" => count_values(cadence_import_status_counts, ["missing"]),
-      "invalid_cadence_import_count" => count_values(cadence_import_status_counts, ["invalid"]),
+        count_values(import_status_counts, ["blocked_missing_scheduler_handoff"]),
+      "missing_import_count" => count_values(scheduler_handoff_status_counts, ["missing"]),
+      "invalid_scheduler_handoff_count" =>
+        count_values(scheduler_handoff_status_counts, ["invalid"]),
       "current_freshness_count" => count_values(freshness_status_counts, ["current"]),
       "stale_freshness_count" => count_values(freshness_status_counts, ["stale"]),
       "unknown_freshness_count" => count_values(freshness_status_counts, ["unknown"]),
@@ -113,7 +114,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReadinessEvidence do
       "import_action_counts" => import_action_counts,
       "source_review_type_counts" => source_review_type_counts,
       "import_status_counts" => import_status_counts,
-      "cadence_import_status_counts" => cadence_import_status_counts,
+      "scheduler_handoff_status_counts" => scheduler_handoff_status_counts,
       "freshness_status_counts" => freshness_status_counts,
       "schema_validation_status_counts" => schema_validation_status_counts,
       "source_model_counts" => source_model_counts,

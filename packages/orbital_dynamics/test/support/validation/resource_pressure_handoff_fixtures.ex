@@ -7,17 +7,17 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtures do
       quality_gate_resource_pressure_fixture: 0
     ]
 
-  def cadence_import_resource_pressure_fixture_observations do
-    "cadence_import_manifest.v1"
-    |> Evidence.artifact_observations(cadence_import_resource_pressure_fixture())
+  def scheduler_handoff_resource_pressure_fixture_observations do
+    "scheduler_handoff_manifest.v2"
+    |> Evidence.artifact_observations(scheduler_handoff_resource_pressure_fixture())
   end
 
-  def cadence_import_resource_pressure_fixture do
-    read_json!("study_results/cadence_import_resource_pressure_v1.json")
+  def scheduler_handoff_resource_pressure_fixture do
+    read_json!("study_results/scheduler_handoff_resource_pressure_v1.json")
   end
 
   def operator_review_resource_pressure_fixture_observations do
-    "operator_review_package.v1"
+    "operator_review_package.v2"
     |> Evidence.artifact_observations(operator_review_resource_pressure_fixture())
   end
 
@@ -26,12 +26,12 @@ defmodule OrbitalDynamics.Validation.ResourcePressureHandoffFixtures do
   end
 
   def operational_readiness_resource_pressure_fixture_observations do
-    "operational_readiness_report.v1"
+    "operational_readiness_report.v2"
     |> Evidence.artifact_observations(operational_readiness_resource_pressure_fixture())
   end
 
   def quality_gate_resource_pressure_fixture_observations do
-    "quality_gate_report.v1"
+    "quality_gate_report.v2"
     |> Evidence.artifact_observations(quality_gate_resource_pressure_fixture())
   end
 

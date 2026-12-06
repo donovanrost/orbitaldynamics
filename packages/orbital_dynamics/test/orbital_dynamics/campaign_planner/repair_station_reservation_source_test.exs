@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationReservationSourceTest do
 
   test "resolves source, collected, and canonical station-reservation reports" do
     report = %{
-      "schema_contract" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_report.v2",
       "affected_contacts" => [%{"contact_id" => "dl_reserved"}]
     }
 

@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
 
     assert roll_forward_contract == %{
              input_contracts: ["resource_summary.v1", "selected_activity_rows"],
-             output_contract: "resource_projection_flow_summary.v1",
+             output_contract: "resource_projection_flow_summary.v2",
              validation_level: :schema_validated_artifact,
              boundary: :thin_selected_activity_projection,
              model: :resource_projection_flow_report,
@@ -736,7 +736,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
     ]
 
     assert %{
-             "schema_contract" => "resource_projection_flow_summary.v1",
+             "schema_contract" => "resource_projection_flow_summary.v2",
              "model" => "artifact_only_selected_activity_resource_flow_summary",
              "source" => "resource_summary_roll_forward_test",
              "activity_count" => 2,
@@ -827,7 +827,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
              ResourceProjection.summary_roll_forward_capabilities().roll_forward_pressure_types ==
              []
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
 
     assert_raise ArgumentError,
@@ -896,7 +896,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
 
     [
@@ -1008,7 +1008,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
     ]
 
     assert %{
-             "schema_contract" => "resource_projection_flow_summary.v1",
+             "schema_contract" => "resource_projection_flow_summary.v2",
              "model" => "artifact_only_selected_activity_resource_flow_summary",
              "activity_count" => 5,
              "valid_activity_count" => 5,
@@ -1106,7 +1106,7 @@ defmodule OrbitalDynamics.ResourceSummaryTest do
                String.starts_with?(reason, "activity_status_")
            end)
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 end

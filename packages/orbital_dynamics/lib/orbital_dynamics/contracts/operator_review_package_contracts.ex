@@ -76,9 +76,9 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewPackageContracts do
     "review_queue_counts",
     "approval_status_counts",
     "required_operator_action_counts",
-    "cadence_import_status_counts",
-    "source_cadence_import_status_counts",
-    "replacement_cadence_import_status_counts",
+    "scheduler_handoff_status_counts",
+    "source_scheduler_handoff_status_counts",
+    "replacement_scheduler_handoff_status_counts",
     "calendar_entry_trust_boundary_status_counts",
     "station_reservation_match_status_counts",
     "station_reservation_status_counts",
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewPackageContracts do
       )
       when is_list(source_artifact_types) and is_list(model_limits) and is_list(callbacks) do
     issues
-    |> expect_equal(path, package, "schema_contract", "operator_review_package.v1")
+    |> expect_equal(path, package, "schema_contract", "operator_review_package.v2")
     |> expect_equal(path, package, "model", "artifact_only_operator_review_package")
     |> expect_one_of(
       path,
@@ -225,23 +225,23 @@ defmodule OrbitalDynamics.Contracts.OperatorReviewPackageContracts do
     |> expect_field_equals(
       path,
       package,
-      "cadence_import_status_counts",
-      frequency_map(rows, "cadence_import_status"),
-      "must equal row-derived cadence_import_status_counts"
+      "scheduler_handoff_status_counts",
+      frequency_map(rows, "scheduler_handoff_status"),
+      "must equal row-derived scheduler_handoff_status_counts"
     )
     |> expect_field_equals(
       path,
       package,
-      "source_cadence_import_status_counts",
-      frequency_map(rows, "source_cadence_import_status"),
-      "must equal row-derived source_cadence_import_status_counts"
+      "source_scheduler_handoff_status_counts",
+      frequency_map(rows, "source_scheduler_handoff_status"),
+      "must equal row-derived source_scheduler_handoff_status_counts"
     )
     |> expect_field_equals(
       path,
       package,
-      "replacement_cadence_import_status_counts",
-      frequency_map(rows, "replacement_cadence_import_status"),
-      "must equal row-derived replacement_cadence_import_status_counts"
+      "replacement_scheduler_handoff_status_counts",
+      frequency_map(rows, "replacement_scheduler_handoff_status"),
+      "must equal row-derived replacement_scheduler_handoff_status_counts"
     )
     |> expect_field_equals(
       path,

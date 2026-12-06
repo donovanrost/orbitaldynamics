@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
   alias OrbitalDynamics.Schema
 
   test "validates checked-in timeline feedback report fixture" do
-    report = read_json!("study_results/timeline_feedback_report_v1.json")
+    report = read_json!("study_results/timeline_feedback_report_v2.json")
 
     planned_activities =
       report["rows"]
@@ -21,11 +21,11 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "timeline_feedback_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
-             "schema_contract" => "timeline_feedback_report.v1",
+             "schema_contract" => "timeline_feedback_report.v2",
              "model" => "planned_vs_realized_activity_reconciliation",
              "planned_count" => 4,
              "realized_count" => 4,
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
                "observation" => 1
              },
              "match_strategy_counts" => %{"planned_activity_id" => 4},
-             "cadence_import_status_counts" => %{
+             "scheduler_handoff_status_counts" => %{
                "missing" => 1,
                "not_applicable" => 2,
                "present" => 1
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "sources" => [
                %{
                  "source" => "timeline_feedback_report.rows",
-                 "source_report_contract" => "timeline_feedback_report.v1",
+                 "source_report_contract" => "timeline_feedback_report.v2",
                  "source_report_count" => 1,
                  "source_report_row_count" => 4,
                  "realized_activity_count" => 4,
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
                    "observation" => 1
                  },
                  "source_match_strategy_counts" => %{"planned_activity_id" => 4},
-                 "source_cadence_import_status_counts" => %{
+                 "source_scheduler_handoff_status_counts" => %{
                    "missing" => 1,
                    "not_applicable" => 2,
                    "present" => 1
@@ -122,20 +122,20 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
            } = report["operational_feedback_provenance"]
 
     assert %{
-             "realized_feedback|prepare_cadence_import|operator_review_required" => 1,
+             "realized_feedback|prepare_scheduler_handoff|operator_review_required" => 1,
              "realized_feedback|record_realized_completion|not_required" => 1,
              "realized_feedback|review_contact_variance|operator_review_required" => 1,
              "realized_feedback|review_maneuver_exception|operator_review_required" => 1
            } = report["operator_review_package"]["review_queue_counts"]
 
     assert %{
-             "cadence_import_status_counts" => %{
+             "scheduler_handoff_status_counts" => %{
                "missing" => 1,
                "not_applicable" => 2,
                "present" => 1
              },
              "row_count" => 4
-           } = report["cadence_import_manifest"]
+           } = report["scheduler_handoff_manifest"]
 
     rows_by_activity_id = Map.new(report["rows"], &{&1["activity_id"], &1})
 
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "status" => "matched",
              "feedback_kind" => "maneuver",
              "match_strategy" => "planned_activity_id",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "planned_protection_decision" => "preserve",
              "planned_operator_action" => "review_activity_approval",
              "execution_uncertainty_status" => "missing",
@@ -155,8 +155,8 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "status" => "matched",
              "feedback_kind" => "command",
              "match_strategy" => "planned_activity_id",
-             "cadence_import_status" => "missing",
-             "planned_operator_action" => "prepare_cadence_import",
+             "scheduler_handoff_status" => "missing",
+             "planned_operator_action" => "prepare_scheduler_handoff",
              "command_success" => true
            } = rows_by_activity_id["cmd_repoint"]
 
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "status" => "matched",
              "feedback_kind" => "contact",
              "match_strategy" => "planned_activity_id",
-             "cadence_import_status" => "present",
+             "scheduler_handoff_status" => "present",
              "contact_success" => false
            } = rows_by_activity_id["downlink_equator"]
 
@@ -178,14 +178,14 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
              "status" => "matched",
              "feedback_kind" => "observation",
              "match_strategy" => "planned_activity_id",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "observation_success" => true,
              "realized_activity_id" => "provider_observation_feedback_1"
            } = rows_by_activity_id["obs_feedback"]
   end
 
   test "exports contact intent approval schemas" do
-    assert {:ok, schema} = Schema.json_schema("contact_intent.v1")
+    assert {:ok, schema} = Schema.json_schema("contact_intent.v2")
 
     assert get_in(schema, ["properties", "spacecraft_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     requirement_schema = get_in(schema, ["properties", "approval_requirements", "items"])
 
     assert get_in(requirement_schema, ["properties", "schema_contract", "const"]) ==
-             "approval_requirement.v1"
+             "approval_requirement.v2"
 
     assert get_in(requirement_schema, [
              "properties",
@@ -367,7 +367,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     }
 
     realized_snapshot = %{
-      "schema_contract" => "realized_state_snapshot.v1",
+      "schema_contract" => "realized_state_snapshot.v2",
       "activities" => [realized_activity],
       "spacecraft_states" => [],
       "metadata" => %{"snapshot_id" => "ops-1"}
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
              Schema.validate_artifact(realized_activity)
 
-    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v1"}} =
+    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
              Schema.validate_artifact(realized_snapshot)
 
     invalid_snapshot = put_in(realized_snapshot, ["activities", Access.at(0), "status"], "lost")
@@ -710,7 +710,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
 
   test "validates checked-in realized feedback examples" do
     realized_activity = read_json!("study_results/realized_activity_v1.json")
-    realized_snapshot = read_json!("study_results/realized_state_snapshot_v1.json")
+    realized_snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
              Schema.validate_artifact(realized_activity)
@@ -886,7 +886,7 @@ defmodule OrbitalDynamics.Schema.ContactFeedbackContractsTest do
     assert {:error, ingested_at_report} = Schema.validate_artifact(invalid_ingested_at)
     assert Enum.any?(ingested_at_report["errors"], &(&1["path"] == "$.ingested_at"))
 
-    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v1"}} =
+    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
              Schema.validate_artifact(realized_snapshot)
 
     assert %{

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
              "source_timeline_diff_report_paths"
            ]) == ["source_operator_review_package.rows.source_timeline_diff"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
       end)
 
     review = OperatorReview.from_timeline_transition_application_report(report)
-    manifest = CadenceImport.from_timeline_transition_application_report(report)
+    manifest = HandoffManifest.from_timeline_transition_application_report(report)
 
     artifact =
       result_set()
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
         candidate_refresh:
           refresh_request()
           |> Map.put("source_operator_review_package", review)
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
              "source_timeline_diff_report_paths"
            ]) == [
              "source_operator_review_package.rows.source_timeline_application",
-             "source_cadence_import_manifest.rows.source_review_row.source_timeline_application"
+             "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_application"
            ]
 
     assert %{
@@ -156,9 +156,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
     assert %{
              "paths" => [
                "source_operator_review_package.rows.source_timeline_application",
-               "source_cadence_import_manifest.rows.source_review_row.source_timeline_application"
+               "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_application"
              ],
-             "contract" => "timeline_transition_application_report.v1",
+             "contract" => "timeline_transition_application_report.v2",
              "count" => 2,
              "application_count" => 2,
              "selected_activity_count" => 0,
@@ -180,11 +180,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
                "timeline_transition_application_report"
              ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "replays timeline diff rows from Cadence import manifests" do
+  test "replays timeline diff rows from scheduler handoff manifests" do
     diff_report =
       Timeline.diff_report(
         [
@@ -218,14 +218,14 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
         source: "candidate_refresh.prior_timeline_diff"
       )
 
-    manifest = CadenceImport.from_timeline_diff_report(diff_report)
+    manifest = HandoffManifest.from_timeline_diff_report(diff_report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -237,9 +237,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayReviewImportBuildTe
              "provenance",
              "operational_feedback",
              "source_timeline_diff_report_paths"
-           ]) == ["source_cadence_import_manifest.rows.source_timeline_diff"]
+           ]) == ["source_scheduler_handoff_manifest.rows.source_timeline_diff"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

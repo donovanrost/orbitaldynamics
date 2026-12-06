@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
 
   test "quality gate replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "quality_gate_report" => %{
-              "contract" => "quality_gate_report.v1",
+              "contract" => "quality_gate_report.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
               "manifest_review_required_count" => 1,
               "blocked_import_count" => 1,
               "import_status_counts" => %{"review_required_before_import" => 1},
-              "cadence_import_status_counts" => %{"missing" => 1},
+              "scheduler_handoff_status_counts" => %{"missing" => 1},
               "resource_availability_reason_counts" => %{"payload_unavailable" => 1},
               "resource_availability_reason_ids" => ["payload_unavailable"],
               "unavailable_resource_reason_ids" => ["payload_unavailable"],
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.quality_gate_report"],
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.quality_gate_report"
 
-    assert summary["contract"] == "quality_gate_report.v1"
+    assert summary["contract"] == "quality_gate_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
     assert summary["manifest_review_required_count"] == 1
     assert summary["blocked_import_count"] == 1
     assert summary["import_status_counts"] == %{"review_required_before_import" => 1}
-    assert summary["cadence_import_status_counts"] == %{"missing" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"missing" => 1}
     assert summary["resource_availability_reason_counts"] == %{"payload_unavailable" => 1}
     assert summary["resource_availability_reason_ids"] == ["payload_unavailable"]
     assert summary["unavailable_resource_reason_ids"] == ["payload_unavailable"]
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
 
   test "quality gate replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -180,14 +180,14 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "quality_gate_report" =>
               Map.put(
                 placeholder,
                 "contract",
-                "quality_gate_report.v1"
+                "quality_gate_report.v2"
               )
           }
         }
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
       source_summary = CandidateRefresh.source_report_summary(artifact)
 
       assert source_summary["source_report_quality_gate_contract"] ==
-               "quality_gate_report.v1"
+               "quality_gate_report.v2"
 
       refute Map.has_key?(source_summary, "source_report_quality_gate_count")
       refute Map.has_key?(source_summary, "source_report_quality_gate_row_count")
@@ -206,11 +206,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
 
   test "quality gate source summary preserves non-identity rollups with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "gate_status_counts" => %{"blocked" => 1},
             "resource_blocking_dimension_counts" => %{"communications" => 1}
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_quality_gate_contract"] ==
-             "quality_gate_report.v1"
+             "quality_gate_report.v2"
 
     refute Map.has_key?(source_summary, "source_report_quality_gate_count")
     refute Map.has_key?(source_summary, "source_report_quality_gate_row_count")
@@ -237,11 +237,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
 
   test "quality gate source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.quality_gate_report"]
@@ -253,7 +253,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_quality_gate_contract"] ==
-             "quality_gate_report.v1"
+             "quality_gate_report.v2"
 
     assert source_summary["source_report_quality_gate_count"] == 0
     assert source_summary["source_report_quality_gate_row_count"] == 0
@@ -265,11 +265,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
 
   test "quality gate source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 2
           }
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_quality_gate_contract"] ==
-             "quality_gate_report.v1"
+             "quality_gate_report.v2"
 
     assert source_summary["source_report_quality_gate_count"] == 1
     assert source_summary["source_report_quality_gate_row_count"] == 2
@@ -289,11 +289,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
 
   test "quality gate source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateSourceIdentityReplaySummar
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_quality_gate_contract"] ==
-             "quality_gate_report.v1"
+             "quality_gate_report.v2"
 
     assert source_summary["source_report_quality_gate_count"] == 1
     assert source_summary["source_report_quality_gate_row_count"] == 2

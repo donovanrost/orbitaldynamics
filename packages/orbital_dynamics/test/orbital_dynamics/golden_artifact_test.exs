@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
       |> Map.fetch!("campaign_plan")
 
     assert %{
-             "schema_version" => 1,
+             "schema_version" => 2,
              "planner" => "campaign_planner.v1",
              "plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
              "study_id" => "leo_constellation_campaign",
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     assert %{
              "resource_projection_report" => %{
-               "schema_contract" => "resource_projection_report.v1",
+               "schema_contract" => "resource_projection_report.v2",
                "model" => "thin_campaign_selected_activity_resource_projection",
                "input_resource_summary_count" => 1,
                "activity_count" => 1,
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "warnings" => []
              },
              "operational_timeline_report" => %{
-               "schema_contract" => "operational_timeline_report.v1",
+               "schema_contract" => "operational_timeline_report.v2",
                "model" => "selected_activity_operational_context_summary",
                "activity_count" => 1,
                "row_count" => 1,
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "row_operational_kinds" => ["observation"],
                "row_required_operator_actions" => ["review_activity_approval"],
                "row_operator_action_reasons" => ["approval_status_not_evaluated"],
-               "row_cadence_import_statuses" => ["present"],
+               "row_scheduler_handoff_statuses" => ["present"],
                "row_execution_boundaries" => ["planned_not_commanded"],
                "row_source_window_types" => ["target_visibility"],
                "row_timeline_ids" => [
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                ]
              },
              "link_capacity_report" => %{
-               "schema_contract" => "link_capacity_report.v1",
+               "schema_contract" => "link_capacity_report.v2",
                "model" => "fixed_rate_downlink_capacity_summary",
                "contact_count" => 1,
                "selected_contact_count" => 0,
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "contact_ids" => [["leo_1_downlink_equator_prime_1"]]
              },
              "contact_allocation_report" => %{
-               "schema_contract" => "contact_allocation_report.v1",
+               "schema_contract" => "contact_allocation_report.v2",
                "model" => "deterministic_station_contact_allocation",
                "input_contact_count" => 1,
                "allocated_contact_count" => 1,
@@ -122,8 +122,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "row_statuses" => ["pass", "pass", "pass", "pass"]
              },
              "operator_review_package" => %{
-               "schema_contract" => "operator_review_package.v1",
-               "source_artifact_type" => "campaign_plan.v1",
+               "schema_contract" => "operator_review_package.v2",
+               "source_artifact_type" => "campaign_plan.v2",
                "review_count" => 17,
                "approval_requirement_count" => 0,
                "contention_recommendation_count" => 0,
@@ -151,9 +151,9 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                  "review_contact_allocation"
                ]
              },
-             "cadence_import_manifest" => %{
-               "schema_contract" => "cadence_import_manifest.v1",
-               "source_artifact_type" => "campaign_plan.v1",
+             "scheduler_handoff_manifest" => %{
+               "schema_contract" => "scheduler_handoff_manifest.v2",
+               "source_artifact_type" => "campaign_plan.v2",
                "row_count" => 18,
                "ready_count" => 2,
                "review_required_count" => 16,
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                ]
              },
              "command_window_report" => %{
-               "schema_contract" => "command_window_report.v1",
+               "schema_contract" => "command_window_report.v2",
                "source" => "campaign_plan.activities",
                "window_count" => 0,
                "command_count" => 0,
@@ -215,7 +215,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
            } == campaign_report_golden_surface(campaign)
   end
 
-  test "checked-in relay data path summary preserves the Cadence-facing link handoff surface" do
+  test "checked-in relay data path summary preserves the scheduler-facing link handoff surface" do
     summary = read_json!("study_results/relay_data_path_summary_v1.json")
 
     assert {:ok, %{"schema_contract" => "relay_data_path_summary.v1", "status" => "pass"}} =
@@ -315,10 +315,10 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     repair = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     assert %{
-             "schema_version" => 2,
+             "schema_version" => 3,
              "planner" => "campaign_planner.v2",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "repair_id" => "2dfbce84968dc7f412706e96ad7616288728195d3ef1c20df4634338521b5107",
+             "repair_id" => "73b2e4f3afcff874069ae4fca443178fed4e6f6d855991bbc8fe446f6ebf4e10",
              "transition_selected_activity_count" => 0,
              "transition_application_review_required_count" => 1,
              "approval_status" => "operator_review_required",
@@ -329,7 +329,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "delta_has_replacement_context" => [false],
              "review_delta_has_source_identity" => [true],
              "source_candidate_rejection_report" => %{
-               "schema_contract" => "candidate_rejection_report.v1",
+               "schema_contract" => "candidate_rejection_report.v2",
                "source" => "mission_state_candidate_rejections",
                "candidate_count" => 1,
                "row_count" => 1,
@@ -342,7 +342,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "approval_actions" => ["cancel"],
              "approval_classifications" => ["operator_review_required"],
              "operational_timeline_report" => %{
-               "schema_contract" => "operational_timeline_report.v1",
+               "schema_contract" => "operational_timeline_report.v2",
                "source" => "campaign_repair.activities",
                "activity_count" => 0,
                "row_count" => 0,
@@ -392,7 +392,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "row_statuses" => ["pass"]
              },
              "link_capacity_report" => %{
-               "schema_contract" => "link_capacity_report.v1",
+               "schema_contract" => "link_capacity_report.v2",
                "source" => "campaign_repair.activities",
                "contact_count" => 0,
                "selected_contact_count" => 0,
@@ -401,7 +401,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "rows" => []
              },
              "timeline_transition_application_report" => %{
-               "schema_contract" => "timeline_transition_application_report.v1",
+               "schema_contract" => "timeline_transition_application_report.v2",
                "source" => "campaign_repair.timeline_transition_application",
                "source_activity_count" => 1,
                "replacement_activity_count" => 0,
@@ -423,8 +423,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                "selected_activity_ids" => []
              },
              "operator_review_package" => %{
-               "schema_contract" => "operator_review_package.v1",
-               "source_artifact_type" => "campaign_repair.v2",
+               "schema_contract" => "operator_review_package.v2",
+               "source_artifact_type" => "campaign_repair.v3",
                "review_count" => 15,
                "approval_requirement_count" => 1,
                "contention_recommendation_count" => 0,
@@ -453,9 +453,9 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
                  "review_realized_exception"
                ]
              },
-             "cadence_import_manifest" => %{
-               "schema_contract" => "cadence_import_manifest.v1",
-               "source_artifact_type" => "campaign_repair.v2",
+             "scheduler_handoff_manifest" => %{
+               "schema_contract" => "scheduler_handoff_manifest.v2",
+               "source_artifact_type" => "campaign_repair.v3",
                "row_count" => 15,
                "review_required_count" => 15,
                "candidate_rejection_import_count" => 1,
@@ -493,10 +493,10 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     surface = strategy_golden_surface(strategy)
 
     assert %{
-             "schema_version" => 3,
+             "schema_version" => 4,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "strategy_id" => "6e51e27bdb11d80968ef08d82d065c78fe3d17f0316ea5cf2b1dce06f2c4a297",
+             "strategy_id" => "e8eaa509ebf3c266ae76d340afc90bf606579ae6bd254913eb76620210c6d67a",
              "recommended_branch_id" => "derived_urgent_target_target_hot",
              "approval_status" => "operator_review_required",
              "recommendation_status" => "pass"
@@ -506,7 +506,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     assert [
              "derived_urgent_target_target_hot",
-             "derived_operational_readiness_pressure_cadence_import",
+             "derived_operational_readiness_pressure_scheduler_handoff",
              "derived_quality_gate_pressure_operator_review",
              "derived_combined_mission_state"
            ]
@@ -642,7 +642,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
              "objective_tradeoff_review_count" => 54
            }
 
-    assert surface["cadence_import_manifest"]
+    assert surface["scheduler_handoff_manifest"]
            |> Map.take([
              "row_count",
              "review_required_count",
@@ -716,7 +716,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
 
     assert %{
              "study_id" => "leo_dispersion_monte_carlo",
-             "schema_version" => 1,
+             "schema_version" => 2,
              "report" => %{
                "schema_contract" => "monte_carlo_reproducibility_report.v1",
                "model" => "seeded_independent_normal_cartesian_dispersion",
@@ -765,7 +765,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
       ]
       |> Enum.flat_map(fn artifact ->
         artifact
-        |> get_in(["cadence_import_manifest", "rows"])
+        |> get_in(["scheduler_handoff_manifest", "rows"])
         |> Enum.filter(&is_map(&1["source_review_row"]))
       end)
 
@@ -815,8 +815,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     objective_report = campaign["objective_satisfaction_report"]
     constraint_report = campaign["constraint_report"]
     review_package = campaign["operator_review_package"]
-    cadence_import_manifest = campaign["cadence_import_manifest"]
-    manifest_rows = cadence_import_manifest["rows"] || []
+    scheduler_handoff_manifest = campaign["scheduler_handoff_manifest"]
+    manifest_rows = scheduler_handoff_manifest["rows"] || []
 
     %{
       "resource_projection_report" => %{
@@ -849,7 +849,7 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
         "row_operational_kinds" => values(timeline_rows, "operational_kind"),
         "row_required_operator_actions" => values(timeline_rows, "required_operator_action"),
         "row_operator_action_reasons" => values(timeline_rows, "operator_action_reason"),
-        "row_cadence_import_statuses" => values(timeline_rows, "cadence_import_status"),
+        "row_scheduler_handoff_statuses" => values(timeline_rows, "scheduler_handoff_status"),
         "row_execution_boundaries" => values(timeline_rows, "execution_boundary"),
         "row_source_window_types" => values(timeline_rows, "source_window_type"),
         "row_timeline_ids" => values(timeline_rows, "timeline_id")
@@ -901,14 +901,14 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
         "row_statuses" => values(constraint_report["rows"], "status")
       },
       "operator_review_package" => review_package_surface(review_package),
-      "cadence_import_manifest" => %{
-        "schema_contract" => cadence_import_manifest["schema_contract"],
-        "source_artifact_type" => cadence_import_manifest["source_artifact_type"],
-        "row_count" => cadence_import_manifest["row_count"],
-        "ready_count" => cadence_import_manifest["ready_count"],
-        "review_required_count" => cadence_import_manifest["review_required_count"],
-        "blocked_count" => cadence_import_manifest["blocked_count"],
-        "missing_import_count" => cadence_import_manifest["missing_import_count"],
+      "scheduler_handoff_manifest" => %{
+        "schema_contract" => scheduler_handoff_manifest["schema_contract"],
+        "source_artifact_type" => scheduler_handoff_manifest["source_artifact_type"],
+        "row_count" => scheduler_handoff_manifest["row_count"],
+        "ready_count" => scheduler_handoff_manifest["ready_count"],
+        "review_required_count" => scheduler_handoff_manifest["review_required_count"],
+        "blocked_count" => scheduler_handoff_manifest["blocked_count"],
+        "missing_import_count" => scheduler_handoff_manifest["missing_import_count"],
         "contact_allocation_import_count" =>
           Enum.count(manifest_rows, &(&1["import_action"] == "review_contact_allocation")),
         "row_actions" => values(manifest_rows, "import_action"),
@@ -932,8 +932,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     candidate_rejection_report = repair["source_candidate_rejection_report"] || %{}
     candidate_rejection_rows = candidate_rejection_report["rows"] || []
     review_package = Map.fetch!(repair, "operator_review_package")
-    cadence_import_manifest = Map.fetch!(repair, "cadence_import_manifest")
-    manifest_rows = cadence_import_manifest["rows"] || []
+    scheduler_handoff_manifest = Map.fetch!(repair, "scheduler_handoff_manifest")
+    manifest_rows = scheduler_handoff_manifest["rows"] || []
 
     candidate_rejection_import_rows =
       Enum.filter(manifest_rows, &(&1["source_review_type"] == "candidate_rejection_review"))
@@ -1008,11 +1008,11 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
           "candidate_rejection_review_count",
           review_package["candidate_rejection_review_count"]
         ),
-      "cadence_import_manifest" => %{
-        "schema_contract" => cadence_import_manifest["schema_contract"],
-        "source_artifact_type" => cadence_import_manifest["source_artifact_type"],
-        "row_count" => cadence_import_manifest["row_count"],
-        "review_required_count" => cadence_import_manifest["review_required_count"],
+      "scheduler_handoff_manifest" => %{
+        "schema_contract" => scheduler_handoff_manifest["schema_contract"],
+        "source_artifact_type" => scheduler_handoff_manifest["source_artifact_type"],
+        "row_count" => scheduler_handoff_manifest["row_count"],
+        "review_required_count" => scheduler_handoff_manifest["review_required_count"],
         "candidate_rejection_import_count" => length(candidate_rejection_import_rows),
         "candidate_rejection_row_actions" =>
           values(candidate_rejection_import_rows, "import_action"),
@@ -1160,8 +1160,8 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
     pareto_frontier_report = Map.fetch!(strategy, "pareto_frontier_report")
     score_term_report = Map.fetch!(strategy, "score_term_report")
     objective_tradeoff_report = Map.fetch!(strategy, "objective_tradeoff_report")
-    cadence_import_manifest = Map.fetch!(strategy, "cadence_import_manifest")
-    manifest_rows = cadence_import_manifest["rows"] || []
+    scheduler_handoff_manifest = Map.fetch!(strategy, "scheduler_handoff_manifest")
+    manifest_rows = scheduler_handoff_manifest["rows"] || []
     selected_manifest_row = Enum.find(manifest_rows, &(&1["selected"] == true)) || %{}
 
     operational_feedback_provenance =
@@ -1291,14 +1291,14 @@ defmodule OrbitalDynamics.GoldenArtifactTest do
         strategy
         |> Map.fetch!("operator_review_package")
         |> review_package_surface(),
-      "cadence_import_manifest" => %{
-        "schema_contract" => cadence_import_manifest["schema_contract"],
-        "source_artifact_type" => cadence_import_manifest["source_artifact_type"],
-        "row_count" => cadence_import_manifest["row_count"],
-        "ready_count" => cadence_import_manifest["ready_count"],
-        "review_required_count" => cadence_import_manifest["review_required_count"],
-        "blocked_count" => cadence_import_manifest["blocked_count"],
-        "missing_import_count" => cadence_import_manifest["missing_import_count"],
+      "scheduler_handoff_manifest" => %{
+        "schema_contract" => scheduler_handoff_manifest["schema_contract"],
+        "source_artifact_type" => scheduler_handoff_manifest["source_artifact_type"],
+        "row_count" => scheduler_handoff_manifest["row_count"],
+        "ready_count" => scheduler_handoff_manifest["ready_count"],
+        "review_required_count" => scheduler_handoff_manifest["review_required_count"],
+        "blocked_count" => scheduler_handoff_manifest["blocked_count"],
+        "missing_import_count" => scheduler_handoff_manifest["missing_import_count"],
         "contact_allocation_import_count" =>
           Enum.count(manifest_rows, &(&1["import_action"] == "review_contact_allocation")),
         "row_actions" => manifest_rows |> values("import_action") |> Enum.take(3),

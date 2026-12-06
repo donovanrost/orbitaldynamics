@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackBuildTest do
              "source_timeline_diff_changed_maneuver_feedback_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverFeedbackBuildTest do
              "source_maneuver_review_required_operator_action_counts"
            ]) == %{"review_maneuver_recommendation" => 1}
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

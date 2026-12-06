@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivitySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "candidate_activity.v1",
+    contract: "candidate_activity.v2",
     family: "candidate_activity",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   field :id, :stable_id, required: true
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivitySpec do
         nested(OrbitalDynamics.CandidateRefresh.CandidateActivitySpec.ActivityContext)
 
   field :blur_score, :number, min: 0.0, max: 1.0
-  field :cadence_import, :map, schema: %{"additionalProperties" => true}
+  field :scheduler_handoff, :map, schema: %{"additionalProperties" => true}
   field :cloud_cover_fraction, :number, min: 0.0, max: 1.0
   field :collection_id, :stable_id
   field :collection_latency_objective_count, :integer, min: 0
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivitySpec do
   field :required_downlink_mb, :number, min: 0
   field :required_observations, :number, min: 0
   field :schedule_conflict_status, :string
-  field :schema_contract, :string, const: "candidate_activity.v1"
+  field :schema_contract, :string, const: "candidate_activity.v2"
   field :source_target, :map, schema: %{"additionalProperties" => true}
   field :source_target_id, :stable_id
   field :spacecraft_id, :stable_id

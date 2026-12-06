@@ -18,8 +18,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Branches d
     ScalarValues
   }
 
-  @contention_contract "contact_contention_report.v1"
-  @resolution_contract "contact_contention_resolution_report.v1"
+  @contention_contract "contact_contention_report.v2"
+  @resolution_contract "contact_contention_resolution_report.v2"
   @prefix "derived_contact_contention_pressure_"
 
   @group_fields ~w(

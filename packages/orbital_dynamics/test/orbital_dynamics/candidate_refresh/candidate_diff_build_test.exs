@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffBuildTest do
              }
            ] = artifact["candidate_diff_report"]["invalidated_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffBuildTest do
 
     assert artifact["candidate_diff_report"]["invalidated_candidates"] == []
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffBuildTest do
 
     assert artifact["candidate_diff_report"]["invalidated_candidates"] == []
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffBuildTest do
 
     assert artifact["candidate_diff_report"]["invalidated_candidates"] == []
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffBuildTest do
              }
            ] = artifact["candidate_diff_report"]["invalidated_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -389,7 +389,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffBuildTest do
                &(&1["id"] == "prior_direction_only_health_check")
              )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

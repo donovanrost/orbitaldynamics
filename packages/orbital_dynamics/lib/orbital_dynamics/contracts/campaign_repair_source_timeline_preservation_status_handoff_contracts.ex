@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelinePreservationStat
 
     issues
     |> validate_operator_review_handoff(artifact, statuses, expected_sources)
-    |> validate_cadence_handoff(artifact, statuses, expected_sources)
+    |> validate_scheduler_handoff_fields(artifact, statuses, expected_sources)
   end
 
   def validate(issues, _artifact), do: issues
@@ -67,34 +67,34 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelinePreservationStat
 
   defp validate_operator_review_handoff(issues, _artifact, _statuses, _sources), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          statuses,
          expected_sources
        ) do
     import_rows =
       indexed_rows(
         Map.get(manifest, "rows"),
-        &cadence_preservation_row?/1
+        &scheduler_handoff_preservation_row?/1
       )
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(statuses),
       "must contain one Repair source timeline preservation import row per enclosing status"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the corresponding enclosing Repair source timeline preservation-status index"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       statuses,
       [
@@ -105,14 +105,14 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelinePreservationStat
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _statuses, _sources), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _statuses, _sources), do: issues
 
   defp operator_preservation_row?(row) do
     Map.get(row, "review_type") == "timeline_preservation_review" and
       repair_preservation_source?(row_source(row))
   end
 
-  defp cadence_preservation_row?(row) do
+  defp scheduler_handoff_preservation_row?(row) do
     (Map.get(row, "source_review_type") == "timeline_preservation_review" or
        Map.get(row, "import_action") == "review_timeline_preservation") and
       repair_preservation_source?(row_source(row))

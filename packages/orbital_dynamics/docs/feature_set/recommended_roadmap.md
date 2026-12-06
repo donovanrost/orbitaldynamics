@@ -93,7 +93,7 @@ Already implemented or heavily covered:
   refresh resource summaries and internalizes the same calibrated per-risk
   units within semantic candidate-diff priority tiers while retaining the exact
   risk indicators on pressured alternatives
-- runtime and exported `campaign_repair.v2` schemas validate replacement-
+- runtime and exported `campaign_repair.v3` schemas validate replacement-
   ranking envelopes, rows, optional pressure evidence, row/rank uniqueness, and
   selected-candidate consistency without closing unrelated repair metadata
 - runtime ranking validation also pins score arithmetic, semantic-diff priority,
@@ -239,20 +239,20 @@ Key docs:
 ### 3. Quality Gates And Operational Readiness
 
 Primary outcome:
-Cadence-facing outputs should clearly say whether they are importable,
+scheduler-facing outputs should clearly say whether they are importable,
 review-only, analysis-only, or blocked, and why.
 
 Already implemented or heavily covered:
 
-- `quality_gate_report.v1`
-- `operational_readiness_report.v1`
+- `quality_gate_report.v2`
+- `operational_readiness_report.v2`
 - not-for-execution, analysis-only, review-only, import-eligibility, and
   execution-boundary summaries
-- quality-gate and readiness rows in operator-review and Cadence-import packages
+- quality-gate and readiness rows in operator-review and scheduler-handoff packages
 - V3 branch score terms and recommendation evidence for replayed
   operational-readiness, quality-gate, and import-readiness pressure
 - CandidateRefresh exact-identity filtering for schema-valid blocked
-  `planned_activity.v1` quality-gate and operational-readiness reports, with
+  `planned_activity.v2` quality-gate and operational-readiness reports, with
   deterministic source-specific candidate-rejection review/import evidence and
   compact, malformed, nonmatching, wrong-type, and nonblocked inputs kept
   provenance-only
@@ -279,7 +279,7 @@ Key docs:
 
 Primary outcome:
 More mission-state, realized-feedback, source-report, and branch-assumption
-changes should produce executable `candidate_refresh.v1` requests and preserve
+changes should produce executable `candidate_refresh.v2` requests and preserve
 their explanations through repair, strategy, and operator review.
 
 Good next slices:
@@ -371,14 +371,14 @@ Already implemented or heavily covered:
   snapshots while optional validated approval-policy annotations remain open
 - selected, candidate, and ranked V1 activity types are nonblank strings while
   retaining an extensible vocabulary
-- selected, candidate, and ranked V1 activities require typed Cadence-import
+- selected, candidate, and ranked V1 activities require typed scheduler-handoff
   identity with external IDs reconciled to activity IDs
-- current V1 activity kinds conditionally reconcile their Cadence import type to
+- current V1 activity kinds conditionally reconcile their scheduler handoff type to
   observation, command, or contact dispatch while future kinds remain open
 - downlink, command, tracking, and health-check V1 activities conditionally
   require stable ground-station identity and exact activity-type direction
 - those current contact-family activities also conditionally pin their nested
-  Cadence adapter schema to `proposed_contact.v1`
+  Cadence adapter schema to `proposed_contact.v2`
 - optional V1 optimizer metadata is reconciled with enclosing candidate,
   selected-activity, ranked-timeline, constraint, scoring-policy, and objective
   evidence; the required ranking explanation is nested and typed
@@ -388,7 +388,7 @@ Already implemented or heavily covered:
 - embedded V1 contact-allocation reports are declared directly and receive the
   standalone allocation/nested-report validation plus exact campaign candidate
   source checking
-- embedded V1 Cadence import manifests are declared directly and receive the
+- embedded V1 scheduler handoff manifests are declared directly and receive the
   standalone manifest/row/count/no-write validation plus exact containing-plan
   source identity checks
 - embedded V1 command-window reports are declared directly and receive the

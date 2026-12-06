@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedFeedbackPressureEvents do
         "delta_v_3sigma_magnitude_km_s" => entry["delta_v_3sigma_magnitude_km_s"],
         "execution_uncertainty_source" => entry["execution_uncertainty_source"],
         "required_operator_action" => row["required_operator_action"],
-        "cadence_import_status" => row["cadence_import_status"],
+        "scheduler_handoff_status" => row["scheduler_handoff_status"],
         "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
         "maneuver_id" => row["maneuver_id"],
         "derivation_reasons" => ["realized_maneuver_uncertainty"],

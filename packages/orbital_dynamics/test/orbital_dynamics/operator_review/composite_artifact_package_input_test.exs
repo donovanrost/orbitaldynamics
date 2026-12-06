@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifactPackageInputTest do
 
   test "campaign artifact source id and provenance use mapper package input" do
     assert %{
-             "source_artifact_type" => "campaign_plan.v1",
+             "source_artifact_type" => "campaign_plan.v2",
              "source_artifact_id" => "campaign:atom",
              "provenance" => %{"source" => "campaign_test"}
            } =
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifactPackageInputTest do
 
   test "candidate refresh artifact source id and provenance use mapper package input" do
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:atom",
              "provenance" => %{"source" => "refresh_test"}
            } =
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifactPackageInputTest do
 
   test "repair artifact source id and provenance use mapper package input" do
     assert %{
-             "source_artifact_type" => "campaign_repair.v2",
+             "source_artifact_type" => "campaign_repair.v3",
              "source_artifact_id" => "repair:atom",
              "provenance" => %{"source" => "repair_test"}
            } =
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.OperatorReview.CompositeArtifactPackageInputTest do
 
   test "strategy artifact source id and provenance use mapper package input" do
     assert %{
-             "source_artifact_type" => "campaign_strategy.v3",
+             "source_artifact_type" => "campaign_strategy.v4",
              "source_artifact_id" => "strategy:atom",
              "provenance" => %{"source" => "strategy_test"}
            } =

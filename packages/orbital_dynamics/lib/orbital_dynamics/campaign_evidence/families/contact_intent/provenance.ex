@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Provenance do
   alias OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary, as: ContactIds
 
   @station_feedback_maps ~w(
-    station_calendar_status_counts cadence_import_status_counts policy_classification_counts
+    station_calendar_status_counts scheduler_handoff_status_counts policy_classification_counts
   )
   @capacity_pack_maps ~w(
     capacity_pack_required_capacity_fraction_by_ground_station
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Provenance do
       key: "contact_intent",
       name: "contact_intent",
       replay: %{
-        contract: "contact_intent.v1",
+        contract: "contact_intent.v2",
         assumptions: [
           "contact_generation",
           "contact_allocation",
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Provenance do
           {"direction_routing", :field},
           {"station_feedback_count", :count},
           {"station_calendar_status_counts", :merge_count_maps},
-          {"cadence_import_status_counts", :merge_count_maps},
+          {"scheduler_handoff_status_counts", :merge_count_maps},
           {"policy_classification_counts", :merge_count_maps},
           {"capacity_pack_required_capacity_fraction_by_ground_station", :merge_numeric_maps},
           {"capacity_pack_required_capacity_fraction_by_direction", :merge_numeric_maps},

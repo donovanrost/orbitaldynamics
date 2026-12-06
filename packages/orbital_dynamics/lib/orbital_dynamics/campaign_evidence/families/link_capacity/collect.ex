@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Collect do
   @moduledoc """
-  Link capacity reports (`link_capacity_report.v1`) and relay data path summaries.
+  Link capacity reports (`link_capacity_report.v2`) and relay data path summaries.
   """
 
   @doc "The collect declaration of the family (see `OrbitalDynamics.CampaignEvidence.Families.Collect`)."
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Collect do
            %{
              count: "station_count",
              model: "artifact_only_link_capacity_summary",
-             contract: "link_capacity_summary.v1"
+             contract: "link_capacity_summary.v2"
            }},
           {:summary,
            %{
@@ -45,9 +45,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Collect do
            }},
           {:report,
            [
-             {:rows, [nil, "link_capacity_report.v1"]},
+             {:rows, [nil, "link_capacity_report.v2"]},
              {:field_in, "source_summary_schema_contract",
-              ["link_capacity_summary.v1", "relay_data_path_summary.v1"]}
+              ["link_capacity_summary.v2", "relay_data_path_summary.v1"]}
            ]}
         ],
         review: %{
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Collect do
           ],
           report: %{
             fields: %{
-              "schema_contract" => "link_capacity_report.v1",
+              "schema_contract" => "link_capacity_report.v2",
               "model" => "preserved_link_capacity_rows"
             },
             counts: [

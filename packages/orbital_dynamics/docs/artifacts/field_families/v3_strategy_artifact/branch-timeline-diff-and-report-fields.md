@@ -2,7 +2,7 @@
 
 ## Timeline-diff replay into branch-local refresh events
 
-Prior `source_timeline_diff_report` or `timeline_diff_report` rows, plus `timeline_diff_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, feed branch-local refresh derivation.
+Prior `source_timeline_diff_report` or `timeline_diff_report` rows, plus `timeline_diff_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, feed branch-local refresh derivation.
 
 Before becoming target-revisit refresh events, they normalize removed-observation:
 
@@ -30,9 +30,9 @@ Each preserves: timeline ID, source activity, required operator action, removed 
 
 ### Transition application rows
 
-Timeline transition application rows that carry duplicate timeline-identity collision evidence also feed `candidate_refresh.v1` source-report duplicate counts and V3 branch event fields from their top-level application rows. Branch-local replay therefore does not have to reopen nested `source_timeline_diff` rows to route duplicate-identity review pressure.
+Timeline transition application rows that carry duplicate timeline-identity collision evidence also feed `candidate_refresh.v2` source-report duplicate counts and V3 branch event fields from their top-level application rows. Branch-local replay therefore does not have to reopen nested `source_timeline_diff` rows to route duplicate-identity review pressure.
 
-Operator-review packages and Cadence import manifests that carry `source_timeline_application` or `source_timeline_transition_application` rows now replay those same transition applications into branch-local timeline-diff feedback, with source paths naming the reviewed/imported application handoff.
+Operator-review packages and scheduler handoff manifests that carry `source_timeline_application` or `source_timeline_transition_application` rows now replay those same transition applications into branch-local timeline-diff feedback, with source paths naming the reviewed/imported application handoff.
 
 ## Changed-row mapping by activity type
 
@@ -134,13 +134,13 @@ Both preserve: source/replacement activity IDs, timing, changed fields, provider
 
 ## Transition application reports
 
-Prior `source_timeline_transition_application_report` or `timeline_transition_application_report` applications, plus `timeline_transition_application_report.v1` applications embedded in prior `source_result_artifact` / `result_artifact` wrappers — including the adapter-facing `source_timeline_transition_application_report` wrapper key — feed the same timeline-diff branch-local refresh derivation. They preserve `application_status`, selected-activity context, source application evidence, and report or wrapper trust-boundary provenance.
+Prior `source_timeline_transition_application_report` or `timeline_transition_application_report` applications, plus `timeline_transition_application_report.v2` applications embedded in prior `source_result_artifact` / `result_artifact` wrappers — including the adapter-facing `source_timeline_transition_application_report` wrapper key — feed the same timeline-diff branch-local refresh derivation. They preserve `application_status`, selected-activity context, source application evidence, and report or wrapper trust-boundary provenance.
 
-Operator-review and Cadence-import rows may preserve either `source_timeline_application` or the explicit `source_timeline_transition_application` alias; both replay into the same timeline-diff branch path with distinct source-path provenance. They also contribute synthesized `timeline_transition_application_report.v1` summaries under `candidate_refresh.v1` source-report provenance, including duplicate timeline-identity collision counts and scope counts.
+Operator-review and scheduler-handoff rows may preserve either `source_timeline_application` or the explicit `source_timeline_transition_application` alias; both replay into the same timeline-diff branch path with distinct source-path provenance. They also contribute synthesized `timeline_transition_application_report.v2` summaries under `candidate_refresh.v2` source-report provenance, including duplicate timeline-identity collision counts and scope counts.
 
-## Cadence import manifests
+## scheduler handoff manifests
 
-Prior `cadence_import_manifest.v1` rows that preserve source review rows can also feed the same branch-local refresh derivation as operator-review packages. This includes:
+Prior `scheduler_handoff_manifest.v2` rows that preserve source review rows can also feed the same branch-local refresh derivation as operator-review packages. This includes:
 
 - timeline-diff, including nested or flattened timeline-diff rows
 - timeline-transition-application
@@ -155,9 +155,9 @@ Prior `cadence_import_manifest.v1` rows that preserve source review rows can als
 
 Realized-feedback import rows that carry review fields at the top level are reconstructed into the same review-shaped feedback input, without requiring the original review package or source report to be resubmitted.
 
-### Top-level Cadence import rows
+### Top-level scheduler handoff rows
 
-Top-level Cadence import rows that preserve `source_objective_satisfaction`, `source_objective_tradeoff`, `source_score_term`, or `source_constraint_row`, plus:
+Top-level scheduler handoff rows that preserve `source_objective_satisfaction`, `source_objective_tradeoff`, `source_score_term`, or `source_constraint_row`, plus:
 
 - flattened timeline-diff rows
 - resource-projection, including flattened resource-projection rows
@@ -175,19 +175,19 @@ likewise feed branch-local objective, tradeoff, score-term, constraint, communic
 
 - **Strategy recommendation import rows** that preserve `source_operational_feedback` can seed later V3 strategy feedback merges and branch-local feedback derivation without reopening the original strategy artifact.
 - **Operator-review strategy recommendation rows** with the same `source_operational_feedback` fields are accepted by that replay path as well, inheriting package-level trust boundaries when row-level trust is absent.
-- **Cadence import rows** whose nested `source_review_row` preserves `source_operational_feedback` replay through the same source path when the top-level import row does not already carry it, with manifest-level trust boundaries used when row-level trust is absent.
+- **scheduler handoff rows** whose nested `source_review_row` preserves `source_operational_feedback` replay through the same source path when the top-level import row does not already carry it, with manifest-level trust boundaries used when row-level trust is absent.
 
-When these replay rows come from single or list-valued review/import artifacts, the stable aggregate provenance source label is retained while `source_report_paths` identifies the contributing package row or nested Cadence import source-review row.
+When these replay rows come from single or list-valued review/import artifacts, the stable aggregate provenance source label is retained while `source_report_paths` identifies the contributing package row or nested scheduler handoff source-review row.
 
 ### Trust boundaries and invalid feedback
 
-- Candidate-refresh warning rows and their Cadence import handoffs likewise preserve invalid `source_operational_feedback` maps for review-only replay evidence.
+- Candidate-refresh warning rows and their scheduler handoff handoffs likewise preserve invalid `source_operational_feedback` maps for review-only replay evidence.
 - Direct report-level or nested `source_operational_feedback_provenance` trust-boundary evidence, including field-specific `feedback_trust_boundaries`, is lifted into the replay source metadata and derived branch-event trust routing.
 - Malformed replayed `source_operational_feedback` rows are retained as invalid provenance evidence without contributing branch-scoring feedback.
 
 ## Operator-review package replay
 
-Prior `operator_review_package.v1` rows that preserve source objective-satisfaction, objective-tradeoff, constraint (including nested or flattened constraint rows), timeline-diff, timeline-transition-application, nested or flattened resource-projection rows, nested or flattened link-capacity rows, nested or flattened contact-contention recommendation, nested or flattened objective-satisfaction/objective-tradeoff rows, nested or flattened score-term rows, or nested or flattened contact-allocation rows feed the same branch-local refresh derivation without requiring the original source report to be resubmitted.
+Prior `operator_review_package.v2` rows that preserve source objective-satisfaction, objective-tradeoff, constraint (including nested or flattened constraint rows), timeline-diff, timeline-transition-application, nested or flattened resource-projection rows, nested or flattened link-capacity rows, nested or flattened contact-contention recommendation, nested or flattened objective-satisfaction/objective-tradeoff rows, nested or flattened score-term rows, or nested or flattened contact-allocation rows feed the same branch-local refresh derivation without requiring the original source report to be resubmitted.
 
 ## Repair and capacity rationale
 
@@ -217,4 +217,4 @@ Synthesized missed feedback from outage/reservation branch events preserves grou
 
 Reduced-capacity branch events populate the station-capacity fields consumed by link-capacity and resource-projection reports, so branch repair artifacts expose capacity-adjusted throughput rather than only a lower candidate score.
 
-- **`cadence_import_manifest`** with deterministic recommendation import rows for the selected branch, review rows for branch alternatives, and generic review-gated rows from the strategy operator-review package. If the source V3 artifact omits an embedded `operator_review_package`, the import manifest derives one and marks provenance with `operator_review_package_source: derived` plus the derived `source_review_count`.
+- **`scheduler_handoff_manifest`** with deterministic recommendation import rows for the selected branch, review rows for branch alternatives, and generic review-gated rows from the strategy operator-review package. If the source V3 artifact omits an embedded `operator_review_package`, the import manifest derives one and marks provenance with `operator_review_package_source: derived` plus the derived `source_review_count`.

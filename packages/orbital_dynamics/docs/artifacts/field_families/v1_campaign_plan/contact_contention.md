@@ -1,7 +1,7 @@
 # Contact Contention and Resolution
 
-`contact_contention_report.v1` and
-`contact_contention_resolution_report.v1` are standalone executable/exported
+`contact_contention_report.v2` and
+`contact_contention_resolution_report.v2` are standalone executable/exported
 contracts. Their schemas expose nested conflict-group and recommendation rows
 for station- and spacecraft-scoped contention import/review flows without
 granting reservation or schedule-mutation authority. Conflict groups carry
@@ -13,7 +13,7 @@ resolution recommendations also carry deterministic overlap-pressure metrics:
 contention window seconds, summed contact duration, seconds with at least two
 active contacts, maximum concurrent contacts, and pairwise overlap count. These
 metrics are computed from the report intervals and flow through operator-review
-and Cadence-import rows as severity evidence without reserving station time.
+and scheduler-handoff rows as severity evidence without reserving station time.
 They also preserve conservative station capacity context (`capacity_fraction`,
 `capacity_fraction_min`, and `capacity_fraction_max`) from capacity-fraction
 fields and provider percent aliases such as `capacity_percent`,
@@ -22,7 +22,7 @@ variants, so reduced-capacity station evidence remains routable through
 contention review and import rows without implying a link-budget model.
 Exported nested
 schemas now put the stable-ID pattern on contact, source-window, scenario,
-station, spacecraft, invalid-input, and deferred-contact ID arrays so Cadence
+station, spacecraft, invalid-input, and deferred-contact ID arrays so the scheduler
 preflight validation sees the same identity contract as executable lint.
 Same-spacecraft
 groups are only emitted for overlaps spanning multiple ground stations, leaving
@@ -90,17 +90,17 @@ count/list consistency. Each resolution recommendation also carries the
 effective selection rule, priority fields, tie breakers, unsupported requested
 rule, ignored tie breakers/input, policy warnings, custom priority evidence
 coverage, and override count/ID handoff through operator-review and
-Cadence-import rows, so reviewers do not have to reopen the report-level policy
+scheduler-handoff rows, so reviewers do not have to reopen the report-level policy
 object to understand why a contact was selected. Selected/deferred priority evidence is preserved through
-recommendation, operator-review, and Cadence-import rows. Contact-like inputs
+recommendation, operator-review, and scheduler-handoff rows. Contact-like inputs
 missing contention identity,
 station, or timing fields are preserved in `invalid_contact_inputs` with
 `invalid_contact_input_reason`, required review action, and the original
 `source_contact_candidate`, and those rows flow through operator-review and
-Cadence-import handoff instead of being dropped before contention detection.
+scheduler-handoff handoff instead of being dropped before contention detection.
 When an approval policy is supplied, invalid contact-contention inputs also
 receive row-level `approval_requirements`, approval-rule matches, and
-`policy_decision.v1` evidence, keeping malformed handoff review under the same
+`policy_decision.v2` evidence, keeping malformed handoff review under the same
 ground-network authority routing as normal contention groups.
 Contact-contention invalid-input rows and contention-resolution recommendations
 constrain `review_status` to `operator_review_required` in executable
@@ -135,12 +135,12 @@ before approval-policy classification, so unavailable station-time contention
 cannot be downgraded to ordinary same-station review at the artifact boundary.
 feedback confidence factors, source labels, and actual throughput derived from
 actual-data-volume or actual data-rate plus duration evidence into policy `activity_context`,
-operator-review rows, and Cadence-import rows. This keeps failed or
+operator-review rows, and scheduler-handoff rows. This keeps failed or
 low-confidence contact evidence visible during contention review without
 executing commands, mutating schedules, or reserving provider time.
 They also aggregate applied `station_calendar_directions` across the contended
 contacts and carry that direction context through group/recommendation policy
-context, operator-review rows, and Cadence-import rows.
+context, operator-review rows, and scheduler-handoff rows.
 Executable validation treats top-level contention summary counts and nested
 group/recommendation counts as integers, matching the exported JSON Schema and
 keeping review/import queue totals discrete. It also cross-checks
@@ -243,7 +243,7 @@ validation requires any preserved route map to equal that canonical rebuild.
 Its exported JSON Schema includes the nested row and `timeline_identity` field
 shape used by executable validation. Rows also carry artifact-only operational
 kind, required operator action, operator-action reason, execution boundary,
-Cadence import status, station availability, and schedule-conflict status when
+scheduler handoff status, station availability, and schedule-conflict status when
 that context is present. Planned activity dependency and exclusivity metadata is
 preserved as deterministic stable-ID arrays for review/import consumers; the
 report records those relationships but does not enforce a schedule graph.

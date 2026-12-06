@@ -23,10 +23,10 @@ defmodule OrbitalDynamics.ResourceContractsEquivalenceTest do
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs [
-    {"resource_filter_report.v1", OrbitalDynamics.ResourceFilter.ReportSpec},
-    {"resource_filter_summary.v1", OrbitalDynamics.ResourceFilter.SummarySpec},
-    {"resource_projection_flow_summary.v1", OrbitalDynamics.ResourceProjection.FlowSummarySpec},
-    {"resource_projection_report.v1", OrbitalDynamics.ResourceProjection.ReportSpec},
+    {"resource_filter_report.v2", OrbitalDynamics.ResourceFilter.ReportSpec},
+    {"resource_filter_summary.v2", OrbitalDynamics.ResourceFilter.SummarySpec},
+    {"resource_projection_flow_summary.v2", OrbitalDynamics.ResourceProjection.FlowSummarySpec},
+    {"resource_projection_report.v2", OrbitalDynamics.ResourceProjection.ReportSpec},
     {"resource_state_trace.v1", OrbitalDynamics.ResourceStateTrace.TraceSpec},
     {"resource_summary.v1", OrbitalDynamics.ResourceSummary.ReportSpec},
     {"subsystem_model_capability.v1", OrbitalDynamics.SubsystemModel.CapabilitySpec}

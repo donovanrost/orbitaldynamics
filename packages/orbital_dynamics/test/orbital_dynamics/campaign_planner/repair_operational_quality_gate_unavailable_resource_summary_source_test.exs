@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalQualityGateUnavailabl
 
   test "resolves source, collected, and canonical unavailable-resource quality-gate summaries" do
     summary = %{
-      "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1",
+      "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2",
       "unavailable_resource_pressure_count" => 2,
       "blocked_contact_ids_by_spacecraft_id" => %{"leo_1" => ["contact:blocked"]}
     }

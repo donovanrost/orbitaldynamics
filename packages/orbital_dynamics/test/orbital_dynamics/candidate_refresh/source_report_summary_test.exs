@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
     refresh = %{
       "mission_state" => %{
         "source_candidate_rejection_report" => %{
-          "schema_contract" => "candidate_rejection_report.v1",
+          "schema_contract" => "candidate_rejection_report.v2",
           "rejected_count" => 1,
           "reviewable_count" => 1,
           "rows" => [
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
           "provenance" => %{"trust_boundary" => "mission_state_candidate_rejection_report"}
         },
         "source_provider_counteroffer_report" => %{
-          "schema_contract" => "provider_counteroffer_report.v1",
+          "schema_contract" => "provider_counteroffer_report.v2",
           "counteroffer_count" => 1,
           "reviewable_count" => 1,
           "counteroffer_status_counts" => %{"proposed" => 1},
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
           "provenance" => %{"trust_boundary" => "mission_state_provider_counteroffer_report"}
         },
         "source_contact_contention_report" => %{
-          "schema_contract" => "contact_contention_report.v1",
+          "schema_contract" => "contact_contention_report.v2",
           "input_contact_count" => 3,
           "conflict_group_count" => 1,
           "invalid_contact_input_count" => 1,
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
           "provenance" => %{"trust_boundary" => "mission_state_contact_contention_report"}
         },
         "source_contact_allocation_report" => %{
-          "schema_contract" => "contact_allocation_report.v1",
+          "schema_contract" => "contact_allocation_report.v2",
           "rows" => [
             %{
               "contact_id" => "dl_reserved",
@@ -132,9 +132,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
             "trust_boundary" => "mission_state_model_acceptance_report"
           }),
         "source_quality_gate_report" => %{
-          "schema_contract" => "quality_gate_report.v1",
+          "schema_contract" => "quality_gate_report.v2",
           "model" => "artifact_only_operational_quality_gate_report",
-          "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+          "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
           "readiness_level" => "blocked",
           "import_classification" => "blocked",
           "status" => "blocked",
@@ -190,9 +190,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
               "resource_blocking_dimension_counts" => %{"communications" => 1}
             },
             %{
-              "id" => "quality_gate:activity_1:cadence_import:4",
+              "id" => "quality_gate:activity_1:scheduler_handoff:4",
               "rank" => 4,
-              "gate_id" => "cadence_import",
+              "gate_id" => "scheduler_handoff",
               "status" => "review_required",
               "classification" => "review_only",
               "reason" => "source freshness evidence is stale or unknown",
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
               "schema_validation_error_count" => 1,
               "schema_validation_status_counts" => %{"fail" => 1},
               "import_status_counts" => %{"ready_for_import" => 1},
-              "cadence_import_status_counts" => %{"present" => 1}
+              "scheduler_handoff_status_counts" => %{"present" => 1}
             }
           ],
           "provenance" => %{
@@ -262,30 +262,30 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
                "quality_gate_report" => 4
              },
              "source_report_counts_by_contract" => %{
-               "candidate_rejection_report.v1" => 1,
-               "contact_allocation_report.v1" => 1,
-               "contact_contention_report.v1" => 1,
+               "candidate_rejection_report.v2" => 1,
+               "contact_allocation_report.v2" => 1,
+               "contact_contention_report.v2" => 1,
                "model_acceptance_report.v1" => 1,
-               "provider_counteroffer_report.v1" => 1,
-               "quality_gate_report.v1" => 1
+               "provider_counteroffer_report.v2" => 1,
+               "quality_gate_report.v2" => 1
              },
              "source_report_row_counts_by_contract" => %{
-               "candidate_rejection_report.v1" => 1,
-               "contact_allocation_report.v1" => 2,
-               "contact_contention_report.v1" => 2,
+               "candidate_rejection_report.v2" => 1,
+               "contact_allocation_report.v2" => 2,
+               "contact_contention_report.v2" => 2,
                "model_acceptance_report.v1" => 4,
-               "provider_counteroffer_report.v1" => 1,
-               "quality_gate_report.v1" => 4
+               "provider_counteroffer_report.v2" => 1,
+               "quality_gate_report.v2" => 4
              },
              "source_report_counts_by_trust_boundary_status" => %{"declared" => 6},
              "source_report_row_counts_by_trust_boundary_status" => %{"declared" => 14},
              "source_report_contracts" => [
-               "candidate_rejection_report.v1",
-               "contact_allocation_report.v1",
-               "contact_contention_report.v1",
+               "candidate_rejection_report.v2",
+               "contact_allocation_report.v2",
+               "contact_contention_report.v2",
                "model_acceptance_report.v1",
-               "provider_counteroffer_report.v1",
-               "quality_gate_report.v1"
+               "provider_counteroffer_report.v2",
+               "quality_gate_report.v2"
              ],
              "source_report_families" => [
                "candidate_rejection_report",
@@ -324,22 +324,22 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
                ]
              },
              "source_report_paths_by_contract" => %{
-               "candidate_rejection_report.v1" => [
+               "candidate_rejection_report.v2" => [
                  "mission_state.source_candidate_rejection_report"
                ],
-               "contact_allocation_report.v1" => [
+               "contact_allocation_report.v2" => [
                  "mission_state.source_contact_allocation_report"
                ],
-               "contact_contention_report.v1" => [
+               "contact_contention_report.v2" => [
                  "mission_state.source_contact_contention_report"
                ],
                "model_acceptance_report.v1" => [
                  "mission_state.source_model_acceptance_report"
                ],
-               "provider_counteroffer_report.v1" => [
+               "provider_counteroffer_report.v2" => [
                  "mission_state.source_provider_counteroffer_report"
                ],
-               "quality_gate_report.v1" => [
+               "quality_gate_report.v2" => [
                  "mission_state.source_quality_gate_report"
                ]
              },
@@ -451,7 +451,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
     contact_contention_replay_summary = %{
       "model" => "artifact_only_candidate_refresh_contact_contention_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.contact_contention_report",
-      "contract" => "contact_contention_report.v1",
+      "contract" => "contact_contention_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 2,
       "source_report_paths" => ["mission_state.source_contact_contention_report"],
@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
         "contact_allocation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_contact_contention_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -570,7 +570,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
              "schema_validation_error_count" => 1,
              "schema_validation_status_counts" => %{"fail" => 1},
              "import_status_counts" => %{"ready_for_import" => 1},
-             "cadence_import_status_counts" => %{"present" => 1},
+             "scheduler_handoff_status_counts" => %{"present" => 1},
              "adapter_context_count" => 1,
              "adapter_trust_boundary_declared_count" => 0,
              "adapter_trust_boundary_missing_count" => 0,
@@ -595,7 +595,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryTest do
            } = source_reports["quality_gate_report"]
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_reports}
     }
 

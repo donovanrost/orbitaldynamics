@@ -1,15 +1,15 @@
 defmodule OrbitalDynamics.Contracts.Inference do
   @moduledoc false
 
-  @campaign_plan "campaign_plan.v1"
-  @campaign_repair "campaign_repair.v2"
-  @campaign_strategy "campaign_strategy.v3"
+  @campaign_plan "campaign_plan.v2"
+  @campaign_repair "campaign_repair.v3"
+  @campaign_strategy "campaign_strategy.v4"
   @accepted_planning_state "accepted_planning_state.v1"
-  @candidate_refresh "candidate_refresh.v1"
+  @candidate_refresh "candidate_refresh.v2"
   @execution_report "execution_report.v1"
   @manifest_field_reference "manifest_field_reference.v1"
-  @proposed_contact "proposed_contact.v1"
-  @result_artifact "result_artifact.v1"
+  @proposed_contact "proposed_contact.v2"
+  @result_artifact "result_artifact.v2"
   @study_benchmark "study_benchmark.v1"
 
   def artifact_for_validation(%{} = artifact, opts, contracts) when is_map(contracts) do
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Contracts.Inference do
   end
 
   defp artifact_for_validation_inferred(
-         %{"schema_version" => 1, "study_id" => _study_id, "execution_report" => %{}} = artifact,
+         %{"schema_version" => 2, "study_id" => _study_id, "execution_report" => %{}} = artifact,
          nil,
          _contracts
        ) do
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Contracts.Inference do
 
   defp infer_contract(
          %{
-           "schema_version" => 1,
+           "schema_version" => 2,
            "planner" => "campaign_planner.v1"
          },
          _contracts
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Contracts.Inference do
        do: @accepted_planning_state
 
   defp infer_contract(
-         %{"schema_version" => 1, "artifact_type" => "candidate_refresh"},
+         %{"schema_version" => 2, "artifact_type" => "candidate_refresh"},
          _contracts
        ),
        do: @candidate_refresh
@@ -111,14 +111,14 @@ defmodule OrbitalDynamics.Contracts.Inference do
   end
 
   defp infer_contract(
-         %{"cadence_import" => %{"schema_contract" => "proposed_contact.v1"}},
+         %{"scheduler_handoff" => %{"schema_contract" => "proposed_contact.v2"}},
          _contracts
        ),
        do: @proposed_contact
 
   defp infer_contract(
          %{
-           "schema_version" => 2,
+           "schema_version" => 3,
            "planner" => "campaign_planner.v2"
          },
          _contracts
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.Contracts.Inference do
 
   defp infer_contract(
          %{
-           "schema_version" => 3,
+           "schema_version" => 4,
            "planner" => "campaign_planner.v3"
          },
          _contracts

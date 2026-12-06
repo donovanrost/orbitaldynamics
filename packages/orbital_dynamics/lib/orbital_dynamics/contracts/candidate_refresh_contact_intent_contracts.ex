@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshContactIntentContracts do
     )
     |> validate_count_maps(path, summary, [
       "station_calendar_status_counts",
-      "cadence_import_status_counts",
+      "scheduler_handoff_status_counts",
       "policy_classification_counts",
       "required_capacity_fraction_source_counts",
       "direction_counts"

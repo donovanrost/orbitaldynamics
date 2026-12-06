@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.TimelineDiffInteg
 
     base = %{
       "source" => "timeline_diff_report.rows",
-      "source_report_contract" => Map.get(report, "schema_contract", "timeline_diff_report.v1"),
+      "source_report_contract" => Map.get(report, "schema_contract", "timeline_diff_report.v2"),
       "source_report_count" => 1,
       "source_report_row_count" => TimelineDiffReport.row_count(report),
       "input_keys" =>

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairValidationSafetyCaseSourceTest d
 
   test "resolves source, collected, and canonical validation-safety-case summaries" do
     summary = %{
-      "schema_contract" => "validation_safety_case_summary.v1",
+      "schema_contract" => "validation_safety_case_summary.v2",
       "summary_id" => "validation_safety_case:example",
       "status" => "blocked"
     }

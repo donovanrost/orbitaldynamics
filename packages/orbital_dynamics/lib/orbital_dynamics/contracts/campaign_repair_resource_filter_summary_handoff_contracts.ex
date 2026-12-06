@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceFilterSummaryHandoffCo
 
     issues
     |> validate_operator_handoff(artifact, expected_sources, source_suppressions)
-    |> validate_cadence_handoff(artifact, expected_sources, source_suppressions)
+    |> validate_scheduler_handoff_fields(artifact, expected_sources, source_suppressions)
   end
 
   def validate(issues, _artifact), do: issues
@@ -65,30 +65,30 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceFilterSummaryHandoffCo
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_suppressions
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_summary_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_summary_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain one source resource-filter summary import row per producer row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing source resource-filter summary family and identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_suppressions,
       [["source_resource_suppression"], ["source_review_row", "source_resource_suppression"]],
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceFilterSummaryHandoffCo
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _expected_sources,
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceFilterSummaryHandoffCo
   defp source_rows(%{
          "source_resource_filter_summary" =>
            %{
-             "schema_contract" => "resource_filter_summary.v1"
+             "schema_contract" => "resource_filter_summary.v2"
            } = summary
        }) do
     FilterReview.resource_rows(summary, @source_prefix)
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairResourceFilterSummaryHandoffCo
       summary_source?(row_source(row))
   end
 
-  defp cadence_summary_row?(row) do
+  defp scheduler_handoff_summary_row?(row) do
     (Map.get(row, "source_review_type") == "resource_suppression" or
        Map.get(row, "import_action") == "review_resource_suppression") and
       summary_source?(row_source(row))

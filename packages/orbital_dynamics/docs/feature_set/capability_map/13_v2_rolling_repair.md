@@ -6,25 +6,25 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 - **Entry point** — `CampaignPlanner.repair/1`.
 - **Inputs** — the prior plan plus realized state.
-- **Optional candidate replacement** — `candidate_refresh.v1` candidate replacement.
+- **Optional candidate replacement** — `candidate_refresh.v2` candidate replacement.
 
 ## Realized-activity handling
 
 - Handles missed, failed, delayed, canceled/cancelled, rejected, partial, completed, and executed activities.
 - Produces preserved activities, plan deltas, churn costs, and degraded payload suppression.
-- Produces approval requirements with `policy_decision.v1` approval classification.
+- Produces approval requirements with `policy_decision.v2` approval classification.
 - Carries candidate-source provenance.
 - Carries operational activity context in deltas, replacement metadata, and approval requirements.
 - Carries source/replacement `timeline_identity` metadata for moved or replaced activities.
 
 ## Reports emitted over repaired activities
 
-- **`operational_timeline_report.v1`** rows over the repaired activity list.
-- **`timeline_transition_application_report.v1`** rows over the source and repaired activity lists, including:
+- **`operational_timeline_report.v2`** rows over the repaired activity list.
+- **`timeline_transition_application_report.v2`** rows over the source and repaired activity lists, including:
   - selected safe activities;
   - review-required transition applications;
   - repair metadata counts for selected/review-gated application rows;
-  - embedded operator-review plus Cadence-import rows for those review-gated transition applications, including approval-policy rule-match and policy-decision evidence when repair policy rules match transition/application/protection context.
+  - embedded operator-review plus scheduler-handoff rows for those review-gated transition applications, including approval-policy rule-match and policy-decision evidence when repair policy rules match transition/application/protection context.
 - Runtime V2 validation applies the complete nested transition contract, pins
   its repair source and replacement count to repaired activities, and reconciles
   selected/review-required counts with `repair_metadata`.
@@ -36,13 +36,13 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 - With metadata candidate-source evidence present, runtime validation
   deterministically reproduces `repair_id` from preserved identity inputs and
   binds present assumptions/provenance candidate-source copies, provenance
-  source plan, operator-review source artifact ID, and Cadence provenance repair
+  source plan, operator-review source artifact ID, and the scheduler provenance repair
   IDs to the same chain. Older optional-copy omissions remain compatible.
 - CandidateRefresh-backed metadata also reconciles candidate and invalidation
   counts, accepted snapshot identity, the present maneuver-delta count, and
   generation time with present candidate-diff, accepted-state, and freshness
   source reports. Older additive report/count omissions remain compatible.
-- Present source-study, operator-review provenance, and Cadence source type/plan
+- Present source-study, operator-review provenance, and the scheduler source type/plan
   copies are reconciled with the enclosing Repair provenance chain. Older
   additive-copy omissions remain compatible.
 - Approval status and present top-level rule matches are reconciled with the
@@ -58,7 +58,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 - Present decision match IDs resolve to unique enclosing approval action rules,
   and present match classification and reason copies bind to those source rules;
   older rule or match-field omissions remain valid without selector replay.
-- Present operator-review and Cadence packages carry one approval row per Repair
+- Present operator-review and the scheduler packages carry one approval row per Repair
   requirement and bind present `source_requirement` copies to the corresponding
   enclosing row in source order; older package or copy omissions remain valid.
 - Present packages also carry one plan-delta row per Repair delta and bind
@@ -112,11 +112,11 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
   review/import row plus one row per non-passed gate. Present operator-review,
   Cadence, and embedded report projections and full gate copies bind to that
   source in order; older package or copy omissions remain valid.
-- **`contact_allocation_report.v1`** over repaired contact activities. The
+- **`contact_allocation_report.v2`** over repaired contact activities. The
   optional report is a declared V2 nested contract; runtime validation applies
   its full row, count, summary, nested contention/resolution, stable-identity,
   and model-limit checks and requires source `campaign_repair.activities`.
-- **`command_window_report.v1`** over repaired command/uplink/tracking/health-
+- **`command_window_report.v2`** over repaired command/uplink/tracking/health-
   check activities. The optional report is a declared V2 nested contract;
   runtime validation applies its row, derived-count, approval/dependency,
   timeline-identity, and model-limit checks and pins both repair source fields.
@@ -126,7 +126,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 - `repair_metadata.timeline_protection` counts and lists preserved or changed locked/approved/executed activities.
 - Locked or approved activities are preserved before degraded-mode payload suppression when they are not already realized as missed, failed, delayed, or terminal.
 - Partial, completed, or executed preserved-executed activities carry realized timing and `completed_fraction` evidence in their repair metadata when supplied.
-  - Their plan deltas, review rows, and Cadence import rows preserve the `preserved_executed` action instead of flattening them to generic preserved items.
+  - Their plan deltas, review rows, and scheduler handoff rows preserve the `preserved_executed` action instead of flattening them to generic preserved items.
 
 ## Duplicate realized rows
 
@@ -156,7 +156,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 ## Repair score terms
 
-- V2 computes `link_capacity_report.v1` before repair scoring so selected repaired
+- V2 computes `link_capacity_report.v2` before repair scoring so selected repaired
   downlink capacity participates in the same decision artifact it explains.
 - A positive `selected_downlink_shortfall_mb` contributes one normalized
   `risk_weight` unit through `link_capacity_pressure_penalty`; satisfied or
@@ -180,7 +180,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
   smaller weight can still select the pressured alternative; calendars remain
   annotation/review evidence rather than hard candidate suppression.
 - Exact viable rows from a supplied candidate-refresh
-  `contact_allocation_report.v1` contribute the same unit when the shared
+  `contact_allocation_report.v2` contribute the same unit when the shared
   classifier identifies reduced-capacity station evidence. Ranking and final
   scoring remain selected-contact scoped; deferred, blocked, reserved, nominal,
   nonmatching, or unselected allocation rows do not contribute. If the repair-
@@ -214,14 +214,14 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 - Candidate-refresh contact intents contribute one normalized `risk_weight` unit
   per unique pressured downlink contact selected in the repaired activities.
   V2 reuses the V3 contact-intent identity classifier for blocked-policy,
-  invalid/missing Cadence-import, and invalid-activity pressure, then intersects
+  invalid/missing scheduler-handoff, and invalid-activity pressure, then intersects
   its exact contact IDs with the selected activity IDs. The dedicated
   `contact_intent_pressure_penalty` therefore ignores nonselected, duplicate,
   command/non-downlink, nominal, and operator-review-only intent rows.
 - The repair score, `score_terms`, and `score_term_report.v1` preserve the same
   total and expose the selected communications gap without claiming a link
   budget, provider reservation, or schedule mutation.
-- Runtime `campaign_repair.v2` validation requires numeric score terms, verifies
+- Runtime `campaign_repair.v3` validation requires numeric score terms, verifies
   their sum against the top-level score, and—when the optional score-term report
   is present—requires the repair-specific model, exact embedded scoring policy
   and score-term source assumption, sorted unique term/value rows, source-plan
@@ -267,13 +267,13 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
   - `planned_contact` rows whose direction is `downlink`;
   - provider-shaped prior-plan station/time rows that omit explicit type or direction, including nested `station` / `ground_station` identity objects.
 - Command/uplink planned contacts remain outside the downlink repair path.
-- Refreshes contact intents, contact allocation reports, and resource summaries when supplied by `candidate_refresh.v1`.
+- Refreshes contact intents, contact allocation reports, and resource summaries when supplied by `candidate_refresh.v2`.
 
 ## Candidate-diff replacement selection
 
-- Semantic candidate-diff replacement links from supplied `candidate_refresh.v1` artifacts are used to prefer matching refreshed replacement candidates and are preserved in moved/replaced activity repair metadata.
+- Semantic candidate-diff replacement links from supplied `candidate_refresh.v2` artifacts are used to prefer matching refreshed replacement candidates and are preserved in moved/replaced activity repair metadata.
 - Duplicate replacement candidate IDs are excluded from automatic move/replacement selection, so repair does not choose between ambiguous candidate rows by sort order.
-- Mission-state and supplied-refresh `candidate_rejection_report.v1` evidence is consulted during automatic replacement selection, so rejected replacement candidates are excluded even when they have higher scores. Repair artifacts preserve the source candidate-rejection report and lift it into operator-review and Cadence-import handoff rows for audit.
+- Mission-state and supplied-refresh `candidate_rejection_report.v2` evidence is consulted during automatic replacement selection, so rejected replacement candidates are excluded even when they have higher scores. Repair artifacts preserve the source candidate-rejection report and lift it into operator-review and scheduler-handoff handoff rows for audit.
 - Moved and replaced activities preserve a deterministic
   `repair.replacement_ranking` explanation over viable, unique alternatives.
   Ranked rows expose candidate ID, semantic-diff match/priority, candidate value,
@@ -297,7 +297,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
   dual-source evidence without changing the penalty.
   The explanation copies no full candidate or projection payloads and
   explicitly declares that it is not global optimization.
-- Runtime `campaign_repair.v2` validation and its exported JSON schema cover the
+- Runtime `campaign_repair.v3` validation and its exported JSON schema cover the
   nested ranking model/scope, stable candidate IDs, row/evidence types, derived
   row count, sequential ranks, unique candidates, and selected-candidate
   consistency while leaving unrelated repair metadata extensible. Current
@@ -380,23 +380,23 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 ## Executable refresh requests
 
 - Repair-level executable `candidate_refresh_request` support when a prebuilt refresh artifact is not supplied, including preservation of explicit repair approval policy into generated refresh contact intents and nested review evidence.
-- Generated and supplied refresh warnings — including resource-filter suppression warnings and invalid source contact-filter input warnings — are preserved on the V2 repair artifact alongside source resource-filter and contact-filter report provenance, so operator-review and Cadence-import queues can see refresh-time suppression evidence.
+- Generated and supplied refresh warnings — including resource-filter suppression warnings and invalid source contact-filter input warnings — are preserved on the V2 repair artifact alongside source resource-filter and contact-filter report provenance, so operator-review and scheduler-handoff queues can see refresh-time suppression evidence.
 
 ## Station-calendar and examples
 
 - Repair-time station-calendar annotation with `source_station_calendar_report`.
 - Repaired JSON artifact examples.
 
-## Operator-review package (`operator_review_package.v1`)
+## Operator-review package (`operator_review_package.v2`)
 
 Status: **implemented**.
 
-V2 repair `operator_review_package.v1` now emits:
+V2 repair `operator_review_package.v2` now emits:
 
 - **Plan-delta review rows** for repaired timeline changes and preservation decisions, including:
   - explicit timeline-protection rows for locked, approved, or executed activities preserved or changed by repair;
   - source and replacement timeline identity/context fields on plan-delta review rows;
-  - flattened source/replacement Cadence import status, import type, external ID, schema contract, and presence flags alongside invalid non-object source/replacement Cadence import evidence when repair activity contexts are malformed, while sanitizing the nested contexts before operator-review and Cadence-import validation.
+  - flattened source/replacement scheduler handoff status, import type, external ID, schema contract, and presence flags alongside invalid non-object source/replacement scheduler handoff evidence when repair activity contexts are malformed, while sanitizing the nested contexts before operator-review and scheduler-handoff validation.
 - Approval requirements.
 - Repair score-term and objective-tradeoff review rows.
 - CandidateRefresh source operational import-eligibility summaries, preserving
@@ -450,11 +450,11 @@ V2 repair `operator_review_package.v1` now emits:
 - CandidateRefresh source model-acceptance rows, preserving exact report/model
   identity, intended use, acceptance status, validation level, implementation,
   reason, counts, and model-limit context without certifying models or adding
-  Cadence import rows.
+  scheduler handoff rows.
 - CandidateRefresh source validation-safety-case rows, preserving exact case/
   evidence identity, source contract/reference, evidence status, rollup counts,
   routing maps, and model-limit context without granting certification/import
-  authority or adding Cadence import rows.
+  authority or adding scheduler handoff rows.
 - CandidateRefresh source provider-counteroffer rows, preserving exact offer,
   provider/station, negotiation, reason, cost/timing, lock-deadline, and source-
   calendar context in review-gated Cadence rows without requesting, accepting,
@@ -476,17 +476,17 @@ V2 repair `operator_review_package.v1` now emits:
   station, direction, reservation, and contact routing as review-only Cadence
   handoffs without creating a provider reservation or schedule mutation.
 - Source contact-contention conflict-group and invalid-input rows, preserving
-  the exact audit context for review-gated Cadence import without applying the
+  the exact audit context for review-gated scheduler handoff without applying the
   group evidence to candidate eligibility or schedules.
 - Source contact-contention resolution recommendation rows, preserving exact
-  selected/deferred contact identities for review-gated Cadence import without
+  selected/deferred contact identities for review-gated scheduler handoff without
   applying the recommendation to candidate eligibility or schedules. Exact
   deferred IDs contribute one advisory `risk_weight` unit to replacement
   ranking and selected-plan scoring, with sorted resolution group IDs retained
   as the explanation; selected/recommended and unrelated IDs remain neutral.
 - CandidateRefresh source station-reservation affected-contact and provider-
   contention rows, preserving exact reservation identities for review-gated
-  Cadence import without requesting, accepting, expiring, or mutating a
+  scheduler handoff without requesting, accepting, expiring, or mutating a
   reservation.
 - CandidateRefresh source station-reservation hold import-readiness summaries,
   preserving exact expired/missing hold IDs, provider ownership, expiration
@@ -519,9 +519,9 @@ V2 repair `operator_review_package.v1` now emits:
 - Source resource-projection review rows.
 - Warnings.
 
-## Cadence import manifest (`cadence_import_manifest.v1`)
+## scheduler handoff manifest (`scheduler_handoff_manifest.v2`)
 
-- V2 repair artifacts now include `cadence_import_manifest.v1` rows that convert the full repair operator-review package — including contact-allocation, link-capacity, refresh-budget, and resource-projection review rows plus typed policy-escalation authority queues — into deterministic, review-gated import actions for downstream Cadence schedule/import adapters without executing those imports.
+- V2 repair artifacts now include `scheduler_handoff_manifest.v2` rows that convert the full repair operator-review package — including contact-allocation, link-capacity, refresh-budget, and resource-projection review rows plus typed policy-escalation authority queues — into deterministic, review-gated import actions for downstream scheduler schedule/import adapters without executing those imports.
 - V3 strategy artifacts emit the same manifest contract over branch-comparison rows with selected-branch recommendation import actions and non-selected branch alternative-review rows.
 - Checked-in V2 repair and V3 strategy JSON requests can be executed through public file-backed helpers that resolve `source_plan_ref` into the prior plan artifact before planning.
 - V1 campaign import manifests now include station-contention recommendation review rows, and standalone contact-contention group/resolution reports can be converted into review-gated import manifests.

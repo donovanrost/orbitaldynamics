@@ -1,0 +1,72 @@
+{
+  "contract": "planned_activity.v2",
+  "observations": {
+    "scheduler_handoff_external_id": "scheduler_handoff.external_id",
+    "command_success_factor": "command_success_factor",
+    "degraded": "degraded",
+    "delta_v_3sigma_component_count": {
+      "count": [
+        {
+          "or": [
+            "$.execution_uncertainty",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "delta_v_3sigma_km_s"
+      ]
+    },
+    "dependency_activity_count": {
+      "count": ["$.","dependency_activity_ids"]
+    },
+    "direction": "direction",
+    "duration_s": {
+      "numeric_delta": ["$.ends_at_s","$.starts_at_s"]
+    },
+    "ends_at_s": "ends_at_s",
+    "exclusive_timeline_count": {
+      "count": ["$.","exclusive_with_timeline_ids"]
+    },
+    "ground_station_id": "ground_station_id",
+    "id": "id",
+    "maneuver_success_factor": "maneuver_success_factor",
+    "mode": "mode",
+    "payload_available": "payload_available",
+    "product_count": {
+      "count": ["$.","product_ids"]
+    },
+    "resource_blocking_dimension": "resource_blocking_dimension",
+    "resource_trust_boundary": "resource_trust_boundary",
+    "resource_trust_boundary_status": "resource_trust_boundary_status",
+    "scenario_id": "scenario_id",
+    "schema_contract": "schema_contract",
+    "source_window_id": "source_window_id",
+    "spacecraft_available": "spacecraft_available",
+    "spacecraft_id": "spacecraft_id",
+    "starts_at_s": "starts_at_s",
+    "suppressed_activity_type_count": {
+      "count": ["$.","suppressed_activity_types"]
+    },
+    "timeline_identity_field_count": {
+      "map_size": ["$timeline_identity"]
+    },
+    "timeline_identity_id": "$timeline_identity.timeline_id",
+    "timing_3sigma_s": "execution_uncertainty.timing_3sigma_s",
+    "type": "type"
+  },
+  "vars": [
+    {
+      "expr": {
+        "get_default": [
+          "$.",
+          "timeline_identity",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "timeline_identity"
+    }
+  ]
+}

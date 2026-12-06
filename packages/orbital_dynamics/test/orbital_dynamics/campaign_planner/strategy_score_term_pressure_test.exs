@@ -37,8 +37,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
 
     readiness_event = %{
       type: "operational_readiness_pressure",
-      report_id: "operational_readiness:resource_projection_report.v1:live_ops",
-      source_artifact_type: "resource_projection_report.v1",
+      report_id: "operational_readiness:resource_projection_report.v2:live_ops",
+      source_artifact_type: "resource_projection_report.v2",
       source_artifact_id: "live_ops",
       readiness_level: "operator_review",
       import_classification: "review_only",
@@ -56,10 +56,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
 
     quality_gate_event = %{
       type: "quality_gate_pressure",
-      report_id: "quality_gate:resource_projection_report.v1:live_ops",
-      source_artifact_type: "resource_projection_report.v1",
+      report_id: "quality_gate:resource_projection_report.v2:live_ops",
+      source_artifact_type: "resource_projection_report.v2",
       source_artifact_id: "live_ops",
-      source_readiness_report_id: "operational_readiness:resource_projection_report.v1:live_ops",
+      source_readiness_report_id: "operational_readiness:resource_projection_report.v2:live_ops",
       readiness_level: "operator_review",
       import_classification: "review_only",
       quality_gate_status: "review_required",
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
     assert %{
              "type" => "operational_readiness_pressure",
              "severity" => "medium",
-             "report_id" => "operational_readiness:resource_projection_report.v1:live_ops",
+             "report_id" => "operational_readiness:resource_projection_report.v2:live_ops",
              "readiness_gate_id" => "operator_training",
              "required_operator_action" => "review_operational_readiness",
              "trust_boundary" => "mission_state_operational_readiness_report"
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
     assert %{
              "type" => "quality_gate_pressure",
              "severity" => "medium",
-             "report_id" => "quality_gate:resource_projection_report.v1:live_ops",
+             "report_id" => "quality_gate:resource_projection_report.v2:live_ops",
              "gate_id" => "resource_availability",
              "resource_availability_reason_ids" => [
                "antenna_unavailable",
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
     assert "operational_readiness_pressure" in pressure_comparison["risk_types"]
     assert "quality_gate_pressure" in pressure_comparison["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
@@ -284,7 +284,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermPressureTest do
 
     assert "approval_boundary_pressure" in pressure_comparison["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

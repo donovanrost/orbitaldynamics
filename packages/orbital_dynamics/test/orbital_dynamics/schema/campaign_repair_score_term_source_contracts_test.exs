@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreTermSourceContractsTest do
     artifact =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     source_report = read_json!("study_results/score_term_report_v1.json")
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreTermSourceContractsTest do
   end
 
   test "validates the optional V2 source score-term report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreTermSourceContractsTest do
              |> Map.fetch!("source_score_term_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_score_term_report")
              |> Schema.validate_artifact()
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairScoreTermSourceContractsTest do
   end
 
   test "exports the source score-term property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "source_score_term_report", "type"]) == "object"
     assert get_in(schema, ["$defs", "score_term_report.v1", "type"]) == "object"

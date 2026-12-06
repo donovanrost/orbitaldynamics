@@ -7,13 +7,13 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublication do
   def dependency_impact_package(summary) do
     {rows, source_artifact_id, provenance} = dependency_impact_package_input(summary)
 
-    build_package(rows, "timeline_dependency_impact_summary.v1", source_artifact_id, provenance)
+    build_package(rows, "timeline_dependency_impact_summary.v2", source_artifact_id, provenance)
   end
 
   def publication_package(summary) do
     {rows, source_artifact_id, provenance} = publication_package_input(summary)
 
-    build_package(rows, "timeline_publication_summary.v1", source_artifact_id, provenance)
+    build_package(rows, "timeline_publication_summary.v2", source_artifact_id, provenance)
   end
 
   def dependency_impact_package_input(summary) do
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublication do
 
   def publication_package_input(summary) do
     summary = stringify_keys(summary || %{})
-    summary = Map.put_new(summary, "schema_contract", "timeline_publication_summary.v1")
+    summary = Map.put_new(summary, "schema_contract", "timeline_publication_summary.v2")
 
     {
       publication_rows(summary),
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublication do
   end
 
   defp result_artifact_dependency_impact_rows(
-         %{"schema_contract" => "timeline_dependency_impact_summary.v1"} = summary,
+         %{"schema_contract" => "timeline_dependency_impact_summary.v2"} = summary,
          source
        ) do
     source_dependency_impact_rows(summary, source)
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelinePublication do
   end
 
   defp result_artifact_publication_rows(
-         %{"schema_contract" => "timeline_publication_summary.v1"} = summary,
+         %{"schema_contract" => "timeline_publication_summary.v2"} = summary,
          source
        ) do
     source_publication_rows(summary, source)

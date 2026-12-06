@@ -108,9 +108,9 @@ when explicit storage estimates are absent, while realized data-volume evidence
 stays audit-only instead of reconciling recorder state.
 `ResourceSummary.capabilities/0` advertises that boundary as a
 schema-validated selected-activity projection from `resource_summary.v1` plus
-selected activity rows into `resource_projection_flow_summary.v1`; it does not
+selected activity rows into `resource_projection_flow_summary.v2`; it does not
 claim continuous recorder, power, thermal, or link-budget propagation.
-`resource_filter_report.v1` keeps the same thin boundary by pinning
+`resource_filter_report.v2` keeps the same thin boundary by pinning
 `ResourceFilter.capabilities/0` policy fields, aliases, status tokens, provider
 result keys, identity fields, suppression reasons, and review statuses in
 optional assumptions, with stale-present validation but no added resource-state
@@ -135,7 +135,7 @@ roll-forward capability metadata now also name the exact
 flow assumptions, and generated projection reports/flow summaries carry the
 same contract/ID assumptions for review/import traceability without claiming
 continuous subsystem-state propagation.
-`resource_projection_report.v1` validation and schema export now pin the known
+`resource_projection_report.v2` validation and schema export now pin the known
 thin projection model variants so stale model identifiers fail before the
 artifact-only resource-state evidence is trusted.
 

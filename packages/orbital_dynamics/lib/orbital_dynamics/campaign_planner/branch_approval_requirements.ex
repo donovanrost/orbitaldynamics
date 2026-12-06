@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.BranchApprovalRequirements do
     |> Enum.map(fn activity ->
       requirement =
         %{
-          "schema_contract" => "approval_requirement.v1",
+          "schema_contract" => "approval_requirement.v2",
           "activity_id" => ActivityIdentity.activity_id(activity),
           "activity_type" => activity["type"],
           "requirement_type" =>

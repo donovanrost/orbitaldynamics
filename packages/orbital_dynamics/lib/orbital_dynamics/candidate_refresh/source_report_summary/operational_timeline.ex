@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.OperationalTimeline do
   @moduledoc false
-  # Describes a single `operational_timeline_report.v1` report as the source of operational
+  # Describes a single `operational_timeline_report.v2` report as the source of operational
   # feedback. The summary is `Families.OperationalTimeline.Summary`.
 
   alias OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Summary.Report
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummary.OperationalTimeli
     source = %{
       "source" => "operational_timeline_report.rows",
       "source_report_contract" =>
-        Map.get(report, "schema_contract", "operational_timeline_report.v1"),
+        Map.get(report, "schema_contract", "operational_timeline_report.v2"),
       "source_report_count" => 1,
       "input_keys" => report |> Report.input_keys() |> Enum.uniq() |> Enum.sort(),
       "trust_boundary_status" => trust_boundary_status(trust_boundaries),

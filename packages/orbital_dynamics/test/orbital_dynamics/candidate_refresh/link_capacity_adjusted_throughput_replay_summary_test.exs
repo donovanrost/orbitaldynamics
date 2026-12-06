@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityAdjustedThroughputReplayS
   test "source report summary aggregates link capacity adjusted throughput" do
     refresh = %{
       "source_link_capacity_report" => %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "rows" => [
           %{
             "spacecraft_id" => "leo_1",
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityAdjustedThroughputReplayS
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_link_capacity_contract" => "link_capacity_report.v1",
+             "source_report_link_capacity_contract" => "link_capacity_report.v2",
              "source_report_link_capacity_count" => 1,
              "source_report_link_capacity_row_count" => 2,
              "source_report_link_capacity_paths" => ["source_link_capacity_report"],
@@ -514,7 +514,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityAdjustedThroughputReplayS
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_link_capacity_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.link_capacity_report",
-      "contract" => "link_capacity_report.v1",
+      "contract" => "link_capacity_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 2,
       "source_report_paths" => ["source_link_capacity_report"],
@@ -704,7 +704,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityAdjustedThroughputReplayS
         "contact_allocation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_link_capacity_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -715,12 +715,12 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityAdjustedThroughputReplayS
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_link_capacity_contract" => "link_capacity_report.v1",
+             "source_report_link_capacity_contract" => "link_capacity_report.v2",
              "source_report_link_capacity_count" => 1,
              "source_report_link_capacity_row_count" => 2,
              "source_report_link_capacity_paths" => ["source_link_capacity_report"],

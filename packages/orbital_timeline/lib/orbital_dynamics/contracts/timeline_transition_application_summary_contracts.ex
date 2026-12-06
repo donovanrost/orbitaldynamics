@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationSummaryContract
       path,
       summary,
       "schema_contract",
-      "timeline_transition_application_summary.v1"
+      "timeline_transition_application_summary.v2"
     )
     |> expect_equal(
       path,
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionApplicationSummaryContract
       path,
       summary,
       "source_artifact_type",
-      "timeline_transition_application_report.v1"
+      "timeline_transition_application_report.v2"
     )
     |> expect_type(path, summary, "source", :binary)
     |> validate_count_fields(path, summary)

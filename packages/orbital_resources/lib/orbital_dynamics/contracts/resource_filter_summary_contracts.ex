@@ -33,9 +33,9 @@ defmodule OrbitalDynamics.Contracts.ResourceFilterSummaryContracts do
              is_function(suppressed_candidate_validator, 3) and
              is_function(invalid_resource_summary_input_validator, 3) do
     issues
-    |> expect_equal(path, summary, "schema_contract", "resource_filter_summary.v1")
+    |> expect_equal(path, summary, "schema_contract", "resource_filter_summary.v2")
     |> expect_equal(path, summary, "model", "artifact_only_resource_filter_summary")
-    |> expect_equal(path, summary, "source_artifact_type", "resource_filter_report.v1")
+    |> expect_equal(path, summary, "source_artifact_type", "resource_filter_report.v2")
     |> expect_optional_type(path, summary, "model_limits", :list)
     |> validate_string_list_items(path, summary, "model_limits")
     |> validate_optional_exact_model_limits(
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.Contracts.ResourceFilterSummaryContracts do
           path <> ".assumptions",
           assumptions,
           "source",
-          "resource_filter_report.v1"
+          "resource_filter_report.v2"
         )
         |> expect_equal(
           path <> ".assumptions",

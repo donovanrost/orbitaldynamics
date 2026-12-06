@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
   def base_plan(overrides) do
     Map.merge(
       %{
-        "schema_version" => 1,
+        "schema_version" => 2,
         "generated_at" => "2026-05-13T00:00:00Z",
         "planner" => "campaign_planner.v1",
         "plan_id" => "campaign_plan:test:2026-05-13T00:00:00Z",
@@ -78,10 +78,10 @@ defmodule OrbitalDynamics.CampaignPlanner.TestSupport do
         "type" => "ground_station_access"
       },
       "score_terms" => %{"contact_value" => 10.0},
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       },
       "direction" => "downlink",
       "estimated_throughput_mb" => ends_at_s - starts_at_s

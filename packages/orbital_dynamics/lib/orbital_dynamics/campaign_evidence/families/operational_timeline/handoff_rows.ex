@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a operational timeline review row."
+  @moduledoc "The scheduler handoff manifest row of a operational timeline review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
@@ -14,9 +14,9 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.HandoffR
             {"observation_result",
              {:call, :provider_result_artifact_value, ["observation_result"]}},
             {"maneuver_result", {:call, :provider_result_artifact_value, ["maneuver_result"]}},
-            {"has_cadence_import",
-             {:call, :cadence_import_present,
-              [:row, {:default, "cadence_import_status", "present"}]}},
+            {"has_scheduler_handoff",
+             {:call, :scheduler_handoff_present,
+              [:row, {:default, "scheduler_handoff_status", "present"}]}},
             {"import_activity_context",
              {:call, :normalize_provider_result_artifact_fields,
               [{:first, ["source_activity_context", "activity_context"]}]}},
@@ -36,11 +36,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.HandoffR
         ends_at_s status source_approval_status locked required_operator_action reason
         operator_action_reason precondition_status blocked_precondition_count
         review_precondition_count blocked_precondition_types review_precondition_types
-        preconditions execution_boundary cadence_import_type cadence_import_id
-        cadence_import_contract cadence_import_provider cadence_import_adapter
-        cadence_import_adapter_version cadence_import_trust_boundary
-        cadence_import_provenance invalid_cadence_import invalid_cadence_import_reason
-        source_cadence_import execution_uncertainty_status execution_uncertainty
+        preconditions execution_boundary scheduler_handoff_type scheduler_handoff_id
+        scheduler_handoff_contract scheduler_handoff_provider scheduler_handoff_adapter
+        scheduler_handoff_adapter_version scheduler_handoff_trust_boundary
+        scheduler_handoff_provenance invalid_scheduler_handoff invalid_scheduler_handoff_reason
+        source_scheduler_handoff execution_uncertainty_status execution_uncertainty
         timing_3sigma_s delta_v_3sigma_km_s delta_v_3sigma_magnitude_km_s
         execution_uncertainty_source link_protocol frequency_band modulation
         coding_scheme polarization data_rate_mbps downlink_rate_mbps data_rate_mb_s

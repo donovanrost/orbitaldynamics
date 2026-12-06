@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
              "feedback_key" => "burn_impulsive"
            } = List.first(maneuver_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              maneuver_branch["assumptions"]["candidate_source"]
 
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.5
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
                  &1["activity_id"] == "burn_impulsive")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -176,12 +176,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
              "branch_maneuver_execution_uncertainty_max_delta_v_3sigma_magnitude_km_s" => 0.002
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "derived_maneuver_execution_uncertainty_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
 
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.5
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
 
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.2
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -319,7 +319,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
 
     refute branch(artifact, "derived_maneuver_success_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -347,7 +347,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
     maneuver_branch = branch(artifact, "maneuver_refresh")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "maneuver_execution_delta_count" => 2,
              "scope" => "branch_generated"
            } = maneuver_branch["assumptions"]["candidate_source"]
@@ -395,7 +395,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
     urgent = branch(artifact, "urgent")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "maneuver_execution_delta_count" => 2,
              "scope" => "branch_generated"
            } = urgent["assumptions"]["candidate_source"]
@@ -409,7 +409,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverFeedbackRefreshTest do
              "burn_failed" => 0.0
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

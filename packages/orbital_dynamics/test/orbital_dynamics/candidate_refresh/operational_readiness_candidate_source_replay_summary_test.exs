@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
 
   test "operational readiness replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "operational_readiness_report" => %{
-              "contract" => "operational_readiness_report.v1",
+              "contract" => "operational_readiness_report.v2",
               "count" => 1,
               "row_count" => 1,
               "paths" => [
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
               "manifest_review_required_count" => 1,
               "blocked_import_count" => 1,
               "missing_import_count" => 1,
-              "invalid_cadence_import_count" => 1,
+              "invalid_scheduler_handoff_count" => 1,
               "review_required_count" => 1,
               "stale_freshness_count" => 1,
               "freshness_status_counts" => %{"stale" => 1},
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
               "schema_validation_error_count" => 1,
               "schema_validation_status_counts" => %{"fail" => 1},
               "import_status_counts" => %{"review_required_before_import" => 1},
-              "cadence_import_status_counts" => %{"missing" => 1},
+              "scheduler_handoff_status_counts" => %{"missing" => 1},
               "adapter_trust_boundary_missing_count" => 1,
               "adapter_boundary_status_counts" => %{"missing" => 1},
               "resource_availability_pressure_count" => 1,
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.operational_readiness_report"
 
-    assert summary["contract"] == "operational_readiness_report.v1"
+    assert summary["contract"] == "operational_readiness_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 1
 
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
     assert summary["manifest_review_required_count"] == 1
     assert summary["blocked_import_count"] == 1
     assert summary["missing_import_count"] == 1
-    assert summary["invalid_cadence_import_count"] == 1
+    assert summary["invalid_scheduler_handoff_count"] == 1
     assert summary["review_required_count"] == 1
     assert summary["stale_freshness_count"] == 1
     assert summary["freshness_status_counts"] == %{"stale" => 1}
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
     assert summary["schema_validation_error_count"] == 1
     assert summary["schema_validation_status_counts"] == %{"fail" => 1}
     assert summary["import_status_counts"] == %{"review_required_before_import" => 1}
-    assert summary["cadence_import_status_counts"] == %{"missing" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"missing" => 1}
     assert summary["adapter_trust_boundary_missing_count"] == 1
     assert summary["adapter_boundary_status_counts"] == %{"missing" => 1}
     assert summary["resource_availability_pressure_count"] == 1
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
 
   test "operational readiness replay falls back when branch summary is empty" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{"operational_readiness_report" => %{}}
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["provenance.source_reports.operational_readiness_report"],
@@ -205,12 +205,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
 
   test "operational readiness replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "operational_readiness_report" => %{
-              "contract" => "operational_readiness_report.v1",
+              "contract" => "operational_readiness_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_operational_readiness_report"
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessCandidateSourceRe
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["provenance.source_reports.operational_readiness_report"],

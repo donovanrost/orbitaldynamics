@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
       |> Map.put("source_contact_allocation_summary", direct_summary)
       |> Map.put("contact_allocation_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_contact_allocation_summary" => Map.delete(wrapped_summary, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_contact_allocation_summary_boundary"}
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
              "returned_allocated_contact_count" => 4,
              "deferred_contact_count" => 4,
              "allocation_status_counts" => %{"allocated" => 4, "deferred" => 4},
-             "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v1",
+             "contact_allocation_summary_schema_contract" => "contact_allocation_summary.v2",
              "branch_local_contact_allocation_pressure" => true,
              "assumptions" => %{
                "contact_allocation" => "not_performed_by_summary",
@@ -220,13 +220,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
     assert comparison_row["branch_source_activity_ids"] == ["stale_dl_deferred"]
     assert "downlink_completion_gap" in comparison_row["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy carries mission-state contact-allocation reports into branch refresh requests" do
     direct_report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "rows" => [
         %{
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
     }
 
     canonical_report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "rows" => [
         %{
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
     }
 
     source_wrapped_report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "rows" => [
         %{
@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
     }
 
     result_wrapped_report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "rows" => [
         %{
@@ -301,13 +301,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
       |> Map.put("source_contact_allocation_report", direct_report)
       |> Map.put("contact_allocation_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "contact_allocation_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_contact_allocation_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_contact_allocation_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_contact_allocation_boundary"}
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -373,7 +373,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "contact_allocation_report.v1",
+             "contract" => "contact_allocation_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => replay_source_paths,
@@ -451,7 +451,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
              "mission_state.source_result_artifact.contact_allocation_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -475,9 +475,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationSourceReportT
     }
 
     %{
-      "schema_contract" => "contact_allocation_summary.v1",
+      "schema_contract" => "contact_allocation_summary.v2",
       "model" => "artifact_only_contact_allocation_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "campaign_planner_test.#{prefix}.contact_allocation_summary",
       "input_contact_count" => 2,
       "allocated_contact_count" => 1,

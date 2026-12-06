@@ -5,7 +5,7 @@ Supported what-if event types in the current V3 slice:
 - `ground_station_outage`: marks affected selected downlinks missed and removes
   outage-overlapping downlink candidates before V2 repair. When V3 derives a
   branch refresh from mission-state inputs, the outage is also overlaid into the
-  generated refresh `ground_network` so `contact_filter_report.v1` records the
+  generated refresh `ground_network` so `contact_filter_report.v2` records the
   suppressed downlink opportunities, including station-calendar provider ID,
   provider entry ID, direction scope, status, and trust-boundary provenance when
   the outage came from a `station_calendar_provider.v1` input.
@@ -19,19 +19,19 @@ Supported what-if event types in the current V3 slice:
 - `degraded_spacecraft`: injects degraded spacecraft state so V2 suppresses
   incompatible payload activities. When V3 derives a branch refresh, the same
   event overlays a thin `resource_summary.v1` row so
-  `resource_filter_report.v1` records suppressed observation or contact
+  `resource_filter_report.v2` records suppressed observation or contact
   opportunities using availability and margin-threshold policy checks.
 - `resource_margin_pressure`: carries a deterministic low-resource branch
   assumption, currently for low `fuel_margin`, `power_margin`,
   `storage_margin`, or `downlink_margin`. When V3 derives a branch refresh, the
-  event overlays `resource_summary.v1` so the same `resource_filter_report.v1`
+  event overlays `resource_summary.v1` so the same `resource_filter_report.v2`
   policy can suppress candidates without claiming a calibrated fuel, power,
   storage, or link-budget simulation.
   The same thin filtering behavior is available through
   `OrbitalDynamics.ResourceFilter` and the public
   `OrbitalDynamics.filter_resource_candidates/3` and
   `OrbitalDynamics.resource_filter_report/3` facades for standalone candidate
-  lists. Suppressed contact and resource rows become typed Cadence import
+  lists. Suppressed contact and resource rows become typed scheduler handoff
   adapter gates that preserve source suppression context, policy evidence,
   station reservation metadata, duplicate suppressed-candidate identity
   metadata, and thin resource availability fields for operator review.
@@ -48,7 +48,7 @@ Supported what-if event types in the current V3 slice:
   review rows instead of kept candidates. Duplicate suppressed contact IDs are
   preserved with deterministic suffixed row IDs. Contact contention and allocation
   likewise accept direction-only command, uplink, tracking, and downlink station
-  rows so Cadence-facing adapter payloads do not need synthetic activity types
+  rows so scheduler-facing adapter payloads do not need synthetic activity types
   before review. Contact-intent, station-calendar, contact-contention, and
   contact-allocation approval requirements classify uplink contacts as
   command-review authority boundaries, with contention recommendations
@@ -110,7 +110,7 @@ Supported what-if event types in the current V3 slice:
   flatten the ratio and satisfied/unsatisfied counts for operator scan and
   Pareto comparison, and strategy recommendations explain the same
   collection-latency objective satisfaction for the recommended branch.
-  Operator-review and Cadence-import strategy rows preserve that explanation in
+  Operator-review and scheduler-handoff strategy rows preserve that explanation in
   their `source_recommendation` context. A low mission-state `storage_margin`
   can derive the same event as a downlink-relief branch, requiring one
   additional contact

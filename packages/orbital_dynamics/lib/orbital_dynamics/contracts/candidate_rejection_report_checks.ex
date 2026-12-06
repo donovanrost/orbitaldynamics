@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReportSpec.Checks d
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, require_fields: 4]
 
-  @candidate_rejection_report "candidate_rejection_report.v1"
+  @candidate_rejection_report "candidate_rejection_report.v2"
 
   def validate_report_artifact(issues, path, report) do
     issues

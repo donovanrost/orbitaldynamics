@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Provenance do
       key: "command_window_report",
       name: "command_window",
       replay: %{
-        contract: "command_window_report.v1",
+        contract: "command_window_report.v2",
         assumptions: ["command_execution", "candidate_selection", :import_approval],
         steps: [
           {:copy,

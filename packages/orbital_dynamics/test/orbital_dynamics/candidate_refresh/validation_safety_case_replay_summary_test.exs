@@ -5,18 +5,18 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
 
   test "source report summaries include validation safety-case summaries" do
     direct_summary = %{
-      "schema_contract" => "validation_safety_case_summary.v1",
+      "schema_contract" => "validation_safety_case_summary.v2",
       "status" => "blocked",
       "evidence_count" => 2,
       "evidence_status_counts" => %{"blocked" => 1, "review_required" => 1},
-      "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v1"],
+      "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v2"],
       "evidence_refs_by_status" => %{
         "blocked" => ["model_acceptance_report.v1:model.blocked"],
-        "review_required" => ["quality_gate_report.v1:gate.review"]
+        "review_required" => ["quality_gate_report.v2:gate.review"]
       },
       "evidence_refs_by_contract" => %{
         "model_acceptance_report.v1" => ["model_acceptance_report.v1:model.blocked"],
-        "quality_gate_report.v1" => ["quality_gate_report.v1:gate.review"]
+        "quality_gate_report.v2" => ["quality_gate_report.v2:gate.review"]
       },
       "blocked_evidence_count" => 1,
       "review_required_evidence_count" => 1,
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
     }
 
     wrapped_summary = %{
-      "schema_contract" => "validation_safety_case_summary.v1",
+      "schema_contract" => "validation_safety_case_summary.v2",
       "status" => "review_required",
       "evidence" => [%{"status" => "review_required", "schema_warning_count" => 2}],
       "evidence_status_counts" => %{"stale_evidence_status" => 99},
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
     refresh = %{
       "mission_state" => %{"source_validation_safety_case_summary" => direct_summary},
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "validation_safety_case_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "result_wrapper"}
       }
@@ -52,14 +52,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
                "validation_safety_case_summary" => 2
              },
              "source_report_row_counts_by_contract" => %{
-               "validation_safety_case_summary.v1" => 3
+               "validation_safety_case_summary.v2" => 3
              },
              "source_report_paths" => [
                "mission_state.source_validation_safety_case_summary",
                "source_result_artifact.validation_safety_case_summary"
              ],
              "source_report_validation_safety_case_contract" =>
-               "validation_safety_case_summary.v1",
+               "validation_safety_case_summary.v2",
              "source_report_validation_safety_case_count" => 2,
              "source_report_validation_safety_case_row_count" => 3,
              "source_report_validation_safety_case_paths" => [
@@ -77,15 +77,15 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
              },
              "source_report_validation_safety_case_input_contract_counts" => %{
                "model_acceptance_report.v1" => 1,
-               "quality_gate_report.v1" => 1
+               "quality_gate_report.v2" => 1
              },
              "source_report_validation_safety_case_evidence_refs_by_status" => %{
                "blocked" => ["model_acceptance_report.v1:model.blocked"],
-               "review_required" => ["quality_gate_report.v1:gate.review"]
+               "review_required" => ["quality_gate_report.v2:gate.review"]
              },
              "source_report_validation_safety_case_evidence_refs_by_contract" => %{
                "model_acceptance_report.v1" => ["model_acceptance_report.v1:model.blocked"],
-               "quality_gate_report.v1" => ["quality_gate_report.v1:gate.review"]
+               "quality_gate_report.v2" => ["quality_gate_report.v2:gate.review"]
              },
              "source_report_validation_safety_case_review_required_evidence_count" => 2,
              "source_report_validation_safety_case_blocked_evidence_count" => 1,
@@ -102,18 +102,18 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
            } = summary = CandidateRefresh.source_report_summary(refresh)
 
     assert %{
-             "contract" => "validation_safety_case_summary.v1",
+             "contract" => "validation_safety_case_summary.v2",
              "count" => 2,
              "row_count" => 3,
              "status_counts" => %{"blocked" => 1, "review_required" => 1},
              "evidence_status_counts" => %{"blocked" => 1, "review_required" => 2},
              "input_contract_counts" => %{
                "model_acceptance_report.v1" => 1,
-               "quality_gate_report.v1" => 1
+               "quality_gate_report.v2" => 1
              },
              "evidence_refs_by_status" => %{
                "blocked" => ["model_acceptance_report.v1:model.blocked"],
-               "review_required" => ["quality_gate_report.v1:gate.review"]
+               "review_required" => ["quality_gate_report.v2:gate.review"]
              },
              "blocked_evidence_count" => 1,
              "review_required_evidence_count" => 2,
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
              "model" => "artifact_only_candidate_refresh_validation_safety_case_replay_summary",
              "source" =>
                "candidate_refresh.source_report_provenance.validation_safety_case_summary",
-             "contract" => "validation_safety_case_summary.v1",
+             "contract" => "validation_safety_case_summary.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 3,
              "source_report_paths" => [
@@ -139,15 +139,15 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
              "evidence_status_counts" => %{"blocked" => 1, "review_required" => 2},
              "input_contract_counts" => %{
                "model_acceptance_report.v1" => 1,
-               "quality_gate_report.v1" => 1
+               "quality_gate_report.v2" => 1
              },
              "evidence_refs_by_status" => %{
                "blocked" => ["model_acceptance_report.v1:model.blocked"],
-               "review_required" => ["quality_gate_report.v1:gate.review"]
+               "review_required" => ["quality_gate_report.v2:gate.review"]
              },
              "evidence_refs_by_contract" => %{
                "model_acceptance_report.v1" => ["model_acceptance_report.v1:model.blocked"],
-               "quality_gate_report.v1" => ["quality_gate_report.v1:gate.review"]
+               "quality_gate_report.v2" => ["quality_gate_report.v2:gate.review"]
              },
              "accepted_evidence_count" => 0,
              "review_required_evidence_count" => 2,
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
                "safety_case_certification" => "not_performed_by_summary",
                "model_certification" => "not_performed_by_summary",
                "import_approval" => "not_granted_by_validation_safety_case_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.validation_safety_case_replay_summary(refresh)
@@ -177,7 +177,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "model_acceptance_report", %{
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
     assert %{
              "source_report_family_count" => 2,
              "source_report_validation_safety_case_contract" =>
-               "validation_safety_case_summary.v1",
+               "validation_safety_case_summary.v2",
              "source_report_validation_safety_case_count" => 2,
              "source_report_validation_safety_case_row_count" => 3,
              "source_report_validation_safety_case_paths" => [
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
              },
              "source_report_validation_safety_case_evidence_refs_by_status" => %{
                "blocked" => ["model_acceptance_report.v1:model.blocked"],
-               "review_required" => ["quality_gate_report.v1:gate.review"]
+               "review_required" => ["quality_gate_report.v2:gate.review"]
              },
              "source_report_validation_safety_case_blocked_evidence_count" => 1,
              "source_report_validation_safety_case_schema_warning_count" => 2,
@@ -225,12 +225,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
 
   test "validation safety case replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "validation_safety_case_summary" => %{
-              "contract" => "validation_safety_case_summary.v1",
+              "contract" => "validation_safety_case_summary.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
               },
               "evidence_refs_by_status" => %{
                 "blocked" => ["schema_validation_report.v1:error"],
-                "review_required" => ["quality_gate_report.v1:review"]
+                "review_required" => ["quality_gate_report.v2:review"]
               },
               "evidence_refs_by_contract" => %{
                 "schema_validation_report.v1" => ["schema_validation_report.v1:error"],
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
       "provenance" => %{
         "source_reports" => %{
           "validation_safety_case_summary" => %{
-            "contract" => "validation_safety_case_summary.v1",
+            "contract" => "validation_safety_case_summary.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.validation_safety_case_summary"],
@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.validation_safety_case_summary"
 
-    assert summary["contract"] == "validation_safety_case_summary.v1"
+    assert summary["contract"] == "validation_safety_case_summary.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -306,7 +306,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ValidationSafetyCaseReplaySummaryTest
 
     assert summary["evidence_refs_by_status"] == %{
              "blocked" => ["schema_validation_report.v1:error"],
-             "review_required" => ["quality_gate_report.v1:review"]
+             "review_required" => ["quality_gate_report.v2:review"]
            }
 
     assert summary["evidence_refs_by_contract"] == %{

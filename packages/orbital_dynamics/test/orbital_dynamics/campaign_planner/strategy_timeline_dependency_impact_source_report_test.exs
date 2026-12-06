@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
       |> Map.delete("provenance")
       |> Map.put("provenance", %{"trust_boundary" => "canonical_dependency_impact_boundary"})
 
-    assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
     mission_state =
@@ -72,13 +72,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
       |> Map.put("source_timeline_dependency_impact_summary", direct_summary)
       |> Map.put("timeline_dependency_impact_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_dependency_impact_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "wrapped_dependency_impact_artifact_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_dependency_impact_summary" => result_wrapped_summary,
         "provenance" => %{
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
     assert %{
              "source" =>
                "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_dependency_impact_summary",
-             "contract" => "timeline_dependency_impact_summary.v1",
+             "contract" => "timeline_dependency_impact_summary.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 8,
              "source_report_paths" => dependency_source_paths,
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
                  &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -288,7 +288,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
     mission_state =
       mission_state_with_refresh_inputs()
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_dependency_impact_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "mission_dependency_impact_artifact_boundary"}
@@ -381,7 +381,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
            ]) == ["timeline:health_check:0.0"]
 
     dependency_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == prior_source_branch_id)
@@ -421,7 +421,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDependencyImpactSource
              "trust_boundary" => "mission_dependency_impact_artifact_boundary"
            } = List.first(mission_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

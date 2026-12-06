@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchRepairFeedbackTest do
     missed_contact = branch(artifact, "missed_contact")
 
     assert %{
-             "schema_contract" => "timeline_feedback_report.v1",
+             "schema_contract" => "timeline_feedback_report.v2",
              "status_counts" => %{"matched" => 1},
              "rows" => [
                %{
@@ -65,17 +65,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchRepairFeedbackTest do
 
     assert %{
              "import_action" => "review_realized_feedback",
-             "import_status" => "blocked_missing_cadence_import",
+             "import_status" => "blocked_missing_scheduler_handoff",
              "activity_id" => "dl_1",
              "branch_id" => "missed_contact",
              "source_feedback" => %{"reason" => "provider outage"}
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "realized_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

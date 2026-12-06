@@ -1,0 +1,193 @@
+{
+  "contract": "operational_quality_gate_summary.v2",
+  "observations": {
+    "analysis_gate_count": "analysis_gate_count",
+    "blocked_gate_count": "blocked_gate_count",
+    "scheduler_write": "assumptions.scheduler_write",
+    "scheduler_write_allowed": "scheduler_write_allowed",
+    "command_execution": "assumptions.command_execution",
+    "execution_allowed": "execution_allowed",
+    "execution_boundary": "assumptions.execution_boundary",
+    "gate_classification_counts": {
+      "or": [
+        "$.gate_classification_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "gate_count": "gate_count",
+    "gate_ids_by_classification": {
+      "or": [
+        "$.gate_ids_by_classification",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "gate_ids_by_status": {
+      "or": [
+        "$.gate_ids_by_status",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "gate_status_counts": {
+      "or": [
+        "$.gate_status_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "import_classification": "import_classification",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "non_passed_gate_count": "non_passed_gate_count",
+    "non_passed_gate_keys": {
+      "join": [
+        {
+          "list_values": ["$.","non_passed_gate_ids"]
+        },
+        "|"
+      ]
+    },
+    "non_passed_quality_gate_row_keys": {
+      "join": [
+        {
+          "sort": [
+            {
+              "list_values": ["$.","non_passed_quality_gate_row_ids"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "operator_authority": "assumptions.operator_authority",
+    "operator_authority_granted": "operator_authority_granted",
+    "passed_gate_count": "passed_gate_count",
+    "readiness_level": "readiness_level",
+    "review_gate_count": "review_gate_count",
+    "row_derived_analysis_gate_count": {
+      "count_rows_matching": ["$rows","status","analysis_only"]
+    },
+    "row_derived_blocked_gate_count": {
+      "count_rows_matching": ["$rows","status","blocked"]
+    },
+    "row_derived_gate_classification_counts": {
+      "count_rows_by_value": ["$rows","classification"]
+    },
+    "row_derived_gate_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_gate_ids_by_classification": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","classification","gate_id"]
+        }
+      ]
+    },
+    "row_derived_gate_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","status","gate_id"]
+        }
+      ]
+    },
+    "row_derived_gate_status_counts": {
+      "count_rows_by_value": ["$rows","status"]
+    },
+    "row_derived_non_passed_gate_count": {
+      "length": ["$non_passed_rows"]
+    },
+    "row_derived_non_passed_gate_keys": {
+      "join": [
+        {
+          "sort": [
+            {
+              "uniq": [
+                {
+                  "only_binaries": [
+                    {
+                      "pluck": ["$non_passed_rows","gate_id"]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "row_derived_non_passed_quality_gate_row_count": {
+      "length": [
+        {
+          "only_binaries": [
+            {
+              "pluck": ["$non_passed_rows","id"]
+            }
+          ]
+        }
+      ]
+    },
+    "row_derived_non_passed_quality_gate_row_keys": {
+      "join": [
+        {
+          "sort": [
+            {
+              "uniq": [
+                {
+                  "only_binaries": [
+                    {
+                      "pluck": ["$non_passed_rows","id"]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "row_derived_passed_gate_count": {
+      "count_rows_matching": ["$rows","status","passed"]
+    },
+    "row_derived_review_gate_count": {
+      "count_rows_matching": ["$rows","status","review_required"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_artifact_id": "source_artifact_id",
+    "source_artifact_type": "source_artifact_type",
+    "source_quality_gate_report_id": "source_quality_gate_report_id",
+    "source_readiness_report_id": "source_readiness_report_id",
+    "status": "status"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    },
+    {
+      "expr": {
+        "pred_reject": [
+          "$rows",
+          {
+            "lit": {
+              "eq": ["status","passed"]
+            }
+          }
+        ]
+      },
+      "name": "non_passed_rows"
+    }
+  ]
+}

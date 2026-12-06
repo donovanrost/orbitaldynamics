@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationReplaySummaryTest d
   test "source report summary preserves station reservation report provenance" do
     refresh = %{
       "source_station_reservation_report" => %{
-        "schema_contract" => "station_reservation_report.v1",
+        "schema_contract" => "station_reservation_report.v2",
         "source" => "station_calendar_report.reservation_evidence",
         "affected_contacts" => [
           %{
@@ -91,11 +91,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationReplaySummaryTest d
              "source_report_station_reservation_expiration_evidence_row_count" => 2,
              "source_report_counts_by_family" => %{"station_reservation_report" => 1},
              "source_report_row_counts_by_family" => %{"station_reservation_report" => 3},
-             "source_report_counts_by_contract" => %{"station_reservation_report.v1" => 1},
+             "source_report_counts_by_contract" => %{"station_reservation_report.v2" => 1},
              "source_report_paths_by_family" => %{
                "station_reservation_report" => ["source_station_reservation_report"]
              },
-             "source_report_station_reservation_contract" => "station_reservation_report.v1",
+             "source_report_station_reservation_contract" => "station_reservation_report.v2",
              "source_report_station_reservation_count" => 1,
              "source_report_station_reservation_row_count" => 3,
              "source_report_station_reservation_paths" => ["source_station_reservation_report"],
@@ -211,7 +211,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationReplaySummaryTest d
              "source_reports" => %{
                "station_reservation_report" => %{
                  "paths" => ["source_station_reservation_report"],
-                 "contract" => "station_reservation_report.v1",
+                 "contract" => "station_reservation_report.v2",
                  "count" => 1,
                  "row_count" => 3,
                  "affected_contact_count" => 2,
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationReplaySummaryTest d
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_station_reservation_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.station_reservation_report",
-      "contract" => "station_reservation_report.v1",
+      "contract" => "station_reservation_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 3,
       "source_report_paths" => ["source_station_reservation_report"],
@@ -407,7 +407,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationReplaySummaryTest d
         "schedule_mutation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_station_reservation_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -418,7 +418,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationReservationReplaySummaryTest d
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 

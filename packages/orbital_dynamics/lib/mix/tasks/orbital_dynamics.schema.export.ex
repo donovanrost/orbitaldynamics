@@ -4,7 +4,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.Export do
 
   Usage:
 
-      mix orbital_dynamics.schema.export --contract campaign_plan.v1 --output schemas/campaign_plan.v1.schema.json
+      mix orbital_dynamics.schema.export --contract campaign_plan.v2 --output schemas/campaign_plan.v2.schema.json
       mix orbital_dynamics.schema.export --all --output schemas/orbital_dynamics.schema_bundle.v1.json
       mix orbital_dynamics.schema.export --all --directory schemas --output schemas/orbital_dynamics.schema_bundle.v1.json
   """

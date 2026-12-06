@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Collect do
   @moduledoc """
-  Command window reports (`command_window_report.v1`).
+  Command window reports (`command_window_report.v2`).
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Collect do
       refresh: %{
         direct: keys,
         artifact_fields: [:artifact | keys],
-        rules: [{:report, [{:rows, [nil, "command_window_report.v1"]}]}],
+        rules: [{:report, [{:rows, [nil, "command_window_report.v2"]}]}],
         build_order: :direct_first,
         review: %{
           type: "command_window_review",
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.CommandWindow.Collect do
               [{"activity_context", ["source_activity_context", "import_activity_context"]}],
           row: &feedback_row/1,
           report: %{
-            fields: %{"schema_contract" => "command_window_report.v1"},
+            fields: %{"schema_contract" => "command_window_report.v2"},
             rows: {"rows", "window_count"},
             counts: [{"required_operator_action_counts", "required_operator_action", :values}]
           }

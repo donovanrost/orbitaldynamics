@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationSummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "timeline_transition_application_summary.v1",
+    contract: "timeline_transition_application_summary.v2",
     family: "timeline_transition_application_summary",
-    version: 1,
-    nested_contracts: ["timeline_revision.v1", "timeline_transition_application_report.v1"]
+    version: 2,
+    nested_contracts: ["timeline_revision.v1", "timeline_transition_application_report.v2"]
 
   schema_contract_field()
 
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Timeline.TransitionApplicationSummarySpec do
 
   field(:source_artifact_type, :string,
     required: true,
-    const: "timeline_transition_application_report.v1"
+    const: "timeline_transition_application_report.v2"
   )
 
   field(:source, :string, required: true)

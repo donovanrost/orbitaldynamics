@@ -45,7 +45,7 @@ as the reference map after a slice has been selected.
   queue and long-term direction.
 - [definition_of_feature_complete.md](definition_of_feature_complete.md) — what
   "feature complete" means for the library, LEO campaign planning, and
-  Cadence-facing operational planning.
+  scheduler-facing operational planning.
 - [major_risks_and_design_principles.md](major_risks_and_design_principles.md)
 - [assumptions.md](assumptions.md)
 - [open_questions.md](open_questions.md)

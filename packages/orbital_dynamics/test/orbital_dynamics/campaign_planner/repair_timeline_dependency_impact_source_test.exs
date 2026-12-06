@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineDependencyImpactSourceTe
 
   test "resolves source, collected, and canonical dependency-impact summaries" do
     summary = %{
-      "schema_contract" => "timeline_dependency_impact_summary.v1",
+      "schema_contract" => "timeline_dependency_impact_summary.v2",
       "dependency_impact_status" => "review_required"
     }
 

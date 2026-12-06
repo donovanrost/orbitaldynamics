@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
     commitment = branch(artifact, "derived_urgent_target_target_a")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = commitment["assumptions"]["candidate_source"]
 
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
              "priority_commitment_ratio" => 0.5
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "baseline")
              )
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
                  &1["missing_observations"] == 1)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
     assert baseline_row["priority_commitment_required_target_ids"] == ["target_b"]
     assert baseline_row["priority_commitment_missed_target_ids"] == ["target_b"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -282,7 +282,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
                  get_in(&1, ["repair", "reason"]) == "priority_commitment_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -340,7 +340,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyPriorityCommitmentRefreshTest 
     assert baseline_row["priority_commitment_required_target_ids"] == ["target_required_spec"]
     assert baseline_row["priority_commitment_missed_target_ids"] == ["target_required_spec"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

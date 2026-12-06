@@ -21,13 +21,13 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "operational_timeline_report.v1", source_artifact_id, provenance)
+    build_package(rows, "operational_timeline_report.v2", source_artifact_id, provenance)
   end
 
   def planned_activity_package(activity) do
     {rows, source_artifact_id, provenance} = planned_activity_package_input(activity)
 
-    build_package(rows, "planned_activity.v1", source_artifact_id, provenance)
+    build_package(rows, "planned_activity.v2", source_artifact_id, provenance)
   end
 
   def report_package_input(report) do
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
     report =
       OrbitalDynamics.Timeline.operational_report([activity],
         source: "planned_activity",
-        source_assumption: "standalone planned_activity.v1 row"
+        source_assumption: "standalone planned_activity.v2 row"
       )
 
     {
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
   @walk %{
     stringify: true,
     direct: [["source_operational_timeline_report"], ["operational_timeline_report"]],
-    result_contract: "operational_timeline_report.v1",
+    result_contract: "operational_timeline_report.v2",
     result_keys: [["source_operational_timeline_report"], ["operational_timeline_report"]]
   }
 
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
     |> Enum.reject(&(&1["required_operator_action"] in no_operational_timeline_review_actions()))
     |> Enum.with_index(1)
     |> Enum.map(fn {row, index} ->
-      row = sanitize_row_activity_context_cadence_import(row)
+      row = sanitize_row_activity_context_scheduler_handoff(row)
       requirement = row["approval_requirements"] |> first_map() |> stringify_keys()
       rule_match = row["approval_rule_matches"] |> first_map() |> stringify_keys()
       policy_decision = stringify_keys(row["policy_decision"] || %{})
@@ -166,48 +166,48 @@ defmodule OrbitalDynamics.OperatorReview.OperationalTimeline do
 
   def normalize_provider_result_artifact_fields(value), do: value
 
-  def row_or_cadence_import_value(row, field, cadence_import_path) do
+  def row_or_scheduler_handoff_value(row, field, scheduler_handoff_path) do
     case Map.fetch(row, field) do
       {:ok, value} ->
         value
 
       :error ->
-        path = List.wrap(cadence_import_path)
+        path = List.wrap(scheduler_handoff_path)
 
-        case row_activity_context_cadence_import(row) do
-          %{} = cadence_import -> get_in(cadence_import, path)
-          _cadence_import -> nil
+        case row_activity_context_scheduler_handoff(row) do
+          %{} = scheduler_handoff -> get_in(scheduler_handoff, path)
+          _scheduler_handoff -> nil
         end
     end
   end
 
-  defp sanitize_row_activity_context_cadence_import(
-         %{"activity_context" => %{"cadence_import" => cadence_import} = context} = row
+  defp sanitize_row_activity_context_scheduler_handoff(
+         %{"activity_context" => %{"scheduler_handoff" => scheduler_handoff} = context} = row
        )
-       when not is_map(cadence_import) do
-    source_cadence_import = %{"invalid_import_shape" => stringify_keys(cadence_import)}
+       when not is_map(scheduler_handoff) do
+    source_scheduler_handoff = %{"invalid_import_shape" => stringify_keys(scheduler_handoff)}
 
     sanitized_context =
       context
-      |> Map.delete("cadence_import")
-      |> Map.put("invalid_cadence_import", true)
-      |> Map.put("invalid_cadence_import_reason", "cadence_import_must_be_object")
-      |> Map.put("source_cadence_import", source_cadence_import)
+      |> Map.delete("scheduler_handoff")
+      |> Map.put("invalid_scheduler_handoff", true)
+      |> Map.put("invalid_scheduler_handoff_reason", "scheduler_handoff_must_be_object")
+      |> Map.put("source_scheduler_handoff", source_scheduler_handoff)
 
     row
     |> Map.put("activity_context", sanitized_context)
-    |> Map.put("cadence_import_status", row["cadence_import_status"] || "invalid")
-    |> Map.put("invalid_cadence_import", true)
-    |> Map.put("invalid_cadence_import_reason", "cadence_import_must_be_object")
-    |> Map.put("source_cadence_import", source_cadence_import)
+    |> Map.put("scheduler_handoff_status", row["scheduler_handoff_status"] || "invalid")
+    |> Map.put("invalid_scheduler_handoff", true)
+    |> Map.put("invalid_scheduler_handoff_reason", "scheduler_handoff_must_be_object")
+    |> Map.put("source_scheduler_handoff", source_scheduler_handoff)
   end
 
-  defp sanitize_row_activity_context_cadence_import(row), do: row
+  defp sanitize_row_activity_context_scheduler_handoff(row), do: row
 
-  defp row_activity_context_cadence_import(%{"activity_context" => %{} = context}),
-    do: Map.get(context, "cadence_import")
+  defp row_activity_context_scheduler_handoff(%{"activity_context" => %{} = context}),
+    do: Map.get(context, "scheduler_handoff")
 
-  defp row_activity_context_cadence_import(_row), do: nil
+  defp row_activity_context_scheduler_handoff(_row), do: nil
 
   def operational_timeline_approval_status(%{"required_operator_action" => action})
       when action in [

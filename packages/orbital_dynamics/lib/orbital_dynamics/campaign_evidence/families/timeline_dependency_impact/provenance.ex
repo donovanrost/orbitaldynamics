@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineDependencyImpact.Pro
       key: "timeline_dependency_impact_summary",
       name: "timeline_dependency_impact",
       replay: %{
-        contract: "timeline_dependency_impact_summary.v1",
+        contract: "timeline_dependency_impact_summary.v2",
         assumptions: ["timeline_mutation", "candidate_selection", :import_approval],
         steps: [{:copy, Enum.map(@counts, &{&1, :integer}) ++ Enum.map(@maps, &{&1, :map})}],
         flags: [

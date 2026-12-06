@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
     repair: repair,
     source_rows: source_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = Enum.map(source_rows, &{&1["id"], &1["rank"], &1["term_key"]})
 
@@ -43,15 +43,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&(row_source(&1) == @repair_source_score_term))
              |> Enum.map(&score_term_identity/1)
   end
 
   test "keeps additive source score-term handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if row_source(row) == @repair_source_score_term do
             row
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source score-term handoff drift", %{repair: repair} do
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
     cadence_count_drift =
       put_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
         "source_score_term_report.rows"
       )
 
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(import_index),
           "source_review_row",
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_score_term", "rank"], 99)
@@ -137,15 +137,16 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        cadence_nested_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_score_term", review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_score_term", cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_score_term",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_score_term",
+       cadence_copy_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_score_term",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -168,7 +169,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceScoreTermHandoffContractsTe
 
   defp score_term_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "score_term_review" and
           row_source(&1) == @repair_source_score_term)
     )

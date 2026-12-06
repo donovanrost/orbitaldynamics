@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Summary.Report do
   @moduledoc false
-  # Reads values out of one `provider_counteroffer_report.v1` input: its declared counts,
+  # Reads values out of one `provider_counteroffer_report.v2` input: its declared counts,
   # or else what its counteroffer rows say.
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue

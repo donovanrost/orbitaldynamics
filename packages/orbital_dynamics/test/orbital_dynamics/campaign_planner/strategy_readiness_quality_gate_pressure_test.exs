@@ -11,11 +11,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
   test "strategy derives branch refresh from mission-state operational readiness reports" do
     readiness_report =
       %{
-        "schema_contract" => "operational_readiness_report.v1",
-        "schema_version" => 1,
+        "schema_contract" => "operational_readiness_report.v2",
+        "schema_version" => 2,
         "model" => "operational_readiness.v1",
-        "report_id" => "operational_readiness:resource_projection_report.v1:live_ops",
-        "source_artifact_type" => "resource_projection_report.v1",
+        "report_id" => "operational_readiness:resource_projection_report.v2:live_ops",
+        "source_artifact_type" => "resource_projection_report.v2",
         "source_artifact_id" => "live_ops",
         "readiness_level" => "operator_review",
         "import_classification" => "review_only",
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert %{
              "type" => "operational_readiness_pressure",
-             "source_artifact_type" => "resource_projection_report.v1",
+             "source_artifact_type" => "resource_projection_report.v2",
              "source_artifact_id" => "live_ops",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
@@ -85,12 +85,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
                "id" => "resource_availability"
              },
              "source_operational_readiness_report" => %{
-               "report_id" => "operational_readiness:resource_projection_report.v1:live_ops"
+               "report_id" => "operational_readiness:resource_projection_report.v2:live_ops"
              }
            } = List.first(readiness_branch["events"])
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = readiness_branch["assumptions"]["candidate_source"]
 
@@ -126,17 +126,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     assert_resource_availability_pressure_score_terms(readiness_branch, artifact)
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state operational readiness gate summaries" do
     gate_summary = fn prefix, trust_boundary ->
       readiness_report = %{
-        "schema_contract" => "operational_readiness_report.v1",
+        "schema_contract" => "operational_readiness_report.v2",
         "model" => "operational_readiness.v1",
-        "report_id" => "operational_readiness:planned_activity.v1:#{prefix}_activity",
-        "source_artifact_type" => "planned_activity.v1",
+        "report_id" => "operational_readiness:planned_activity.v2:#{prefix}_activity",
+        "source_artifact_type" => "planned_activity.v2",
         "source_artifact_id" => "#{prefix}_activity",
         "readiness_level" => "blocked",
         "import_classification" => "blocked",
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
             "reason" => "#{prefix} requires operator review"
           },
           %{
-            "id" => "cadence_import",
+            "id" => "scheduler_handoff",
             "status" => "blocked",
             "classification" => "blocked",
             "reason" => "#{prefix} import blocked by policy"
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       gate_summary.("wrapped_readiness_gate", "wrapped_gate_source_boundary")
       |> Map.delete("provenance")
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
     mission_state =
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       |> Map.put("source_operational_readiness_gate_summary", direct_summary)
       |> Map.put("operational_readiness_gate_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "operational_readiness_gate_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "wrapped_readiness_gate_artifact_boundary"}
@@ -219,15 +219,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert %{
              "type" => "operational_readiness_pressure",
-             "source_artifact_type" => "planned_activity.v1",
+             "source_artifact_type" => "planned_activity.v2",
              "source_artifact_id" => "direct_readiness_gate_activity",
              "readiness_level" => "blocked",
              "import_classification" => "blocked",
              "operational_readiness_status" => "blocked",
              "review_required_gate_ids" => ["operator_review"],
              "analysis_only_gate_ids" => ["operational_mode"],
-             "blocked_gate_ids" => ["cadence_import"],
-             "non_passed_gate_ids" => ["operational_mode", "operator_review", "cadence_import"],
+             "blocked_gate_ids" => ["scheduler_handoff"],
+             "non_passed_gate_ids" => ["operational_mode", "operator_review", "scheduler_handoff"],
              "required_operator_action" => "review_blocked_operational_readiness",
              "feedback_source" => "mission_state.source_operational_readiness_gate_summary",
              "feedback_scope" => "operational_readiness",
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              "operational_mode"
            ]
 
-    assert direct_row["branch_operational_readiness_blocked_gate_ids"] == ["cadence_import"]
+    assert direct_row["branch_operational_readiness_blocked_gate_ids"] == ["scheduler_handoff"]
 
     canonical_branch =
       branch(
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -303,11 +303,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     quality_gate_report =
       passive_quality_gate_report()
       |> Map.merge(%{
-        "report_id" => "quality_gate:resource_projection_report.v1:live_ops",
-        "source_artifact_type" => "resource_projection_report.v1",
+        "report_id" => "quality_gate:resource_projection_report.v2:live_ops",
+        "source_artifact_type" => "resource_projection_report.v2",
         "source_artifact_id" => "live_ops",
         "source_readiness_report_id" =>
-          "operational_readiness:resource_projection_report.v1:live_ops",
+          "operational_readiness:resource_projection_report.v2:live_ops",
         "readiness_level" => "blocked",
         "import_classification" => "blocked",
         "status" => "blocked",
@@ -335,10 +335,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert %{
              "type" => "quality_gate_pressure",
-             "source_artifact_type" => "resource_projection_report.v1",
+             "source_artifact_type" => "resource_projection_report.v2",
              "source_artifact_id" => "live_ops",
              "source_readiness_report_id" =>
-               "operational_readiness:resource_projection_report.v1:live_ops",
+               "operational_readiness:resource_projection_report.v2:live_ops",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
              "quality_gate_status" => "review_required",
@@ -359,12 +359,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
                "gate_id" => "operator_review"
              },
              "source_quality_gate_report" => %{
-               "report_id" => "quality_gate:resource_projection_report.v1:live_ops"
+               "report_id" => "quality_gate:resource_projection_report.v2:live_ops"
              }
            } = List.first(quality_gate_branch["events"])
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated"
            } = quality_gate_branch["assumptions"]["candidate_source"]
 
@@ -382,7 +382,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              ]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -390,7 +390,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     quality_gate_summary = fn prefix, status, classification ->
       gate_row_id = "quality_gate:#{prefix}:resource_availability:1"
       gate_id = "resource_availability"
-      source_artifact_type = "resource_projection_report.v1"
+      source_artifact_type = "resource_projection_report.v2"
       source_artifact_id = "#{prefix}_resource_projection"
 
       non_passed_row = %{
@@ -415,9 +415,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
         end
 
       %{
-        "schema_contract" => "operational_quality_gate_summary.v1",
+        "schema_contract" => "operational_quality_gate_summary.v2",
         "model" => "artifact_only_quality_gate_summary",
-        "source" => "quality_gate_report.v1",
+        "source" => "quality_gate_report.v2",
         "source_artifact_type" => source_artifact_type,
         "source_artifact_id" => source_artifact_id,
         "source_quality_gate_report_id" =>
@@ -455,14 +455,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
         "rows" => [non_passed_row],
         "execution_boundary" => execution_boundary,
         "execution_allowed" => false,
-        "cadence_write_allowed" => false,
+        "scheduler_write_allowed" => false,
         "operator_authority_granted" => false,
         "assumptions" => %{
-          "execution_boundary" => "artifact_only_no_cadence_write",
+          "execution_boundary" => "artifact_only_no_scheduler_write",
           "operator_authority" => "not_granted_by_quality_gate_summary",
-          "cadence_write" => "not_performed_by_summary",
+          "scheduler_write" => "not_performed_by_summary",
           "command_execution" => "not_performed_by_summary",
-          "source" => "quality_gate_report.v1"
+          "source" => "quality_gate_report.v2"
         },
         "model_limits" => [
           "quality_gate_summary_derives_classification_from_gate_rows",
@@ -476,13 +476,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     canonical_summary = quality_gate_summary.("canonical", "blocked", "blocked")
     wrapped_summary = quality_gate_summary.("wrapped", "analysis_only", "analysis_only")
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
              Schema.validate_artifact(canonical_summary)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
              Schema.validate_artifact(wrapped_summary)
 
     mission_state =
@@ -490,7 +490,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       |> Map.put("source_operational_quality_gate_summary", direct_summary)
       |> Map.put("operational_quality_gate_summary", canonical_summary)
       |> Map.put("source_result_artifact", %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_operational_quality_gate_summary" => Map.delete(wrapped_summary, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_quality_gate_summary_boundary"}
@@ -517,10 +517,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert %{
              "type" => "quality_gate_pressure",
-             "source_artifact_type" => "resource_projection_report.v1",
+             "source_artifact_type" => "resource_projection_report.v2",
              "source_artifact_id" => "direct_resource_projection",
              "source_readiness_report_id" =>
-               "operational_readiness:resource_projection_report.v1:direct_resource_projection",
+               "operational_readiness:resource_projection_report.v2:direct_resource_projection",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
              "quality_gate_status" => "review_required",
@@ -540,15 +540,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              "feedback_scope" => "quality_gate",
              "trust_boundary" => "direct_quality_gate_summary_boundary",
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_quality_gate_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
-               "source" => "quality_gate_report.v1"
+               "source" => "quality_gate_report.v2"
              },
              "source_quality_gate_row" => %{"gate_id" => "resource_availability"},
              "source_quality_gate_report" => %{
-               "schema_contract" => "operational_quality_gate_summary.v1"
+               "schema_contract" => "operational_quality_gate_summary.v2"
              }
            } = List.first(direct_branch["events"])
 
@@ -591,14 +591,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state quality gate unavailable resource summaries" do
     unavailable_resource_summary = fn prefix, status, classification, reason_kind ->
       blocked_contact_id = "#{prefix}_dl_resource_blocked"
-      source_artifact_type = "contact_allocation_report.v1"
+      source_artifact_type = "contact_allocation_report.v2"
       source_artifact_id = "#{prefix}_resource_projection"
 
       reason_id =
@@ -626,7 +626,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
         end
 
       quality_gate_report = %{
-        "schema_contract" => "quality_gate_report.v1",
+        "schema_contract" => "quality_gate_report.v2",
         "model" => "artifact_only_operational_quality_gate_report",
         "report_id" =>
           SourceIdentity.quality_gate_report_id(source_artifact_type, source_artifact_id),
@@ -685,15 +685,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       unavailable_resource_summary.("wrapped", "analysis_only", "analysis_only", :station)
 
     assert {:ok,
-            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1"}} =
+            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
     assert {:ok,
-            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1"}} =
+            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
              Schema.validate_artifact(canonical_summary)
 
     assert {:ok,
-            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1"}} =
+            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
              Schema.validate_artifact(wrapped_summary)
 
     mission_state =
@@ -701,7 +701,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       |> Map.put("source_operational_quality_gate_unavailable_resource_summary", direct_summary)
       |> Map.put("operational_quality_gate_unavailable_resource_summary", canonical_summary)
       |> Map.put("source_result_artifact", %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_operational_quality_gate_unavailable_resource_summary" =>
           Map.delete(wrapped_summary, "provenance"),
@@ -729,10 +729,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert %{
              "type" => "quality_gate_pressure",
-             "source_artifact_type" => "contact_allocation_report.v1",
+             "source_artifact_type" => "contact_allocation_report.v2",
              "source_artifact_id" => "direct_resource_projection",
              "source_readiness_report_id" =>
-               "operational_readiness:contact_allocation_report.v1:direct_resource_projection",
+               "operational_readiness:contact_allocation_report.v2:direct_resource_projection",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
              "quality_gate_status" => "review_required",
@@ -763,11 +763,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              "feedback_scope" => "quality_gate",
              "trust_boundary" => "direct_unavailable_resource_summary_boundary",
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_unavailable_resource_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
-               "source" => "quality_gate_report.v1"
+               "source" => "quality_gate_report.v2"
              },
              "source_quality_gate_row" => %{
                "gate_id" => "resource_availability",
@@ -776,7 +776,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
                ]
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1"
+               "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"
              }
            } = List.first(direct_branch["events"])
 
@@ -831,14 +831,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     stale_lineage_summary =
       Map.put(
         direct_summary,
         "source_quality_gate_report_id",
-        "quality_gate:contact_allocation_report.v1:stale_resource_projection"
+        "quality_gate:contact_allocation_report.v2:stale_resource_projection"
       )
 
     assert {:error, %{"errors" => stale_lineage_errors}} =
@@ -874,11 +874,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
   test "strategy derives branch refresh from mission-state quality gate operator training summaries" do
     operator_training_summary = fn prefix, status, classification ->
-      source_artifact_type = "planned_activity.v1"
+      source_artifact_type = "planned_activity.v2"
       source_artifact_id = "#{prefix}_activity"
 
       quality_gate_report = %{
-        "schema_contract" => "quality_gate_report.v1",
+        "schema_contract" => "quality_gate_report.v2",
         "model" => "artifact_only_operational_quality_gate_report",
         "report_id" =>
           SourceIdentity.quality_gate_report_id(source_artifact_type, source_artifact_id),
@@ -918,7 +918,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
             },
             "required_operator_roles" => ["contact_operator", "mission_director"],
             "required_training_ids" => ["contact_replan_drill"],
-            "required_certification_ids" => ["cadence_import_cert"],
+            "required_certification_ids" => ["scheduler_handoff_cert"],
             "required_qualification_ids" => ["sat_ops_current"]
           }
         ],
@@ -939,13 +939,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     canonical_summary = operator_training_summary.("canonical", "blocked", "blocked")
     wrapped_summary = operator_training_summary.("wrapped", "analysis_only", "analysis_only")
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
              Schema.validate_artifact(canonical_summary)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_operator_training_summary.v2"}} =
              Schema.validate_artifact(wrapped_summary)
 
     mission_state =
@@ -953,7 +953,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       |> Map.put("source_operational_quality_gate_operator_training_summary", direct_summary)
       |> Map.put("operational_quality_gate_operator_training_summary", canonical_summary)
       |> Map.put("source_result_artifact", %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_operational_quality_gate_operator_training_summary" =>
           Map.delete(wrapped_summary, "provenance"),
@@ -982,10 +982,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert %{
              "type" => "quality_gate_pressure",
-             "source_artifact_type" => "planned_activity.v1",
+             "source_artifact_type" => "planned_activity.v2",
              "source_artifact_id" => "direct_activity",
              "source_readiness_report_id" =>
-               "operational_readiness:planned_activity.v1:direct_activity",
+               "operational_readiness:planned_activity.v2:direct_activity",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
              "quality_gate_status" => "review_required",
@@ -1004,18 +1004,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              },
              "required_operator_roles" => ["contact_operator", "mission_director"],
              "required_training_ids" => ["contact_replan_drill"],
-             "required_certification_ids" => ["cadence_import_cert"],
+             "required_certification_ids" => ["scheduler_handoff_cert"],
              "required_qualification_ids" => ["sat_ops_current"],
              "feedback_source" =>
                "mission_state.source_operational_quality_gate_operator_training_summary",
              "feedback_scope" => "quality_gate",
              "trust_boundary" => "direct_operator_training_summary_boundary",
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_operator_training_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
-               "source" => "quality_gate_report.v1"
+               "source" => "quality_gate_report.v2"
              },
              "source_quality_gate_row" => %{
                "gate_id" => "operator_training",
@@ -1024,7 +1024,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
                ]
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "operational_quality_gate_operator_training_summary.v1"
+               "schema_contract" => "operational_quality_gate_operator_training_summary.v2"
              }
            } = List.first(direct_branch["events"])
 
@@ -1037,7 +1037,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
                    "mission_director"
                  ] and
                  &1["required_training_ids"] == ["contact_replan_drill"] and
-                 &1["required_certification_ids"] == ["cadence_import_cert"] and
+                 &1["required_certification_ids"] == ["scheduler_handoff_cert"] and
                  &1["required_qualification_ids"] == ["sat_ops_current"])
            )
 
@@ -1093,13 +1093,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state quality gate schema validation summaries" do
     schema_validation_summary = fn prefix, status, classification, validation_status ->
-      source_artifact_type = "planned_activity.v1"
+      source_artifact_type = "planned_activity.v2"
       source_artifact_id = "#{prefix}_schema_payload"
 
       counts =
@@ -1110,7 +1110,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
         end
 
       quality_gate_report = %{
-        "schema_contract" => "quality_gate_report.v1",
+        "schema_contract" => "quality_gate_report.v2",
         "model" => "artifact_only_operational_quality_gate_report",
         "report_id" =>
           SourceIdentity.quality_gate_report_id(source_artifact_type, source_artifact_id),
@@ -1135,9 +1135,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
         "gate_classification_counts" => %{classification => 1},
         "rows" => [
           %{
-            "id" => "quality_gate:#{prefix}:cadence_import:1",
+            "id" => "quality_gate:#{prefix}:scheduler_handoff:1",
             "rank" => 1,
-            "gate_id" => "cadence_import",
+            "gate_id" => "scheduler_handoff",
             "status" => status,
             "classification" => classification,
             "reason" => "#{prefix} schema validation requires review",
@@ -1171,13 +1171,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
     wrapped_summary =
       schema_validation_summary.("wrapped", "analysis_only", "analysis_only", "pass")
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v2"}} =
              Schema.validate_artifact(canonical_summary)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v2"}} =
              Schema.validate_artifact(wrapped_summary)
 
     mission_state =
@@ -1185,7 +1185,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       |> Map.put("source_operational_quality_gate_schema_validation_summary", direct_summary)
       |> Map.put("operational_quality_gate_schema_validation_summary", canonical_summary)
       |> Map.put("source_result_artifact", %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_operational_quality_gate_schema_validation_summary" =>
           Map.delete(wrapped_summary, "provenance"),
@@ -1214,16 +1214,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert %{
              "type" => "quality_gate_pressure",
-             "source_artifact_type" => "planned_activity.v1",
+             "source_artifact_type" => "planned_activity.v2",
              "source_artifact_id" => "direct_schema_payload",
              "source_readiness_report_id" =>
-               "operational_readiness:planned_activity.v1:direct_schema_payload",
+               "operational_readiness:planned_activity.v2:direct_schema_payload",
              "readiness_level" => "blocked",
              "import_classification" => "blocked",
              "quality_gate_status" => "blocked",
              "gate_count" => 1,
              "blocked_gate_count" => 1,
-             "gate_id" => "cadence_import",
+             "gate_id" => "scheduler_handoff",
              "gate_status" => "blocked",
              "gate_classification" => "blocked",
              "gate_reason" => "schema validation summary blocks import",
@@ -1237,27 +1237,27 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              "schema_validation_status_ids" => ["fail"],
              "schema_validation_import_blocked" => true,
              "failed_schema_validation_quality_gate_row_ids" => [
-               "quality_gate:direct:cadence_import:1"
+               "quality_gate:direct:scheduler_handoff:1"
              ],
              "feedback_source" =>
                "mission_state.source_operational_quality_gate_schema_validation_summary",
              "feedback_scope" => "quality_gate",
              "trust_boundary" => "direct_schema_validation_summary_boundary",
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_schema_validation_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
-               "source" => "quality_gate_report.v1"
+               "source" => "quality_gate_report.v2"
              },
              "source_quality_gate_row" => %{
-               "gate_id" => "cadence_import",
+               "gate_id" => "scheduler_handoff",
                "blocked_quality_gate_row_ids" => [
-                 "quality_gate:direct:cadence_import:1"
+                 "quality_gate:direct:scheduler_handoff:1"
                ]
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "operational_quality_gate_schema_validation_summary.v1"
+               "schema_contract" => "operational_quality_gate_schema_validation_summary.v2"
              }
            } = List.first(direct_branch["events"])
 
@@ -1267,7 +1267,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
                  &1["schema_validation_import_blocked"] == true and
                  &1["schema_validation_status_counts"] == %{"fail" => 1} and
                  &1["failed_schema_validation_quality_gate_row_ids"] == [
-                   "quality_gate:direct:cadence_import:1"
+                   "quality_gate:direct:scheduler_handoff:1"
                  ])
            )
 
@@ -1324,7 +1324,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1334,15 +1334,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
                                   classification,
                                   freshness_status,
                                   import_status,
-                                  cadence_status ->
-      source_artifact_type = "planned_activity.v1"
+                                  scheduler_handoff_status ->
+      source_artifact_type = "planned_activity.v2"
       source_artifact_id = "#{prefix}_import_payload"
       freshness_counts = %{freshness_status => 1}
       import_counts = %{import_status => 1}
-      cadence_counts = %{cadence_status => 1}
+      cadence_counts = %{scheduler_handoff_status => 1}
 
       quality_gate_report = %{
-        "schema_contract" => "quality_gate_report.v1",
+        "schema_contract" => "quality_gate_report.v2",
         "model" => "artifact_only_operational_quality_gate_report",
         "report_id" =>
           SourceIdentity.quality_gate_report_id(source_artifact_type, source_artifact_id),
@@ -1367,9 +1367,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
         "gate_classification_counts" => %{classification => 1},
         "rows" => [
           %{
-            "id" => "quality_gate:#{prefix}:cadence_import:1",
+            "id" => "quality_gate:#{prefix}:scheduler_handoff:1",
             "rank" => 1,
-            "gate_id" => "cadence_import",
+            "gate_id" => "scheduler_handoff",
             "status" => status,
             "classification" => classification,
             "reason" => "#{prefix} import readiness requires review",
@@ -1377,15 +1377,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
             "manifest_review_required_count" =>
               if(import_status == "review_required_before_import", do: 1, else: 0),
             "blocked_import_count" =>
-              if(import_status == "blocked_missing_cadence_import", do: 1, else: 0),
-            "missing_import_count" => if(cadence_status == "missing", do: 1, else: 0),
-            "invalid_cadence_import_count" => if(cadence_status == "invalid", do: 1, else: 0),
+              if(import_status == "blocked_missing_scheduler_handoff", do: 1, else: 0),
+            "missing_import_count" => if(scheduler_handoff_status == "missing", do: 1, else: 0),
+            "invalid_scheduler_handoff_count" =>
+              if(scheduler_handoff_status == "invalid", do: 1, else: 0),
             "current_freshness_count" => if(freshness_status == "current", do: 1, else: 0),
             "stale_freshness_count" => if(freshness_status == "stale", do: 1, else: 0),
             "unknown_freshness_count" => if(freshness_status == "unknown", do: 1, else: 0),
             "freshness_status_counts" => freshness_counts,
             "import_status_counts" => import_counts,
-            "cadence_import_status_counts" => cadence_counts
+            "scheduler_handoff_status_counts" => cadence_counts
           }
         ],
         "assumptions" => %{"source" => "test.quality_gate_report"},
@@ -1405,7 +1406,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
         "blocked",
         "blocked",
         "stale",
-        "blocked_missing_cadence_import",
+        "blocked_missing_scheduler_handoff",
         "invalid"
       )
 
@@ -1429,13 +1430,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
         "not_applicable"
       )
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
              Schema.validate_artifact(canonical_summary)
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"}} =
              Schema.validate_artifact(wrapped_summary)
 
     mission_state =
@@ -1443,7 +1444,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       |> Map.put("source_operational_quality_gate_import_readiness_summary", direct_summary)
       |> Map.put("operational_quality_gate_import_readiness_summary", canonical_summary)
       |> Map.put("source_result_artifact", %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_operational_quality_gate_import_readiness_summary" =>
           Map.delete(wrapped_summary, "provenance"),
@@ -1472,16 +1473,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
 
     assert %{
              "type" => "quality_gate_pressure",
-             "source_artifact_type" => "planned_activity.v1",
+             "source_artifact_type" => "planned_activity.v2",
              "source_artifact_id" => "direct_import_payload",
              "source_readiness_report_id" =>
-               "operational_readiness:planned_activity.v1:direct_import_payload",
+               "operational_readiness:planned_activity.v2:direct_import_payload",
              "readiness_level" => "blocked",
              "import_classification" => "blocked",
              "quality_gate_status" => "blocked",
              "gate_count" => 1,
              "blocked_gate_count" => 1,
-             "gate_id" => "cadence_import",
+             "gate_id" => "scheduler_handoff",
              "gate_status" => "blocked",
              "gate_classification" => "blocked",
              "gate_reason" => "import readiness summary blocks import",
@@ -1490,48 +1491,48 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              "manifest_review_required_count" => 0,
              "blocked_import_count" => 1,
              "missing_import_count" => 0,
-             "invalid_cadence_import_count" => 1,
+             "invalid_scheduler_handoff_count" => 1,
              "current_freshness_count" => 0,
              "stale_freshness_count" => 1,
              "unknown_freshness_count" => 0,
              "freshness_status_counts" => %{"stale" => 1},
              "freshness_status_ids" => ["stale"],
-             "import_status_counts" => %{"blocked_missing_cadence_import" => 1},
-             "import_status_ids" => ["blocked_missing_cadence_import"],
-             "cadence_import_status_counts" => %{"invalid" => 1},
-             "cadence_import_status_ids" => ["invalid"],
+             "import_status_counts" => %{"blocked_missing_scheduler_handoff" => 1},
+             "import_status_ids" => ["blocked_missing_scheduler_handoff"],
+             "scheduler_handoff_status_counts" => %{"invalid" => 1},
+             "scheduler_handoff_status_ids" => ["invalid"],
              "freshness_review_required" => true,
              "import_preparation_required" => false,
              "import_blocked" => true,
              "stale_or_unknown_freshness_quality_gate_row_ids" => [
-               "quality_gate:direct:cadence_import:1"
+               "quality_gate:direct:scheduler_handoff:1"
              ],
              "import_preparation_quality_gate_row_ids" => [],
              "blocked_import_quality_gate_row_ids" => [
-               "quality_gate:direct:cadence_import:1"
+               "quality_gate:direct:scheduler_handoff:1"
              ],
              "feedback_source" =>
                "mission_state.source_operational_quality_gate_import_readiness_summary",
              "feedback_scope" => "quality_gate",
              "trust_boundary" => "direct_import_readiness_summary_boundary",
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "operator_authority" => "not_granted_by_import_readiness_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "command_execution" => "not_performed_by_summary",
-               "source" => "quality_gate_report.v1"
+               "source" => "quality_gate_report.v2"
              },
              "source_quality_gate_row" => %{
-               "gate_id" => "cadence_import",
+               "gate_id" => "scheduler_handoff",
                "blocked_quality_gate_row_ids" => [
-                 "quality_gate:direct:cadence_import:1"
+                 "quality_gate:direct:scheduler_handoff:1"
                ],
                "blocked_import_quality_gate_row_ids" => [
-                 "quality_gate:direct:cadence_import:1"
+                 "quality_gate:direct:scheduler_handoff:1"
                ]
              },
              "source_quality_gate_report" => %{
-               "schema_contract" => "operational_quality_gate_import_readiness_summary.v1"
+               "schema_contract" => "operational_quality_gate_import_readiness_summary.v2"
              }
            } = List.first(direct_branch["events"])
 
@@ -1540,9 +1541,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              &(&1["type"] == "quality_gate_pressure" and
                  &1["import_blocked"] == true and
                  &1["freshness_review_required"] == true and
-                 &1["import_status_counts"] == %{"blocked_missing_cadence_import" => 1} and
+                 &1["import_status_counts"] == %{"blocked_missing_scheduler_handoff" => 1} and
                  &1["blocked_import_quality_gate_row_ids"] == [
-                   "quality_gate:direct:cadence_import:1"
+                   "quality_gate:direct:scheduler_handoff:1"
                  ])
            )
 
@@ -1602,18 +1603,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp passive_quality_gate_report do
     %{
-      "schema_contract" => "quality_gate_report.v1",
+      "schema_contract" => "quality_gate_report.v2",
       "model" => "artifact_only_operational_quality_gate_report",
-      "report_id" => "quality_gate:planned_activity.v1:passive_source",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "quality_gate:planned_activity.v2:passive_source",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "passive_source",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:passive_source",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:passive_source",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
       "status" => "review_required",
@@ -1827,13 +1828,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       risk["freshness_review_required"] == true or
       risk["import_preparation_required"] == true or
       is_map(risk["import_status_counts"]) or
-      is_map(risk["cadence_import_status_counts"])
+      is_map(risk["scheduler_handoff_status_counts"])
   end
 
   defp import_readiness_source_report_pressure?(
          %{"type" => "operational_readiness_pressure"} = risk
        ) do
-    risk["readiness_gate_id"] in ["cadence_import", "import_readiness"] or
+    risk["readiness_gate_id"] in ["scheduler_handoff", "import_readiness"] or
       risk["import_blocked"] == true or
       risk["freshness_review_required"] == true or
       risk["import_preparation_required"] == true or
@@ -1841,10 +1842,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessQualityGatePressureTe
       risk["manifest_review_required_count"] not in [nil, 0] or
       risk["blocked_import_count"] not in [nil, 0] or
       risk["missing_import_count"] not in [nil, 0] or
-      risk["invalid_cadence_import_count"] not in [nil, 0] or
+      risk["invalid_scheduler_handoff_count"] not in [nil, 0] or
       is_map(risk["freshness_status_counts"]) or
       is_map(risk["import_status_counts"]) or
-      is_map(risk["cadence_import_status_counts"])
+      is_map(risk["scheduler_handoff_status_counts"])
   end
 
   defp import_readiness_source_report_pressure?(_risk), do: false

@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalReadinessSourceReports.Pres
   def pressure_rows_for_report(report) do
     report = Encoding.stringify_keys(report || %{})
 
-    if report["schema_contract"] == "operational_readiness_gate_summary.v1" do
+    if report["schema_contract"] == "operational_readiness_gate_summary.v2" do
       operational_readiness_gate_summary_pressure_rows(report)
     else
       operational_readiness_report_pressure_rows(report)

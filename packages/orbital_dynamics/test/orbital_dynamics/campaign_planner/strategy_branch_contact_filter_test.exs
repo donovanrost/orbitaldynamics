@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchContactFilterTest do
     repair = branch(artifact, "outage")["repair_result"]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count
            } = repair["source_contact_filter_report"]
 
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchContactFilterTest do
     repair = branch(artifact, "reserved")["repair_result"]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => [
                %{
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchContactFilterTest do
     repair = reserved["repair_result"]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => [
                %{
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchContactFilterTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

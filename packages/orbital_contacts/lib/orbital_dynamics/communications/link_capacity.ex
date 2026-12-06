@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
-  @schema_contract "link_capacity_report.v1"
-  @summary_schema_contract "link_capacity_summary.v1"
+  @schema_contract "link_capacity_report.v2"
+  @summary_schema_contract "link_capacity_summary.v2"
   @required_downlink_policy_paths [
     ["required_downlink_mb"],
     ["required_downlink_mb_by_ground_station"]
@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   defp capacity_value_path_assumptions, do: StationCapacity.assumptions()
 
   @doc """
-  Builds a `link_capacity_report.v1` from contact candidates and selected contacts.
+  Builds a `link_capacity_report.v2` from contact candidates and selected contacts.
   """
   def report(link_capacity_report)
 
@@ -717,8 +717,8 @@ defmodule OrbitalDynamics.Communications.LinkCapacity do
   @doc """
   Builds a compact artifact-only link-capacity triage summary.
 
-  The summary accepts either an existing `link_capacity_report.v1`, an existing
-  `link_capacity_summary.v1`, or the candidate/selected contact inputs used to
+  The summary accepts either an existing `link_capacity_report.v2`, an existing
+  `link_capacity_summary.v2`, or the candidate/selected contact inputs used to
   build one. It exposes row-derived station and contact ID sets without
   rerunning link analysis, reserving provider time, mutating schedules, or
   approving contacts.

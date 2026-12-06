@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignRepairSpec.Deltas do
   field :replacement_activity_id, :stable_id
   field :replacement_timeline_id, :stable_id
   field :requires_approval, :boolean
-  field :schema_contract, :string, const: "plan_delta.v1"
+  field :schema_contract, :string, const: "plan_delta.v2"
 
   field :source_activity_context,
         nested(OrbitalDynamics.CampaignPlanner.SpecFragments.ActivityContext)

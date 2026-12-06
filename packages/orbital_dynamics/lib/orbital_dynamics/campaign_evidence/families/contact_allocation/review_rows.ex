@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "contact_allocation_report.v1", source_artifact_id, provenance)
+    build_package(rows, "contact_allocation_report.v2", source_artifact_id, provenance)
     |> ContactAllocationSummary.put([report])
   end
 
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
 
     build_package(
       rows,
-      "contact_allocation_capacity_pack_summary.v1",
+      "contact_allocation_capacity_pack_summary.v2",
       source_artifact_id,
       provenance
     )
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
 
     build_package(
       rows,
-      "contact_allocation_reservation_conflict_summary.v1",
+      "contact_allocation_reservation_conflict_summary.v2",
       source_artifact_id,
       provenance
     )
@@ -558,7 +558,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
   end
 
   defp summary_capacity_pack_rows(
-         %{"schema_contract" => "contact_allocation_capacity_pack_summary.v1"} = summary,
+         %{"schema_contract" => "contact_allocation_capacity_pack_summary.v2"} = summary,
          source
        ) do
     summary_context = summary_context(summary)
@@ -584,7 +584,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
   defp summary_capacity_pack_rows(_summary, _source), do: []
 
   defp summary_review_row_source(
-         %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v1"} = summary,
+         %{"schema_contract" => "contact_allocation_reservation_conflict_summary.v2"} = summary,
          source
        ) do
     first_summary_rows(summary, [
@@ -658,10 +658,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
          "schema_contract" => schema_contract
        })
        when schema_contract in [
-              "contact_allocation_summary.v1",
-              "contact_allocation_station_pressure_summary.v1",
-              "contact_allocation_reservation_conflict_summary.v1",
-              "contact_allocation_capacity_pack_summary.v1"
+              "contact_allocation_summary.v2",
+              "contact_allocation_station_pressure_summary.v2",
+              "contact_allocation_reservation_conflict_summary.v2",
+              "contact_allocation_capacity_pack_summary.v2"
             ],
        do: true
 
@@ -765,7 +765,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "contact_allocation_report.v1"} = report,
+         %{"schema_contract" => "contact_allocation_report.v2"} = report,
          source
        ) do
     source_report_rows(report, source)
@@ -776,11 +776,11 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.ReviewRows
          source
        )
        when schema_contract in [
-              "contact_allocation_summary.v1",
-              "contact_allocation_station_pressure_summary.v1",
-              "contact_allocation_reservation_conflict_summary.v1",
-              "contact_allocation_capacity_pack_summary.v1",
-              "contact_allocation_provider_reservation_request_summary.v1"
+              "contact_allocation_summary.v2",
+              "contact_allocation_station_pressure_summary.v2",
+              "contact_allocation_reservation_conflict_summary.v2",
+              "contact_allocation_capacity_pack_summary.v2",
+              "contact_allocation_provider_reservation_request_summary.v2"
             ] do
     source_report_rows(summary, source)
   end

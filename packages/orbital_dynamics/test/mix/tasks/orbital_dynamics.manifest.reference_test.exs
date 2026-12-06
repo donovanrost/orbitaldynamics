@@ -16,7 +16,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
       end)
 
     assert output =~ "OrbitalDynamics manifest field reference"
-    assert output =~ "schema: study_manifest.v1"
+    assert output =~ "schema: study_manifest.v2"
     assert output =~ "required: schema_version,study_id,outputs"
     assert output =~ "lint error codes:"
     assert output =~ "invalid_run_option"
@@ -53,7 +53,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
       end)
 
     assert %{
-             "schema_contract" => "study_manifest.v1",
+             "schema_contract" => "study_manifest.v2",
              "reference_mode" => "study_manifest_schema_field_reference",
              "compatibility_policy_version" => compatibility_policy_version,
              "identity_policy_version" => identity_policy_version,
@@ -77,7 +77,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
 
     assert Enum.any?(
              identity_policy["generated_id_scopes"],
-             &(&1["scope"] == "candidate_refresh.v1.candidate_activities" and
+             &(&1["scope"] == "candidate_refresh.v2.candidate_activities" and
                  "result_event_type" in &1["ordering"])
            )
 
@@ -196,7 +196,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
     end)
 
     assert %{
-             "schema_contract" => "study_manifest.v1",
+             "schema_contract" => "study_manifest.v2",
              "reference_mode" => "study_manifest_schema_field_reference",
              "compatibility_policy_version" => compatibility_policy_version,
              "identity_policy_version" => identity_policy_version,

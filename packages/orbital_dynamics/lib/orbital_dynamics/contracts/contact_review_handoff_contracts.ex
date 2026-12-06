@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Contracts.ContactReviewHandoffContracts do
                                                              [
                                                                "subject_id",
                                                                "approval_status",
-                                                               "cadence_import_status"
+                                                               "scheduler_handoff_status"
                                                              ],
                                                              &{&1, &1}
                                                            )
@@ -94,11 +94,11 @@ defmodule OrbitalDynamics.Contracts.ContactReviewHandoffContracts do
                                                         "command_success",
                                                         "command_success_factor",
                                                         "command_success_factor_source",
-                                                        "cadence_import_status",
-                                                        "cadence_import_type",
-                                                        "cadence_import_id",
-                                                        "cadence_import_contract",
-                                                        "has_cadence_import",
+                                                        "scheduler_handoff_status",
+                                                        "scheduler_handoff_type",
+                                                        "scheduler_handoff_id",
+                                                        "scheduler_handoff_contract",
+                                                        "has_scheduler_handoff",
                                                         "required_operator_action",
                                                         "requirement_type",
                                                         "required_authority",
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.Contracts.ContactReviewHandoffContracts do
 
   def validate_provider_counteroffer_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_provider_counteroffer_matches(
+  def validate_scheduler_handoff_source_review_provider_counteroffer_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.Contracts.ContactReviewHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_provider_counteroffer_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_provider_counteroffer_matches(issues, _path, _row),
     do: issues
 
   def validate_contact_intent_matches_source(
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.Contracts.ContactReviewHandoffContracts do
 
   def validate_contact_intent_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_contact_intent_matches(
+  def validate_scheduler_handoff_source_review_contact_intent_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -196,7 +196,8 @@ defmodule OrbitalDynamics.Contracts.ContactReviewHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_contact_intent_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_contact_intent_matches(issues, _path, _row),
+    do: issues
 
   def provider_counteroffer_handoff_row?(row) do
     Map.get(row, "review_type") == "provider_counteroffer_review" or
@@ -232,7 +233,7 @@ defmodule OrbitalDynamics.Contracts.ContactReviewHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{source_field}",
-            "must match #{row_field} on Cadence import row"
+            "must match #{row_field} on scheduler handoff row"
           )
           | acc
         ]

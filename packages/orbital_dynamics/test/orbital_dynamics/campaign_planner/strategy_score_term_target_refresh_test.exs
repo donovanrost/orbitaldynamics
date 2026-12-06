@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
       base_plan(%{
         "planning_horizon" => %{"duration_s" => 600.0, "output_step_s" => 60.0},
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
+          "schema_contract" => "operator_review_package.v2",
           "source_artifact_type" => "score_term_report.v1",
           "review_count" => 2,
           "rows" => [
@@ -52,10 +52,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
-          "manifest_id" => "cadence_import_manifest:score_term_review",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
+          "manifest_id" => "scheduler_handoff_manifest:score_term_review",
           "row_count" => 3,
           "ready_count" => 0,
           "review_required_count" => 3,
@@ -64,11 +64,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
           "provenance" => %{"trust_boundary" => "cadence_score_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:score_term:target_import",
+              "id" => "scheduler_handoff:score_term:target_import",
               "rank" => 1,
               "import_action" => "review_score_term",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "score_term_review",
               "source_review_row" => %{
                 "id" => "operator_review:score_term:target_import",
@@ -90,11 +90,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
               }
             },
             %{
-              "id" => "cadence_import:score_term:target_top_import",
+              "id" => "scheduler_handoff:score_term:target_top_import",
               "rank" => 2,
               "import_action" => "review_score_term",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "score_term_review",
               "source_review_row" => %{
                 "id" => "operator_review:score_term:target_top_import",
@@ -113,11 +113,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
               }
             },
             %{
-              "id" => "cadence_import:score_term:target_flat_import",
+              "id" => "scheduler_handoff:score_term:target_flat_import",
               "rank" => 3,
               "import_action" => "review_score_term",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "score_term_review",
               "scenario_id" => "leo_1",
               "term_key" => "missing observation count",
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              "planned_observations" => 0,
              "score_term_key" => "missing_observation_count",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_review_row.source_score_term",
+               "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_score_term",
              "feedback_scope" => "score_term",
              "trust_boundary" => "cadence_score_import_queue"
            } = List.first(import_score_branch["events"])
@@ -198,13 +198,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              "required_observations" => 1,
              "planned_observations" => 0,
              "score_term_key" => "target_gap_count",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_score_term",
+             "feedback_source" => "prior_plan.scheduler_handoff_manifest.rows.source_score_term",
              "feedback_scope" => "score_term",
              "trust_boundary" => "cadence_score_import_queue"
            } = List.first(top_import_score_branch["events"])
 
     flat_import_score_branch =
-      branch(artifact, "derived_score_term_pressure_cadence_import:score_term:target_flat_import")
+      branch(
+        artifact,
+        "derived_score_term_pressure_scheduler_handoff:score_term:target_flat_import"
+      )
 
     assert %{
              "type" => "urgent_target",
@@ -212,12 +215,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              "required_observations" => 1,
              "planned_observations" => 0,
              "score_term_key" => "missing_observation_count",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.score_term_review",
+             "feedback_source" => "prior_plan.scheduler_handoff_manifest.rows.score_term_review",
              "feedback_scope" => "score_term",
              "trust_boundary" => "cadence_score_import_queue"
            } = List.first(flat_import_score_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -328,7 +331,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_score_missed_obs")
            ) == 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -410,7 +413,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              }
            ] = score_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -537,7 +540,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_missed_alias")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -611,7 +614,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
 
     assert Enum.all?(revisit_additions, &(&1["target_id"] == "target_revisit_alias"))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -671,7 +674,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_alias")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -719,7 +722,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermTargetRefreshTest do
     refute branch(artifact, "derived_score_term_pressure_score_gap:unrouted_downlink")
     refute branch(artifact, "derived_score_term_pressure_score_gap:unrouted_target")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

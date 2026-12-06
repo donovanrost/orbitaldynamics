@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.RealizedStateSnapshot
   alias OrbitalDynamics.Schema
@@ -10,19 +10,19 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
   @row_source @source <> ".activities"
 
   setup_all do
-    snapshot = read_json!("study_results/realized_state_snapshot_v1.json")
+    snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_realized_state_snapshot", snapshot)
 
     repair =
       Map.put(repair, "operator_review_package", OperatorReview.from_repair_artifact(repair))
 
     repair =
-      Map.put(repair, "cadence_import_manifest", CadenceImport.from_repair_artifact(repair))
+      Map.put(repair, "scheduler_handoff_manifest", HandoffManifest.from_repair_artifact(repair))
 
     expected_rows = RealizedStateSnapshot.source_rows(snapshot, @source)
 
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
     snapshot: snapshot,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     review_rows = source_review_rows(repair)
     import_rows = source_import_rows(repair)
@@ -59,9 +59,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
   end
 
   test "keeps additive review packages and source snapshots optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_snapshot_copy/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_snapshot_row?(row) do
             update_in(row, ["source_review_row"], &drop_snapshot_copy/1)
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source realized-state identity drift at every produced path", %{
@@ -96,11 +96,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -129,16 +129,16 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
          activity_provider_path("operator_review_package", review_index, false),
          "legacy_provider"
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].realized_activity",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].realized_activity",
        put_in(
          repair,
-         activity_provider_path("cadence_import_manifest", import_index, false),
+         activity_provider_path("scheduler_handoff_manifest", import_index, false),
          "legacy_provider"
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.realized_activity",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.realized_activity",
        put_in(
          repair,
-         activity_provider_path("cadence_import_manifest", import_index, true),
+         activity_provider_path("scheduler_handoff_manifest", import_index, true),
          "legacy_provider"
        )},
       {"$.operator_review_package.rows[#{review_index}].source_realized_state_snapshot",
@@ -147,10 +147,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
          snapshot_provider_path("operator_review_package", review_index, false),
          "legacy_provider"
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_realized_state_snapshot",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_realized_state_snapshot",
        put_in(
          repair,
-         snapshot_provider_path("cadence_import_manifest", import_index, true),
+         snapshot_provider_path("scheduler_handoff_manifest", import_index, true),
          "legacy_provider"
        )}
     ]
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &put_snapshot_provider_drift(&1, false))
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, &put_snapshot_provider_drift(&1, true))
       end)
 
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -191,12 +191,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_realized_state_snapshot",
        coordinated_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_realized_state_snapshot",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_realized_state_snapshot",
        coordinated_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_snapshot_row?/1)
+    Enum.filter(get_in(repair, ["scheduler_handoff_manifest", "rows"]), &source_snapshot_row?/1)
   end
 
   defp source_review_index(repair) do
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceRealizedStateSnapshotHandof
 
   defp source_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &source_snapshot_row?/1
     )
   end

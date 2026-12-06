@@ -165,8 +165,8 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
     {"invalid_realized_feedback_input_reason", "invalid_realized_feedback_input_reason"},
     {"invalid_realized_feedback_sections", "invalid_realized_feedback_sections"},
     {"unsupported_realized_status", "unsupported_realized_status"},
-    {"invalid_cadence_import", "invalid_cadence_import"},
-    {"invalid_cadence_import_reason", "invalid_cadence_import_reason"},
+    {"invalid_scheduler_handoff", "invalid_scheduler_handoff"},
+    {"invalid_scheduler_handoff_reason", "invalid_scheduler_handoff_reason"},
     {"planned_status", "planned_status"},
     {"realized_status", "realized_status"},
     {"status_transition", "status_transition"},
@@ -184,11 +184,11 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
     {"planned_target_id", "planned_target_id"},
     {"realized_target_id", "realized_target_id"},
     {"target_match_status", "target_match_status"},
-    {"cadence_import_status", "cadence_import_status"},
-    {"cadence_import_type", "cadence_import_type"},
-    {"cadence_import_id", "cadence_import_id"},
-    {"cadence_import_contract", "cadence_import_contract"},
-    {"has_cadence_import", "has_cadence_import"},
+    {"scheduler_handoff_status", "scheduler_handoff_status"},
+    {"scheduler_handoff_type", "scheduler_handoff_type"},
+    {"scheduler_handoff_id", "scheduler_handoff_id"},
+    {"scheduler_handoff_contract", "scheduler_handoff_contract"},
+    {"has_scheduler_handoff", "has_scheduler_handoff"},
     {"command_authority_status", "command_authority_status"},
     {"planned_command_authority_status", "planned_command_authority_status"},
     {"realized_command_authority_status", "realized_command_authority_status"},
@@ -243,8 +243,8 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
                                               "invalid_realized_feedback_input_reason",
                                               "invalid_realized_feedback_sections",
                                               "unsupported_realized_status",
-                                              "invalid_cadence_import",
-                                              "invalid_cadence_import_reason",
+                                              "invalid_scheduler_handoff",
+                                              "invalid_scheduler_handoff_reason",
                                               "planned_status",
                                               "realized_status",
                                               "status_transition",
@@ -262,11 +262,11 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
                                               "planned_target_id",
                                               "realized_target_id",
                                               "target_match_status",
-                                              "cadence_import_status",
-                                              "cadence_import_type",
-                                              "cadence_import_id",
-                                              "cadence_import_contract",
-                                              "has_cadence_import",
+                                              "scheduler_handoff_status",
+                                              "scheduler_handoff_type",
+                                              "scheduler_handoff_id",
+                                              "scheduler_handoff_contract",
+                                              "has_scheduler_handoff",
                                               "command_authority_status",
                                               "planned_command_authority_status",
                                               "realized_command_authority_status",
@@ -332,13 +332,13 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
 
   def validate_risk_explanation_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_risk_explanation_matches(
+  def validate_scheduler_handoff_source_review_risk_explanation_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if risk_explanation_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -350,7 +350,8 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_risk_explanation_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_risk_explanation_matches(issues, _path, _row),
+    do: issues
 
   def validate_realized_feedback_matches_source(
         issues,
@@ -373,13 +374,13 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
 
   def validate_realized_feedback_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_realized_feedback_matches(
+  def validate_scheduler_handoff_source_review_realized_feedback_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if realized_feedback_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -391,7 +392,8 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_realized_feedback_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_realized_feedback_matches(issues, _path, _row),
+    do: issues
 
   def risk_explanation_handoff_row?(row) do
     Map.get(row, "review_type") == "risk_explanation" or
@@ -418,7 +420,7 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
     end)
   end
 
-  defp validate_cadence_source_review_pairs(
+  defp validate_scheduler_handoff_source_review_pairs(
          issues,
          path,
          row,
@@ -433,7 +435,7 @@ defmodule OrbitalDynamics.Contracts.RiskFeedbackHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{source_field}",
-            "must match #{row_field} on Cadence import row"
+            "must match #{row_field} on scheduler handoff row"
           )
           | acc
         ]

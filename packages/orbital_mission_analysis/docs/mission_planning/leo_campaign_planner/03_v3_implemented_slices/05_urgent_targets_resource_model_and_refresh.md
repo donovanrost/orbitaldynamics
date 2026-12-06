@@ -21,7 +21,7 @@ Candidate refresh also applies thin availability and margin filters:
 unavailable payload suppresses observation candidates, unavailable antennas and
 unavailable ground stations suppress downlink candidates, configured fuel,
 power, storage, and downlink margin thresholds can suppress candidates, and
-`resource_filter_report.v1` / `contact_filter_report.v1` record the suppressed
+`resource_filter_report.v2` / `contact_filter_report.v2` record the suppressed
 candidate IDs and reasons. Duplicate suppressed candidate IDs are disambiguated
 with deterministic suffixes while preserving `base_candidate_id` for
 review/import traceability. Candidate diffing also matches duplicate candidate
@@ -113,7 +113,7 @@ candidate-diff review/import gates without marking the candidate invalidated.
 regressions. `freshness_report.v1` records accepted snapshot age,
 remaining-horizon start offset, policy thresholds, and whether the refresh is
 current, stale, or not fully evaluable. The same artifact now carries a nested
-`contact_allocation_report.v1` over refreshed contact candidates so generated
+`contact_allocation_report.v2` over refreshed contact candidates so generated
 branch refreshes preserve deterministic allocated/deferred contact semantics,
 including direct command and tracking station windows, without reserving
 provider time or mutating schedules.
@@ -126,7 +126,7 @@ into ground-network intervals before branch-local candidate refresh. Derived
 station outage, reservation, and reduced-capacity branches then carry provider
 provenance and trust-boundary evidence into generated contact filtering without
 calling provider APIs or reserving station time. Prior station-calendar,
-operator-review, and Cadence-import station availability evidence is normalized
+operator-review, and scheduler-handoff station availability evidence is normalized
 for case, whitespace, hyphen, atom, and outage/down/offline variants before V3
 branch-event typing, so provider-shaped `Reserved` or `Reduced Capacity` rows
 replay the same branch-local refresh as canonical planner rows. Catalog-only ground-station
@@ -135,11 +135,11 @@ event interval exists for the same station, so declared provider trust remains
 declared in contact-filter review evidence. Suppressed-contact rows flatten the
 applied provider entry ID as `station_calendar_entry_id`, including provider
 rows that only supplied `id` or nested the provider ID under
-`source_station_calendar_entry`, so Cadence-facing queues can route by stable
+`source_station_calendar_entry`, so scheduler-facing queues can route by stable
 calendar entry without reopening nested source evidence, even when the contact
 itself is malformed and routed to invalid-input review.
-Strategy-level `operator_review_package.v1` rows lift those branch-local
-allocation rows out of nested repair results, so Cadence-facing review queues
+Strategy-level `operator_review_package.v2` rows lift those branch-local
+allocation rows out of nested repair results, so scheduler-facing review queues
 can see allocated, deferred, and blocked contact decisions alongside branch
 comparison rows. Branch-comparison rows also flatten repaired link-capacity
 requirement evidence, including selected capacity, required downlink demand,
@@ -148,7 +148,7 @@ status, so strategy review does not need to unpack nested branch repair artifact
 to see downlink-capacity risk. They also flatten
 repaired constraint counts/statuses, so inherited planner-local constraint
 violations remain visible at the strategy comparison boundary.
-contact/resource suppressions. Branch-local `resource_projection_report.v1`
+contact/resource suppressions. Branch-local `resource_projection_report.v2`
 rows are lifted into the same `resource_projection_review` row shape used by
 standalone projection reports, preserving branch ID, first pressure activity,
 storage-limited downlink utilization, and unused downlink capacity.

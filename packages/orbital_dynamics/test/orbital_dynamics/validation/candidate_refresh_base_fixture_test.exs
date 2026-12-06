@@ -14,11 +14,11 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
     ]
 
   test "verifies curated candidate refresh artifact reference fixtures" do
-    fixture_id = "fixture.artifact.candidate_refresh.v1"
+    fixture_id = "fixture.artifact.candidate_refresh.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_fixture()
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
     assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
 
     stale_validation_level =
       put_in(
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
 
     assert {:error, stale_validation_level_report} =
              Schema.validate_artifact(stale_validation_level,
-               schema_contract: "candidate_refresh.v1"
+               schema_contract: "candidate_refresh.v2"
              )
 
     assert Enum.any?(
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_resource_provenance_fixture()
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
            ]) == ["antenna_unavailable", "payload_unavailable"]
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
 
     stale_resource_pressure_count =
       put_in(
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshBaseFixtureTest do
 
     assert {:error, stale_resource_pressure_report} =
              Schema.validate_artifact(stale_resource_pressure_count,
-               schema_contract: "candidate_refresh.v1"
+               schema_contract: "candidate_refresh.v2"
              )
 
     assert Enum.any?(

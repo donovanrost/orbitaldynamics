@@ -12,7 +12,7 @@
 
 - [`level5_workflow.md`](../level5_workflow.md) is the supported V1/V2/V3 Level 5 workflow index. Its checked JSON block pins existing `study.run` and `campaign.run` tasks and argv, all direct and referenced inputs, output contracts and versions, capability discovery, schema policy versions, deterministic run/generated timestamps where supported, and actionable failure remediation.
 - The focused workflow test parses that JSON block, validates every link, task, input, live capability/schema version, and expected contract, then runs V1 study, V2 repair, and V3 strategy synchronously into one temporary output root without changing checked fixtures.
-- The same permanent proof builds an opt-in hard-eligibility V3 strategy and verifies identical full-artifact/direct-manifest `CadenceImport.dry_run/3` conformance, idempotency, source identity, and immutable authority evidence through an exact no-write test adapter. No new CLI or production executor is introduced.
+- The same permanent proof builds an opt-in hard-eligibility V3 strategy and verifies identical full-artifact/direct-manifest `Cadence.dry_run/3` conformance, idempotency, source identity, and immutable authority evidence through an exact no-write test adapter. No new CLI or production executor is introduced.
 
 ### Campaign lint and run tasks
 
@@ -39,43 +39,43 @@
   - lint-task and schema export command metadata,
   - executable validator metadata,
   - supported output/propagator/objective lists,
-  - and a first-class `study_manifest_lint.v1` report contract that preserves `manifest_schema_contract: study_manifest.v1` for the manifest being checked.
+  - and a first-class `study_manifest_lint.v1` report contract that preserves `manifest_schema_contract: study_manifest.v2` for the manifest being checked.
 - **`mix orbital.study.lint --output`** — writes the same report for preflight automation.
 - **`mix orbital_dynamics.manifest.reference --format json`** — provides a compact manifest field reference derived from the exported JSON Schema.
 - **`mix orbital_dynamics.manifest.reference --output`** — writes that reference for docs and import-gate automation.
-- The generated reference is now lintable as `manifest_field_reference.v1` while preserving `schema_contract: study_manifest.v1` as the schema being described.
+- The generated reference is now lintable as `manifest_field_reference.v1` while preserving `schema_contract: study_manifest.v2` as the schema being described.
 
 ### Operator-review package provenance
 
-- The `operator_review_package.v1` schema now exposes package-level provenance fields for source plans, repairs, strategies, nested source provenance, and candidate-source handoff metadata, with stable-ID validation for the identifier fields.
-- Operator-review package rows and Cadence import manifest rows now reject duplicate row IDs during executable validation, so review/import queues have stable row identities, not just stable ID shapes.
+- The `operator_review_package.v2` schema now exposes package-level provenance fields for source plans, repairs, strategies, nested source provenance, and candidate-source handoff metadata, with stable-ID validation for the identifier fields.
+- Operator-review package rows and scheduler handoff manifest rows now reject duplicate row IDs during executable validation, so review/import queues have stable row identities, not just stable ID shapes.
 
-### Cadence import contracts and provenance
+### scheduler handoff contracts and provenance
 
-- Cadence import capability metadata declares the `record_preserved_executed_activity` action that plan-delta imports emit for already-executed timeline preservation, so adapter implementations can rely on the advertised action list.
-- Every advertised Cadence import supported-source contract now has an executable fixture compatibility check that builds and validates an import manifest, including:
+- scheduler handoff capability metadata declares the `record_preserved_executed_activity` action that plan-delta imports emit for already-executed timeline preservation, so adapter implementations can rely on the advertised action list.
+- Every advertised scheduler handoff supported-source contract now has an executable fixture compatibility check that builds and validates an import manifest, including:
   - checked-in result-artifact wrappers for V1 campaign and candidate-refresh outputs,
-  - standalone proposed-contact rows inferred from their nested Cadence import contract,
+  - standalone proposed-contact rows inferred from their nested scheduler handoff contract,
   - and JSON-decoded null values normalized before review/import rows are validated.
-- Cadence import rows that embed `source_review_row` now:
+- scheduler handoff rows that embed `source_review_row` now:
   - validate and export JSON Schema coverage for the embedded row's `id`, `review_type`, and `action`,
   - require dependent `source_review_type` and `source_review_action` adapter fields in the exported schema,
   - and validate that `source_review_row_id`, `source_review_type`, and `source_review_action` match those embedded values.
 - Import-manifest generators populate `source_review_action` from the embedded review row's `action` before falling back to generic `required_operator_action`, preserving the import-to-review join without requiring Cadence adapters to trust duplicated fields blindly.
 
-### Cadence import trust boundaries
+### scheduler handoff trust boundaries
 
-- Cadence import manifest rows, operator-review rows, and operational timeline rows that declare provider, adapter, or adapter-version metadata now require a direct `cadence_import_trust_boundary` or `cadence_import_provenance.trust_boundary` in both executable validation and exported JSON Schema coverage.
+- scheduler handoff manifest rows, operator-review rows, and operational timeline rows that declare provider, adapter, or adapter-version metadata now require a direct `scheduler_handoff_trust_boundary` or `scheduler_handoff_provenance.trust_boundary` in both executable validation and exported JSON Schema coverage.
 - The same adapter trust-boundary condition is exposed in executable validation and exported nested JSON Schema for:
-  - planned/candidate activity `cadence_import` objects,
-  - proposed-contact `cadence_import` objects,
-  - optional contact-intent and realized-activity `cadence_import` objects,
-  - plus plan-delta nested planned activity and reusable activity-context `cadence_import` objects.
-- Operational timeline rows and V2 plan-delta activity contexts preserve malformed non-object Cadence import context as explicit invalid import evidence, instead of letting nested adapter metadata crash normalization before schema validation.
+  - planned/candidate activity `scheduler_handoff` objects,
+  - proposed-contact `scheduler_handoff` objects,
+  - optional contact-intent and realized-activity `scheduler_handoff` objects,
+  - plus plan-delta nested planned activity and reusable activity-context `scheduler_handoff` objects.
+- Operational timeline rows and V2 plan-delta activity contexts preserve malformed non-object scheduler handoff context as explicit invalid import evidence, instead of letting nested adapter metadata crash normalization before schema validation.
 
 ### Manifest schema nested coverage
 
-The `study_manifest.v1` JSON Schema export includes nested coverage for:
+The `study_manifest.v2` JSON Schema export includes nested coverage for:
 
 - candidate-refresh accepted planning-state artifacts,
 - simple orbit-data rows,
@@ -125,7 +125,7 @@ The `study_manifest.v1` JSON Schema export includes nested coverage for:
 
 ### Schema-validation report behavior
 
-- Standalone schema-validation batch reports now normalize failing nested reports into typed operator-review and Cadence import validation gates while preserving the batch entry path.
+- Standalone schema-validation batch reports now normalize failing nested reports into typed operator-review and scheduler handoff validation gates while preserving the batch entry path.
 - Executable validation now enforces validation-report and batch-report summary counts plus validated schema versions as integers, and derives standalone validation-report status/counts from issue/remediation rows.
 - Schema-validation reports now emit remediation categories for:
   - missing required fields,
@@ -141,12 +141,12 @@ The `study_manifest.v1` JSON Schema export includes nested coverage for:
 ### Top-level facades
 
 - **`OrbitalDynamics.validate_artifact/2`**, **`OrbitalDynamics.schema_validation_report/2`**, **`OrbitalDynamics.artifact_json_schema/1`**, and **`OrbitalDynamics.artifact_json_schema_bundle/0`** facades expose the same validation and compatibility-schema boundary for application callers.
-- Standalone schema-validation reports now normalize into `schema_validation_review` operator-review rows and `review_schema_validation` Cadence import gates with `schema_validation_gate=artifact_contract_validation`, gate status, and issue count, while preserving issue, remediation, and full source-report context for adapter queues.
+- Standalone schema-validation reports now normalize into `schema_validation_review` operator-review rows and `review_schema_validation` scheduler handoff gates with `schema_validation_gate=artifact_contract_validation`, gate status, and issue count, while preserving issue, remediation, and full source-report context for adapter queues.
 
 ### Capability and dependency discovery
 
 - **`OrbitalDynamics.capability_catalog/0`** exposes through one public discovery point the declared:
-  - analysis, planning, operations including Cadence import manifests,
+  - analysis, planning, operations including scheduler handoff manifests,
   - all scalar/Nx/EXLA propagator capability records,
   - deterministic search generator capabilities,
   - artifact-metric constraint capabilities,

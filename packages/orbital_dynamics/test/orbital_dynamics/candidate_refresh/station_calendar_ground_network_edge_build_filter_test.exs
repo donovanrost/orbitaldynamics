@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
     assert downlink["station_calendar_ambiguous_entry_count"] == 2
     assert downlink["station_calendar_overlap_availabilities"] == ["reduced_capacity"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
 
     assert artifact["contact_filter_report"]["suppressed_candidate_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
 
     assert artifact["contact_filter_report"]["suppressed_candidate_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
              ]
            } = artifact["contact_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
              &(&1["rule_id"] == "reserved_station_contact_review")
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -314,7 +314,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
     assert [source_overlap] = downlink["source_station_calendar_overlaps"]
     assert source_overlap["id"] == "equator_capacity"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -346,7 +346,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
     assert downlink["throughput_model"]["declared_station_capacity_fraction"] == 0.5
     assert artifact["contact_filter_report"]["suppressed_candidate_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -385,7 +385,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
 
     assert artifact["contact_filter_report"]["suppressed_candidate_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -414,7 +414,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarGroundNetworkEdgeBuild
     refute Map.has_key?(downlink, "station_calendar_entry_id")
     assert artifact["contact_filter_report"]["suppressed_candidate_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

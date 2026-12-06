@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
              "window:leo_1:ground_station_access:equator_prime:2"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(left)
   end
 
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
 
     assert [
              %{
-               "schema_contract" => "contact_intent.v1",
+               "schema_contract" => "contact_intent.v2",
                "activity_id" => "leo_1_downlink_equator_prime_1",
                "direction" => "downlink",
                "approval_status" => "operator_review_required",
@@ -77,14 +77,14 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
                  }
                ],
                "policy_decision" => %{
-                 "schema_contract" => "policy_decision.v1",
+                 "schema_contract" => "policy_decision.v2",
                  "policy_bundle_id" => "command_contact_authority_v1",
                  "classification" => "operator_review_required"
                }
              }
            ] = artifact["contact_intents"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -170,7 +170,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
 
     assert length(Enum.uniq(refresh_ids)) == 6
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(with_feedback)
   end
 
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
     assert numeric["current_epoch_s"] == 42.5
     assert string["current_epoch_s"] == 42.5
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(string)
   end
 
@@ -240,7 +240,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
 
     assert artifact["assumptions"]["outputs"] == ["access_windows", "eclipses"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
 
     assert artifact["provenance"]["git_revision"] == "abc123"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -527,8 +527,8 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
-    assert artifact["schema_contract"] == "candidate_refresh.v1"
-    assert artifact["planner"] == "candidate_refresh.v1"
+    assert artifact["schema_contract"] == "candidate_refresh.v2"
+    assert artifact["planner"] == "candidate_refresh.v2"
     assert artifact["snapshot_id"] == "ops-state-1"
     assert artifact["current_epoch_s"] == 0.0
     assert "requires_precomputed_refreshed_event_results" in artifact["model_limits"]
@@ -631,7 +631,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
 
     assert [
              %{
-               "schema_contract" => "contact_intent.v1",
+               "schema_contract" => "contact_intent.v2",
                "activity_id" => "leo_1_downlink_equator_prime_1",
                "direction" => "downlink"
              }
@@ -752,7 +752,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildIdentityTest do
     assert artifact["candidate_diff_report"]["source_window_lineage"] ==
              artifact["source_window_lineage"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

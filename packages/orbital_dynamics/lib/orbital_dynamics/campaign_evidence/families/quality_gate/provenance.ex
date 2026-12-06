@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance do
   @counts ~w(
     gate_count passed_gate_count review_gate_count analysis_gate_count blocked_gate_count
     non_passed_gate_count ready_for_import_count manifest_review_required_count
-    blocked_import_count missing_import_count invalid_cadence_import_count
+    blocked_import_count missing_import_count invalid_scheduler_handoff_count
     operator_training_requirement_count source_readiness_report_count
     resource_availability_pressure_count
   )
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance do
     readiness_level_counts import_classification_counts status_counts analysis_mode_counts
     gate_status_counts gate_classification_counts freshness_status_counts
     schema_validation_status_counts operator_training_requirement_counts import_status_counts
-    cadence_import_status_counts source_summary_model_counts
+    scheduler_handoff_status_counts source_summary_model_counts
     source_summary_schema_contract_counts source_artifact_type_counts
     quality_gate_row_ids_by_status quality_gate_ids_by_status
     quality_gate_row_ids_by_classification quality_gate_ids_by_classification
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance do
     failed_schema_validation_quality_gate_row_ids schema_validation_gate_ids
     operator_training_requirement_ids required_operator_roles required_training_ids
     required_certification_ids required_qualification_ids review_only_quality_gate_row_ids
-    operator_training_gate_ids import_status_ids cadence_import_status_ids passed_gate_ids
+    operator_training_gate_ids import_status_ids scheduler_handoff_status_ids passed_gate_ids
     review_required_gate_ids analysis_only_gate_ids blocked_gate_ids non_passed_gate_ids
     non_passed_quality_gate_row_ids stale_or_unknown_freshness_quality_gate_row_ids
     import_preparation_quality_gate_row_ids blocked_import_quality_gate_row_ids
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance do
       key: @key,
       name: "quality_gate",
       replay: %{
-        contract: "quality_gate_report.v1",
+        contract: "quality_gate_report.v2",
         steps:
           [
             {:copy,
@@ -84,8 +84,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance do
              [
                {:positive_sum,
                 ~w(manifest_review_required_count missing_import_count blocked_import_count
-                   invalid_cadence_import_count)},
-               {:any_nonempty_map, ~w(import_status_counts cadence_import_status_counts)}
+                   invalid_scheduler_handoff_count)},
+               {:any_nonempty_map, ~w(import_status_counts scheduler_handoff_status_counts)}
              ]},
             {"branch_local_resource_pressure",
              [
@@ -120,13 +120,13 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance do
     counts =
       ~w(gate_count passed_gate_count review_gate_count analysis_gate_count blocked_gate_count
          ready_for_import_count manifest_review_required_count blocked_import_count
-         missing_import_count invalid_cadence_import_count resource_availability_pressure_count
+         missing_import_count invalid_scheduler_handoff_count resource_availability_pressure_count
          source_readiness_report_count)
 
     count_maps =
       ~w(readiness_level_counts import_classification_counts status_counts analysis_mode_counts
          gate_status_counts gate_classification_counts freshness_status_counts
-         schema_validation_status_counts import_status_counts cadence_import_status_counts
+         schema_validation_status_counts import_status_counts scheduler_handoff_status_counts
          source_summary_model_counts source_summary_schema_contract_counts
          source_artifact_type_counts adapter_boundary_status_counts
          resource_availability_reason_counts station_availability_reason_counts
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Provenance do
     lists =
       ~w(freshness_status_ids schema_validation_status_ids
          failed_schema_validation_quality_gate_row_ids schema_validation_gate_ids
-         import_status_ids cadence_import_status_ids
+         import_status_ids scheduler_handoff_status_ids
          stale_or_unknown_freshness_quality_gate_row_ids import_preparation_quality_gate_row_ids
          blocked_import_quality_gate_row_ids import_readiness_gate_ids
          resource_availability_reason_ids station_availability_reason_ids

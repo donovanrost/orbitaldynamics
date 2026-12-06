@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ResourceProjectionSourceReports do
       if Enum.any?(source_report_payload_keys(), &Map.has_key?(artifact, &1)) do
         [
           artifact
-          |> Map.put_new("schema_contract", "result_artifact.v1")
+          |> Map.put_new("schema_contract", "result_artifact.v2")
           |> Map.put_new("artifact_type", "mission_state_result_artifact")
         ]
       else

@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionCandidateSourceRepl
 
   test "candidate rejection replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "candidate_rejection_report" => %{
-              "contract" => "candidate_rejection_report.v1",
+              "contract" => "candidate_rejection_report.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionCandidateSourceRepl
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.candidate_rejection_report"
 
-    assert summary["contract"] == "candidate_rejection_report.v1"
+    assert summary["contract"] == "candidate_rejection_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
 
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionCandidateSourceRepl
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "candidate_rejection_report" => %{
-            "contract" => "candidate_rejection_report.v1",
+            "contract" => "candidate_rejection_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionCandidateSourceRepl
 
   test "candidate rejection replay falls back when branch summary is empty" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{"candidate_rejection_report" => %{}}
@@ -138,7 +138,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionCandidateSourceRepl
       "provenance" => %{
         "source_reports" => %{
           "candidate_rejection_report" => %{
-            "contract" => "candidate_rejection_report.v1",
+            "contract" => "candidate_rejection_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["provenance.source_reports.candidate_rejection_report"],
@@ -168,12 +168,12 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionCandidateSourceRepl
 
   test "candidate rejection replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "candidate_rejection_report" => %{
-              "contract" => "candidate_rejection_report.v1",
+              "contract" => "candidate_rejection_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_candidate_rejection_report"
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionCandidateSourceRepl
       "provenance" => %{
         "source_reports" => %{
           "candidate_rejection_report" => %{
-            "contract" => "candidate_rejection_report.v1",
+            "contract" => "candidate_rejection_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["provenance.source_reports.candidate_rejection_report"],

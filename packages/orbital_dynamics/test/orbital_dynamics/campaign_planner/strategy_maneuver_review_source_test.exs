@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
           }
         ],
         "source_maneuver_review_report" => %{
-          "schema_contract" => "maneuver_review_report.v1",
+          "schema_contract" => "maneuver_review_report.v2",
           "model" => "artifact_only_maneuver_review_report",
           "source" => "maneuver_recommendation.v1",
           "maneuver_count" => 1,
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.maneuver_review_report.rows" and
-                 &1["source_report_contract"] == "maneuver_review_report.v1" and
+                 &1["source_report_contract"] == "maneuver_review_report.v2" and
                  &1["source_report_row_count"] == 2 and
                  &1["weighted_feedback_row_count"] == 2 and
                  &1["feedback_weight_sources"] == ["operator_sample_size"] and
@@ -125,13 +125,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
              "feedback_scope" => "activity"
            } = List.first(uncertainty_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives maneuver success feedback from mission-state maneuver review reports" do
     maneuver_review_report = %{
-      "schema_contract" => "maneuver_review_report.v1",
+      "schema_contract" => "maneuver_review_report.v2",
       "model" => "artifact_only_maneuver_review_report",
       "source" => "cadence.live_maneuver_review",
       "maneuver_count" => 1,
@@ -200,7 +200,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
              artifact["operational_feedback_provenance"]["sources"],
              &(&1["source"] == "mission_state.maneuver_review_report.rows" and
                  &1["source_report_paths"] == ["mission_state.source_maneuver_review_report"] and
-                 &1["source_report_contract"] == "maneuver_review_report.v1" and
+                 &1["source_report_contract"] == "maneuver_review_report.v2" and
                  &1["weighted_feedback_row_count"] == 1 and
                  &1["source_execution_uncertainty_declared_count"] == 1)
            )
@@ -228,7 +228,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
              "source_maneuver_review_report_paths"
            ]) == ["mission_state.source_maneuver_review_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -250,7 +250,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
     }
 
     maneuver_review_report = %{
-      "schema_contract" => "maneuver_review_report.v1",
+      "schema_contract" => "maneuver_review_report.v2",
       "model" => "artifact_only_maneuver_review_report",
       "source" => "result_set_artifact.maneuver_recommendations",
       "maneuver_count" => 1,
@@ -291,7 +291,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
           }
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "maneuver_result_artifact",
           "maneuver_review_report" => maneuver_review_report,
           "maneuver_recommendations" => [recommendation]
@@ -313,7 +313,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.maneuver_review_report.rows" and
-                 &1["source_report_contract"] == "maneuver_review_report.v1" and
+                 &1["source_report_contract"] == "maneuver_review_report.v2" and
                  &1["source_report_count"] == 1 and
                  &1["source_report_paths"] == [
                    "prior_plan.source_result_artifact.maneuver_review_report"
@@ -334,7 +334,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyManeuverReviewSourceTest do
              "feedback_scope" => "activity"
            } = List.first(maneuver_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

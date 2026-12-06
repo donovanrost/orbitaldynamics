@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_evidence =
@@ -165,7 +165,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
     assert {:ok, %{"schema_contract" => "objective_satisfaction_report.v1"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_evidence =
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_evidence =
@@ -264,7 +264,7 @@ defmodule OrbitalDynamics.OperatorReview.OptimizationReviewTest do
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_evidence =

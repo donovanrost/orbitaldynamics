@@ -15,13 +15,13 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApproval do
   def policy_decision_package(decision) do
     {rows, source_artifact_id, provenance} = policy_decision_package_input(decision)
 
-    build_package(rows, "policy_decision.v1", source_artifact_id, provenance)
+    build_package(rows, "policy_decision.v2", source_artifact_id, provenance)
   end
 
   def approval_requirement_package(requirement) do
     {rows, source_artifact_id, provenance} = approval_requirement_package_input(requirement)
 
-    build_package(rows, "approval_requirement.v1", source_artifact_id, provenance)
+    build_package(rows, "approval_requirement.v2", source_artifact_id, provenance)
   end
 
   def policy_decision_package_input(decision) do

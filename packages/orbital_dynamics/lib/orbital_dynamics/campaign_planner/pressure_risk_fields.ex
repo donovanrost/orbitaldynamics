@@ -109,10 +109,10 @@ defmodule OrbitalDynamics.CampaignPlanner.PressureRiskFields do
       operator_training_requirement_counts required_operator_roles required_training_ids
       required_certification_ids required_qualification_ids import_readiness_row_count
       ready_for_import_count manifest_review_required_count blocked_import_count
-      missing_import_count invalid_cadence_import_count current_freshness_count
+      missing_import_count invalid_scheduler_handoff_count current_freshness_count
       stale_freshness_count unknown_freshness_count freshness_status_counts
       freshness_status_ids import_status_counts import_status_ids
-      cadence_import_status_counts cadence_import_status_ids freshness_review_required
+      scheduler_handoff_status_counts scheduler_handoff_status_ids freshness_review_required
       import_preparation_required import_blocked
       stale_or_unknown_freshness_quality_gate_row_ids
       import_preparation_quality_gate_row_ids blocked_import_quality_gate_row_ids
@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PressureRiskFields do
       observation_feedback_count station_throughput_feedback_count input_keys
       operational_kind_counts activity_id_counts activity_status_counts
       approval_status_counts required_operator_action_counts
-      cadence_import_status_counts timeline_integrity_issue_count
+      scheduler_handoff_status_counts timeline_integrity_issue_count
       dependency_integrity_issue_count exclusivity_integrity_issue_count
       timeline_integrity_issue_type_counts station_reservation_evidence_row_count
       station_reservation_expiration_evidence_row_count trust_boundary_status
@@ -175,10 +175,10 @@ defmodule OrbitalDynamics.CampaignPlanner.PressureRiskFields do
       operator_training_requirement_counts required_operator_roles required_training_ids
       required_certification_ids required_qualification_ids import_readiness_row_count
       ready_for_import_count manifest_review_required_count blocked_import_count
-      missing_import_count invalid_cadence_import_count current_freshness_count
+      missing_import_count invalid_scheduler_handoff_count current_freshness_count
       stale_freshness_count unknown_freshness_count freshness_status_counts
       freshness_status_ids import_status_counts import_status_ids
-      cadence_import_status_counts cadence_import_status_ids freshness_review_required
+      scheduler_handoff_status_counts scheduler_handoff_status_ids freshness_review_required
       import_preparation_required import_blocked
       stale_or_unknown_freshness_quality_gate_row_ids
       import_preparation_quality_gate_row_ids blocked_import_quality_gate_row_ids
@@ -243,7 +243,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PressureRiskFields do
       station_reservation_hold_import_status_counts
       station_reservation_hold_required_import_action_counts
       station_reservation_hold_import_execution_boundary
-      station_reservation_hold_provider_write station_reservation_hold_cadence_write
+      station_reservation_hold_provider_write station_reservation_hold_scheduler_write
       station_reservation_hold_reservation_acceptance
       source_station_reservation_hold_import_readiness_summary derivation_reasons
       feedback_source feedback_scope trust_boundary
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PressureRiskFields do
     timeline_feedback: ~w(
       contract source_report_count source_report_row_count source_report_paths
       input_keys status_counts feedback_kind_counts match_strategy_counts
-      activity_id_counts cadence_import_status_counts
+      activity_id_counts scheduler_handoff_status_counts
       station_reservation_evidence_row_count
       station_reservation_expiration_evidence_row_count trust_boundary_status
       trust_boundaries branch_local_feedback_input_pressure

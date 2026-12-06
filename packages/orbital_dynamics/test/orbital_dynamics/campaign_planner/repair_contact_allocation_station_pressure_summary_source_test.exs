@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationStationPressure
 
   test "resolves source, collected, and canonical station-pressure summaries" do
     summary = %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "station_pressure_review_contact_count" => 1
     }
 

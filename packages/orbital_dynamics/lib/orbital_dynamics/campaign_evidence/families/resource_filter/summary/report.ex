@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ResourceFilter.Summary.Repor
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Values read from one `resource_filter_report.v1`: its counts, invalid inputs and
+  # Values read from one `resource_filter_report.v2`: its counts, invalid inputs and
   # trust boundaries, and the suppressed candidates grouped by reason, spacecraft,
   # resource, blocking dimension and direction. A suppressed candidate row also
   # stands for the source contacts it carries; reports whose rows give no pairs fall

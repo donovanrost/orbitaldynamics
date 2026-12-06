@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairObjectiveTradeoffHandoffContra
       when is_list(tradeoffs) do
     issues
     |> validate_operator_review_handoff(artifact, tradeoffs)
-    |> validate_cadence_handoff(artifact, tradeoffs)
+    |> validate_scheduler_handoff_fields(artifact, tradeoffs)
   end
 
   def validate(issues, _artifact), do: issues
@@ -48,29 +48,29 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairObjectiveTradeoffHandoffContra
 
   defp validate_operator_review_handoff(issues, _artifact, _tradeoffs), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          tradeoffs
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_tradeoff_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_tradeoff_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(tradeoffs),
       "must contain one Repair objective-tradeoff import row per enclosing report row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       List.duplicate(@repair_tradeoff_source, length(tradeoffs)),
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair objective-tradeoff family"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       tradeoffs,
       [
@@ -81,14 +81,14 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairObjectiveTradeoffHandoffContra
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _tradeoffs), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _tradeoffs), do: issues
 
   defp operator_tradeoff_row?(row) do
     Map.get(row, "review_type") == "objective_tradeoff_review" and
       Map.get(row, "source") == @repair_tradeoff_source
   end
 
-  defp cadence_tradeoff_row?(row) do
+  defp scheduler_handoff_tradeoff_row?(row) do
     (Map.get(row, "source_review_type") == "objective_tradeoff_review" or
        Map.get(row, "import_action") == "review_objective_tradeoff") and
       Map.get(row, "source") == @repair_tradeoff_source

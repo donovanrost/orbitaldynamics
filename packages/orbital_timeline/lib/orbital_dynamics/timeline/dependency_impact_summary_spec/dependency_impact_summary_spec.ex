@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "timeline_dependency_impact_summary.v1",
+    contract: "timeline_dependency_impact_summary.v2",
     family: "timeline_dependency_impact_summary",
-    version: 1,
-    nested_contracts: ["timeline_diff_report.v1"]
+    version: 2,
+    nested_contracts: ["timeline_diff_report.v2"]
 
   schema_contract_field()
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummarySpec do
   )
 
   field(:validation_level, :string, required: true, const: "artifact_contract")
-  field(:source, :string, required: true, const: "timeline_diff_report.v1")
+  field(:source, :string, required: true, const: "timeline_diff_report.v2")
   field(:source_activity_count, :integer, required: true, min: 0)
   field(:replacement_activity_count, :integer, required: true, min: 0)
   field(:changed_source_activity_count, :integer, required: true, min: 0)

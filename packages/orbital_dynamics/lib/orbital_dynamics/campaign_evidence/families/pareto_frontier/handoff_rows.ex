@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ParetoFrontier.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a pareto frontier review row."
+  @moduledoc "The scheduler handoff manifest row of a pareto frontier review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 

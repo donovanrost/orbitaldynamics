@@ -89,13 +89,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateDiffSourceReportTest 
       |> Map.put("source_candidate_diff_report", direct_report)
       |> Map.put("candidate_diff_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "candidate_diff_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_candidate_diff_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_candidate_diff_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_candidate_diff_boundary"}
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateDiffSourceReportTest 
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -379,7 +379,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateDiffSourceReportTest 
              "source_wrapped_invalidated_candidate_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -583,22 +583,22 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCandidateDiffSourceReportTest 
              "budget_dropped_candidate_ids" => ["obs_semantic"]
            } =
              Enum.find(
-               get_in(artifact, ["cadence_import_manifest", "rows"]),
+               get_in(artifact, ["scheduler_handoff_manifest", "rows"]),
                &(&1["source_review_type"] == "approval_requirement" and
                    Map.get(&1, "candidate_diff") == observe_addition["repair"]["candidate_diff"])
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

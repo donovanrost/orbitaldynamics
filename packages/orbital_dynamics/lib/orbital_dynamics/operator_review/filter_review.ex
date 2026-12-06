@@ -9,13 +9,13 @@ defmodule OrbitalDynamics.OperatorReview.FilterReview do
   def contact_package(report) do
     {rows, source_artifact_id, provenance} = contact_package_input(report)
 
-    build_package(rows, "contact_filter_report.v1", source_artifact_id, provenance)
+    build_package(rows, "contact_filter_report.v2", source_artifact_id, provenance)
   end
 
   def resource_package(report) do
     {rows, source_artifact_id, provenance} = resource_package_input(report)
 
-    build_package(rows, "resource_filter_report.v1", source_artifact_id, provenance)
+    build_package(rows, "resource_filter_report.v2", source_artifact_id, provenance)
   end
 
   def contact_package_input(report) do
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.OperatorReview.FilterReview do
   end
 
   defp result_artifact_contact_filter_rows(
-         %{"schema_contract" => "contact_filter_report.v1"} = report,
+         %{"schema_contract" => "contact_filter_report.v2"} = report,
          source
        ) do
     source_contact_filter_report_rows(report, source)
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.OperatorReview.FilterReview do
     |> compact_map()
   end
 
-  defp resource_filter_summary?(%{"schema_contract" => "resource_filter_summary.v1"}),
+  defp resource_filter_summary?(%{"schema_contract" => "resource_filter_summary.v2"}),
     do: true
 
   defp resource_filter_summary?(_report), do: false
@@ -241,14 +241,14 @@ defmodule OrbitalDynamics.OperatorReview.FilterReview do
   end
 
   defp result_artifact_resource_filter_rows(
-         %{"schema_contract" => "resource_filter_report.v1"} = report,
+         %{"schema_contract" => "resource_filter_report.v2"} = report,
          source
        ) do
     source_resource_filter_report_rows(report, source)
   end
 
   defp result_artifact_resource_filter_rows(
-         %{"schema_contract" => "resource_filter_summary.v1"} = summary,
+         %{"schema_contract" => "resource_filter_summary.v2"} = summary,
          source
        ) do
     source_resource_filter_report_rows(summary, source)

@@ -7,14 +7,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
 
   alias OrbitalDynamics.Schema
 
-  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
   test "strategy derives communications refresh from operator review source rows" do
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "review_count" => 8,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -189,13 +189,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "provenance" => %{"trust_boundary" => "cadence_comms_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:resource_projection:leo_2",
+              "id" => "scheduler_handoff:resource_projection:leo_2",
               "import_action" => "review_resource_projection",
               "source_review_type" => "resource_projection_review",
               "approval_status" => "operator_review_required",
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               }
             },
             %{
-              "id" => "cadence_import:resource_projection:leo_flat_import",
+              "id" => "scheduler_handoff:resource_projection:leo_flat_import",
               "import_action" => "review_resource_projection",
               "source_review_type" => "resource_projection_review",
               "spacecraft_id" => "leo_flat_import",
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               "approval_status" => "operator_review_required"
             },
             %{
-              "id" => "cadence_import:resource_projection:leo_flat_import_thermal",
+              "id" => "scheduler_handoff:resource_projection:leo_flat_import_thermal",
               "import_action" => "review_resource_projection",
               "source_review_type" => "resource_projection_review",
               "spacecraft_id" => "leo_flat_import_thermal",
@@ -229,7 +229,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               "approval_status" => "operator_review_required"
             },
             %{
-              "id" => "cadence_import:resource_projection:leo_flat_import_payload",
+              "id" => "scheduler_handoff:resource_projection:leo_flat_import_payload",
               "import_action" => "review_resource_projection",
               "source_review_type" => "resource_projection_review",
               "spacecraft_id" => "leo_flat_import_payload",
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               "approval_status" => "operator_review_required"
             },
             %{
-              "id" => "cadence_import:resource_projection:leo_flat_import_activity_type",
+              "id" => "scheduler_handoff:resource_projection:leo_flat_import_activity_type",
               "import_action" => "review_resource_projection",
               "source_review_type" => "resource_projection_review",
               "spacecraft_id" => "leo_flat_import_activity_type",
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               "approval_status" => "operator_review_required"
             },
             %{
-              "id" => "cadence_import:link_capacity:deep_space_net",
+              "id" => "scheduler_handoff:link_capacity:deep_space_net",
               "import_action" => "review_link_capacity",
               "source_review_type" => "link_capacity_review",
               "approval_status" => "operator_review_required",
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               }
             },
             %{
-              "id" => "cadence_import:link_capacity:southern_pass",
+              "id" => "scheduler_handoff:link_capacity:southern_pass",
               "import_action" => "review_link_capacity",
               "source_review_type" => "link_capacity_review",
               "ground_station_id" => "southern_pass",
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               "downlink_requirement_status" => "shortfall"
             },
             %{
-              "id" => "cadence_import:contact_allocation:dl_import_deferred",
+              "id" => "scheduler_handoff:contact_allocation:dl_import_deferred",
               "import_action" => "review_contact_allocation",
               "source_review_type" => "contact_allocation_review",
               "approval_status" => "operator_review_required",
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               }
             },
             %{
-              "id" => "cadence_import:contact_allocation:dl_flat_import_allocation_deferred",
+              "id" => "scheduler_handoff:contact_allocation:dl_flat_import_allocation_deferred",
               "import_action" => "review_contact_allocation",
               "source_review_type" => "contact_allocation_review",
               "contact_id" => "dl_flat_import_allocation_deferred",
@@ -312,7 +312,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               "approval_status" => "operator_review_required"
             },
             %{
-              "id" => "cadence_import:contact_contention:dl_import_contention_deferred",
+              "id" => "scheduler_handoff:contact_contention:dl_import_contention_deferred",
               "import_action" => "review_contact_contention_resolution",
               "source_review_type" => "contact_contention_recommendation",
               "approval_status" => "operator_review_required",
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               }
             },
             %{
-              "id" => "cadence_import:contact_contention:dl_flat_import_contention_deferred",
+              "id" => "scheduler_handoff:contact_contention:dl_flat_import_contention_deferred",
               "import_action" => "review_contact_contention_resolution",
               "source_review_type" => "contact_contention_recommendation",
               "group_id" => "station:deep_space_net:contention:flat_import",
@@ -397,7 +397,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              &(&1["type"] == "resource_margin_pressure" and
                  &1["resource_field"] == "storage_margin" and
                  &1["feedback_source"] ==
-                   "prior_plan.cadence_import_manifest.rows.source_resource_projection" and
+                   "prior_plan.scheduler_handoff_manifest.rows.source_resource_projection" and
                  &1["trust_boundary"] == "cadence_comms_import_queue")
            )
 
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              &(&1["type"] == "resource_margin_pressure" and
                  &1["resource_field"] == "storage_margin" and
                  &1["feedback_source"] ==
-                   "prior_plan.cadence_import_manifest.rows.resource_projection_review" and
+                   "prior_plan.scheduler_handoff_manifest.rows.resource_projection_review" and
                  &1["trust_boundary"] == "cadence_comms_import_queue")
            )
 
@@ -456,7 +456,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
     assert flat_cadence_thermal_event["thermal_margin_c_threshold"] == 0.0
 
     assert flat_cadence_thermal_event["feedback_source"] ==
-             "prior_plan.cadence_import_manifest.rows.resource_projection_review"
+             "prior_plan.scheduler_handoff_manifest.rows.resource_projection_review"
 
     assert flat_cadence_thermal_event["trust_boundary"] == "cadence_comms_import_queue"
 
@@ -470,7 +470,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "payload_available" => false,
              "available" => false,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.resource_projection_review",
+               "prior_plan.scheduler_handoff_manifest.rows.resource_projection_review",
              "trust_boundary" => "cadence_comms_import_queue"
            } =
              Enum.find(
@@ -501,7 +501,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
                &(&1["type"] == "degraded_spacecraft")
              )
 
-    flat_cadence_activity_type_branch =
+    flat_handoff_activity_type_branch =
       branch(artifact, "derived_projected_resource_pressure_leo_flat_import_activity_type")
 
     assert %{
@@ -515,11 +515,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
                "projected_activity_type_incompatible_with_resource_summary"
              ],
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.resource_projection_review",
+               "prior_plan.scheduler_handoff_manifest.rows.resource_projection_review",
              "trust_boundary" => "cadence_comms_import_queue"
            } =
              Enum.find(
-               flat_cadence_activity_type_branch["events"],
+               flat_handoff_activity_type_branch["events"],
                &(&1["type"] == "degraded_spacecraft")
              )
 
@@ -542,7 +542,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "ground_station_id" => "deep_space_net",
              "required_downlink_mb" => 55.0,
              "selected_capacity_adjusted_throughput_mb" => 15.0,
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_link_capacity",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.source_link_capacity",
              "feedback_scope" => "link_capacity",
              "trust_boundary" => "cadence_comms_import_queue"
            } = List.first(cadence_link_branch["events"])
@@ -566,7 +567,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "ground_station_id" => "southern_pass",
              "required_downlink_mb" => 49.0,
              "selected_capacity_adjusted_throughput_mb" => 19.0,
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.link_capacity_review",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.link_capacity_review",
              "feedback_scope" => "link_capacity",
              "trust_boundary" => "cadence_comms_import_queue"
            } = List.first(flat_cadence_link_branch["events"])
@@ -596,7 +598,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "contact_id" => "dl_import_deferred",
              "allocation_status" => "deferred",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_contact_allocation",
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_allocation",
              "feedback_scope" => "contact_allocation",
              "trust_boundary" => "cadence_comms_import_queue"
            } = List.first(cadence_allocation_branch["events"])
@@ -629,7 +631,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "contact_id" => "dl_flat_import_allocation_deferred",
              "allocation_status" => "deferred",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.contact_allocation_review",
+               "prior_plan.scheduler_handoff_manifest.rows.contact_allocation_review",
              "feedback_scope" => "contact_allocation",
              "trust_boundary" => "cadence_comms_import_queue"
            } = List.first(flat_cadence_allocation_branch["events"])
@@ -674,7 +676,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "required_downlink_mb" => 50.0,
              "contact_id" => "dl_import_contention_deferred",
              "selected_contact_id" => "dl_import_contention_selected",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_recommendation",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.source_recommendation",
              "feedback_scope" => "contact_contention_resolution",
              "trust_boundary" => "cadence_comms_import_queue"
            } = List.first(cadence_contention_branch["events"])
@@ -691,12 +694,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "contact_id" => "dl_flat_import_contention_deferred",
              "selected_contact_id" => "dl_flat_import_contention_selected",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.contact_contention_recommendation",
+               "prior_plan.scheduler_handoff_manifest.rows.contact_contention_recommendation",
              "feedback_scope" => "contact_contention_resolution",
              "trust_boundary" => "cadence_comms_import_queue"
            } = List.first(flat_cadence_contention_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -704,8 +707,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_repair.v2",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_repair.v3",
           "review_count" => 2,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -783,13 +786,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "campaign_repair.v2",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "campaign_repair.v3",
           "provenance" => %{"trust_boundary" => "cadence_filter_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:contact_suppression:dl_import_reserved",
+              "id" => "scheduler_handoff:contact_suppression:dl_import_reserved",
               "import_action" => "review_contact_suppression",
               "source_review_type" => "contact_suppression",
               "approval_status" => "operator_review_required",
@@ -810,7 +813,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               }
             },
             %{
-              "id" => "cadence_import:contact_suppression:dl_flat_import_reserved",
+              "id" => "scheduler_handoff:contact_suppression:dl_flat_import_reserved",
               "import_action" => "review_contact_suppression",
               "source_review_type" => "contact_suppression",
               "contact_id" => "dl_flat_import_reserved",
@@ -829,7 +832,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               "approval_status" => "operator_review_required"
             },
             %{
-              "id" => "cadence_import:resource_suppression:dl_import_antenna",
+              "id" => "scheduler_handoff:resource_suppression:dl_import_antenna",
               "import_action" => "review_resource_suppression",
               "source_review_type" => "resource_suppression",
               "approval_status" => "operator_review_required",
@@ -848,7 +851,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
               }
             },
             %{
-              "id" => "cadence_import:resource_suppression:dl_flat_import_antenna",
+              "id" => "scheduler_handoff:resource_suppression:dl_flat_import_antenna",
               "import_action" => "review_resource_suppression",
               "source_review_type" => "resource_suppression",
               "activity_id" => "dl_flat_import_antenna",
@@ -903,7 +906,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "station_reservation_id" => "reservation_beta",
              "station_reservation_match_status" => "unmatched_overlap",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_contact_suppression",
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_suppression",
              "feedback_scope" => "contact_filter",
              "trust_boundary" => "cadence_filter_import_queue"
            } = List.first(cadence_contact_branch["events"])
@@ -933,7 +936,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "contact_id" => "dl_flat_import_reserved",
              "station_reservation_id" => "reservation_flat_beta",
              "station_reservation_match_status" => "unmatched_overlap",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.contact_suppression",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.contact_suppression",
              "feedback_scope" => "contact_filter",
              "trust_boundary" => "cadence_filter_import_queue"
            } = List.first(flat_cadence_contact_branch["events"])
@@ -961,7 +965,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "available" => false,
              "source_activity_id" => "dl_import_antenna",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_resource_suppression",
+               "prior_plan.scheduler_handoff_manifest.rows.source_resource_suppression",
              "feedback_scope" => "resource_filter",
              "trust_boundary" => "cadence_filter_import_queue"
            } = List.first(cadence_resource_branch["events"])
@@ -990,7 +994,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "resource_field" => "antenna_available",
              "available" => false,
              "source_activity_id" => "dl_flat_import_antenna",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.resource_suppression",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.resource_suppression",
              "feedback_scope" => "resource_filter",
              "trust_boundary" => "cadence_filter_import_queue"
            } = List.first(flat_cadence_resource_branch["events"])
@@ -999,16 +1004,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "suppressed_candidate_count"
            ] >= 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "strategy replays allocation resource suppressions from review and Cadence import rows" do
+  test "strategy replays allocation resource suppressions from review and scheduler handoff rows" do
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "provenance" => %{"trust_boundary" => "ops_allocation_review"},
           "rows" => [
             %{
@@ -1043,13 +1048,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "provenance" => %{"trust_boundary" => "cadence_allocation_import"},
           "rows" => [
             %{
-              "id" => "cadence_import:contact_allocation:dl_import_resource_blocked",
+              "id" => "scheduler_handoff:contact_allocation:dl_import_resource_blocked",
               "import_action" => "review_contact_allocation",
               "source_review_type" => "contact_allocation_review",
               "approval_status" => "operator_review_required",
@@ -1129,7 +1134,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "contact_id" => "dl_import_resource_blocked",
              "required_downlink_mb" => 42.0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_contact_allocation",
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_allocation",
              "feedback_scope" => "contact_allocation",
              "trust_boundary" => "cadence_allocation_import"
            } = List.first(cadence_allocation_branch["events"])
@@ -1146,7 +1151,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "available" => false,
              "source_activity_id" => "dl_import_resource_blocked",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_contact_allocation.source_resource_suppression",
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_allocation.source_resource_suppression",
              "feedback_scope" => "resource_filter",
              "trust_boundary" => "cadence_allocation_import"
            } = List.first(cadence_resource_branch["events"])
@@ -1155,16 +1160,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "suppressed_candidate_count"
            ] >= 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "strategy replays allocation contact suppressions from review and Cadence import rows" do
+  test "strategy replays allocation contact suppressions from review and scheduler handoff rows" do
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "provenance" => %{"trust_boundary" => "ops_allocation_review"},
           "rows" => [
             %{
@@ -1205,13 +1210,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "contact_allocation_report.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "contact_allocation_report.v2",
           "provenance" => %{"trust_boundary" => "cadence_allocation_import"},
           "rows" => [
             %{
-              "id" => "cadence_import:contact_allocation:dl_import_station_reserved",
+              "id" => "scheduler_handoff:contact_allocation:dl_import_station_reserved",
               "import_action" => "review_contact_allocation",
               "source_review_type" => "contact_allocation_review",
               "approval_status" => "operator_review_required",
@@ -1298,7 +1303,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "contact_id" => "dl_import_station_reserved",
              "required_downlink_mb" => 44.0,
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_contact_allocation",
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_allocation",
              "feedback_scope" => "contact_allocation",
              "trust_boundary" => "cadence_allocation_import"
            } = List.first(cadence_allocation_branch["events"])
@@ -1316,12 +1321,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewCommsFilterPress
              "station_reservation_id" => "reservation_import",
              "station_reservation_match_status" => "unmatched_overlap",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_contact_allocation.source_contact_suppression",
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_allocation.source_contact_suppression",
              "feedback_scope" => "contact_filter",
              "trust_boundary" => "cadence_allocation_import"
            } = List.first(cadence_filter_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

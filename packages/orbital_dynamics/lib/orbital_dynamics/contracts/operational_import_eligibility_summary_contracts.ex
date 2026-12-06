@@ -33,10 +33,10 @@ defmodule OrbitalDynamics.Contracts.OperationalImportEligibilitySummaryContracts
       path,
       summary,
       "schema_contract",
-      "operational_import_eligibility_summary.v1"
+      "operational_import_eligibility_summary.v2"
     )
     |> expect_equal(path, summary, "model", "artifact_only_import_eligibility_summary")
-    |> expect_equal(path, summary, "source", "operational_readiness_report.v1")
+    |> expect_equal(path, summary, "source", "operational_readiness_report.v2")
     |> expect_type(path, summary, "source_artifact_type", :binary)
     |> validate_stable_ids(path, summary, ["source_artifact_id"])
     |> expect_one_of(path, summary, "readiness_level", capability.readiness_levels)
@@ -78,8 +78,8 @@ defmodule OrbitalDynamics.Contracts.OperationalImportEligibilitySummaryContracts
     case Map.get(summary, "assumptions") do
       %{} = assumptions ->
         [
-          {"execution_boundary", "artifact_only_no_cadence_write"},
-          {"source", "operational_readiness_report.v1"},
+          {"execution_boundary", "artifact_only_no_scheduler_write"},
+          {"source", "operational_readiness_report.v2"},
           {"operator_authority", "not_granted_by_summary"}
         ]
         |> Enum.reduce(issues, fn {field, expected}, acc ->

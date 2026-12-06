@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelinePublication.Provenan
       key: "timeline_publication_summary",
       name: "timeline_publication",
       replay: %{
-        contract: "timeline_publication_summary.v1",
+        contract: "timeline_publication_summary.v2",
         assumptions: [
           "publication_execution",
           "notification_delivery",

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Collect do
   @moduledoc """
-  Operational timeline reports (`operational_timeline_report.v1`).
+  Operational timeline reports (`operational_timeline_report.v2`).
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Collect 
         artifact_fields: [:artifact_as_is | keys],
         scope_copies: {:drop, ["mission_state"]},
         build_order: :direct_first,
-        rules: [{:report, [{:rows, [nil, "operational_timeline_report.v1"]}]}],
+        rules: [{:report, [{:rows, [nil, "operational_timeline_report.v2"]}]}],
         review: %{
           type: "operational_timeline_review",
           action: "review_operational_timeline",
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Collect 
           row: &feedback_row/1,
           report: %{
             fields: %{
-              "schema_contract" => "operational_timeline_report.v1",
+              "schema_contract" => "operational_timeline_report.v2",
               "model" => "preserved_operational_timeline_rows"
             },
             counts: [{"required_operator_action_counts", "required_operator_action", :values}],

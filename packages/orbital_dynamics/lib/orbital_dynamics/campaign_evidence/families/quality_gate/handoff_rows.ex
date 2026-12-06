@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a quality gate review row."
+  @moduledoc "The scheduler handoff manifest row of a quality gate review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.HandoffRows do
         source_quality_gate_report
       ),
       merge: [
-        {:merge_call, :operational_readiness_cadence_import_context, [:row]},
+        {:merge_call, :operational_readiness_scheduler_handoff_context, [:row]},
         {:merge_call, :operational_readiness_resource_context, [:row]}
       ]
     }

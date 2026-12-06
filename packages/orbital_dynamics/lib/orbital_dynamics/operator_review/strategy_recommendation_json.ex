@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyRecommendationJson do
 
   # JSON-safe values for the strategy recommendation fields that branch
   # comparison rows, recommendations and strategy review rows carry into
-  # review packages and Cadence imports.
+  # review packages and scheduler handoffs.
 
   alias Orbital.Artifact.JsonSafety
 

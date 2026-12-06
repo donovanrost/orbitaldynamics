@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     assert "mission_state.source_timeline_activity_precondition_summary" in candidate_source[
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
                  &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
       |> Map.put("source_timeline_activity_precondition_summary", direct_summary)
       |> Map.put("timeline_activity_precondition_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "timeline_activity_precondition_summary" => wrapped_invalid_summary,
         "provenance" => %{"trust_boundary" => "wrapped_precondition_artifact_boundary"}
@@ -362,7 +362,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
              "branch_timeline_activity_precondition_invalid_activity_input_reasons"
            ] == ["missing_activity_type"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineActivityPreconditionSo
              "subsystem_state_required"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

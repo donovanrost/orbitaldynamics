@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
     only: [result_set: 1]
 
   def candidate_refresh_link_capacity_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_link_capacity_fixture())
   end
 
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
       "scoring_policy" => %{},
       "model_assumptions" => %{"refresh_level" => "sampled_v1"},
       "source_link_capacity_report" => %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "rows" => [
           %{
             "spacecraft_id" => "leo_1",
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
   end
 
   def candidate_refresh_resource_filter_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_resource_filter_fixture())
   end
 
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixture
       "scoring_policy" => %{},
       "model_assumptions" => %{"refresh_level" => "sampled_v1"},
       "source_resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "suppressed_candidates" => [
           %{
             "id" => "obs_payload_block",

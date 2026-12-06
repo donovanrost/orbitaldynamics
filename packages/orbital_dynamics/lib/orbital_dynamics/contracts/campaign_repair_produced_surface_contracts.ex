@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProducedSurfaceContracts do
   defp validate_candidate_refresh_summary(
          issues,
          artifact,
-         %{"type" => "candidate_refresh.v1"} = candidate_source
+         %{"type" => "candidate_refresh.v2"} = candidate_source
        ) do
     issues
     |> validate_candidate_diff_summary(
@@ -266,32 +266,33 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairProducedSurfaceContracts do
       "source_artifact_id",
       expected
     )
-    |> validate_optional_cadence_repair_id_copies(artifact, expected)
+    |> validate_optional_scheduler_handoff_repair_id_copies(artifact, expected)
   end
 
   defp validate_repair_id(issues, _artifact, _metadata, _candidate_source), do: issues
 
-  defp validate_optional_cadence_repair_id_copies(
+  defp validate_optional_scheduler_handoff_repair_id_copies(
          issues,
-         %{"cadence_import_manifest" => %{"provenance" => %{} = provenance}},
+         %{"scheduler_handoff_manifest" => %{"provenance" => %{} = provenance}},
          expected
        ) do
     issues
     |> validate_optional_repair_id_copy(
-      "$.cadence_import_manifest.provenance.source_artifact_id",
+      "$.scheduler_handoff_manifest.provenance.source_artifact_id",
       provenance,
       "source_artifact_id",
       expected
     )
     |> validate_optional_repair_id_copy(
-      "$.cadence_import_manifest.provenance.source_repair_id",
+      "$.scheduler_handoff_manifest.provenance.source_repair_id",
       provenance,
       "source_repair_id",
       expected
     )
   end
 
-  defp validate_optional_cadence_repair_id_copies(issues, _artifact, _expected), do: issues
+  defp validate_optional_scheduler_handoff_repair_id_copies(issues, _artifact, _expected),
+    do: issues
 
   defp validate_optional_repair_id_copy(issues, path, %{} = container, field, expected) do
     validate_optional_copy(

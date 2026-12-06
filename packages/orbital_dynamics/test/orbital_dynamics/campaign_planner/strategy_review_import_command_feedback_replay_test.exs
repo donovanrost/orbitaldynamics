@@ -27,11 +27,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
           )
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "source_activity_result_artifact",
           "metadata" => %{"trust_boundary" => "ops_source_activity_artifact"},
           "source_planned_activity" => %{
-            "schema_contract" => "planned_activity.v1",
+            "schema_contract" => "planned_activity.v2",
             "id" => "cmd_source_activity_wrapper",
             "type" => "command",
             "scenario_id" => "leo_1",
@@ -41,11 +41,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
             "direction" => "command",
             "command_success_factor" => 0.3,
             "command_result" => ["accepted", "timed_out"],
-            "cadence_import_status" => "missing",
+            "scheduler_handoff_status" => "missing",
             "planned_protection_decision" => "preserve"
           },
           "source_proposed_contact" => %{
-            "schema_contract" => "proposed_contact.v1",
+            "schema_contract" => "proposed_contact.v2",
             "id" => "dl_source_proposed_wrapper",
             "type" => "downlink",
             "scenario_id" => "leo_1",
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
             "contact_success_factor" => 0.45,
             "actual_throughput_mb" => 35.0,
             "estimated_throughput_mb" => 100.0,
-            "cadence_import_status" => "present",
+            "scheduler_handoff_status" => "present",
             "planned_protection_decision" => "mutable"
           },
           "source_realized_activity" => %{
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
             "estimated_throughput_mb" => 100.0
           },
           "source_realized_state_snapshot" => %{
-            "schema_contract" => "realized_state_snapshot.v1",
+            "schema_contract" => "realized_state_snapshot.v2",
             "snapshot_id" => "source_snapshot:activity_wrapper",
             "activities" => [
               %{
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              ],
              "source_activity_type_counts" => %{"command" => 1},
              "source_direction_counts" => %{"command" => 1},
-             "source_cadence_import_status_counts" => %{"missing" => 1},
+             "source_scheduler_handoff_status_counts" => %{"missing" => 1},
              "source_planned_protection_decision_counts" => %{"preserve" => 1},
              "trust_boundaries" => ["ops_source_activity_artifact"]
            } = planned_source
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              ],
              "source_activity_type_counts" => %{"downlink" => 1},
              "source_direction_counts" => %{"downlink" => 1},
-             "source_cadence_import_status_counts" => %{"present" => 1},
+             "source_scheduler_handoff_status_counts" => %{"present" => 1},
              "source_planned_protection_decision_counts" => %{"mutable" => 1},
              "trust_boundaries" => ["ops_source_activity_artifact"]
            } = proposed_source
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              "trust_boundaries" => ["ops_source_activity_artifact"]
            } = realized_source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -220,8 +220,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
           downlink("dl_bad_review", 180.0, 240.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "review_count" => 2,
           "rows" => [
             %{
@@ -250,13 +250,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "rows" => [
             %{
-              "id" => "cadence_import:command_window:cmd_bad_import",
+              "id" => "scheduler_handoff:command_window:cmd_bad_import",
               "import_action" => "review_command_window",
               "source_review_type" => "command_window_review",
               "activity_id" => "cmd_bad_import",
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     cadence_source =
       Enum.find(
         artifact["operational_feedback_provenance"]["sources"],
-        &(&1["source"] == "prior_plan.cadence_import_manifest.rows.source_review_row")
+        &(&1["source"] == "prior_plan.scheduler_handoff_manifest.rows.source_review_row")
       )
 
     assert %{
@@ -334,11 +334,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              "field" => "operator_review.rows.command_success_factor",
              "reason" => "entry_must_be_unit_interval_number",
              "invalid_feedback_shape" => "bad",
-             "row_id" => "cadence_import:command_window:cmd_bad_import",
+             "row_id" => "scheduler_handoff:command_window:cmd_bad_import",
              "row_index" => 1
            } in cadence_invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -350,8 +350,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
           command("cmd_shared_review", "leo_1", 100.0, 130.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -374,15 +374,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_review_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:command_window:cmd_shared_review",
+              "id" => "scheduler_handoff:command_window:cmd_shared_review",
               "import_action" => "review_command_window",
               "source_review_type" => "command_window_review",
               "approval_status" => "operator_review_required",
@@ -425,7 +425,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     assert MapSet.new(Enum.map(command_branches, & &1["derived_source"])) ==
              MapSet.new([
                "prior_plan.operator_review_package.rows.source_command_window",
-               "prior_plan.cadence_import_manifest.rows.source_review_row.source_command_window"
+               "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_command_window"
              ])
 
     assert command_branches
@@ -433,14 +433,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            |> Enum.map(& &1["command_success_factor"])
            |> Enum.sort() == [0.25, 0.6]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy replays list-valued reviewed and imported command feedback from result artifacts" do
     operator_package = %{
-      "schema_contract" => "operator_review_package.v1",
-      "source_artifact_type" => "campaign_strategy.v3",
+      "schema_contract" => "operator_review_package.v2",
+      "source_artifact_type" => "campaign_strategy.v4",
       "review_count" => 1,
       "rows" => [
         %{
@@ -475,12 +475,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
       |> put_in(["rows", Access.at(0), "source_command_window", "command_success_factor"], 0.4)
 
     import_manifest = %{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "source_artifact_type" => "operator_review_package.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
+      "source_artifact_type" => "operator_review_package.v2",
       "row_count" => 1,
       "rows" => [
         %{
-          "id" => "cadence_import:command_window:cmd_wrapped_import",
+          "id" => "scheduler_handoff:command_window:cmd_wrapped_import",
           "import_action" => "review_command_window",
           "source_review_type" => "command_window_review",
           "approval_status" => "operator_review_required",
@@ -507,7 +507,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
       put_in(
         import_manifest,
         ["rows", Access.at(0), "id"],
-        "cadence_import:command_window:cmd_wrapped_source_import"
+        "scheduler_handoff:command_window:cmd_wrapped_source_import"
       )
       |> put_in(
         ["rows", Access.at(0), "source_review_row", "activity_id"],
@@ -538,11 +538,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
           command("cmd_wrapped_source_import", "leo_1", 150.0, 180.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_operator_review_package" => [source_operator_package],
           "operator_review_package" => [operator_package],
-          "source_cadence_import_manifest" => [source_import_manifest],
-          "cadence_import_manifest" => [import_manifest],
+          "source_scheduler_handoff_manifest" => [source_import_manifest],
+          "scheduler_handoff_manifest" => [import_manifest],
           "provenance" => %{"trust_boundary" => "ops_prior_wrapper"}
         }
       })
@@ -563,8 +563,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              MapSet.new([
                "prior_plan.source_result_artifact.source_operator_review_package[0].rows.source_command_window",
                "prior_plan.source_result_artifact.operator_review_package[0].rows.source_command_window",
-               "prior_plan.source_result_artifact.source_cadence_import_manifest[0].rows.source_review_row.source_command_window",
-               "prior_plan.source_result_artifact.cadence_import_manifest[0].rows.source_review_row.source_command_window"
+               "prior_plan.source_result_artifact.source_scheduler_handoff_manifest[0].rows.source_review_row.source_command_window",
+               "prior_plan.source_result_artifact.scheduler_handoff_manifest[0].rows.source_review_row.source_command_window"
              ])
 
     assert command_branches
@@ -579,14 +579,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              "cmd_wrapped_source_review" => 0.4
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy replays direct list-valued reviewed and imported command feedback" do
     operator_package = %{
-      "schema_contract" => "operator_review_package.v1",
-      "source_artifact_type" => "campaign_strategy.v3",
+      "schema_contract" => "operator_review_package.v2",
+      "source_artifact_type" => "campaign_strategy.v4",
       "review_count" => 1,
       "provenance" => %{"trust_boundary" => "ops_review_list"},
       "rows" => [
@@ -610,13 +610,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     }
 
     import_manifest = %{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "source_artifact_type" => "operator_review_package.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
+      "source_artifact_type" => "operator_review_package.v2",
       "row_count" => 1,
       "provenance" => %{"trust_boundary" => "ops_import_list"},
       "rows" => [
         %{
-          "id" => "cadence_import:command_window:cmd_direct_import_list",
+          "id" => "scheduler_handoff:command_window:cmd_direct_import_list",
           "import_action" => "review_command_window",
           "source_review_type" => "command_window_review",
           "approval_status" => "operator_review_required",
@@ -647,7 +647,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
           command("cmd_direct_import_list", "leo_1", 140.0, 170.0)
         ],
         "operator_review_package" => [operator_package],
-        "cadence_import_manifest" => [import_manifest]
+        "scheduler_handoff_manifest" => [import_manifest]
       })
 
     artifact =
@@ -665,7 +665,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     assert MapSet.new(Enum.map(command_branches, & &1["derived_source"])) ==
              MapSet.new([
                "prior_plan.operator_review_package[0].rows.source_command_window",
-               "prior_plan.cadence_import_manifest[0].rows.source_review_row.source_command_window"
+               "prior_plan.scheduler_handoff_manifest[0].rows.source_review_row.source_command_window"
              ])
 
     assert get_in(artifact, ["operational_feedback", "command_success_rate"]) == %{
@@ -676,7 +676,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     assert Enum.any?(
              artifact["operational_feedback_provenance"]["sources"],
              &(&1["source"] == "prior_plan.operator_review_package.rows" and
-                 &1["source_report_contract"] == "operator_review_package.v1" and
+                 &1["source_report_contract"] == "operator_review_package.v2" and
                  &1["source_report_paths"] == ["prior_plan.operator_review_package[0].rows"] and
                  &1["trust_boundaries"] == ["ops_review_list"])
            )
@@ -684,22 +684,22 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     assert Enum.any?(
              artifact["operational_feedback_provenance"]["sources"],
              &(&1["source"] ==
-                 "prior_plan.cadence_import_manifest.rows.source_review_row" and
-                 &1["source_report_contract"] == "cadence_import_manifest.v1" and
+                 "prior_plan.scheduler_handoff_manifest.rows.source_review_row" and
+                 &1["source_report_contract"] == "scheduler_handoff_manifest.v2" and
                  &1["source_report_paths"] == [
-                   "prior_plan.cadence_import_manifest[0].rows.source_review_row"
+                   "prior_plan.scheduler_handoff_manifest[0].rows.source_review_row"
                  ] and
                  &1["trust_boundaries"] == ["ops_import_list"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy traces direct list-valued replayed operational feedback rows" do
     operator_package = %{
-      "schema_contract" => "operator_review_package.v1",
-      "source_artifact_type" => "campaign_strategy.v3",
+      "schema_contract" => "operator_review_package.v2",
+      "source_artifact_type" => "campaign_strategy.v4",
       "review_count" => 1,
       "provenance" => %{"trust_boundary" => "ops_source_feedback_review_list"},
       "rows" => [
@@ -725,13 +725,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     }
 
     import_manifest = %{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "source_artifact_type" => "operator_review_package.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
+      "source_artifact_type" => "operator_review_package.v2",
       "row_count" => 1,
       "provenance" => %{"trust_boundary" => "ops_source_feedback_import_list"},
       "rows" => [
         %{
-          "id" => "cadence_import:strategy_recommendation:cmd_source_import_list",
+          "id" => "scheduler_handoff:strategy_recommendation:cmd_source_import_list",
           "import_action" => "review_strategy_recommendation",
           "source_review_type" => "strategy_recommendation",
           "approval_status" => "operator_review_required",
@@ -763,7 +763,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
           command("cmd_source_import_list", "leo_1", 140.0, 170.0)
         ],
         "operator_review_package" => [operator_package],
-        "cadence_import_manifest" => [import_manifest]
+        "scheduler_handoff_manifest" => [import_manifest]
       })
 
     artifact =
@@ -780,7 +780,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            }
 
     assert %{
-             "source_report_contract" => "operator_review_package.v1",
+             "source_report_contract" => "operator_review_package.v2",
              "source_report_count" => 1,
              "source_report_paths" => ["prior_plan.operator_review_package[0].rows"],
              "source_report_row_count" => 1,
@@ -799,10 +799,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              )
 
     assert %{
-             "source_report_contract" => "cadence_import_manifest.v1",
+             "source_report_contract" => "scheduler_handoff_manifest.v2",
              "source_report_count" => 1,
              "source_report_paths" => [
-               "prior_plan.cadence_import_manifest[0].rows.source_review_row"
+               "prior_plan.scheduler_handoff_manifest[0].rows.source_review_row"
              ],
              "source_report_row_count" => 1,
              "source_import_action_counts" => %{"review_strategy_recommendation" => 1},
@@ -816,10 +816,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              Enum.find(
                artifact["operational_feedback_provenance"]["sources"],
                &(&1["source"] ==
-                   "prior_plan.cadence_import_manifest.rows.source_operational_feedback")
+                   "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -836,8 +836,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
       })
 
     operator_package = %{
-      "schema_contract" => "operator_review_package.v1",
-      "source_artifact_type" => "campaign_strategy.v3",
+      "schema_contract" => "operator_review_package.v2",
+      "source_artifact_type" => "campaign_strategy.v4",
       "review_count" => 1,
       "provenance" => %{"trust_boundary" => "live_ops_review_list"},
       "rows" => [
@@ -877,13 +877,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
       |> put_in(["rows", Access.at(0), "source_command_window", "command_success_factor"], 0.15)
 
     import_manifest = %{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "source_artifact_type" => "operator_review_package.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
+      "source_artifact_type" => "operator_review_package.v2",
       "row_count" => 1,
       "provenance" => %{"trust_boundary" => "live_import_list"},
       "rows" => [
         %{
-          "id" => "cadence_import:command_window:cmd_state_import_list",
+          "id" => "scheduler_handoff:command_window:cmd_state_import_list",
           "import_action" => "review_command_window",
           "source_review_type" => "command_window_review",
           "approval_status" => "operator_review_required",
@@ -911,7 +911,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
       |> put_in(["provenance", "trust_boundary"], "live_source_import_list")
       |> put_in(
         ["rows", Access.at(0), "id"],
-        "cadence_import:command_window:cmd_state_source_import_list"
+        "scheduler_handoff:command_window:cmd_state_source_import_list"
       )
       |> put_in(
         ["rows", Access.at(0), "source_review_row", "activity_id"],
@@ -944,8 +944,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
       mission_state_with_refresh_inputs()
       |> Map.put(:source_operator_review_package, [source_operator_package])
       |> Map.put(:operator_review_package, [operator_package])
-      |> Map.put(:source_cadence_import_manifest, [source_import_manifest])
-      |> Map.put(:cadence_import_manifest, [import_manifest])
+      |> Map.put(:source_scheduler_handoff_manifest, [source_import_manifest])
+      |> Map.put(:scheduler_handoff_manifest, [import_manifest])
 
     artifact =
       strategy(prior_plan,
@@ -963,8 +963,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              MapSet.new([
                "mission_state.source_operator_review_package[0].rows.source_command_window",
                "mission_state.operator_review_package[0].rows.source_command_window",
-               "mission_state.source_cadence_import_manifest[0].rows.source_review_row.source_command_window",
-               "mission_state.cadence_import_manifest[0].rows.source_review_row.source_command_window"
+               "mission_state.source_scheduler_handoff_manifest[0].rows.source_review_row.source_command_window",
+               "mission_state.scheduler_handoff_manifest[0].rows.source_review_row.source_command_window"
              ])
 
     candidate_source =
@@ -975,8 +975,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     for source_path <- [
           "mission_state.source_operator_review_package",
           "mission_state.operator_review_package",
-          "mission_state.source_cadence_import_manifest",
-          "mission_state.cadence_import_manifest"
+          "mission_state.source_scheduler_handoff_manifest",
+          "mission_state.scheduler_handoff_manifest"
         ] do
       assert source_path in candidate_source["source_report_input_paths"]
 
@@ -996,8 +996,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     for source_path <- [
           "mission_state.source_operator_review_package.rows.source_command_window",
           "mission_state.operator_review_package.rows.source_command_window",
-          "mission_state.source_cadence_import_manifest.rows.source_command_window",
-          "mission_state.cadence_import_manifest.rows.source_command_window"
+          "mission_state.source_scheduler_handoff_manifest.rows.source_command_window",
+          "mission_state.scheduler_handoff_manifest.rows.source_command_window"
         ] do
       assert source_path in command_window_paths
     end
@@ -1010,7 +1010,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
            }
 
     assert %{
-             "source_report_contract" => "operator_review_package.v1",
+             "source_report_contract" => "operator_review_package.v2",
              "source_report_paths" => [
                "mission_state.operator_review_package[0].rows",
                "mission_state.source_operator_review_package[0].rows"
@@ -1023,20 +1023,20 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
              )
 
     assert %{
-             "source_report_contract" => "cadence_import_manifest.v1",
+             "source_report_contract" => "scheduler_handoff_manifest.v2",
              "source_report_paths" => [
-               "mission_state.cadence_import_manifest[0].rows.source_review_row",
-               "mission_state.source_cadence_import_manifest[0].rows.source_review_row"
+               "mission_state.scheduler_handoff_manifest[0].rows.source_review_row",
+               "mission_state.source_scheduler_handoff_manifest[0].rows.source_review_row"
              ],
              "trust_boundaries" => ["live_import_list", "live_source_import_list"]
            } =
              Enum.find(
                artifact["operational_feedback_provenance"]["sources"],
                &(&1["source"] ==
-                   "mission_state.cadence_import_manifest.rows.source_review_row")
+                   "mission_state.scheduler_handoff_manifest.rows.source_review_row")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1052,8 +1052,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     mission_state =
       mission_state_with_refresh_inputs()
       |> Map.put(:operator_review_package, %{
-        "schema_contract" => "operator_review_package.v1",
-        "source_artifact_type" => "campaign_strategy.v3",
+        "schema_contract" => "operator_review_package.v2",
+        "source_artifact_type" => "campaign_strategy.v4",
         "review_count" => 1,
         "provenance" => %{"trust_boundary" => "live_ops_review_queue"},
         "rows" => [
@@ -1076,15 +1076,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
           }
         ]
       })
-      |> Map.put(:cadence_import_manifest, %{
-        "schema_contract" => "cadence_import_manifest.v1",
-        "source_artifact_type" => "operator_review_package.v1",
+      |> Map.put(:scheduler_handoff_manifest, %{
+        "schema_contract" => "scheduler_handoff_manifest.v2",
+        "source_artifact_type" => "operator_review_package.v2",
         "row_count" => 1,
         "review_required_count" => 1,
-        "provenance" => %{"trust_boundary" => "live_cadence_import_queue"},
+        "provenance" => %{"trust_boundary" => "live_scheduler_handoff_queue"},
         "rows" => [
           %{
-            "id" => "cadence_import:command_window:cmd_live_review",
+            "id" => "scheduler_handoff:command_window:cmd_live_review",
             "import_action" => "review_command_window",
             "source_review_type" => "command_window_review",
             "approval_status" => "operator_review_required",
@@ -1126,7 +1126,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     assert MapSet.new(Enum.map(command_branches, & &1["derived_source"])) ==
              MapSet.new([
                "mission_state.operator_review_package.rows.source_command_window",
-               "mission_state.cadence_import_manifest.rows.source_review_row.source_command_window"
+               "mission_state.scheduler_handoff_manifest.rows.source_review_row.source_command_window"
              ])
 
     assert command_branches
@@ -1140,18 +1140,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReviewImportCommandFeedbackRep
     assert Enum.any?(
              artifact["operational_feedback_provenance"]["sources"],
              &(&1["source"] == "mission_state.operator_review_package.rows" and
-                 &1["source_report_contract"] == "operator_review_package.v1" and
+                 &1["source_report_contract"] == "operator_review_package.v2" and
                  &1["trust_boundaries"] == ["live_ops_review_queue"])
            )
 
     assert Enum.any?(
              artifact["operational_feedback_provenance"]["sources"],
-             &(&1["source"] == "mission_state.cadence_import_manifest.rows.source_review_row" and
-                 &1["source_report_contract"] == "cadence_import_manifest.v1" and
-                 &1["trust_boundaries"] == ["live_cadence_import_queue"])
+             &(&1["source"] == "mission_state.scheduler_handoff_manifest.rows.source_review_row" and
+                 &1["source_report_contract"] == "scheduler_handoff_manifest.v2" and
+                 &1["trust_boundaries"] == ["live_scheduler_handoff_queue"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

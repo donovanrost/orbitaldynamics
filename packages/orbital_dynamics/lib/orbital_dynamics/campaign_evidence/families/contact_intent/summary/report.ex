@@ -2,8 +2,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactIntent.Summary.Report
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Reads values out of one contact intent input: a raw `contact_intent.v1` intent, or a
-  # compact `contact_intent_summary.v1` summary.
+  # Reads values out of one contact intent input: a raw `contact_intent.v2` intent, or a
+  # compact `contact_intent_summary.v2` summary.
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.NumericValue

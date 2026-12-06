@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.PlannedActivity do
   field(:bit_error_rate, :number, min: 0.0, max: 1.0)
   field(:blur_score, :number, min: 0.0, max: 1.0)
 
-  field :cadence_import, :object do
+  field :scheduler_handoff, :object do
     field(:activity_type, :string)
     field(:external_id, :stable_id)
     field(:schema_contract, :string)

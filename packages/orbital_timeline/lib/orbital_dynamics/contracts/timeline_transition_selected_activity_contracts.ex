@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionSelectedActivityContracts 
       "approval_status",
       "locked",
       "has_source_window",
-      "has_cadence_import",
+      "has_scheduler_handoff",
       "timeline_identity"
     ])
     |> validate_stable_ids(path, activity, ["activity_id", "timeline_id"])
@@ -71,8 +71,8 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionSelectedActivityContracts 
     |> expect_optional_one_of(
       path,
       activity,
-      "cadence_import_status",
-      timeline_capability().cadence_import_statuses
+      "scheduler_handoff_status",
+      timeline_capability().scheduler_handoff_statuses
     )
     |> expect_optional_number(path, activity, "starts_at_s")
     |> expect_optional_number(path, activity, "ends_at_s")
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Contracts.TimelineTransitionSelectedActivityContracts 
     |> expect_optional_type(path, activity, "command_window_type", :binary)
     |> expect_optional_type(path, activity, "approved", :boolean)
     |> expect_type(path, activity, "has_source_window", :boolean)
-    |> expect_type(path, activity, "has_cadence_import", :boolean)
+    |> expect_type(path, activity, "has_scheduler_handoff", :boolean)
     |> expect_type(path, activity, "timeline_identity", :map)
     |> expect_optional_type(path, activity, "activity_context", :map)
     |> validate_optional_activity_context(

@@ -13,13 +13,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalDecisionContractsTest do
 
   test "validates checked Repair approval decision surfaces", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "keeps the additive top-level rule-match copy optional", %{repair: repair} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> Map.delete("approval_rule_matches")
              |> Schema.validate_artifact()
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalDecisionContractsTest do
       |> get_in(["approval_requirements", Access.at(0)])
       |> Map.drop(["approval_rule_matches", "policy_classification"])
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> put_in(["approval_requirements", Access.at(0)], older_requirement)
              |> drop_approval_handoffs()
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalDecisionContractsTest do
       )
       |> drop_approval_handoffs()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(action_repair)
   end
 
@@ -76,17 +76,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalDecisionContractsTest do
       |> put_in(["approval_requirements", Access.at(0)], unmatched_requirement)
       |> drop_approval_handoffs()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(unmatched_repair)
   end
 
   test "keeps additive fallback policy evidence optional", %{repair: repair} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> update_in(["policy_decision"], &Map.delete(&1, "fallback_policy"))
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> update_in(
                ["policy_decision", "fallback_policy"],
@@ -94,14 +94,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalDecisionContractsTest do
              )
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> update_in(["approval_policy"], &Map.delete(&1, "operator_review_risk_limit"))
              |> Schema.validate_artifact()
   end
 
   test "keeps additive action-rule provenance optional", %{repair: repair} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
              |> update_in(["approval_policy"], &Map.delete(&1, "action_rules"))
              |> Schema.validate_artifact()
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalDecisionContractsTest do
       |> update_rule_match_copies(&Map.delete(&1, "rule_id"))
       |> drop_approval_handoffs()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(without_match_id)
   end
 
@@ -216,6 +216,6 @@ defmodule OrbitalDynamics.Schema.CampaignRepairApprovalDecisionContractsTest do
   end
 
   defp drop_approval_handoffs(repair) do
-    Map.drop(repair, ["operator_review_package", "cadence_import_manifest"])
+    Map.drop(repair, ["operator_review_package", "scheduler_handoff_manifest"])
   end
 end

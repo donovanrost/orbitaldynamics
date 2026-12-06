@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Timeline.DiffReportSpec.Checks do
   def validate(issues, path, report, timeline_report_model_limits)
       when is_list(timeline_report_model_limits) do
     issues
-    |> expect_equal(path, report, "schema_contract", "timeline_diff_report.v1")
+    |> expect_equal(path, report, "schema_contract", "timeline_diff_report.v2")
     |> expect_equal(path, report, "model", "timeline_identity_activity_diff")
     |> expect_type(path, report, "source", :binary)
     |> expect_non_negative_integer(path, report, "source_activity_count")

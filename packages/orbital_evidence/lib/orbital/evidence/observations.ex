@@ -7,7 +7,7 @@ defmodule Orbital.Evidence.Observations do
   one `priv/observations/<contract>.json` declaration per contract, evaluated here:
 
       {
-        "contract": "timeline_diff_report.v1",
+        "contract": "timeline_diff_report.v2",
         "vars": [{"name": "rows", "expr": {"map_rows": ["$.rows"]}}],
         "observations": {
           "schema_contract": "schema_contract",

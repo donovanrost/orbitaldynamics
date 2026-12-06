@@ -7,10 +7,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationSourceContracts
     artifact =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     source_report =
-      "study_results/station_calendar_report_v1.json"
+      "study_results/station_calendar_report_v2.json"
       |> read_json!()
       |> OrbitalDynamics.station_reservation_report()
 
@@ -18,15 +18,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationSourceContracts
   end
 
   test "validates the optional V2 source station-reservation report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "station_reservation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_report.v2"}} =
              artifact
              |> Map.fetch!("source_station_reservation_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_station_reservation_report")
              |> Schema.validate_artifact()
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationSourceContracts
   end
 
   test "exports the nested source station-reservation contract" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, [
              "properties",
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStationReservationSourceContracts
              "type"
            ]) == "object"
 
-    assert get_in(schema, ["$defs", "station_reservation_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "station_reservation_report.v2", "type"]) == "object"
   end
 
   defp read_json!(path) do

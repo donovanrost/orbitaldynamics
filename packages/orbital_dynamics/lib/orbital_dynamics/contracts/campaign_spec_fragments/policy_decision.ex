@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.SpecFragments.PolicyDecision do
   field :schema_contract, :string,
     required: true,
     description: "Stable executable contract identifier",
-    const: "policy_decision.v1"
+    const: "policy_decision.v2"
 
   field :classification,
         enum(["auto_approvable", "operator_review_required", "blocked_by_policy"]), required: true

@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CampaignPlanner.DownlinkActivityNormalization do
       is_number(Map.get(activity, "ends_at_s")) and
       is_number(Map.get(activity, "estimated_throughput_mb")) and
       is_map(Map.get(activity, "source_window")) and
-      is_map(Map.get(activity, "cadence_import"))
+      is_map(Map.get(activity, "scheduler_handoff"))
   end
 
   defp normalize_activity_station_id(%{"ground_station_id" => station_id} = activity)

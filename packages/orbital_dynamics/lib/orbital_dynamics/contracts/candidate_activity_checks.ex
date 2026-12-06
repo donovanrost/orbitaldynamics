@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateActivitySpec.Checks do
     |> OrbitalDynamics.Contracts.SchemaContractField.validate_optional(
       path,
       activity,
-      "candidate_activity.v1"
+      "candidate_activity.v2"
     )
     |> validate_stable_ids(path, activity, [
       "spacecraft_id",

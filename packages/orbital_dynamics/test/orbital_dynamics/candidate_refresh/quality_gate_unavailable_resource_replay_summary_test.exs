@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
              "source_report_family_count" => 1,
              "source_report_count" => 3,
              "source_report_row_count" => 3,
-             "source_report_quality_gate_contract" => "quality_gate_report.v1",
+             "source_report_quality_gate_contract" => "quality_gate_report.v2",
              "source_report_quality_gate_count" => 3,
              "source_report_quality_gate_row_count" => 3,
              "source_report_quality_gate_paths" => [
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
                "artifact_only_quality_gate_unavailable_resource_summary" => 3
              },
              "source_report_quality_gate_source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_unavailable_resource_summary.v1" => 3
+               "operational_quality_gate_unavailable_resource_summary.v2" => 3
              },
              "source_report_quality_gate_resource_availability_pressure_count" => 6,
              "source_report_quality_gate_resource_availability_reason_counts" => %{
@@ -76,11 +76,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
                    "mission_state.source_operational_quality_gate_unavailable_resource_summary",
                    "source_operational_quality_gate_unavailable_resource_summary"
                  ],
-                 "contract" => "quality_gate_report.v1",
+                 "contract" => "quality_gate_report.v2",
                  "count" => 3,
                  "row_count" => 3,
                  "source_summary_schema_contract_counts" => %{
-                   "operational_quality_gate_unavailable_resource_summary.v1" => 3
+                   "operational_quality_gate_unavailable_resource_summary.v2" => 3
                  },
                  "resource_availability_reason_counts" => %{
                    "ground_station_unavailable" => 3,
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
                "artifact_only_quality_gate_unavailable_resource_summary" => 3
              },
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_unavailable_resource_summary.v1" => 3
+               "operational_quality_gate_unavailable_resource_summary.v2" => 3
              },
              "resource_availability_pressure_count" => 6,
              "resource_availability_reason_counts" => %{
@@ -134,7 +134,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
            } = replay_summary = CandidateRefresh.quality_gate_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
       })
 
     assert {:ok,
-            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1"}} =
+            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
              Schema.validate_artifact(unavailable_resource_summary)
 
     prior_contact = %{
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
            ]
 
     assert %{
-             "schema_contract" => "candidate_rejection_report.v1",
+             "schema_contract" => "candidate_rejection_report.v2",
              "source" =>
                "candidate_refresh.operational_quality_gate_unavailable_resource_summary",
              "candidate_count" => 2,
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
                "provenance" => %{
                  "quality_gate_candidate_filter" => %{
                    "source_summary_schema_contract" =>
-                     "operational_quality_gate_unavailable_resource_summary.v1",
+                     "operational_quality_gate_unavailable_resource_summary.v2",
                    "source_report_paths" => [
                      "accepted_planning_state.operational_quality_gate_unavailable_resource_summary"
                    ],
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
              "source" => "candidate_refresh.candidate_rejection_report.rows"
            } = Enum.find(review["rows"], &(&1["candidate_id"] == blocked_contact_id))
 
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "source_review_type" => "candidate_rejection_review",
@@ -311,16 +311,16 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
                    &1["source_review_type"] == "candidate_rejection_review")
              )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(rejection_report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -331,7 +331,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
       quality_gate_unavailable_resource_summary_fixture()
       |> Map.put(
         "source_quality_gate_report_id",
-        "quality_gate:contact_filter_report.v1:stale_filter"
+        "quality_gate:contact_filter_report.v2:stale_filter"
       )
       |> put_in(
         ["blocked_contact_ids_by_blocking_dimension"],
@@ -386,11 +386,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
 
     assert %{
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_unavailable_resource_summary.v1" => 1
+               "operational_quality_gate_unavailable_resource_summary.v2" => 1
              }
            } = get_in(artifact, ["provenance", "source_reports", "quality_gate_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -437,7 +437,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -456,7 +456,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
     unavailable_resource_summary = quality_gate_unavailable_resource_summary_fixture()
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "unavailable_resource_adapter"},
       "source_operational_quality_gate_unavailable_resource_summary" =>
         unavailable_resource_summary
@@ -476,7 +476,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
                "source_result_artifact[0].source_operational_quality_gate_unavailable_resource_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_unavailable_resource_summary.v1" => 1
+               "operational_quality_gate_unavailable_resource_summary.v2" => 1
              },
              "resource_availability_reason_counts" => %{
                "ground_station_unavailable" => 1,
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
                "source_result_artifact[0].source_operational_quality_gate_unavailable_resource_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_unavailable_resource_summary.v1" => 1
+               "operational_quality_gate_unavailable_resource_summary.v2" => 1
              },
              "resource_availability_reason_counts" => %{
                "ground_station_unavailable" => 1,
@@ -509,7 +509,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
              "branch_local_resource_pressure" => true
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -687,15 +687,15 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
 
   defp quality_gate_unavailable_resource_summary_fixture do
     %{
-      "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1",
+      "schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2",
       "model" => "artifact_only_quality_gate_unavailable_resource_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "contact_filter_report.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "contact_filter_report.v2",
       "source_artifact_id" => "contact_filter:payload_blocked",
       "source_quality_gate_report_id" =>
-        "quality_gate:contact_filter_report.v1:contact_filter:payload_blocked",
+        "quality_gate:contact_filter_report.v2:contact_filter:payload_blocked",
       "source_readiness_report_id" =>
-        "operational_readiness:contact_filter_report.v1:contact_filter:payload_blocked",
+        "operational_readiness:contact_filter_report.v2:contact_filter:payload_blocked",
       "resource_availability_row_count" => 1,
       "unavailable_resource_row_count" => 1,
       "unavailable_resource_pressure_count" => 1,
@@ -723,10 +723,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateUnavailableResourceReplayS
       "blocked_quality_gate_row_ids" => [],
       "resource_availability_gate_ids" => ["resource_availability"],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
-        "source" => "quality_gate_report.v1",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_unavailable_resource_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [

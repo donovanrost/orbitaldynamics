@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalImportEligibilitySour
 
   test "resolves source, collected, and canonical operational import-eligibility summaries" do
     summary = %{
-      "schema_contract" => "operational_import_eligibility_summary.v1",
+      "schema_contract" => "operational_import_eligibility_summary.v2",
       "import_eligible" => true,
       "import_classification" => "importable"
     }

@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchFeedbackTest do
              &(&1["id"] == "dl_2")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -209,14 +209,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchFeedbackTest do
                "station_reservation_id" => "reservation_tracking_health"
              }
            } =
-             artifact["cadence_import_manifest"]["rows"]
+             artifact["scheduler_handoff_manifest"]["rows"]
              |> Enum.find(
                &(&1["branch_id"] == "reserved" and
                    &1["source_review_type"] == "realized_feedback" and
                    &1["activity_id"] == "tracking_1")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

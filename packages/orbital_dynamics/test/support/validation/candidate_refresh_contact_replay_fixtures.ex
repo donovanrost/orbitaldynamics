@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
   end
 
   def candidate_refresh_contact_contention_challenge_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_contact_contention_challenge_fixture())
   end
 
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
   end
 
   def candidate_refresh_contact_intent_direction_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_contact_intent_direction_fixture())
   end
 
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
       "model_assumptions" => %{"refresh_level" => "sampled_v1"},
       "source_contact_intents" => [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_direct_capacity",
           "activity_id" => "intent_direct_capacity",
           "scenario_id" => "leo_1",
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
           "starts_at_s" => 10.0,
           "ends_at_s" => 70.0,
           "station_calendar_status" => "reserved",
-          "cadence_import_status" => "ready_for_import",
+          "scheduler_handoff_status" => "ready_for_import",
           "policy_classification" => "review_only",
           "required_capacity_fraction" => 0.25,
           "capacity_pack_required_capacity_fraction" => 99.0,
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
           }
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_nested_capacity",
           "activity_id" => "intent_nested_capacity",
           "scenario_id" => "leo_1",
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
           "starts_at_s" => 80.0,
           "ends_at_s" => 130.0,
           "station_availability" => "unavailable",
-          "cadence_import_status" => "blocked",
+          "scheduler_handoff_status" => "blocked",
           "policy_classification" => "blocked_by_policy",
           "capacity_model" => %{"station_capacity_requirement" => "0.4"},
           "provenance" => %{
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures do
           }
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_station_only",
           "activity_id" => "intent_station_only",
           "scenario_id" => "leo_1",

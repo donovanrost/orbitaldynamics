@@ -4,12 +4,12 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtures do
   alias Orbital.Evidence
 
   def planned_activity_fixture_observations do
-    "planned_activity.v1"
+    "planned_activity.v2"
     |> Evidence.artifact_observations(planned_activity_fixture())
   end
 
   def planned_activity_fixture do
-    read_json!("study_results/planned_activity_v1.json")
+    read_json!("study_results/planned_activity_v2.json")
   end
 
   def activity_template_fixture_observations do
@@ -49,21 +49,21 @@ defmodule OrbitalDynamics.Validation.ActivityArtifactFixtures do
   end
 
   def plan_delta_fixture_observations do
-    "plan_delta.v1"
+    "plan_delta.v2"
     |> Evidence.artifact_observations(plan_delta_fixture())
   end
 
   def plan_delta_fixture do
-    read_json!("study_results/plan_delta_v1.json")
+    read_json!("study_results/plan_delta_v2.json")
   end
 
   def candidate_activity_fixture_observations do
-    "candidate_activity.v1"
+    "candidate_activity.v2"
     |> Evidence.artifact_observations(candidate_activity_fixture())
   end
 
   def candidate_activity_fixture do
-    read_json!("study_results/candidate_activity_v1.json")
+    read_json!("study_results/candidate_activity_v2.json")
   end
 
   defp read_json!(path) do

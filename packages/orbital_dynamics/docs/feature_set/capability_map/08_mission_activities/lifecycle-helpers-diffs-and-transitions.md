@@ -14,7 +14,7 @@ rejected, and locked artifact states.
 
 Typed activity constructors, map ingress, executable validation, and the
 exported JSON Schema now agree that resource margins and battery state of charge
-are unit-interval fields. This prevents Cadence import contexts from preserving
+are unit-interval fields. This prevents scheduler handoff contexts from preserving
 schema-invalid margin values.
 
 - **Standalone operational timeline normalization** applies the same
@@ -33,7 +33,7 @@ schema-invalid margin values.
 Declared `execution_uncertainty` maps are preserved with derived timing and
 delta-v 3-sigma fields, while maneuver rows missing that metadata are counted
 explicitly. The same artifact-only metadata flows into operator-review and
-Cadence-import rows.
+scheduler-handoff rows.
 
 ## Activity-context, timeline-link, and transition helpers
 
@@ -67,13 +67,13 @@ status/approval transition helpers.
   instead of planner-local timeline identity and preservation shaping.
 - **Lifecycle-state review/import handoffs** preserve review-required summary
   rows with status and approval transition evidence, protection context, source
-  lifecycle rows, and timeline identity without importing to Cadence or mutating
+  lifecycle rows, and timeline identity without importing to the scheduler or mutating
   schedules.
 
 ## Row-derived summary surface
 
 A row-derived summary surface covers operational activity status, approval
-status, required operator action, Cadence import status, and operational kind
+status, required operator action, scheduler handoff status, and operational kind
 counts.
 
 - It is validated against the report rows and exported as canonical enum-keyed
@@ -89,10 +89,10 @@ counts.
 
 ## Timeline diff report
 
-A schema-validated `timeline_diff_report.v1` builder and the
+A schema-validated `timeline_diff_report.v2` builder and the
 `OrbitalDynamics.timeline_diff_report/3` facade compare source and replacement
 activities by timeline identity.
-Existing `timeline_diff_report.v1` artifacts are accepted as idempotent inputs
+Existing `timeline_diff_report.v2` artifacts are accepted as idempotent inputs
 by the diff-report facade, so repair or import queues that already hold the
 standalone diff artifact can reuse it without reopening source and replacement
 timelines.
@@ -112,7 +112,7 @@ timelines.
 
 `Timeline.diff_summary/1`/`3` and `OrbitalDynamics.timeline_diff_summary/1`/`3`
 emit `timeline_diff_summary.v1`, a compact artifact-only triage surface over
-`timeline_diff_report.v1`.
+`timeline_diff_report.v2`.
 
 - They preserve review-required diff rows, changed-field counts, transition
   decision counts, and review timeline ID maps by required action, transition
@@ -122,7 +122,7 @@ emit `timeline_diff_summary.v1`, a compact artifact-only triage surface over
   handoffs can route approval grants, recorded executions, duplicate timeline
   identities, and invalid inputs without reopening every lifecycle row. The
   same summary-level reason maps are flattened into lifecycle-state
-  operator-review and Cadence-import rows for adapter routing.
+  operator-review and scheduler-handoff rows for adapter routing.
 - Executable validation checks review-row-derived review counts and timeline ID
   maps while preserving the full-report count fields as source evidence.
 - Runtime validation and JSON Schema export pin the same timeline model-limit
@@ -136,7 +136,7 @@ emit `timeline_diff_summary.v1`, a compact artifact-only triage surface over
   preserving the compact contract, source paths, aggregate maps, and trust
   boundaries.
 - This happens without schedule mutation or operator authority, and the
-  schema-backed summary routes through operator-review and Cadence import
+  schema-backed summary routes through operator-review and scheduler handoff
   handoffs.
 
 ## Single-activity and batch transition application
@@ -145,7 +145,7 @@ The reusable single-activity transition application helper now runs the same
 selected-activity dependency/exclusivity integrity gate as the batch
 transition-application report, including the existing explicit opt-out for
 selected dependency validation.
-Existing `timeline_transition_application_report.v1` artifacts are accepted as
+Existing `timeline_transition_application_report.v2` artifacts are accepted as
 idempotent inputs by the transition-application report facade, so repair or
 import queues that already hold the standalone transition artifact can reuse it
 without reopening source and replacement timelines.
@@ -201,14 +201,14 @@ safety.
 
 Timeline-transition application rows now also preserve duplicate
 timeline-identity collision scope, counts, activity IDs, and normalized source
-rows at top level before operator-review and Cadence-import handoff. Transition
+rows at top level before operator-review and scheduler-handoff handoff. Transition
 application consumers do not have to reopen nested diff evidence to route
 duplicate timeline IDs.
 
 ### Compact transition-application summaries
 
 Compact transition-application summaries emit
-`timeline_transition_application_summary.v1` artifacts exposing:
+`timeline_transition_application_summary.v2` artifacts exposing:
 
 - selected activity IDs,
 - review-gated applications,
@@ -218,7 +218,7 @@ Compact transition-application summaries emit
 
 without schedule mutation or operator authority. Executable validation checks
 review-application-derived review counts and timeline ID maps, and the
-schema-backed summary routes through operator-review and Cadence import
+schema-backed summary routes through operator-review and scheduler handoff
 handoffs. Runtime validation and JSON Schema export pin the same timeline
 model-limit list for compact summaries. CandidateRefresh also accepts direct and
 result-artifact-wrapped transition-application summaries as source-report
@@ -226,7 +226,7 @@ provenance, preserving the compact summary contract,
 selected/review/preserved/withheld counts, selected-subset integrity review and
 issue counts, selected-integrity issue-type counts, routing maps, source paths,
 and trust-boundary evidence without applying transitions or mutating timelines.
-Existing `timeline_transition_application_summary.v1` artifacts are accepted as
+Existing `timeline_transition_application_summary.v2` artifacts are accepted as
 idempotent inputs by the transition-application-summary facade when downstream
 queues already hold the compact summary artifact.
 
@@ -260,7 +260,7 @@ type become reviewable typed payloads instead of crashing in the single-row API.
   generic timeline-change or removed-activity labels.
 - **Preserved context** — added, removed, and changed diff rows now carry
   source/replacement activity context where present, so operator-review and
-  Cadence-import rows retain timeline identity, source/replacement spacecraft,
+  scheduler-handoff rows retain timeline identity, source/replacement spacecraft,
   ground-station, target, and source-window identity, dependency, exclusivity,
   timing, target, and station evidence without rebuilding it from the full
   activity payload.
@@ -274,7 +274,7 @@ type become reviewable typed payloads instead of crashing in the single-row API.
 ## Diff reasons, transition decisions, and count maps
 
 - Review/import rows expose the concrete diff reason as `operator_action_reason`,
-  matching the rest of the Cadence-facing review surfaces.
+  matching the rest of the scheduler-facing review surfaces.
 - Timeline-diff reports expose row-derived diff-status, required-action,
   changed-field, status-transition, and approval-transition count maps that are
   validated against the rows and exported as non-negative JSON Schema count maps,
@@ -297,7 +297,7 @@ type become reviewable typed payloads instead of crashing in the single-row API.
 - **Dependency cycles** — timeline-diff source and replacement inputs now also
   reuse the typed activity integrity checks, so unchanged rows with dependency
   cycles are promoted to `review_timeline_integrity` diff rows, and flattened
-  source/replacement cycle IDs are preserved through operator-review/Cadence-import
+  source/replacement cycle IDs are preserved through operator-review/scheduler-handoff
   handoffs.
 - **Command/contact execution evidence** — changes, including `command_success`,
   `command_result`, and feedback confidence factors, are also reviewable
@@ -322,7 +322,7 @@ type become reviewable typed payloads instead of crashing in the single-row API.
 
 ## Operator-review package normalization
 
-Timeline diff reports can be normalized into `operator_review_package.v1`
+Timeline diff reports can be normalized into `operator_review_package.v2`
 `timeline_diff_review` rows for added, removed, or changed timeline identities
 that require operator review.
 
@@ -334,7 +334,7 @@ that require operator review.
 
 ### Plan-delta replay
 
-Prior `plan_delta_review` rows and Cadence `review_plan_delta` import rows for
+Prior `plan_delta_review` rows and the scheduler `review_plan_delta` import rows for
 canceled or suppressed source work replay into the same V3 branch-local
 removed-timeline pressure path as timeline-diff rows.
 
@@ -355,7 +355,7 @@ remain preservable.
   partial source decisions while checking `policy_bundle_id`, optional
   classification, escalations, and model limits.
 - `source_policy_escalation` continues to validate routing evidence.
-- Cadence import rows plus embedded `source_review_row` copies apply the same
+- scheduler handoff rows plus embedded `source_review_row` copies apply the same
   lightweight source-evidence validators, so adapter handoffs preserve source
   context without falsely requiring every embedded snapshot to satisfy its
   standalone artifact contract.
@@ -363,14 +363,14 @@ remain preservable.
 ## Permissive nested activity-context shape
 
 Exported schemas now use the same permissive nested activity-context shape for
-approval requirements, plan deltas, operator-review rows, and Cadence import
+approval requirements, plan deltas, operator-review rows, and scheduler handoff
 rows, so dependency/exclusivity stable-ID arrays and nested `timeline_identity`
 objects are machine-visible.
 
 - Exported schema and executable validation cover nested timeline identity,
   timeline-link, and timeline-protection stable-ID/count fields without blocking
   adapter-specific context keys.
-- Generic Cadence import rows preserve activity context plus source/replacement
+- Generic scheduler handoff rows preserve activity context plus source/replacement
   timeline identities from operator-review rows, so review-only adapter handoffs
   retain dependency, self-dependency, and exclusivity evidence.
 
@@ -388,7 +388,7 @@ rows.
 - They include row-derived transition-category count maps, the same nested shape
   exported in JSON Schema, and executable validation of transition fields,
   transition types, review flags, and status-vs-approval field alignment across
-  timeline-diff, operator-review, Cadence-import, and realized-feedback rows.
+  timeline-diff, operator-review, scheduler-handoff, and realized-feedback rows.
 
 ## Duplicate row ID and counter validation
 
@@ -396,7 +396,7 @@ rows.
   operational-timeline, timeline-diff, command-window, branch-comparison,
   contact-allocation, maneuver-review, objective-satisfaction, Pareto-frontier,
   and score-term reports, matching the row-identity guarantees already used by
-  operator-review and Cadence-import artifacts.
+  operator-review and scheduler-handoff artifacts.
 - Duplicate timeline-identity activity counters on timeline-diff and
   transition-application rows are exported and executable-validated as
   non-negative integers before those rows reach review/import handoff.
@@ -408,7 +408,7 @@ V1 campaign artifacts emit those report rows to expose:
 - selected activity status, approval state, lock state, contact/command
   classification, required operator action, operator-action reason, and
   execution boundary;
-- Cadence import status plus adapter external ID/contract when declared;
+- scheduler handoff status plus adapter external ID/contract when declared;
 - station availability, and station-calendar entry/overlap/reservation context,
   including reservation identity, owner/status, and
   `station_reservation_match_status`;
@@ -448,5 +448,5 @@ rows as typed activities without requiring an adapter rewrite.
 - `CommandWindow.capabilities/0` advertises the command-window activity-type
   classifier used by report rows.
 - Contact-shaped command, uplink, and tracking activities can be lifted into
-  artifact-only `contact_intent.v1` rows with direction, Cadence import metadata,
+  artifact-only `contact_intent.v2` rows with direction, scheduler handoff metadata,
   and timeline identity lineage.

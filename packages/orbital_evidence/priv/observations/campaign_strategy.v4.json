@@ -1,0 +1,61 @@
+{
+  "contract": "campaign_strategy.v4",
+  "observations": {
+    "approval_status": "recommendation.approval_status",
+    "branch_count": {
+      "count": ["$.","branches"]
+    },
+    "planner": "planner",
+    "ranked_branch_count": {
+      "count": [
+        {
+          "or": [
+            "$.recommendation",
+            {
+              "lit": {}
+            }
+          ]
+        },
+        "ranked_branch_ids"
+      ]
+    },
+    "recommended_branch_id": "recommendation.recommended_branch_id",
+    "schema_version": "schema_version",
+    "score_term_report_derived_row_count": "$score_term_observations.derived_row_count",
+    "score_term_report_key_count": "$score_term_observations.score_term_key_count",
+    "score_term_report_key_counts": {
+      "or": [
+        "$score_term_observations.score_term_key_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "score_term_report_model": "$score_term_observations.model",
+    "score_term_report_model_limit_count": "$score_term_observations.model_limit_count",
+    "score_term_report_row_count": "$score_term_observations.row_count",
+    "score_term_report_row_derived_key_counts": {
+      "or": [
+        "$score_term_observations.row_derived_score_term_key_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "score_term_report_score_term_source": "$score_term_observations.score_term_source",
+    "score_term_report_selected_row_count": "$score_term_observations.selected_row_count",
+    "score_term_report_source": "$score_term_observations.source",
+    "score_term_report_validation_refresh_pressure_row_count": "$score_term_observations.row_derived_score_term_key_counts.validation_refresh_pressure_penalty",
+    "warning_count": {
+      "count": ["$.","warnings"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "embedded_observations": ["score_term_report.v1","$.score_term_report"]
+      },
+      "name": "score_term_observations"
+    }
+  ]
+}

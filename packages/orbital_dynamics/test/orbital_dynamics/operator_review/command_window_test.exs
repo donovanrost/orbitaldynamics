@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
 
   test "builds review package from operator-relevant command window rows" do
     report = %{
-      "schema_contract" => "command_window_report.v1",
+      "schema_contract" => "command_window_report.v2",
       "model" => "artifact_only_command_window_report",
       "source" => "mission_plan.activities",
       "window_count" => 2,
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "contact_command_review_v1",
             "rule_matches" => [
@@ -79,10 +79,10 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
             "risk_count" => 0
           },
           "execution_boundary" => "planned_not_commanded",
-          "cadence_import_status" => "missing",
+          "scheduler_handoff_status" => "missing",
           "source_window_id" => "cmd_window_1",
           "has_source_window" => true,
-          "has_cadence_import" => false,
+          "has_scheduler_handoff" => false,
           "timeline_identity" => %{
             "timeline_id" => "timeline:cmd_1",
             "activity_id" => "cmd_1"
@@ -116,9 +116,9 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
           "locked" => false,
           "required_operator_action" => "monitor_activity",
           "execution_boundary" => "planned_not_commanded",
-          "cadence_import_status" => "present",
+          "scheduler_handoff_status" => "present",
           "has_source_window" => false,
-          "has_cadence_import" => true,
+          "has_scheduler_handoff" => true,
           "timeline_identity" => %{"timeline_id" => "timeline:track_1"}
         }
       ],
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "command_window_report.v1",
+             "source_artifact_type" => "command_window_report.v2",
              "source_artifact_id" => "mission_plan.activities",
              "review_count" => 1,
              "command_window_count" => 1
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
              "window_type" => "command_window",
              "required_operator_action" => "review_command_contact",
              "reason" => "command_boundary_requires_review",
-             "cadence_import_status" => "missing",
+             "scheduler_handoff_status" => "missing",
              "command_success" => false,
              "contact_result" => "accepted,dropped",
              "command_result" => "accepted,rejected",
@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.OperatorReview.CommandWindowTest do
              "source_command_window" => %{"activity_id" => "cmd_1"}
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_package =

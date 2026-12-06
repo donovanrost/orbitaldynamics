@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
 
   test "candidate refresh source maneuver review reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_maneuver_review:001",
       "source_maneuver_review_report" => [
         %{
-          "schema_contract" => "maneuver_review_report.v1",
+          "schema_contract" => "maneuver_review_report.v2",
           "model" => "artifact_only_maneuver_review_report",
           "source" => "mission_state.source_maneuver_review_report",
           "rows" => [
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
                 "source_maneuver_review_report.operational_feedback",
               "approval_status" => "operator_review_required",
               "policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "classification" => "operator_review_required",
                 "policy_bundle_id" => "maneuver_authority_v1",
                 "escalations" => [
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_maneuver_review:001",
              "review_count" => 1,
              "maneuver_review_count" => 1
@@ -87,19 +87,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact maneuver review reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_maneuver_review:001",
       "result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "maneuver_review_report" => %{
-            "schema_contract" => "maneuver_review_report.v1",
+            "schema_contract" => "maneuver_review_report.v2",
             "model" => "artifact_only_maneuver_review_report",
             "source" => "wrapped.maneuver_review_report",
             "rows" => [
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
                   "source_maneuver_review_report.operational_feedback",
                 "approval_status" => "operator_review_required",
                 "policy_decision" => %{
-                  "schema_contract" => "policy_decision.v1",
+                  "schema_contract" => "policy_decision.v2",
                   "classification" => "operator_review_required",
                   "policy_bundle_id" => "maneuver_authority_v1",
                   "escalations" => [
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_maneuver_review:001",
              "review_count" => 1,
              "maneuver_review_count" => 1
@@ -178,7 +178,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshManeuverReviewTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

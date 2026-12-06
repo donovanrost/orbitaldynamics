@@ -85,8 +85,8 @@ defmodule OrbitalDynamics.Contracts.StationCalendarHandoffContracts do
                                          "approval_rule_matches",
                                          "source_policy_decision",
                                          "source_policy_escalation",
-                                         "cadence_import_status",
-                                         "has_cadence_import"
+                                         "scheduler_handoff_status",
+                                         "has_scheduler_handoff"
                                        ],
                                        &{&1, &1}
                                      )
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Contracts.StationCalendarHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_matches(
+  def validate_scheduler_handoff_source_review_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Contracts.StationCalendarHandoffContracts do
           [
             error(
               "#{path}.source_review_row.#{source_field}",
-              "must match #{row_field} on Cadence import row"
+              "must match #{row_field} on scheduler handoff row"
             )
             | acc
           ]
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.Contracts.StationCalendarHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_matches(issues, _path, _row), do: issues
 
   def validate_count_lists(issues, path, row) do
     if source_handoff_row?(row) do

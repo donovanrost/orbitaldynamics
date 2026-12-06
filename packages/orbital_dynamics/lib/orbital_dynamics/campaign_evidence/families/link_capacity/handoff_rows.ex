@@ -1,13 +1,13 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.HandoffRows do
   @moduledoc """
-  The Cadence import manifest row of a link capacity review row.
+  The scheduler handoff manifest row of a link capacity review row.
   """
 
   @doc "The row spec (see `Orbital.Lineage.Rows`)."
   def spec do
     %{
       computed: [
-        {"id", {:text, ["cadence_import:link_capacity:", {:first, ["id", {:env, :rank}]}]}},
+        {"id", {:text, ["scheduler_handoff:link_capacity:", {:first, ["id", {:env, :rank}]}]}},
         {"rank", {:env, :rank}},
         {"import_action", {:const, "review_link_capacity"}},
         {"import_status",
@@ -18,8 +18,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.HandoffRows do
         {"approval_status", {:default, "approval_status", "operator_review_required"}},
         {"contact_result", {:call, :provider_result_artifact_value, ["contact_result"]}},
         {"command_result", {:call, :provider_result_artifact_value, ["command_result"]}},
-        {"cadence_import_status", {:const, "present"}},
-        {"has_cadence_import", {:const, false}},
+        {"scheduler_handoff_status", {:const, "present"}},
+        {"has_scheduler_handoff", {:const, false}},
         {"source_review_row", :row},
         {"source_review_row_id", "id"},
         {"source_review_type", "review_type"}

@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateOperatorTrainingSummar
       path,
       summary,
       "schema_contract",
-      "operational_quality_gate_operator_training_summary.v1"
+      "operational_quality_gate_operator_training_summary.v2"
     )
     |> expect_equal(
       path,
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateOperatorTrainingSummar
       "model",
       "artifact_only_quality_gate_operator_training_summary"
     )
-    |> expect_equal(path, summary, "source", "quality_gate_report.v1")
+    |> expect_equal(path, summary, "source", "quality_gate_report.v2")
     |> expect_type(path, summary, "source_artifact_type", :binary)
     |> validate_stable_ids(path, summary, [
       "source_artifact_id",
@@ -133,10 +133,10 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateOperatorTrainingSummar
     case Map.get(summary, "assumptions") do
       %{} = assumptions ->
         [
-          {"source", "quality_gate_report.v1"},
-          {"execution_boundary", "artifact_only_no_cadence_write"},
+          {"source", "quality_gate_report.v2"},
+          {"execution_boundary", "artifact_only_no_scheduler_write"},
           {"operator_authority", "not_granted_by_operator_training_summary"},
-          {"cadence_write", "not_performed_by_summary"},
+          {"scheduler_write", "not_performed_by_summary"},
           {"command_execution", "not_performed_by_summary"}
         ]
         |> Enum.reduce(issues, fn {field, expected}, acc ->

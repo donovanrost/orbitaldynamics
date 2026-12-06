@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineTransitionApplicationSum
 
   test "resolves source, collected, and canonical transition-application summaries" do
     summary = %{
-      "schema_contract" => "timeline_transition_application_summary.v1",
+      "schema_contract" => "timeline_transition_application_summary.v2",
       "application_count" => 2
     }
 

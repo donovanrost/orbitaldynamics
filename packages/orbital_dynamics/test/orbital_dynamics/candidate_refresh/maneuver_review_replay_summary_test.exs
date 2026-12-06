@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
   test "source report summary aggregates maneuver review feedback routing keys" do
     refresh = %{
       "source_maneuver_review_report" => %{
-        "schema_contract" => "maneuver_review_report.v1",
+        "schema_contract" => "maneuver_review_report.v2",
         "rows" => [
           %{
             "maneuver_id" => "burn_success_uncertainty",
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_maneuver_review_contract" => "maneuver_review_report.v1",
+             "source_report_maneuver_review_contract" => "maneuver_review_report.v2",
              "source_report_maneuver_review_count" => 1,
              "source_report_maneuver_review_row_count" => 3,
              "source_report_maneuver_review_paths" => ["source_maneuver_review_report"],
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
              "source_report_maneuver_review_branch_local_execution_uncertainty_pressure" => true,
              "source_reports" => %{
                "maneuver_review_report" => %{
-                 "contract" => "maneuver_review_report.v1",
+                 "contract" => "maneuver_review_report.v2",
                  "count" => 1,
                  "row_count" => 3,
                  "paths" => ["source_maneuver_review_report"],
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_maneuver_review_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.maneuver_review_report",
-      "contract" => "maneuver_review_report.v1",
+      "contract" => "maneuver_review_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 3,
       "source_report_paths" => ["source_maneuver_review_report"],
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
         "maneuver_execution" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_maneuver_review_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -132,12 +132,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_maneuver_review_contract" => "maneuver_review_report.v1",
+             "source_report_maneuver_review_contract" => "maneuver_review_report.v2",
              "source_report_maneuver_review_count" => 1,
              "source_report_maneuver_review_row_count" => 3,
              "source_report_maneuver_review_paths" => ["source_maneuver_review_report"],
@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
   test "maneuver review replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
   test "maneuver review source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "maneuver_review_report.v1"},
+      %{"contract" => "maneuver_review_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.maneuver_review_report"]},
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "maneuver_review_report" => partial_summary
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_maneuver_review_contract"] ==
-                 "maneuver_review_report.v1"
+                 "maneuver_review_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_maneuver_review_contract")
       end
@@ -230,11 +230,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
   test "maneuver review source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "maneuver_review_report" => %{
-            "contract" => "maneuver_review_report.v1",
+            "contract" => "maneuver_review_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.maneuver_review_report"]
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_maneuver_review_contract"] ==
-             "maneuver_review_report.v1"
+             "maneuver_review_report.v2"
 
     assert source_summary["source_report_maneuver_review_count"] == 0
     assert source_summary["source_report_maneuver_review_row_count"] == 0
@@ -258,11 +258,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
   test "maneuver review source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "maneuver_review_report" => %{
-            "contract" => "maneuver_review_report.v1",
+            "contract" => "maneuver_review_report.v2",
             "count" => 1,
             "row_count" => 2
           }
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_maneuver_review_contract"] ==
-             "maneuver_review_report.v1"
+             "maneuver_review_report.v2"
 
     assert source_summary["source_report_maneuver_review_count"] == 1
     assert source_summary["source_report_maneuver_review_row_count"] == 2
@@ -282,11 +282,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
   test "maneuver review source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "maneuver_review_report" => %{
-            "contract" => "maneuver_review_report.v1",
+            "contract" => "maneuver_review_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -298,7 +298,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_maneuver_review_contract"] ==
-             "maneuver_review_report.v1"
+             "maneuver_review_report.v2"
 
     assert source_summary["source_report_maneuver_review_count"] == 1
     assert source_summary["source_report_maneuver_review_row_count"] == 2
@@ -307,11 +307,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ManeuverReviewReplaySummaryTest do
 
   test "maneuver review replay treats preserved feedback and uncertainty keys as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "maneuver_review_report" => %{
-            "contract" => "maneuver_review_report.v1",
+            "contract" => "maneuver_review_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_maneuver_review_report"],

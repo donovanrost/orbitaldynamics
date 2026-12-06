@@ -8,14 +8,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
 
     assert repair_readiness_source_handoff_fixture() == fixture
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(fixture)
 
     assert fixture["source_operational_readiness_report"]["schema_contract"] ==
-             "operational_readiness_report.v1"
+             "operational_readiness_report.v2"
 
     assert fixture["source_quality_gate_report"]["schema_contract"] ==
-             "quality_gate_report.v1"
+             "quality_gate_report.v2"
 
     assert %{
              "evaluated_candidate_count" => 1,
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
              "source" => "campaign_repair.source_operational_readiness_report",
              "required_operator_action" => "review_operational_readiness",
              "source_operational_readiness_report" => %{
-               "report_id" => "operational_readiness:planned_activity.v1:repair_source_fixture"
+               "report_id" => "operational_readiness:planned_activity.v2:repair_source_fixture"
              }
            } =
              Enum.find(
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
              "required_operator_action" => "review_quality_gate",
              "quality_gate_id" => "operator_review",
              "source_quality_gate_report" => %{
-               "report_id" => "quality_gate:planned_activity.v1:repair_source_fixture"
+               "report_id" => "quality_gate:planned_activity.v2:repair_source_fixture"
              }
            } =
              Enum.find(
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
 
     readiness_import_rows =
       Enum.filter(
-        fixture["cadence_import_manifest"]["rows"],
+        fixture["scheduler_handoff_manifest"]["rows"],
         &(&1["import_action"] == "review_operational_readiness")
       )
 
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
              }
            ] =
              Enum.filter(
-               fixture["cadence_import_manifest"]["rows"],
+               fixture["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_quality_gate")
              )
   end
@@ -130,11 +130,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
       remaining_horizon: %{"starts_at_s" => 165.0, "ends_at_s" => 600.0},
       generated_at: ~U[2026-05-14 00:00:00Z],
       candidate_refresh: %{
-        "schema_version" => 1,
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_version" => 2,
+        "schema_contract" => "candidate_refresh.v2",
         "artifact_type" => "candidate_refresh",
         "generated_at" => "2026-05-14T00:00:00Z",
-        "planner" => "candidate_refresh.v1",
+        "planner" => "candidate_refresh.v2",
         "refresh_id" => "candidate_refresh:repair_source_fixture",
         "study_id" => "test",
         "snapshot_id" => "ops-state-1",
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
 
   defp base_repair_source_plan do
     %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "generated_at" => "2026-05-13T00:00:00Z",
       "planner" => "campaign_planner.v1",
       "plan_id" => "campaign_plan:test:2026-05-13T00:00:00Z",
@@ -220,10 +220,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
         "type" => "ground_station_access"
       },
       "score_terms" => %{"contact_value" => 10.0},
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       },
       "direction" => "downlink",
       "estimated_throughput_mb" => ends_at_s - starts_at_s
@@ -232,11 +232,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
 
   defp repair_source_readiness_report do
     %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
-      "report_id" => "operational_readiness:planned_activity.v1:repair_source_fixture",
-      "source_artifact_type" => "planned_activity.v1",
+      "report_id" => "operational_readiness:planned_activity.v2:repair_source_fixture",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "repair_source_fixture",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -256,12 +256,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceHandoffContractsTest do
       ],
       "evidence" => %{},
       "assumptions" => [
-        "classification_uses_declared_operator_review_and_cadence_import_manifest_evidence",
-        "cadence_import_manifest_rows_are_adapter_handoff_not_external_import_writes"
+        "classification_uses_declared_operator_review_and_scheduler_handoff_manifest_evidence",
+        "scheduler_handoff_manifest_rows_are_adapter_handoff_not_external_import_writes"
       ],
       "model_limits" => [
         "artifact_only",
-        "does_not_write_cadence",
+        "does_not_write_scheduler",
         "does_not_approve_operator_actions",
         "does_not_execute_commands",
         "uses_declared_review_and_import_evidence"

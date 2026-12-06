@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.ContactContention.ResolutionSummarySpec
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "contact_contention_resolution_summary.v1",
+    contract: "contact_contention_resolution_summary.v2",
     family: "contact_contention_resolution_summary",
-    version: 1,
-    nested_contracts: ["contact_contention_resolution_report.v1"]
+    version: 2,
+    nested_contracts: ["contact_contention_resolution_report.v2"]
 
   schema_contract_field(description: nil)
 
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Communications.ContactContention.ResolutionSummarySpec
     const: "artifact_only_contact_contention_resolution_summary"
   )
 
-  field(:source_artifact_type, enum(["contact_contention_resolution_report.v1"]), required: true)
+  field(:source_artifact_type, enum(["contact_contention_resolution_report.v2"]), required: true)
   field(:conflict_group_count, :integer, required: true, min: 0)
   field(:recommendation_count, :integer, required: true, min: 0)
 

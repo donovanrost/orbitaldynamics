@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Provenance do
       key: "contact_filter_report",
       name: "contact_filter",
       replay: %{
-        contract: "contact_filter_report.v1",
+        contract: "contact_filter_report.v2",
         assumptions: ["contact_allocation", "candidate_selection", :import_approval],
         steps: [
           {:copy,

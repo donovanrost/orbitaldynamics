@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiff do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "timeline_diff_report.v1", source_artifact_id, provenance)
+    build_package(rows, "timeline_diff_report.v2", source_artifact_id, provenance)
   end
 
   def summary_package(summary) do
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiff do
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "timeline_diff_report.v1"} = report,
+         %{"schema_contract" => "timeline_diff_report.v2"} = report,
          source
        ) do
     source_report_rows(report, source)

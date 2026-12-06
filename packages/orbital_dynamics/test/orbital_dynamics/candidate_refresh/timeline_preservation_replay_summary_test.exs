@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
 
   test "operator review and import lift timeline preservation artifacts from candidate refresh artifacts" do
     preservation_report = fn source ->
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
     wrapped_status = preservation_status.("wrapped_preservation_status")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:timeline_preservation_handoff",
       "source_timeline_preservation_report" => [direct_report],
       "timeline_preservation_report" => canonical_report,
@@ -56,14 +56,14 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
       "source_result_artifact" => [
         wrapped_report,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_preservation_status" => wrapped_status
         }
       ]
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
     source_summary = CandidateRefresh.source_report_summary(artifact)
     replay_summary = CandidateRefresh.timeline_preservation_replay_summary(artifact)
 
@@ -165,7 +165,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
            } = source_summary
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "timeline_preservation_review_count" => 12,
              "review_type_counts" => %{"timeline_preservation_review" => 12}
            } = review
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
     assert length(import_rows) == 12
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "import_action_counts" => %{"review_timeline_preservation" => 12},
              "source_review_type_counts" => %{"timeline_preservation_review" => 12}
            } = import
@@ -233,20 +233,20 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePreservationReplaySummaryTest
                  &1["source_review_row"]["source_timeline_preservation"])
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
   test "source report summary omits preservation branch pressure for absent preservation rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_feedback_report" => %{
-            "contract" => "timeline_feedback_report.v1",
+            "contract" => "timeline_feedback_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_timeline_feedback_report"]

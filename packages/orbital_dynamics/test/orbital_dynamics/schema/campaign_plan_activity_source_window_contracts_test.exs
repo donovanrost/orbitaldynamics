@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
   end
 
   test "exports required nested source-window identity on every V1 activity surface" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     for {schema_path, _artifact_path} <- activity_surfaces() do
       activity_schema = get_in(schema, schema_path)
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
   end
 
   test "exports current source-window type mappings on every V1 activity surface" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     expected =
       Enum.map(CampaignPlanActivitySourceWindowTypeContracts.activity_type_mappings(), fn
@@ -220,14 +220,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
         fn activity ->
           activity
           |> Map.put("type", "future_activity")
-          |> put_in(["cadence_import", "activity_type"], "future_dispatch")
+          |> put_in(["scheduler_handoff", "activity_type"], "future_dispatch")
           |> update_in(["source_window"], &Map.delete(&1, "type"))
         end
       )
       |> Map.put("proposed_contacts", [])
       |> Map.put("contact_intents", [])
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
     activity
     |> Map.put("type", type)
     |> put_in(["source_window", "type"], source_window_type)
-    |> put_in(["cadence_import", "activity_type"], cadence_activity_type(type))
+    |> put_in(["scheduler_handoff", "activity_type"], handoff_activity_type(type))
     |> maybe_add_contact_fields(type)
   end
 
@@ -268,9 +268,9 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySourceWindowContractsTest d
     |> Map.put("direction", type)
   end
 
-  defp cadence_activity_type("observe"), do: "observation"
-  defp cadence_activity_type("command"), do: "command"
-  defp cadence_activity_type(_type), do: "contact"
+  defp handoff_activity_type("observe"), do: "observation"
+  defp handoff_activity_type("command"), do: "command"
+  defp handoff_activity_type(_type), do: "contact"
 
   defp wrong_source_window_type("target_visibility"), do: "ground_station_access"
   defp wrong_source_window_type("ground_station_access"), do: "target_visibility"

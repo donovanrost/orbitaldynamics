@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RiskKinds do
              %{"import_preparation_required" => true},
              gate_contract.("import_readiness")
              | maps.(
-                 ~w(freshness_status_counts import_status_counts cadence_import_status_counts)
+                 ~w(freshness_status_counts import_status_counts scheduler_handoff_status_counts)
                )
            ]
          ]},
@@ -280,16 +280,16 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RiskKinds do
          [
            readiness,
            [
-             %{"readiness_gate_id" => {:in, ["cadence_import", "import_readiness"]}},
+             %{"readiness_gate_id" => {:in, ["scheduler_handoff", "import_readiness"]}},
              %{"import_blocked" => true},
              %{"freshness_review_required" => true},
              %{"import_preparation_required" => true}
              | Enum.map(
-                 ~w(import_readiness_row_count manifest_review_required_count blocked_import_count missing_import_count invalid_cadence_import_count),
+                 ~w(import_readiness_row_count manifest_review_required_count blocked_import_count missing_import_count invalid_scheduler_handoff_count),
                  &counts.([&1])
                ) ++
                  maps.(
-                   ~w(freshness_status_counts import_status_counts cadence_import_status_counts)
+                   ~w(freshness_status_counts import_status_counts scheduler_handoff_status_counts)
                  )
            ]
          ]},

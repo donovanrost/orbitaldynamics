@@ -21,10 +21,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshRemainingHorizonC
        %{
          artifact: artifact
        } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> update_in([@source_field], fn horizon ->
                Map.merge(horizon, %{
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshRemainingHorizonC
              end)
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshRemainingHorizonC
   end
 
   test "exports the optional source horizon with typed sampling fields" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     source_horizon = get_in(schema, ["properties", @source_field])
 
     assert source_horizon["required"] == ["starts_at_s", "ends_at_s", "output_step_s"]

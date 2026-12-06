@@ -157,7 +157,7 @@ defmodule Orbital.OrbitData.EvidenceValues do
   def atom_value_token(:metadata_only_not_consumed), do: "metadata_only_not_consumed"
   def atom_value_token(:metadata_only_no_propagation), do: "metadata_only_no_propagation"
   def atom_value_token(:metadata_only_not_propagated), do: "metadata_only_not_propagated"
-  def atom_value_token(:no_cadence_authorization), do: "no_cadence_authorization"
+  def atom_value_token(:no_scheduler_authorization), do: "no_scheduler_authorization"
 
   def atom_value_token(:no_covariance_filtering_or_propagation),
     do: "no_covariance_filtering_or_propagation"

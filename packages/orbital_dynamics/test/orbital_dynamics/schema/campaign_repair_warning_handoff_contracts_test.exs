@@ -15,15 +15,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairWarningHandoffContractsTest do
 
   test "validates checked Repair warning review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "keeps additive warning review handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     cadence_index = warning_import_index(repair)
@@ -31,11 +31,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairWarningHandoffContractsTest do
     older =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         &Map.delete(&1, "source_review_row")
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(older)
   end
 
@@ -53,12 +53,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairWarningHandoffContractsTest do
     cadence_source_drift =
       repair
       |> put_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index), "source"],
         "campaign_plan.warnings"
       )
       |> put_in(
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -77,12 +77,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairWarningHandoffContractsTest do
     cadence_drift =
       repair
       |> put_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index), "reason"],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index), "reason"],
         "drifted warning"
       )
       |> put_in(
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(cadence_index),
           "source_review_row",
@@ -95,10 +95,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairWarningHandoffContractsTest do
       {"$.operator_review_package.warning_count",
        put_in(repair, ["operator_review_package", "warning_count"], 4)},
       {"$.operator_review_package.rows", review_source_drift},
-      {"$.cadence_import_manifest.rows", cadence_source_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_source_drift},
       {"$.operator_review_package.rows[#{review_index}].reason", review_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].reason", cadence_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.reason", cadence_drift}
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].reason", cadence_drift},
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.reason",
+       cadence_drift}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -117,7 +118,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairWarningHandoffContractsTest do
 
   defp warning_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "warning" and
           Map.get(&1, "source") == @repair_warning_source)
     )

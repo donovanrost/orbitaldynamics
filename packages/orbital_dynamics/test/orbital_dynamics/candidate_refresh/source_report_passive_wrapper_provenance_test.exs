@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportPassiveWrapperProvenanceT
 
   test "summarizes passive source reports from result artifact wrappers" do
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "mission_planning"},
       "source_candidate_diff_report" => [
         %{
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportPassiveWrapperProvenanceT
         "dropped_candidate_count" => 2
       },
       "source_contact_contention_report" => %{
-        "schema_contract" => "contact_contention_report.v1",
+        "schema_contract" => "contact_contention_report.v2",
         "input_contact_count" => 2,
         "conflict_group_count" => 1,
         "conflict_groups" => [
@@ -83,8 +83,8 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportPassiveWrapperProvenanceT
         ]
         |> Validation.model_acceptance_report(intended_use: :operational_import),
       "source_quality_gate_report" => %{
-        "schema_contract" => "quality_gate_report.v1",
-        "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+        "schema_contract" => "quality_gate_report.v2",
+        "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
         "readiness_level" => "operator_review",
         "import_classification" => "review_only",
         "status" => "review_required",
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportPassiveWrapperProvenanceT
 
     assert %{
              "paths" => ["source_result_artifact.source_contact_contention_report"],
-             "contract" => "contact_contention_report.v1",
+             "contract" => "contact_contention_report.v2",
              "count" => 1,
              "row_count" => 1,
              "conflict_group_count" => 1,
@@ -253,7 +253,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportPassiveWrapperProvenanceT
 
     assert %{
              "paths" => ["source_result_artifact.source_quality_gate_report"],
-             "contract" => "quality_gate_report.v1",
+             "contract" => "quality_gate_report.v2",
              "count" => 1,
              "row_count" => 1,
              "readiness_level_counts" => %{"operator_review" => 1},
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportPassiveWrapperProvenanceT
              "trust_boundaries" => ["mission_planning"]
            } = get_in(artifact, ["provenance", "source_reports", "quality_gate_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

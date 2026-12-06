@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           |> Map.put("estimated_throughput_mb", 40.0)
         ],
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "model" => "timeline_identity_activity_diff",
           "source" => "repair.activities",
           "row_count" => 6,
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
              "trust_boundary" => "ops_timeline_review"
            } = List.first(downlink_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              downlink_branch["assumptions"]["candidate_source"]
 
     assert [
@@ -314,13 +314,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
     assert List.first(maneuver_branch["events"])["maneuver_success_factor"] == 0.0
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives refresh from mission-state removed timeline diff rows" do
     timeline_diff_report = %{
-      "schema_contract" => "timeline_diff_report.v1",
+      "schema_contract" => "timeline_diff_report.v2",
       "model" => "timeline_identity_activity_diff",
       "source" => "cadence.live_timeline_diff",
       "row_count" => 2,
@@ -406,17 +406,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
              "source_report_input_paths"
            ]) == ["mission_state.source_timeline_diff_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives mission-state timeline refresh from result artifact wrappers" do
     source_result_artifact = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "study_id" => "live_timeline_result_artifact",
       "metadata" => %{"trust_boundary" => "live_result_artifact_review"},
       "timeline_diff_report" => %{
-        "schema_contract" => "timeline_diff_report.v1",
+        "schema_contract" => "timeline_diff_report.v2",
         "model" => "timeline_identity_activity_diff",
         "source" => "cadence.live_timeline_diff",
         "row_count" => 1,
@@ -437,7 +437,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
         ]
       },
       "timeline_transition_application_report" => %{
-        "schema_contract" => "timeline_transition_application_report.v1",
+        "schema_contract" => "timeline_transition_application_report.v2",
         "model" => "timeline_transition_application_fixture",
         "applications" => [
           %{
@@ -514,7 +514,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
              "trust_boundary" => "live_result_artifact_review"
            } = List.first(application_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -584,7 +584,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           observe("obs_flat_import_application_recovery", "leo_1", "target_a", 540.0, 600.0, 10.0)
         ],
         "source_timeline_transition_application_report" => %{
-          "schema_contract" => "timeline_transition_application_report.v1",
+          "schema_contract" => "timeline_transition_application_report.v2",
           "model" => "artifact_only_timeline_transition_application",
           "source" => "repair.activities",
           "source_activity_count" => 1,
@@ -597,8 +597,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           "assumptions" => %{"execution_boundary" => "artifact_only_no_schedule_mutation"}
         },
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "timeline_transition_application_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "timeline_transition_application_report.v2",
           "review_count" => 2,
           "provenance" => %{"trust_boundary" => "ops_transition_review_queue"},
           "rows" => [
@@ -618,7 +618,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
                 }
               ],
               "source_policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "classification" => "operator_review_required",
                 "policy_bundle_id" => "timeline_transition_policy"
               },
@@ -656,10 +656,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "timeline_transition_application_report.v1",
-          "manifest_id" => "cadence_import_manifest:timeline_transition_application_report",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "timeline_transition_application_report.v2",
+          "manifest_id" => "scheduler_handoff_manifest:timeline_transition_application_report",
           "row_count" => 2,
           "ready_count" => 0,
           "review_required_count" => 2,
@@ -668,11 +668,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           "provenance" => %{"trust_boundary" => "cadence_transition_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:timeline_application:obs_import_application",
+              "id" => "scheduler_handoff:timeline_application:obs_import_application",
               "rank" => 1,
               "import_action" => "review_timeline_diff",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "timeline_diff_review",
               "source_review_row" => %{
                 "id" => "operator_review:timeline_application:obs_import_application",
@@ -689,7 +689,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
                   }
                 ],
                 "source_policy_decision" => %{
-                  "schema_contract" => "policy_decision.v1",
+                  "schema_contract" => "policy_decision.v2",
                   "classification" => "operator_review_required",
                   "policy_bundle_id" => "timeline_transition_import_policy"
                 },
@@ -709,11 +709,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
               }
             },
             %{
-              "id" => "cadence_import:timeline_diff:obs_flat_import_application",
+              "id" => "scheduler_handoff:timeline_diff:obs_flat_import_application",
               "rank" => 2,
               "import_action" => "review_timeline_diff",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "timeline_diff_review",
               "source_review_row_id" =>
                 "operator_review:timeline_diff:obs_flat_import_application",
@@ -783,7 +783,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
                }
              ],
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "classification" => "operator_review_required",
                "policy_bundle_id" => "timeline_transition_policy"
              },
@@ -827,12 +827,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
                }
              ],
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "classification" => "operator_review_required",
                "policy_bundle_id" => "timeline_transition_import_policy"
              },
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_review_row.source_timeline_application",
+               "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_timeline_application",
              "trust_boundary" => "cadence_transition_import_queue"
            } = List.first(import_branch["events"])
 
@@ -843,7 +843,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
              "type" => "urgent_target",
              "target_id" => "target_a",
              "source_activity_id" => "obs_flat_import_application",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.timeline_diff_review",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.timeline_diff_review",
              "feedback_scope" => "timeline_diff",
              "trust_boundary" => "cadence_transition_import_queue"
            } = List.first(flat_import_branch["events"])
@@ -851,11 +852,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
     assert Enum.any?(
              import_branch["candidate_plan"]["strategic_additions"],
              &(get_in(&1, ["feasibility", "feedback_source"]) ==
-                 "prior_plan.cadence_import_manifest.rows.source_review_row.source_timeline_application" and
+                 "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_timeline_application" and
                  get_in(&1, ["feasibility", "source_activity_id"]) == "obs_import_application")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -910,8 +911,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           observe("obs_alias_import_recovery", "leo_1", "target_a", 420.0, 480.0, 12.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "timeline_transition_application_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "timeline_transition_application_report.v2",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_transition_alias_review_queue"},
           "rows" => [
@@ -925,10 +926,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "timeline_transition_application_report.v1",
-          "manifest_id" => "cadence_import_manifest:timeline_transition_application_aliases",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "timeline_transition_application_report.v2",
+          "manifest_id" => "scheduler_handoff_manifest:timeline_transition_application_aliases",
           "row_count" => 1,
           "ready_count" => 0,
           "review_required_count" => 1,
@@ -937,11 +938,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           "provenance" => %{"trust_boundary" => "cadence_transition_alias_import_queue"},
           "rows" => [
             %{
-              "id" => "cadence_import:timeline_application:obs_alias_import",
+              "id" => "scheduler_handoff:timeline_application:obs_alias_import",
               "rank" => 1,
               "import_action" => "review_timeline_diff",
               "import_status" => "review_required_before_import",
-              "cadence_import_status" => "present",
+              "scheduler_handoff_status" => "present",
               "source_review_type" => "timeline_diff_review",
               "source_review_row" => %{
                 "id" => "operator_review:timeline_application:obs_alias_import",
@@ -982,11 +983,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
              "target_id" => "target_a",
              "source_activity_id" => "obs_alias_import",
              "feedback_source" =>
-               "prior_plan.cadence_import_manifest.rows.source_review_row.source_timeline_transition_application",
+               "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_timeline_transition_application",
              "trust_boundary" => "cadence_transition_alias_import_queue"
            } = List.first(import_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1025,7 +1026,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
     }
 
     timeline_transition_application_report = %{
-      "schema_contract" => "timeline_transition_application_report.v1",
+      "schema_contract" => "timeline_transition_application_report.v2",
       "model" => "artifact_only_timeline_transition_application",
       "source" => "mission_state.timeline_transition_application",
       "source_activity_count" => 1,
@@ -1079,7 +1080,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
              }
            } = List.first(application_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1123,11 +1124,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           observe("obs_result_application_recovery", "leo_1", "target_a", 360.0, 420.0, 12.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "timeline_transition_application_result_artifact",
           "provenance" => %{"trust_boundary" => "ops_result_artifact"},
           "timeline_transition_application_report" => %{
-            "schema_contract" => "timeline_transition_application_report.v1",
+            "schema_contract" => "timeline_transition_application_report.v2",
             "model" => "artifact_only_timeline_transition_application",
             "source" => "repair.activities",
             "source_activity_count" => 1,
@@ -1174,7 +1175,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
                  get_in(&1, ["feasibility", "source_activity_id"]) == "obs_result_application")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1226,11 +1227,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
           )
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "source_timeline_result_artifact",
           "provenance" => %{"trust_boundary" => "ops_source_result_artifact"},
           "source_timeline_diff_report" => %{
-            "schema_contract" => "timeline_diff_report.v1",
+            "schema_contract" => "timeline_diff_report.v2",
             "model" => "timeline_identity_activity_diff",
             "source" => "adapter.source_timeline_diff",
             "row_count" => 1,
@@ -1251,7 +1252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
             ]
           },
           "source_timeline_transition_application_report" => %{
-            "schema_contract" => "timeline_transition_application_report.v1",
+            "schema_contract" => "timeline_transition_application_report.v2",
             "model" => "artifact_only_timeline_transition_application",
             "source" => "adapter.source_timeline_transition_application",
             "source_activity_count" => 1,
@@ -1309,12 +1310,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelineDiffRefreshTest do
                    "obs_source_result_application")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

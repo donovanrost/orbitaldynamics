@@ -5,17 +5,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationProviderReserva
 
   test "preserves every source and canonical provider-reservation-request summary in source order" do
     source_a = %{
-      schema_contract: "contact_allocation_provider_reservation_request_summary.v1",
+      schema_contract: "contact_allocation_provider_reservation_request_summary.v2",
       source: "provider_reservation_request:source_a"
     }
 
     source_b = %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "source" => "provider_reservation_request:source_b"
     }
 
     canonical = %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "source" => "provider_reservation_request:canonical"
     }
 
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationProviderReserva
              candidate_refresh
            ) == [
              %{
-               "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+               "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
                "source" => "provider_reservation_request:source_a"
              },
              source_b,
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationProviderReserva
              candidate_refresh
            ) ==
              %{
-               "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+               "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
                "source" => "provider_reservation_request:source_a"
              }
   end

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary.Report do
   @moduledoc false
-  # Reads values out of one `timeline_feedback_report.v1`.
+  # Reads values out of one `timeline_feedback_report.v2`.
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.EncodedValue
   alias OrbitalDynamics.CandidateRefresh.ValueEncoding

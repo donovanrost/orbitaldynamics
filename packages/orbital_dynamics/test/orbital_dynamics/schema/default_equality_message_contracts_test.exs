@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.DefaultEqualityMessageContractsTest do
 
   test "preserves command-window default equality messages" do
     assert_default_message(
-      "study_results/command_window_report_v1.json",
+      "study_results/command_window_report_v2.json",
       "window_count",
       99,
       "must equal 4"
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.DefaultEqualityMessageContractsTest do
 
   test "preserves station-calendar-precedence default equality messages" do
     assert_default_message(
-      "study_results/station_calendar_precedence_summary_v1.json",
+      "study_results/station_calendar_precedence_summary_v2.json",
       "precedence_review_status",
       "clear",
       "must equal review_required"
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Schema.DefaultEqualityMessageContractsTest do
 
   test "preserves validation-safety-case default equality messages" do
     assert_default_message(
-      "study_results/validation_safety_case_summary_v1.json",
+      "study_results/validation_safety_case_summary_v2.json",
       "evidence_count",
       99,
       "must equal 4"
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.Schema.DefaultEqualityMessageContractsTest do
 
   test "preserves station-reservation-review default equality messages" do
     assert_default_message(
-      "study_results/station_reservation_review_summary_v1.json",
+      "study_results/station_reservation_review_summary_v2.json",
       "reservation_count",
       99,
       "must equal 3"
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Schema.DefaultEqualityMessageContractsTest do
 
   test "preserves station-reservation-hold default equality messages" do
     assert_default_message(
-      "study_results/station_reservation_hold_summary_v1.json",
+      "study_results/station_reservation_hold_summary_v2.json",
       "reservation_hold_count",
       99,
       "must equal 2"
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Schema.DefaultEqualityMessageContractsTest do
 
   test "preserves station-reservation-import-readiness default equality messages" do
     assert_default_message(
-      "study_results/station_reservation_hold_import_readiness_summary_v1.json",
+      "study_results/station_reservation_hold_import_readiness_summary_v2.json",
       "reservation_hold_count",
       99,
       "must equal 2"
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.DefaultEqualityMessageContractsTest do
 
   test "preserves station-calendar-report default equality messages" do
     assert_default_message(
-      "study_results/station_calendar_report_v1.json",
+      "study_results/station_calendar_report_v2.json",
       "affected_contact_count",
       99,
       "must equal 2"
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Schema.DefaultEqualityMessageContractsTest do
 
   test "preserves contact-contention-report default equality messages" do
     assert_default_message(
-      "study_results/contact_contention_report_v1.json",
+      "study_results/contact_contention_report_v2.json",
       "conflict_group_count",
       99,
       "must equal 2"

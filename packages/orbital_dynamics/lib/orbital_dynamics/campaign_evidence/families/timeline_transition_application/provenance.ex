@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
       key: "timeline_transition_application_report",
       name: "timeline_transition_application",
       replay: %{
-        contract: "timeline_transition_application_report.v1",
+        contract: "timeline_transition_application_report.v2",
         assumptions: [
           "timeline_application",
           "timeline_mutation",
@@ -145,5 +145,5 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
   defp summary_source?(%{} = summary),
     do:
       (Map.get(summary, "source_summary_schema_contract") || Map.get(summary, "schema_contract")) ==
-        "timeline_transition_application_summary.v1"
+        "timeline_transition_application_summary.v2"
 end

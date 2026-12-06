@@ -4,11 +4,11 @@ defmodule OrbitalDynamics.Schema.StrategyRecommendationContractsTest do
   alias OrbitalDynamics.Schema
 
   test "exports nested strategy recommendation schemas" do
-    assert {:ok, schema} = Schema.json_schema("strategy_recommendation.v1")
+    assert {:ok, schema} = Schema.json_schema("strategy_recommendation.v2")
 
-    recommendation = read_json!("study_results/strategy_recommendation_v1.json")
+    recommendation = read_json!("study_results/strategy_recommendation_v2.json")
 
-    assert {:ok, %{"schema_contract" => "strategy_recommendation.v1"}} =
+    assert {:ok, %{"schema_contract" => "strategy_recommendation.v2"}} =
              Schema.validate_artifact(recommendation)
 
     assert %{
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.Schema.StrategyRecommendationContractsTest do
     assert requirement_schema["required"] == ["activity_id", "activity_type", "action", "reason"]
 
     assert get_in(requirement_schema, ["properties", "schema_contract", "const"]) ==
-             "approval_requirement.v1"
+             "approval_requirement.v2"
 
     assert get_in(requirement_schema, [
              "properties",

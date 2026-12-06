@@ -78,11 +78,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay preserves pressure maps with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "capacity_pack_selected_contact_ids_by_ground_station" => %{
               "equator_prime" => ["selected_contact"]
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
     replay_summary = CandidateRefresh.contact_allocation_replay_summary(artifact)
 
     assert source_summary["source_report_contact_allocation_contract"] ==
-             "contact_allocation_report.v1"
+             "contact_allocation_report.v2"
 
     refute Map.has_key?(source_summary, "source_report_contact_allocation_count")
     refute Map.has_key?(source_summary, "source_report_contact_allocation_row_count")
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
              }
            }
 
-    assert replay_summary["contract"] == "contact_allocation_report.v1"
+    assert replay_summary["contract"] == "contact_allocation_report.v2"
     assert replay_summary["source_report_count"] == 1
     assert replay_summary["source_report_row_count"] == 0
     assert replay_summary["source_report_paths"] == []
@@ -270,11 +270,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay retains only maps bounded by row count" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 2,
             "allocation_status_counts" => %{"blocked" => 1, "deferred" => 1},
@@ -314,11 +314,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay ignores zero-only compact count maps" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "allocation_status_counts" => %{"stale_status" => 0},
             "effective_allocation_status_counts" => %{"stale_effective_status" => 0},
@@ -354,11 +354,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay preserves identities but drops undersized counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "allocated_contact_count" => 1,
             "allocated_contact_ids" => ["allocated_b", "allocated_a"]
@@ -387,11 +387,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay rebuilds identities from station routes" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "allocated_contact_ids_by_ground_station" => %{
               "equator_prime" => ["allocated_b", "allocated_a", "allocated_a"],
@@ -425,11 +425,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay correlates reason-scoped identities" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 1,
             "allocation_reason_counts" => %{"counted_reason" => 1},
@@ -458,11 +458,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay canonicalizes identity-only review contacts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "review_contact_ids" => ["review_b", "review_a", "review_a", "invalid id"]
           }
@@ -484,11 +484,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay correlates station-pressure review identity and count" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "station_pressure_review_contact_count" => 99,
             "station_pressure_review_contact_ids" => [
@@ -525,11 +525,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay correlates reservation-conflict identity routing" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "reservation_conflict_contact_count" => 99,
             "reservation_conflict_contact_ids" => ["direct_conflict"],
@@ -673,11 +673,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay correlates resource-blocking routes" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "resource_blocked_contact_count" => 1,
             "resource_blocking_dimension_counts" => %{"antenna" => 1, "zero" => 0},
@@ -744,11 +744,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay preserves blocked identities but drops undersized counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "resource_blocked_contact_count" => 1,
             "resource_blocked_contact_ids" => ["resource_b", "resource_a"]
@@ -777,11 +777,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay drops contradictory row-pressure scalars" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 2,
             "blocked_row_count" => 2,
@@ -805,12 +805,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureMapReplaySum
 
   test "contact allocation replay treats preserved ID maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
             "paths" => ["provenance.source_reports.contact_allocation_report"],
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "blocked_row_count" => 0,

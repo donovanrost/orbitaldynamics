@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
   alias __MODULE__.StatusRows
 
   def pressure_rows_for_report(
-        %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v1"} = summary
+        %{"schema_contract" => "operational_quality_gate_import_readiness_summary.v2"} = summary
       ) do
     summary = Encoding.stringify_keys(summary)
 
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
             "manifest_review_required_count" => summary["manifest_review_required_count"],
             "blocked_import_count" => summary["blocked_import_count"],
             "missing_import_count" => summary["missing_import_count"],
-            "invalid_cadence_import_count" => summary["invalid_cadence_import_count"],
+            "invalid_scheduler_handoff_count" => summary["invalid_scheduler_handoff_count"],
             "current_freshness_count" => summary["current_freshness_count"],
             "stale_freshness_count" => summary["stale_freshness_count"],
             "unknown_freshness_count" => summary["unknown_freshness_count"],
@@ -78,8 +78,8 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
             "freshness_status_ids" => summary["freshness_status_ids"],
             "import_status_counts" => summary["import_status_counts"],
             "import_status_ids" => summary["import_status_ids"],
-            "cadence_import_status_counts" => summary["cadence_import_status_counts"],
-            "cadence_import_status_ids" => summary["cadence_import_status_ids"],
+            "scheduler_handoff_status_counts" => summary["scheduler_handoff_status_counts"],
+            "scheduler_handoff_status_ids" => summary["scheduler_handoff_status_ids"],
             "freshness_review_required" =>
               StatusRows.summary_flag(
                 summary,

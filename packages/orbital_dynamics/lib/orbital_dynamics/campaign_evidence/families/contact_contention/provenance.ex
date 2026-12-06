@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Provenance
       key: "contact_contention_report",
       name: "contact_contention",
       replay: %{
-        contract: "contact_contention_report.v1",
+        contract: "contact_contention_report.v2",
         assumptions: ["contact_allocation", "candidate_selection", :import_approval],
         steps: [{:merge, &fields/1}],
         flags: [

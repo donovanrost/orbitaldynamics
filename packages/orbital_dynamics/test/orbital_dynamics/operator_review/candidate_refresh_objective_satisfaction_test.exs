@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveSatisfactionTe
 
   test "candidate refresh source objective satisfaction reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_objective_satisfaction_review:001",
       "source_objective_satisfaction_report" => [
         %{
@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveSatisfactionTe
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_objective_satisfaction_review:001",
              "review_count" => 1,
              "objective_satisfaction_review_count" => 1
@@ -68,16 +68,16 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveSatisfactionTe
 
     assert row["selected_downlink_mb"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact objective satisfaction reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_objective_satisfaction_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "objective_satisfaction_report" => %{
           "schema_contract" => "objective_satisfaction_report.v1",
           "source" => "wrapped.objective_satisfaction_report",
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveSatisfactionTe
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_objective_satisfaction_review:001",
              "review_count" => 1,
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshObjectiveSatisfactionTe
 
     assert row["selected_downlink_mb"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

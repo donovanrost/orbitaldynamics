@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
 
   test "strategy rejects V2 repair artifacts without source candidate windows" do
     v2_artifact_without_candidates = %{
-      "schema_version" => 2,
+      "schema_version" => 3,
       "planner" => "campaign_planner.v2",
       "source_plan_id" => "campaign_plan:test",
       "activities" => [downlink("dl_1", 100.0, 160.0)]
@@ -93,13 +93,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
 
   test "strategy reuses V2 source candidates carried by result artifact wrappers" do
     v2_artifact = %{
-      "schema_version" => 2,
+      "schema_version" => 3,
       "planner" => "campaign_planner.v2",
       "plan_id" => "campaign_plan_test",
       "source_plan_id" => "campaign_plan_test",
       "activities" => [downlink("dl_1", 100.0, 160.0)],
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "metadata" => %{"trust_boundary" => "ops_candidate_result_artifact"},
         "source_candidate_activities" => [refreshed_downlink("dl_2", 700.0, 760.0)]
       }
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBaselineSourceCandidateTest do
              }
            ] = outage["repair_result"]["source_candidate_activities"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.ContactIntents d
 
   use Orbital.Artifact.Spec, fragment: true
 
-  field :schema_contract, :string, required: true, const: "contact_intent.v1"
+  field :schema_contract, :string, required: true, const: "contact_intent.v2"
   field :id, :stable_id, required: true
   field :activity_id, :stable_id, required: true
   field :scenario_id, :stable_id, required: true
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.ContactIntents d
           "not_evaluated"
         ])
 
-  field :cadence_import, :map, schema: %{"additionalProperties" => true}
+  field :scheduler_handoff, :map, schema: %{"additionalProperties" => true}
   field :capacity_fraction, :number, min: 0.0, max: 1.0
   field :capacity_fraction_max, :number, min: 0.0, max: 1.0
   field :capacity_fraction_min, :number, min: 0.0, max: 1.0

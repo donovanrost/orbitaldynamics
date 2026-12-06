@@ -11,14 +11,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRelayDataPathSummarySourceContrac
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put(@source_field, source_summary)
 
     %{artifact: artifact}
   end
 
   test "validates the optional V2 source relay data-path summary", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "relay_data_path_summary.v1"}} =
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRelayDataPathSummarySourceContrac
              |> Map.fetch!(@source_field)
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairRelayDataPathSummarySourceContrac
   end
 
   test "exports the source relay data-path-summary property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "object"
     assert get_in(schema, ["$defs", "relay_data_path_summary.v1", "type"]) == "object"
   end

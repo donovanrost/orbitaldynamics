@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalReadinessGateSummaryS
 
   test "resolves source, collected, and canonical operational-readiness gate summaries" do
     summary = %{
-      "schema_contract" => "operational_readiness_gate_summary.v1",
+      "schema_contract" => "operational_readiness_gate_summary.v2",
       "gate_count" => 5,
       "gate_status_counts" => %{"passed" => 5}
     }

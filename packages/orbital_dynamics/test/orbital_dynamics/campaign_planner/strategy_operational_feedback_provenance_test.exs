@@ -16,12 +16,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     prior_repair =
       base_plan(%{
-        "schema_version" => 2,
+        "schema_version" => 3,
         "planner" => "campaign_planner.v2",
         "activities" => [planned_contact],
         "source_candidate_activities" => [refreshed_downlink("candidate_dl_1", 300.0, 360.0)],
         "source_timeline_feedback_report" => %{
-          "schema_contract" => "timeline_feedback_report.v1",
+          "schema_contract" => "timeline_feedback_report.v2",
           "operational_feedback" => %{
             "contact_success_rate" => %{"equator_prime" => 0.4},
             "station_throughput_factor" => %{"equator_prime" => 0.5},
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
                    "downlink_demand_mb",
                    "station_throughput_factor"
                  ],
-                 "source_report_contract" => "timeline_feedback_report.v1",
+                 "source_report_contract" => "timeline_feedback_report.v2",
                  "source_report_count" => 1,
                  "source_report_row_count" => 0
                }
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     selected_import =
       Enum.find(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["import_action"] == "import_strategy_recommendation")
       )
 
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "source_operational_feedback_provenance" => %{"source_count" => 1}
            } = selected_import
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -117,10 +117,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
         "activities" => [planned_contact],
         "source_candidate_activities" => [refreshed_downlink("candidate_dl_1", 300.0, 360.0)],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_timeline_result_artifact"},
           "timeline_feedback_report" => %{
-            "schema_contract" => "timeline_feedback_report.v1",
+            "schema_contract" => "timeline_feedback_report.v2",
             "operational_feedback" => %{
               "contact_success_rate" => %{"equator_prime" => 0.4},
               "station_throughput_factor" => %{"equator_prime" => 0.5},
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     assert %{
              "source" => "prior_plan.source_timeline_feedback_report.operational_feedback",
-             "source_report_contract" => "timeline_feedback_report.v1",
+             "source_report_contract" => "timeline_feedback_report.v2",
              "source_report_count" => 1,
              "source_report_paths" => [
                "prior_plan.source_result_artifact.timeline_feedback_report"
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "trust_boundary" => "ops_timeline_result_artifact"
            } = List.first(demand_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -217,10 +217,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
         "source_candidate_activities" => [refreshed_downlink("candidate_dl_1", 300.0, 360.0)],
         "source_result_artifact" => [
           %{
-            "schema_contract" => "result_artifact.v1",
+            "schema_contract" => "result_artifact.v2",
             "metadata" => %{"trust_boundary" => "ops_timeline_archive_a"},
             "timeline_feedback_report" => %{
-              "schema_contract" => "timeline_feedback_report.v1",
+              "schema_contract" => "timeline_feedback_report.v2",
               "operational_feedback" => %{
                 "contact_success_rate" => %{"equator_prime" => 0.4}
               },
@@ -229,10 +229,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
           },
           "non_artifact_entry",
           %{
-            "schema_contract" => "result_artifact.v1",
+            "schema_contract" => "result_artifact.v2",
             "provenance" => %{"trust_boundary" => "ops_timeline_archive_b"},
             "timeline_feedback_report" => %{
-              "schema_contract" => "timeline_feedback_report.v1",
+              "schema_contract" => "timeline_feedback_report.v2",
               "operational_feedback" => %{
                 "station_throughput_factor" => %{"equator_prime" => 0.5},
                 "downlink_demand_mb" => %{"equator_prime" => 120.0}
@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     assert %{
              "source" => "prior_plan.source_timeline_feedback_report.operational_feedback",
-             "source_report_contract" => "timeline_feedback_report.v1",
+             "source_report_contract" => "timeline_feedback_report.v2",
              "source_report_count" => 2,
              "source_report_paths" => [
                "prior_plan.source_result_artifact[0].timeline_feedback_report",
@@ -304,7 +304,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "trust_boundary" => "ops_timeline_archive_b"
            } = List.first(branch(artifact, "derived_downlink_demand_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
       base_plan(%{
         "planning_horizon" => %{"duration_s" => 2_000.0},
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_proposed_contact_result_artifact"},
           "proposed_contacts" => [proposed_contact]
         }
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
                  &1["ground_station_id"] == "polar_station")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -358,7 +358,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
       base_plan(%{
         "planning_horizon" => %{"duration_s" => 2_000.0},
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "operational_feedback" => %{
             "trust_boundary" => "ops_feedback_result_artifact",
             "contact_success_rate" => %{"polar_station" => 0.25}
@@ -404,20 +404,20 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "trust_boundary" => "ops_feedback_result_artifact"
            } = List.first(contact_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy consumes mission-state feedback from result artifact wrappers" do
     source_result_artifact = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "metadata" => %{"trust_boundary" => "live_feedback_result_artifact"},
       "operational_feedback" => %{
         "trust_boundary" => "live_direct_feedback",
         "contact_success_rate" => %{"equator_prime" => 0.25}
       },
       "timeline_feedback_report" => %{
-        "schema_contract" => "timeline_feedback_report.v1",
+        "schema_contract" => "timeline_feedback_report.v2",
         "operational_feedback" => %{
           "station_throughput_factor" => %{"equator_prime" => 0.5},
           "downlink_demand_mb" => %{"equator_prime" => 120.0}
@@ -425,7 +425,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
         "rows" => []
       },
       "operational_timeline_report" => %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "source" => "cadence.live_operational_timeline",
         "row_count" => 1,
         "rows" => [
@@ -551,7 +551,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "trust_boundary" => "live_feedback_result_artifact"
            } = List.first(branch(artifact, "derived_command_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -616,7 +616,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     assert %{
              "source" => "request.candidate_refresh.operational_feedback",
-             "source_report_contract" => "candidate_refresh.v1",
+             "source_report_contract" => "candidate_refresh.v2",
              "source_refresh_id" => "candidate_refresh:test:abc",
              "source_candidate_count" => 1,
              "source_operational_feedback_provenance" => %{
@@ -629,7 +629,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
                &(&1["source"] == "request.candidate_refresh.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -676,17 +676,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "station_throughput_factor" => ["request.candidate_refresh.operational_feedback"]
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",
@@ -803,7 +803,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] in [
                  "review_strategy_branch_alternative",
                  "review_strategy_tradeoff"
@@ -813,7 +813,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
                  })
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -890,7 +890,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     selected_import =
       Enum.find(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["import_action"] == "import_strategy_recommendation")
       )
 
@@ -930,7 +930,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
 
     refute Map.has_key?(selected_import, "operational_feedback_trust_boundary")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -973,7 +973,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
       |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(recommendation_review, [
@@ -991,7 +991,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "invalid_feedback_shape"
            ]) == "bad_feedback"
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1140,7 +1140,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
            } in invalid_sections
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(selected_import, [
@@ -1150,7 +1150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "invalid_operational_feedback_sections"
            ]) == invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1274,7 +1274,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
       |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
 
     selected_import =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert get_in(recommendation_review, [
@@ -1291,7 +1291,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalFeedbackProvenanceT
              "invalid_operational_feedback_sections"
            ]) == invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

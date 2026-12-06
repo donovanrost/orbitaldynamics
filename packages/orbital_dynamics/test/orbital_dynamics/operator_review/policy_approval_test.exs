@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
 
   test "builds review package from standalone policy decision escalations" do
     decision = %{
-      "schema_contract" => "policy_decision.v1",
+      "schema_contract" => "policy_decision.v2",
       "classification" => "operator_review_required",
       "model_limits" => Policy.capabilities().known_limits |> Enum.map(&to_string/1),
       "policy_bundle_id" => "mission_ops_escalation_v1",
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
     assert OrbitalDynamics.operator_review_package(decision) == package
 
     assert %{
-             "source_artifact_type" => "policy_decision.v1",
+             "source_artifact_type" => "policy_decision.v2",
              "source_artifact_id" => "mission_ops_escalation_v1",
              "review_count" => 1,
              "policy_escalation_count" => 1
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
              "policy_bundle_policy_source" => "operator_config",
              "required_authority" => "contact_schedule_authority",
              "source_policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "model_limits" => [
                  "artifact_classification_only",
                  "no_command_execution",
@@ -102,13 +102,13 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
              }
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "builds review package from standalone approval requirement" do
     requirement = %{
-      "schema_contract" => "approval_requirement.v1",
+      "schema_contract" => "approval_requirement.v2",
       "activity_id" => "dl_2",
       "activity_type" => "downlink",
       "action" => "approve_moved_contact",
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
         %{"rule_id" => "moved_contact_schedule_review"}
       ],
       "policy_decision" => %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "classification" => "operator_review_required",
         "policy_bundle_id" => "ground_network_allocation_v1",
         "escalations" => [
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
     assert OrbitalDynamics.operator_review_package(requirement) == package
 
     assert %{
-             "source_artifact_type" => "approval_requirement.v1",
+             "source_artifact_type" => "approval_requirement.v2",
              "source_artifact_id" => "dl_2",
              "review_count" => 1,
              "approval_requirement_count" => 1
@@ -171,10 +171,10 @@ defmodule OrbitalDynamics.OperatorReview.PolicyApprovalTest do
                "rule_id" => "moved_contact_schedule_review",
                "escalation_queue" => "ground_network"
              },
-             "source_requirement" => %{"schema_contract" => "approval_requirement.v1"}
+             "source_requirement" => %{"schema_contract" => "approval_requirement.v2"}
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_requirement =

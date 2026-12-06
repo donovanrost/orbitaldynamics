@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrity do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "timeline_integrity_report.v1", source_artifact_id, provenance)
+    build_package(rows, "timeline_integrity_report.v2", source_artifact_id, provenance)
   end
 
   @walk %{
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrity do
       ["source_timeline_integrity_report"],
       ["timeline_integrity_report"]
     ],
-    result_contract: "timeline_integrity_report.v1",
+    result_contract: "timeline_integrity_report.v2",
     result_keys: [["source_timeline_integrity_report"], ["timeline_integrity_report"]]
   }
 
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineIntegrity do
 
   def report_package_input(report) do
     report = stringify_keys(report || %{})
-    report = Map.put_new(report, "schema_contract", "timeline_integrity_report.v1")
+    report = Map.put_new(report, "schema_contract", "timeline_integrity_report.v2")
 
     {
       report_rows(report),

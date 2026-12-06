@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationBuildTest do
            ]
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "source" => "candidate_refresh.candidate_activities",
              "input_contact_count" => 2,
              "allocated_contact_count" => 1,
@@ -45,11 +45,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationBuildTest do
              "deferred_contact_count" => 1,
              "blocked_contact_count" => 0,
              "contact_contention_report" => %{
-               "schema_contract" => "contact_contention_report.v1",
+               "schema_contract" => "contact_contention_report.v2",
                "conflict_group_count" => 1
              },
              "contact_contention_resolution_report" => %{
-               "schema_contract" => "contact_contention_resolution_report.v1",
+               "schema_contract" => "contact_contention_resolution_report.v2",
                "recommendation_count" => 1
              }
            } = artifact["contact_allocation_report"]
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationBuildTest do
 
     assert "contact allocation excluded refreshed contact candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationBuildTest do
                &(&1["review_type"] == "contact_allocation_capacity_pack_review")
              )
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "import_action" => "review_contact_allocation_capacity_pack",
@@ -226,13 +226,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationBuildTest do
                &(&1["source_review_type"] == "contact_allocation_capacity_pack_review")
              )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -318,7 +318,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationBuildTest do
 
     assert "contact allocation excluded refreshed contact candidates" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -15,12 +15,12 @@ defmodule OrbitalDynamics.Schema.CampaignPlanScoreContractsTest do
   end
 
   test "validates the checked-in ranked timeline score explanation", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "exports numeric activity score terms on every V1 activity surface" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     for {schema_path, _artifact_path} <- activity_surfaces() do
       activity_schema = get_in(schema, schema_path)
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanScoreContractsTest do
   end
 
   test "exports required ranked timeline aggregate score terms" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     score_terms =
       get_in(schema, [
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanScoreContractsTest do
   test "validates a multi-timeline score report", %{artifact: artifact} do
     artifact = with_timelines(artifact, ranked_timelines(artifact))
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanScoreContractsTest do
       |> Map.put("score_terms", adjusted_terms)
       |> Map.update!("score", &(&1 + 5.0))
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              artifact |> with_timelines([adjusted]) |> Schema.validate_artifact()
   end
 
@@ -489,7 +489,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanScoreContractsTest do
 
     tied = [first, tied_second]
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              artifact |> with_timelines(tied) |> Schema.validate_artifact()
 
     assert {:error, report} =
@@ -517,7 +517,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanScoreContractsTest do
   test "keeps the score-term report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "score_term_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

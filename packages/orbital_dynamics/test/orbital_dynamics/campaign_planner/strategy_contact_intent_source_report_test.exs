@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
     direct_summary =
       contact_intent_summary.("direct", [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "direct_summary_downlink_contact",
           "activity_id" => "direct_summary_downlink_contact",
           "ground_station_id" => "equator_prime",
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
           "required_capacity_fraction" => 0.25
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "direct_summary_command_contact",
           "activity_id" => "direct_summary_command_contact",
           "ground_station_id" => "dss_43",
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
     canonical_summary =
       contact_intent_summary.("canonical", [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "canonical_summary_health_contact",
           "activity_id" => "canonical_summary_health_contact",
           "ground_station_id" => "canberra",
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
     wrapped_summary =
       contact_intent_summary.("wrapped", [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "wrapped_summary_tracking_contact",
           "activity_id" => "wrapped_summary_tracking_contact",
           "ground_station_id" => "dss_43",
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
     result_wrapped_summary =
       contact_intent_summary.("result_wrapped", [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "result_summary_uplink_contact",
           "activity_id" => "result_summary_uplink_contact",
           "ground_station_id" => "canberra",
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
         }
       ])
 
-    assert {:ok, %{"schema_contract" => "contact_intent_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_intent_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
     mission_state =
@@ -79,13 +79,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
       |> Map.put("source_contact_intent_summary", direct_summary)
       |> Map.put("contact_intent_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "contact_intent_summary" => Map.delete(wrapped_summary, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_contact_intent_summary_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "contact_intent_summary" => Map.delete(result_wrapped_summary, "provenance"),
         "provenance" => %{
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -170,18 +170,18 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
              "source_reports" => %{
                "contact_intent" => %{
                  "source_summary_schema_contract_counts" => %{
-                   "contact_intent_summary.v1" => 4
+                   "contact_intent_summary.v2" => 4
                  },
                  "source_summary_model_counts" => %{
                    "artifact_only_contact_intent_summary" => 4
                  },
-                 "source_artifact_type_counts" => %{"contact_intent.v1" => 4}
+                 "source_artifact_type_counts" => %{"contact_intent.v2" => 4}
                }
              }
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "contact_intent_summary.v1",
+             "contract" => "contact_intent_summary.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 5,
              "source_report_paths" => replay_source_paths,
@@ -204,7 +204,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
       assert source_path in replay_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
     row = fn id, activity_id, overrides ->
       Map.merge(
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => id,
           "activity_id" => activity_id,
           "activity_type" => "downlink",
@@ -323,7 +323,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
         "source_contact_intent" => mirrored_direct_row,
         "source_contact_intent_summary" => prior_summary,
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "artifact_type" => "campaign_strategy_result_artifact",
           "contact_intent_summary" => Map.delete(result_summary, "provenance"),
           "provenance" => %{
@@ -469,14 +469,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
     assert_contact_intent_pressure_score_terms(result_branch, artifact)
     assert_contact_intent_pressure_score_terms(mirrored_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy carries mission-state contact intent rows into branch refresh requests" do
     contact_intent = fn prefix, direction, ground_station_id, capacity_fraction ->
       %{
-        "schema_contract" => "contact_intent.v1",
+        "schema_contract" => "contact_intent.v2",
         "id" => "#{prefix}_contact",
         "activity_id" => "#{prefix}_contact",
         "scenario_id" => "leo_1",
@@ -485,7 +485,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
         "starts_at_s" => 10.0,
         "ends_at_s" => 70.0,
         "station_calendar_status" => "reserved",
-        "cadence_import_status" => "ready_for_import",
+        "scheduler_handoff_status" => "ready_for_import",
         "policy_classification" => "review_only",
         "required_capacity_fraction" => capacity_fraction,
         "provenance" => %{"trust_boundary" => "#{prefix}_contact_intent_boundary"}
@@ -518,7 +518,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
       |> Map.put("contact_intent", canonical_singular_intent)
       |> Map.put("contact_intents", [canonical_direct_intent])
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "contact_intent" => Map.delete(source_wrapped_intent, "provenance"),
         "source_contact_intents" => [
@@ -527,7 +527,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
         "provenance" => %{"trust_boundary" => "source_wrapped_contact_intent_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_contact_intent" => Map.delete(result_wrapped_intent, "provenance"),
         "contact_intents" => [
@@ -551,7 +551,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -675,7 +675,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
                     1.0e-12
 
     assert %{
-             "contract" => "contact_intent.v1",
+             "contract" => "contact_intent.v2",
              "source_report_count" => 8,
              "source_report_row_count" => 8,
              "source_report_paths" => replay_source_paths,
@@ -703,7 +703,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
                "contact_generation" => "not_performed_by_summary",
                "contact_allocation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.contact_intent_replay_summary(candidate_source)
 
@@ -779,7 +779,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactIntentSourceReportTest 
              "source_wrapped_contact_intent_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

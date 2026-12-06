@@ -181,7 +181,7 @@ defmodule Orbital.Studies.Manifest.ActivitySchema do
         "source_window_id" => string_property(),
         "source_window_type" => string_property(),
         "source_window" => object_property(),
-        "cadence_import" => object_property(),
+        "scheduler_handoff" => object_property(),
         "provenance" => object_property(),
         "metadata" => object_property()
       },

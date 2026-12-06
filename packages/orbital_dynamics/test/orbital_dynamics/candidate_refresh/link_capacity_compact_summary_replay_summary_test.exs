@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCompactSummaryReplaySumma
 
   test "source report summary replays compact link capacity summaries" do
     link_capacity_report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "source" => "candidate_refresh.prior_link_capacity",
       "rows" => [
         %{
@@ -44,9 +44,9 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCompactSummaryReplaySumma
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_counts_by_contract" => %{"link_capacity_summary.v1" => 4},
-             "source_report_row_counts_by_contract" => %{"link_capacity_summary.v1" => 4},
-             "source_report_link_capacity_contract" => "link_capacity_summary.v1",
+             "source_report_counts_by_contract" => %{"link_capacity_summary.v2" => 4},
+             "source_report_row_counts_by_contract" => %{"link_capacity_summary.v2" => 4},
+             "source_report_link_capacity_contract" => "link_capacity_summary.v2",
              "source_report_link_capacity_count" => 4,
              "source_report_link_capacity_row_count" => 4,
              "source_report_link_capacity_paths" => [
@@ -86,16 +86,16 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCompactSummaryReplaySumma
                    "source_link_capacity_summary",
                    "source_result_artifact.link_capacity_summary"
                  ],
-                 "contract" => "link_capacity_summary.v1",
+                 "contract" => "link_capacity_summary.v2",
                  "count" => 4,
                  "row_count" => 4,
                  "source_summary_model_counts" => %{
                    "artifact_only_link_capacity_summary" => 4
                  },
                  "source_summary_schema_contract_counts" => %{
-                   "link_capacity_summary.v1" => 4
+                   "link_capacity_summary.v2" => 4
                  },
-                 "source_artifact_type_counts" => %{"link_capacity_report.v1" => 4},
+                 "source_artifact_type_counts" => %{"link_capacity_report.v2" => 4},
                  "selected_shortfall_row_count" => 4,
                  "actual_shortfall_row_count" => 4,
                  "actual_throughput_row_count" => 4,
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCompactSummaryReplaySumma
 
     replay_summary = CandidateRefresh.link_capacity_replay_summary(refresh)
 
-    assert replay_summary["contract"] == "link_capacity_summary.v1"
+    assert replay_summary["contract"] == "link_capacity_summary.v2"
     assert replay_summary["source_report_count"] == 4
     assert replay_summary["source_report_row_count"] == 4
 
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCompactSummaryReplaySumma
     assert replay_summary["branch_local_actual_throughput_pressure"]
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCompactSummaryReplaySumma
     ]
 
     stale_summary =
-      %{"schema_contract" => "link_capacity_report.v1", "rows" => rows}
+      %{"schema_contract" => "link_capacity_report.v2", "rows" => rows}
       |> LinkCapacity.summary()
       |> Map.put("rows", rows)
       |> Map.put("provenance", %{"trust_boundary" => "row_derived_link_capacity_summary"})
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCompactSummaryReplaySumma
     }
 
     assert %{
-             "source_report_link_capacity_contract" => "link_capacity_summary.v1",
+             "source_report_link_capacity_contract" => "link_capacity_summary.v2",
              "source_report_link_capacity_count" => 1,
              "source_report_link_capacity_row_count" => 1,
              "source_report_link_capacity_selected_shortfall_row_count" => 1,

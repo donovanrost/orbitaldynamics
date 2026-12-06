@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     assert [%{"source" => @source} = review_row] = source_review_rows(repair)
     assert [import_row] = source_import_rows(repair)
@@ -64,9 +64,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
   end
 
   test "keeps additive review packages and source copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_source_copy/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_freshness_row?(row) do
             row
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source freshness identity drift at every produced path", %{
@@ -103,11 +103,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -136,16 +136,16 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
          snapshot_age_path("operator_review_package", review_index, false),
          7_100.0
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_freshness_report",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_freshness_report",
        put_in(
          repair,
-         snapshot_age_path("cadence_import_manifest", import_index, false),
+         snapshot_age_path("scheduler_handoff_manifest", import_index, false),
          7_100.0
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_freshness_report",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_freshness_report",
        put_in(
          repair,
-         snapshot_age_path("cadence_import_manifest", import_index, true),
+         snapshot_age_path("scheduler_handoff_manifest", import_index, true),
          7_100.0
        )}
     ]
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
         &put_snapshot_age_drift(&1, false)
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         &put_snapshot_age_drift(&1, true)
       )
 
@@ -179,7 +179,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -188,12 +188,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_freshness_report",
        coordinated_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_freshness_report",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_freshness_report",
        coordinated_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_freshness_row?/1)
+    Enum.filter(get_in(repair, ["scheduler_handoff_manifest", "rows"]), &source_freshness_row?/1)
   end
 
   defp source_review_index(repair) do
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceFreshnessHandoffContractsTe
 
   defp source_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &source_freshness_row?/1
     )
   end

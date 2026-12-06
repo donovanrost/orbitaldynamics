@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectivePriorityBuildTest
 
     assert observe["score"] == 1480.0
 
-    assert {:ok, schema} = Schema.json_schema("candidate_activity.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_activity.v2")
 
     assert get_in(schema, [
              "properties",
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectivePriorityBuildTest
              "pattern"
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectivePriorityBuildTest
              }
            } = observe
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectivePriorityBuildTest
     refute Map.has_key?(observe, "target_priority_objective_ids")
     assert observe["score_terms"]["target_value"] == 1800.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

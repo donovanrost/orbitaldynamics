@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
   test "operational readiness replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -36,14 +36,14 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "operational_readiness_report" =>
               Map.put(
                 placeholder,
                 "contract",
-                "operational_readiness_report.v1"
+                "operational_readiness_report.v2"
               )
           }
         }
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
       source_summary = CandidateRefresh.source_report_summary(artifact)
 
       assert source_summary["source_report_operational_readiness_contract"] ==
-               "operational_readiness_report.v1"
+               "operational_readiness_report.v2"
 
       refute Map.has_key?(source_summary, "source_report_operational_readiness_count")
 
@@ -67,11 +67,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
   test "operational readiness source summary preserves non-identity rollups with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "readiness_level_counts" => %{"operator_review" => 1},
             "resource_blocking_dimension_counts" => %{"communications" => 1}
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_operational_readiness_contract"] ==
-             "operational_readiness_report.v1"
+             "operational_readiness_report.v2"
 
     refute Map.has_key?(source_summary, "source_report_operational_readiness_count")
 
@@ -104,11 +104,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
   test "operational readiness source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.operational_readiness_report"]
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_operational_readiness_contract"] ==
-             "operational_readiness_report.v1"
+             "operational_readiness_report.v2"
 
     assert source_summary["source_report_operational_readiness_count"] == 0
     assert source_summary["source_report_operational_readiness_row_count"] == 0
@@ -132,11 +132,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
   test "operational readiness source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 2
           }
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_operational_readiness_contract"] ==
-             "operational_readiness_report.v1"
+             "operational_readiness_report.v2"
 
     assert source_summary["source_report_operational_readiness_count"] == 1
     assert source_summary["source_report_operational_readiness_row_count"] == 2
@@ -156,11 +156,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
   test "operational readiness source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -172,7 +172,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_operational_readiness_contract"] ==
-             "operational_readiness_report.v1"
+             "operational_readiness_report.v2"
 
     assert source_summary["source_report_operational_readiness_count"] == 1
     assert source_summary["source_report_operational_readiness_row_count"] == 2
@@ -181,11 +181,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
   test "operational readiness replay treats resource routing maps as resource pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "operational_readiness_report" => %{
-            "contract" => "operational_readiness_report.v1",
+            "contract" => "operational_readiness_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_operational_readiness_report"],
@@ -195,7 +195,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
             "manifest_review_required_count" => 0,
             "missing_import_count" => 0,
             "blocked_import_count" => 0,
-            "invalid_cadence_import_count" => 0,
+            "invalid_scheduler_handoff_count" => 0,
             "resource_availability_pressure_count" => 0,
             "resource_availability_reason_counts" => %{"antenna_unavailable" => 1},
             "resource_availability_reason_ids" => ["antenna_unavailable"],
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
   test "operational readiness replay treats review and import maps as pressure" do
     base_summary = %{
-      "contract" => "operational_readiness_report.v1",
+      "contract" => "operational_readiness_report.v2",
       "count" => 1,
       "row_count" => 1,
       "paths" => ["source_operational_readiness_report"],
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
       "manifest_review_required_count" => 0,
       "missing_import_count" => 0,
       "blocked_import_count" => 0,
-      "invalid_cadence_import_count" => 0,
+      "invalid_scheduler_handoff_count" => 0,
       "resource_availability_pressure_count" => 0,
       "resource_availability_reason_counts" => %{},
       "resource_availability_reason_ids" => [],
@@ -259,7 +259,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
 
     for {label, evidence, expected_pressure} <- cases do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "operational_readiness_report" => Map.merge(base_summary, evidence)
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessSourceIdentityRep
       assert summary["manifest_review_required_count"] == 0, label
       assert summary["missing_import_count"] == 0, label
       assert summary["blocked_import_count"] == 0, label
-      assert summary["invalid_cadence_import_count"] == 0, label
+      assert summary["invalid_scheduler_handoff_count"] == 0, label
       refute summary["branch_local_resource_pressure"], label
       assert summary[expected_pressure], label
     end

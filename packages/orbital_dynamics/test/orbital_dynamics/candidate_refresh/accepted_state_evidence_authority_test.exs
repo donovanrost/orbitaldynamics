@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
 
     refute @review_warning in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1199,7 +1199,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
         refresh_request()
         |> Map.put("source_resource_projection_reports", %{
           "report_a" => %{
-            "schema_contract" => "resource_projection_report.v1",
+            "schema_contract" => "resource_projection_report.v2",
             :schema_contract => "forged_resource_projection_report.v1"
           }
         }),
@@ -1275,7 +1275,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
   test "build detects oversized wrapper source-report collection aliases before truncation" do
     source_reports = [
       %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "provenance" => %{"trust_boundary" => "declared"},
         "resource_pressure_rows" => []
       }
@@ -1726,7 +1726,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
   test "public analyzer handles oversized map aliases independently of construction order" do
     source_reports = [
       %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "provenance" => %{"trust_boundary" => "declared"},
         "resource_pressure_rows" => []
       }
@@ -3056,7 +3056,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
     |> put_source_report_collections()
     |> Map.put("source_timeline_feedback_reports", [
       %{
-        "schema_contract" => "timeline_feedback_report.v1",
+        "schema_contract" => "timeline_feedback_report.v2",
         "provenance" => %{"trust_boundary" => "declared"},
         "operational_feedback" => %{
           "trust_boundary" => "declared",
@@ -3066,7 +3066,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
     ])
     |> Map.put("source_resource_projection_reports", [
       %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "provenance" => %{"trust_boundary" => "declared"},
         "resource_pressure_rows" => []
       }
@@ -3094,7 +3094,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
     |> Map.put("candidate_refresh_request_source_report_summary", %{
       "source_reports" => %{
         "link_capacity_report" => %{
-          "contract" => "link_capacity_summary.v1",
+          "contract" => "link_capacity_summary.v2",
           "count" => 1,
           "row_count" => 1,
           "trust_boundary_status" => "declared"
@@ -3113,7 +3113,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
     |> put_source_report_collections()
     |> Map.put("source_timeline_feedback_reports", [
       %{
-        "schema_contract" => "timeline_feedback_report.v1",
+        "schema_contract" => "timeline_feedback_report.v2",
         "provenance" => %{"trust_boundary" => "declared"},
         "operational_feedback" => %{
           "trust_boundary" => "declared",
@@ -3123,7 +3123,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
     ])
     |> Map.put("source_resource_projection_reports", [
       %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "provenance" => %{"trust_boundary" => "declared"},
         "resource_pressure_rows" => []
       }
@@ -3180,7 +3180,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
 
   defp link_capacity_summary(source) do
     %{
-      "schema_contract" => "link_capacity_summary.v1",
+      "schema_contract" => "link_capacity_summary.v2",
       "source" => source,
       "spacecraft_id" => "leo_1",
       "ground_station_id" => "equator_prime",
@@ -3383,7 +3383,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidenceAuthorityTest do
 
   defp artifact_with_evidence_summary(summary) do
     %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "accepted_planning_state" => %{"evidence_authority" => summary},
       "provenance" => %{

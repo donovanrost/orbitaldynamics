@@ -1,6 +1,6 @@
 # Link Capacity Report
 
-`link_capacity_report.v1` is available through
+`link_capacity_report.v2` is available through
 `OrbitalDynamics.Communications.LinkCapacity` and the public
 `OrbitalDynamics.link_capacity_report/3` facade for standalone atom- or
 string-keyed contact inputs. It groups native `downlink` rows and
@@ -18,7 +18,7 @@ including nested source-calendar outage evidence, contributes zero
 station-capacity throughput while preserving station-calendar entry/provider
 identity and policy classification context. Downlink-like candidate or selected rows missing stable
 contact identity or station identity are preserved as `invalid_contact_inputs`
-or `invalid_selected_contact_inputs`, routed into operator-review and Cadence
+or `invalid_selected_contact_inputs`, routed into operator-review and the scheduler
 import rows, and excluded from throughput totals instead of raising or being
 silently dropped. Link-capacity input validation also rejects malformed
 stable-ID contact, station, scenario, and spacecraft identity values before
@@ -30,17 +30,17 @@ policy, review, or import evidence. Malformed non-map candidate or selected
 handoffs are retained as `invalid_contact_shape` rows with raw input evidence on
 the same review path. When an approval policy is supplied, invalid
 link-capacity contact inputs also carry `approval_requirements`,
-`approval_rule_matches`, and `policy_decision.v1` evidence through
-operator-review and Cadence-import rows. Optional `policy.required_downlink_mb` and
+`approval_rule_matches`, and `policy_decision.v2` evidence through
+operator-review and scheduler-handoff rows. Optional `policy.required_downlink_mb` and
 `policy.required_downlink_mb_by_ground_station` inputs compare selected
 capacity-adjusted throughput against declared downlink demand. Station-scoped
 policy requirements emit station rows even when no candidate contacts exist for
 that station, so missing station capacity remains visible in operator-review and
-Cadence-import rows instead of only appearing in top-level totals. Malformed
+scheduler-handoff rows instead of only appearing in top-level totals. Malformed
 station keys in station-scoped policy requirements are preserved as
 `invalid_policy_required_downlink_station_ids` metadata, but they are excluded
 from station rows and required-throughput totals until corrected; operator-review
-and Cadence-import rows surface the same malformed policy keys as a
+and scheduler-handoff rows surface the same malformed policy keys as a
 `review_invalid_link_capacity_policy` action. When those policy requirements are
 absent, per-contact `required_downlink_mb` values are summed as declared demand
 and traced through `required_downlink_contact_count` plus
@@ -48,7 +48,7 @@ and traced through `required_downlink_contact_count` plus
 `downlink_completion_source` and exact `downlink_completion_sources` lineage
 from policy fields or the contributing required-downlink contacts, including
 nested throughput/activity-context source evidence. The same lineage flows into
-approval context, operator-review rows, and Cadence-import rows so the capacity
+approval context, operator-review rows, and scheduler-handoff rows so the capacity
 summary does not sever candidate-refresh or operational-feedback demand
 provenance. Reports emit `selected_downlink_shortfall_mb` and
 `downlink_requirement_status` for review/import rows. Planned data-volume
@@ -67,7 +67,7 @@ an average `actual_completion_fraction` plus matched contact IDs using the same
 exact candidate-identity rule after unit-interval validation. Selected realized throughput or
 completion-fraction rows that are unmatched or map to duplicate candidate IDs
 are now kept in unresolved actual-throughput/completion ID fields and routed to
-operator-review plus Cadence-import rows instead of being silently reconciled;
+operator-review plus scheduler-handoff rows instead of being silently reconciled;
 station rows carry the same unresolved actual ID evidence scoped to the affected
 ground station when such feedback exists. The exported link-capacity schema now
 puts the same stable-ID pattern on top-level invalid/unmatched/ambiguous contact
@@ -92,7 +92,7 @@ mutation is implied. Selected capacity is counted only for selected IDs that
 match exactly one candidate row; duplicate candidate IDs and unmatched selected
 IDs remain visible in the report and are excluded from selected-throughput
 totals to avoid ambiguous capacity claims. Unmatched selected IDs now also
-become review-gated operator-review and Cadence import rows so adapter queues
+become review-gated operator-review and scheduler handoff rows so adapter queues
 can resolve selected contact identity mismatches without reading report
 metadata by hand. Terminal or approval-rejected downlinks remain audited
 through ignored-contact fields but contribute zero available or selected
@@ -109,7 +109,7 @@ reason-count surfaces when a contact is both terminal and rejected. Station-row
 ignored selected-contact reasons are derived from the selected handoff rows, so
 realized or provider selected feedback cannot inherit candidate-row status by accident.
 Those reason-count maps are lifted onto link-capacity operator-review rows and
-Cadence import rows so adapter queues can route ignored terminal/rejected
+scheduler handoff rows so adapter queues can route ignored terminal/rejected
 capacity without unpacking `source_link_capacity`. `LinkCapacity.capabilities/0`
 also advertises both ignored-contact and ignored-selected-contact reason-count
 maps as first-class row semantics. When an approval policy is supplied,
@@ -120,10 +120,10 @@ schema-safe provider result labels, source contact/command success flags, feedba
 confidence factors, source labels, command result, including top-level or
 metadata-supplied JSON-style booleans and numeric-string factors, and applied
 `station_calendar_directions` into the row, policy context, operator-review
-row, and Cadence-import row. Provider reservation IDs, owners, statuses, and
+row, and scheduler-handoff row. Provider reservation IDs, owners, statuses, and
 match statuses are likewise aggregated into those link-capacity handoffs and
 row-derived top-level routing summaries as identity evidence. Compact
-`link_capacity_summary.v1` handoffs also preserve station-calendar provider and
+`link_capacity_summary.v2` handoffs also preserve station-calendar provider and
 provider-entry ID maps by ground station, and schema validation cross-checks the
 top-level provider ID lists against those maps before downstream replay trusts
 the compact handoff. None of this treats feedback, station-calendar capacity

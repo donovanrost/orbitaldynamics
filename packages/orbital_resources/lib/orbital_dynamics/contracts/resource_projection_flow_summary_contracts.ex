@@ -86,9 +86,9 @@ defmodule OrbitalDynamics.Contracts.ResourceProjectionFlowSummaryContracts do
       path,
       summary,
       "schema_contract",
-      "resource_projection_flow_summary.v1"
+      "resource_projection_flow_summary.v2"
     )
-    |> expect_equal(path, summary, "schema_version", 1)
+    |> expect_equal(path, summary, "schema_version", 2)
     |> expect_equal(
       path,
       summary,

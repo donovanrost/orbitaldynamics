@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
@@ -47,13 +47,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
     assert downlink["downlink_completion_source"] ==
              "candidate_refresh.objectives.downlink_completion"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays list-valued source constraint report aliases from result artifact wrappers" do
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "mission_planning"},
       "source_constraint_report" => [
         %{
@@ -113,11 +113,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
              "trust_boundaries" => ["mission_planning"]
            } = get_in(artifact, ["provenance", "source_reports", "constraint_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "replays constraint downlink pressure from Cadence import manifests" do
+  test "replays constraint downlink pressure from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "constraint_report.v1",
       "rows" => [
@@ -132,14 +132,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
       ]
     }
 
-    manifest = CadenceImport.from_constraint_report(report)
+    manifest = HandoffManifest.from_constraint_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveConstraintReplayBuildTest do
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

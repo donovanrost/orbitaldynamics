@@ -21,7 +21,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
     assert output =~ "OrbitalDynamics campaign request lint"
     assert output =~ "type: repair"
     assert output =~ "status: pass"
-    assert output =~ "source contract: campaign_plan.v1"
+    assert output =~ "source contract: campaign_plan.v2"
     refute output =~ "OrbitalDynamics campaign run"
   end
 
@@ -52,7 +52,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
              "source_plan" => %{
                "status" => "pass",
                "source" => "source_plan_ref",
-               "schema_contract" => "campaign_plan.v1",
+               "schema_contract" => "campaign_plan.v2",
                "plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z"
              },
              "status" => "pass",
@@ -96,7 +96,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
              },
              "source_plan" => %{
                "status" => "pass",
-               "schema_contract" => "campaign_plan.v1"
+               "schema_contract" => "campaign_plan.v2"
              },
              "status" => "pass",
              "error_count" => 0

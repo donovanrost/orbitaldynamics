@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
              "constraint_status" => "warning"
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "constraint_review" and
                    &1["branch_id"] == "station_outage" and
                    &1["constraint_id"] == "campaign:max_timeline_activities")
@@ -259,7 +259,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
              &(&1["id"] == "planned_dl_1")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -342,7 +342,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
 
     assert suppressed_count > 0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -395,7 +395,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            |> Enum.map(&{&1["starts_at_s"], &1["ends_at_s"]})
            |> Enum.sort() == [{0.0, 600.0}, {1_200.0, 1_800.0}]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -458,7 +458,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
            ] = outage["events"]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => suppressed
            } = outage["repair_result"]["source_contact_filter_report"]
@@ -513,7 +513,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -595,7 +595,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
                row["station_calendar_reservation_ids"] == ["provider_branch_reservation"]
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -657,7 +657,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
     repair = reserved["repair_result"]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => [
                %{
@@ -679,7 +679,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -720,7 +720,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
     repair = outage["repair_result"]
 
     assert %{
-             "schema_contract" => "contact_filter_report.v1",
+             "schema_contract" => "contact_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => [
                %{
@@ -738,7 +738,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyGroundStationBranchTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

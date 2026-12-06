@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.StationCalendar.PrecedenceSummarySpec d
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "station_calendar_precedence_summary.v1",
+    contract: "station_calendar_precedence_summary.v2",
     family: "station_calendar_precedence_summary",
-    version: 1,
-    nested_contracts: ["station_calendar_report.v1"]
+    version: 2,
+    nested_contracts: ["station_calendar_report.v2"]
 
   schema_contract_field(description: nil)
 
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.PrecedenceSummarySpec d
     const: "artifact_only_station_calendar_precedence_summary"
   )
 
-  field(:source_artifact_type, enum(["station_calendar_report.v1"]), required: true)
+  field(:source_artifact_type, enum(["station_calendar_report.v2"]), required: true)
   field(:affected_contact_count, :integer, required: true, min: 0)
 
   field(
@@ -91,6 +91,6 @@ defmodule OrbitalDynamics.Communications.StationCalendar.PrecedenceSummarySpec d
         [],
         path,
         artifact,
-        "station_calendar_precedence_summary.v1"
+        "station_calendar_precedence_summary.v2"
       )
 end

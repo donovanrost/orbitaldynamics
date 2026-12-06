@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "contact_contention_report.v1", source_artifact_id, provenance)
+    build_package(rows, "contact_contention_report.v2", source_artifact_id, provenance)
   end
 
   def resolution_package(report) do
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
 
     build_package(
       rows,
-      "contact_contention_resolution_report.v1",
+      "contact_contention_resolution_report.v2",
       source_artifact_id,
       provenance
     )
@@ -331,7 +331,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
   @walk %{
     stringify: true,
     direct: [["source_contact_contention_report"], ["contact_contention_report"]],
-    result_contract: "contact_contention_report.v1",
+    result_contract: "contact_contention_report.v2",
     result_keys: [
       ["source_contact_contention_report"],
       ["contact_contention_report"],
@@ -638,7 +638,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
   end
 
   defp resolution_summary?(%{
-         "schema_contract" => "contact_contention_resolution_summary.v1"
+         "schema_contract" => "contact_contention_resolution_summary.v2"
        }),
        do: true
 
@@ -668,14 +668,14 @@ defmodule OrbitalDynamics.OperatorReview.ContactContention do
   end
 
   defp result_artifact_resolution_rows(
-         %{"schema_contract" => "contact_contention_resolution_report.v1"} = report,
+         %{"schema_contract" => "contact_contention_resolution_report.v2"} = report,
          source
        ) do
     source_resolution_report_rows(report, source)
   end
 
   defp result_artifact_resolution_rows(
-         %{"schema_contract" => "contact_contention_resolution_summary.v1"} = summary,
+         %{"schema_contract" => "contact_contention_resolution_summary.v2"} = summary,
          source
        ) do
     source_resolution_report_rows(summary, source)

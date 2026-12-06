@@ -325,11 +325,11 @@
     "expected": {
       "canonicalization": "timeline_revision_content.v1",
       "identity_scheme": "sha256_canonical_json",
-      "prior_revision_id": "timeline_revision.sha256:dffaa44b60b3cea3bc84fe66b23c4a76bc0c0ad75456c79ea8e5d1845cc57564",
+      "prior_revision_id": "timeline_revision.sha256:7e6a5a1f7539878f97edbd98561e2944bfb55f328eeac04f06d4b62c3aad2b50",
       "replacement_differs_from_prior": true,
-      "replacement_revision_id": "timeline_revision.sha256:618664e4dd48fb75607d00f3efc81264e81e92369e5141078355dd93a4c07464",
+      "replacement_revision_id": "timeline_revision.sha256:ca6cd17c3d24d30482c8ae9b9a93ff6384ac3e1ed7756623d3059966843f50c7",
       "schema_contract": "timeline_revision.v1",
-      "transition_batch_id": "timeline_transition_batch.sha256:44edfa804fb45922d8fbb11a6d9bab4a857e348b477f35c73eead04f4be725b8",
+      "transition_batch_id": "timeline_transition_batch.sha256:9fe79c1297ae1f0fc982cc51aad67ad6a48417bba0891e479ed9fe521af441f7",
       "valid_prior_revision_id": true,
       "valid_replacement_revision_id": true,
       "valid_transition_batch_id": true

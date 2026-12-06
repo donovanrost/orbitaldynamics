@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairOperationalTimelineSourceTest do
 
   test "resolves source, collected, and canonical operational-timeline reports" do
     report = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "row_count" => 1
     }
 

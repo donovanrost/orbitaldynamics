@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRefreshBudgetHandoffContracts 
 
     issues
     |> validate_operator_handoff(artifact, expected_sources, source_reports)
-    |> validate_cadence_handoff(artifact, expected_sources, source_reports)
+    |> validate_scheduler_handoff_fields(artifact, expected_sources, source_reports)
   end
 
   def validate(issues, _artifact), do: issues
@@ -60,30 +60,31 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRefreshBudgetHandoffContracts 
   defp validate_operator_handoff(issues, _artifact, _expected_sources, _source_reports),
     do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_reports
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_refresh_budget_row?/1)
+    import_rows =
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_refresh_budget_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain the Repair source refresh-budget import row when required"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source refresh-budget identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_reports,
       [
@@ -94,7 +95,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRefreshBudgetHandoffContracts 
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _expected_sources, _source_reports),
+  defp validate_scheduler_handoff_fields(issues, _artifact, _expected_sources, _source_reports),
     do: issues
 
   defp source_rows(%{"source_refresh_budget_report" => %{} = report}) do
@@ -107,7 +108,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairRefreshBudgetHandoffContracts 
     Map.get(row, "review_type") == "refresh_budget_review" and source_report?(row_source(row))
   end
 
-  defp cadence_refresh_budget_row?(row) do
+  defp scheduler_handoff_refresh_budget_row?(row) do
     (Map.get(row, "source_review_type") == "refresh_budget_review" or
        Map.get(row, "import_action") == "review_refresh_budget") and
       source_report?(row_source(row))

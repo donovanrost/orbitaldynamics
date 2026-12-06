@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.ContactFilterRep
   field :schema_contract, :string,
     required: true,
     description: "Stable executable contract identifier",
-    const: "contact_filter_report.v1"
+    const: "contact_filter_report.v2"
 
   field :model, :string, required: true, const: "thin_ground_network_availability_filter"
   field :input_candidate_count, :integer, required: true, min: 0

@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
 
-    build_package(rows, "timeline_feedback_report.v1", source_artifact_id, provenance)
+    build_package(rows, "timeline_feedback_report.v2", source_artifact_id, provenance)
   end
 
   def package_input(report) do
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
   @walk %{
     stringify: true,
     direct: [["source_timeline_feedback_report"], ["timeline_feedback_report"]],
-    result_contract: "timeline_feedback_report.v1",
+    result_contract: "timeline_feedback_report.v2",
     result_keys: [["source_timeline_feedback_report"], ["timeline_feedback_report"]]
   }
 
@@ -132,9 +132,9 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
      invalid_realized_feedback_reason(row)}
   end
 
-  defp feedback_review_decision(%{"invalid_cadence_import" => true} = row) do
-    {"review_invalid_cadence_import", "operator_review_required",
-     feedback_reason(row, "realized feedback Cadence import context is invalid")}
+  defp feedback_review_decision(%{"invalid_scheduler_handoff" => true} = row) do
+    {"review_invalid_scheduler_handoff", "operator_review_required",
+     feedback_reason(row, "realized feedback scheduler handoff context is invalid")}
   end
 
   defp feedback_review_decision(%{"timeline_integrity_status" => "review_required"} = row) do
@@ -222,11 +222,11 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
         {"review_contact_variance", "operator_review_required",
          feedback_reason(row, "realized contact #{status} exceeded timing variance threshold")}
 
-      missing_cadence_import?(row) ->
-        {"prepare_cadence_import", "operator_review_required",
+      missing_scheduler_handoff?(row) ->
+        {"prepare_scheduler_handoff", "operator_review_required",
          feedback_reason(
            row,
-           "realized contact #{status} but planned contact is missing Cadence import identity"
+           "realized contact #{status} but planned contact is missing scheduler handoff identity"
          )}
 
       true ->
@@ -291,11 +291,11 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
            "realized command activity #{status} with partial completion fraction"
          )}
 
-      missing_cadence_import?(row) ->
-        {"prepare_cadence_import", "operator_review_required",
+      missing_scheduler_handoff?(row) ->
+        {"prepare_scheduler_handoff", "operator_review_required",
          feedback_reason(
            row,
-           "realized command activity #{status} but planned command is missing Cadence import identity"
+           "realized command activity #{status} but planned command is missing scheduler handoff identity"
          )}
 
       true ->
@@ -348,11 +348,11 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
         {"review_realized_variance", "operator_review_required",
          feedback_reason(row, "realized activity #{status} exceeded timing variance threshold")}
 
-      missing_cadence_import?(row) ->
-        {"prepare_cadence_import", "operator_review_required",
+      missing_scheduler_handoff?(row) ->
+        {"prepare_scheduler_handoff", "operator_review_required",
          feedback_reason(
            row,
-           "realized activity #{status} but planned activity is missing Cadence import identity"
+           "realized activity #{status} but planned activity is missing scheduler handoff identity"
          )}
 
       true ->
@@ -484,7 +484,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineFeedback do
 
   defp realized_maneuver_delta_v_variance?(_row), do: false
 
-  defp missing_cadence_import?(row), do: row["cadence_import_status"] == "missing"
+  defp missing_scheduler_handoff?(row), do: row["scheduler_handoff_status"] == "missing"
 
   defp invalid_realized_feedback_reason(%{
          "invalid_realized_feedback_input_reason" => "unsupported_realized_status",

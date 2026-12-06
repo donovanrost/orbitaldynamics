@@ -15,15 +15,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacityHandoffContractsTest 
 
   test "validates checked Repair link-capacity review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "keeps additive link-capacity review handoffs optional", %{readiness_repair: repair} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = capacity_review_index(repair)
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacityHandoffContractsTest 
         &Map.delete(&1, "source_link_capacity")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.delete("source_link_capacity")
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacityHandoffContractsTest 
         end
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(older)
   end
 
@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacityHandoffContractsTest 
     cadence_count_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.put("source", "campaign_repair.source_link_capacity_report.rows")
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacityHandoffContractsTest 
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> update_in(
@@ -99,11 +99,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacityHandoffContractsTest 
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source_link_capacity", review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_link_capacity",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_link_capacity",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_review_row.source_link_capacity",
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_review_row.source_link_capacity",
        cadence_copy_drift}
     ]
 
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacityHandoffContractsTest 
 
   defp capacity_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "link_capacity_review" and
           Map.get(&1, "source") == @repair_capacity_source)
     )

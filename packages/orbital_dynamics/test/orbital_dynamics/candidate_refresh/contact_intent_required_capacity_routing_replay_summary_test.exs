@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
     refresh = %{
       "source_contact_intents" => [
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_direct_capacity",
           "activity_id" => "intent_direct_capacity",
           "scenario_id" => "leo_1",
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
           "starts_at_s" => 10.0,
           "ends_at_s" => 70.0,
           "station_calendar_status" => "reserved",
-          "cadence_import_status" => "ready_for_import",
+          "scheduler_handoff_status" => "ready_for_import",
           "policy_classification" => "review_only",
           "required_capacity_fraction" => 0.25,
           "capacity_pack_required_capacity_fraction" => 99.0,
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_nested_capacity",
           "activity_id" => "intent_nested_capacity",
           "scenario_id" => "leo_1",
@@ -34,13 +34,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
           "starts_at_s" => 80.0,
           "ends_at_s" => 130.0,
           "station_availability" => "unavailable",
-          "cadence_import_status" => "blocked",
+          "scheduler_handoff_status" => "blocked",
           "policy_classification" => "blocked_by_policy",
           "capacity_model" => %{"station_capacity_requirement" => "0.4"},
           "provenance" => %{"trust_boundary" => "ops_contact_intent"}
         },
         %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "intent_station_only",
           "activity_id" => "intent_station_only",
           "scenario_id" => "leo_1",
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_contact_intent_contract" => "contact_intent.v1",
+             "source_report_contact_intent_contract" => "contact_intent.v2",
              "source_report_contact_intent_count" => 3,
              "source_report_contact_intent_row_count" => 3,
              "source_report_contact_intent_paths" => [
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_contact_intent_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.contact_intent",
-      "contract" => "contact_intent.v1",
+      "contract" => "contact_intent.v2",
       "source_report_count" => 3,
       "source_report_row_count" => 3,
       "source_report_paths" => [
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
         "reserved" => 1,
         "unavailable" => 1
       },
-      "cadence_import_status_counts" => %{
+      "scheduler_handoff_status_counts" => %{
         "blocked" => 1,
         "ready_for_import" => 1
       },
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
         "contact_allocation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_contact_intent_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -356,12 +356,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentRequiredCapacityRoutingR
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_contact_intent_contract" => "contact_intent.v1",
+             "source_report_contact_intent_contract" => "contact_intent.v2",
              "source_report_contact_intent_count" => 3,
              "source_report_contact_intent_row_count" => 3,
              "source_report_contact_intent_paths" => [

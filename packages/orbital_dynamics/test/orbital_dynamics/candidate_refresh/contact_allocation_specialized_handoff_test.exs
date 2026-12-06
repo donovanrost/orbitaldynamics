@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "operator review and import lift specialized contact allocation summaries from candidate refresh artifacts" do
     summary_with_source = fn summary, source, prefix ->
@@ -42,7 +42,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
     end
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:specialized_contact_allocation_summary_handoff",
       "source_contact_allocation_station_pressure_summary" => [
         station_summary.("unit_test.station_pressure.direct", "station_direct")
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
         reservation_summary.("unit_test.reservation_conflict.wrapped", "reservation_wrapped"),
         capacity_summary.("unit_test.capacity_pack.wrapped", "capacity_wrapped"),
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "contact_allocation_station_pressure_summary" =>
             station_summary.("unit_test.station_pressure.nested", "station_nested"),
           "contact_allocation_reservation_conflict_summary" =>
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     allocation_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "contact_allocation_review"))
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
     assert length(capacity_pack_rows) == 4
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:specialized_contact_allocation_summary_handoff",
              "contact_allocation_review_count" => 20,
@@ -101,9 +101,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
     assert allocation_rows
            |> Enum.map(&get_in(&1, ["source_contact_allocation", "schema_contract"]))
            |> Enum.frequencies() == %{
-             "contact_allocation_capacity_pack_summary.v1" => 12,
-             "contact_allocation_reservation_conflict_summary.v1" => 4,
-             "contact_allocation_station_pressure_summary.v1" => 4
+             "contact_allocation_capacity_pack_summary.v2" => 12,
+             "contact_allocation_reservation_conflict_summary.v2" => 4,
+             "contact_allocation_station_pressure_summary.v2" => 4
            }
 
     assert Enum.sort(Enum.map(capacity_pack_rows, & &1["source"])) == [
@@ -120,10 +120,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
                  "source" =>
                    "candidate_refresh.contact_allocation_station_pressure_summary.review_rows",
                  "source_contact_allocation" => %{
-                   "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+                   "schema_contract" => "contact_allocation_station_pressure_summary.v2",
                    "station_calendar_precedence_availability" => "reserved",
                    "source_contact_allocation_summary" => %{
-                     "schema_contract" => "contact_allocation_station_pressure_summary.v1"
+                     "schema_contract" => "contact_allocation_station_pressure_summary.v2"
                    }
                  }
                },
@@ -139,9 +139,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
                    "candidate_refresh.contact_allocation_reservation_conflict_summary.reservation_review_rows",
                  "station_reservation_match_status" => "overlap",
                  "source_contact_allocation" => %{
-                   "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+                   "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
                    "source_contact_allocation_summary" => %{
-                     "schema_contract" => "contact_allocation_reservation_conflict_summary.v1"
+                     "schema_contract" => "contact_allocation_reservation_conflict_summary.v2"
                    }
                  }
                },
@@ -157,9 +157,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
                    "candidate_refresh.contact_allocation_capacity_pack_summary.review_rows",
                  "required_capacity_fraction_source" => "contact_required_capacity_fraction",
                  "source_contact_allocation" => %{
-                   "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+                   "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
                    "source_contact_allocation_summary" => %{
-                     "schema_contract" => "contact_allocation_capacity_pack_summary.v1"
+                     "schema_contract" => "contact_allocation_capacity_pack_summary.v2"
                    }
                  }
                },
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
                  "source_contact_allocation_capacity_pack",
                  "source_contact_allocation_summary",
                  "schema_contract"
-               ]) == "contact_allocation_capacity_pack_summary.v1")
+               ]) == "contact_allocation_capacity_pack_summary.v2")
            )
 
     allocation_import_rows =
@@ -215,13 +215,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
                    "source_contact_allocation_capacity_pack",
                    "source_contact_allocation_summary",
                    "schema_contract"
-                 ]) == "contact_allocation_capacity_pack_summary.v1")
+                 ]) == "contact_allocation_capacity_pack_summary.v2")
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -250,9 +250,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
     }
 
     %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "model" => "artifact_only_contact_allocation_station_pressure_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.contact_allocation_station_pressure_summary",
       "input_contact_count" => 2,
       "station_pressure_contact_count" => 1,
@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
       "review_rows" => [station_pressure_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_station_pressure_summary"
       },
       "provenance" => %{"trust_boundary" => "station_pressure_fixture"}
@@ -320,9 +320,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
     }
 
     %{
-      "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+      "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
       "model" => "artifact_only_contact_allocation_reservation_conflict_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.contact_allocation_reservation_conflict_summary",
       "input_contact_count" => 2,
       "station_reservation_contact_count" => 2,
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
       "reservation_review_rows" => [conflict_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_reservation_conflict_summary"
       },
       "provenance" => %{"trust_boundary" => "reservation_conflict_fixture"}
@@ -428,9 +428,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
     }
 
     %{
-      "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+      "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
       "model" => "artifact_only_contact_allocation_capacity_pack_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.contact_allocation_capacity_pack_summary",
       "input_contact_count" => 3,
       "capacity_pack_contact_count" => 3,
@@ -520,7 +520,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationSpecializedHandoffTe
       "review_rows" => [primary_row, secondary_row, overflow_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_capacity_pack_summary"
       },
       "provenance" => %{"trust_boundary" => "capacity_pack_fixture"}

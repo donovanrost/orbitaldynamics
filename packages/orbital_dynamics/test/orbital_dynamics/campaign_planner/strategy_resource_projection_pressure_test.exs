@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
           |> Map.put("estimated_energy_used_wh", 15.0)
         ],
         "source_resource_projection_report" => %{
-          "schema_contract" => "resource_projection_report.v1",
+          "schema_contract" => "resource_projection_report.v2",
           "provenance" => %{"trust_boundary" => "ops_resource_projection"},
           "projected_resources" => [
             %{
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
           ]
         },
         "resource_projection_report" => %{
-          "schema_contract" => "resource_projection_report.v1",
+          "schema_contract" => "resource_projection_report.v2",
           "trust_boundary" => "canonical_resource_projection",
           "projected_resources" => [
             %{
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
 
     pressure_branch = branch(artifact, "derived_projected_resource_pressure_leo_1")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
     canonical_pressure_branch =
@@ -469,13 +469,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
     assert_resource_margin_pressure_score_terms(thermal_pressure_branch, artifact)
     assert_resource_projection_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state resource projection pressure" do
     resource_projection_report = %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "provenance" => %{"trust_boundary" => "live_resource_projection"},
       "projected_resources" => [
         %{
@@ -518,7 +518,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
 
     pressure_branch = branch(artifact, "derived_projected_resource_pressure_leo_live_projection")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
     assert %{
@@ -546,17 +546,17 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
              ["assumptions", "candidate_source", "operational_feedback_input_keys"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives mission-state resource pressure from result artifact wrappers" do
     source_result_artifact = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "study_id" => "live_resource_result_artifact",
       "metadata" => %{"trust_boundary" => "live_result_resource_review"},
       "resource_projection_report" => %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "projected_resources" => [
           %{
             "spacecraft_id" => "leo_live_result_projection",
@@ -576,7 +576,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
         ]
       },
       "resource_filter_report" => %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "model" => "resource_summary_availability_and_margin_filter",
         "input_candidate_count" => 1,
         "kept_candidate_count" => 0,
@@ -669,7 +669,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -681,11 +681,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
           |> Map.put("estimated_storage_mb", 35.0)
         ],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "resource_projection_result_artifact",
           "metadata" => %{"trust_boundary" => "ops_result_artifact"},
           "resource_projection_report" => %{
-            "schema_contract" => "resource_projection_report.v1",
+            "schema_contract" => "resource_projection_report.v2",
             "projected_resources" => [
               %{
                 "spacecraft_id" => "leo_1",
@@ -784,7 +784,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceProjectionPressureTest
                  &1["thermal_margin_c"] == -2.25)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

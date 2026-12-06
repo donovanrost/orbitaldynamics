@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffSourceContractsT
     artifact =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     source_report = read_json!("study_results/objective_tradeoff_report_v1.json")
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffSourceContractsT
   end
 
   test "validates the optional V2 source objective-tradeoff report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffSourceContractsT
              |> Map.fetch!("source_objective_tradeoff_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_objective_tradeoff_report")
              |> Schema.validate_artifact()
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairObjectiveTradeoffSourceContractsT
   end
 
   test "exports the source objective-tradeoff property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "source_objective_tradeoff_report", "type"]) ==
              "object"

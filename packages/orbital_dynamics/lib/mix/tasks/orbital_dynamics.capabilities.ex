@@ -67,7 +67,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Capabilities do
 
   defp print_catalog(catalog, _json_catalog, "text") do
     schema = catalog.validation.schema
-    cadence_import = catalog.operations.cadence_import
+    scheduler_handoff = catalog.operations.scheduler_handoff
     operator_review = catalog.operations.operator_review
 
     Mix.shell().info("")
@@ -75,8 +75,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Capabilities do
     Mix.shell().info("artifact contracts: #{schema.artifact_contract_count}")
     Mix.shell().info("schema compatibility policy: #{schema.compatibility_policy_version}")
     Mix.shell().info("schema identity policy: #{schema.identity_policy_version}")
-    Mix.shell().info("cadence import sources: #{length(cadence_import.supported_sources)}")
-    Mix.shell().info("cadence import actions: #{length(cadence_import.import_actions)}")
+    Mix.shell().info("scheduler handoff sources: #{length(scheduler_handoff.supported_sources)}")
+    Mix.shell().info("scheduler handoff actions: #{length(scheduler_handoff.import_actions)}")
     Mix.shell().info("operator review sources: #{length(operator_review.source_artifact_types)}")
     Mix.shell().info("operator review types: #{length(operator_review.review_types)}")
 

@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
         current_epoch_s: 0.0
       )
 
-    source_command_window_report = read_json!("study_results/command_window_report_v1.json")
+    source_command_window_report = read_json!("study_results/command_window_report_v2.json")
 
     candidate_refresh =
       "study_results/candidate_refresh_v1.json"
@@ -51,13 +51,13 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
   end
 
   test "validates generated Repair command-window review handoffs", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
   end
 
   test "keeps additive generated command-window handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = command_window_review_index(repair)
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
         &Map.delete(&1, "source_command_window")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> Map.delete("source_command_window")
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
         end
       )
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects generated Repair command-window review handoff drift", %{repair: repair} do
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
     cadence_count_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> Map.put("source", "campaign_repair.command_window_report.rows")
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_command_window", "rank"], 99)
@@ -132,12 +132,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source_command_window",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_command_window",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_command_window",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_command_window",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_command_window",
        cadence_copy_drift}
     ]
 
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
   test "validates source Repair command-window review handoffs", %{
     source_repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     assert ["cmd_window", "uplink_contact"] ==
              repair
@@ -160,15 +160,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
 
     assert ["cmd_window", "uplink_contact"] ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&(row_source(&1) == @repair_source_command_window_source))
              |> Enum.map(& &1["activity_id"])
   end
 
   test "keeps additive source command-window handoffs optional", %{source_repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if row_source(row) == @repair_source_command_window_source do
             row
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source Repair command-window review handoff drift", %{
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(import_index),
           "source_review_row",
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_command_window", "rank"], 99)
@@ -247,12 +247,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source_command_window",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_command_window",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_command_window",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_command_window",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_command_window",
        cadence_copy_drift}
     ]
 
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCommandWindowHandoffContractsTest
 
   defp command_window_import_index(repair, source) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "command_window_review" and
           row_source(&1) == source)
     )

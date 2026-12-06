@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineSummary do
 
   def delta_to_map(delta) do
     %{
-      "schema_contract" => "plan_delta.v1",
+      "schema_contract" => "plan_delta.v2",
       "activity_id" => delta.activity_id,
       "activity_type" => delta.activity_type,
       "status" => delta.status,

@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
   alias Orbital.Evidence
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
     only: [
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_resource_projection_fixture()
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies candidate refresh quality gate replay fixtures" do
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_quality_gate_fixture()
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies exact unavailable-resource quality-gate selection without scope leakage" do
@@ -232,11 +232,11 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
                  "provenance" => %{
                    "quality_gate_candidate_filter" => %{
                      "source_summary_schema_contract" =>
-                       "operational_quality_gate_unavailable_resource_summary.v1",
+                       "operational_quality_gate_unavailable_resource_summary.v2",
                      "blocked_spacecraft_ids" => ["sat_1"],
                      "source_artifact_ids" => ["quality-gate-selection-challenge"],
                      "source_quality_gate_report_ids" => [
-                       "quality_gate:contact_allocation_report.v1:quality-gate-selection-challenge"
+                       "quality_gate:contact_allocation_report.v2:quality-gate-selection-challenge"
                      ],
                      "trust_boundaries" => [
                        "generated_quality_gate_selection_challenge"
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
            ] = artifact["candidate_rejection_report"]["rows"]
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert Enum.any?(
              review["rows"],
@@ -281,19 +281,19 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
            )
 
     assert {:ok,
-            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v1"}} =
+            %{"schema_contract" => "operational_quality_gate_unavailable_resource_summary.v2"}} =
              Schema.validate_artifact(summary)
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(artifact["candidate_rejection_report"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -302,7 +302,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.candidate_refresh.v1"
+    assert fixture["model_id"] == "artifact.candidate_refresh.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = candidate_refresh_operational_readiness_fixture()
@@ -375,7 +375,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
            )
 
     assert {:ok, _validated_artifact} =
-             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v1")
+             Schema.validate_artifact(artifact, schema_contract: "candidate_refresh.v2")
   end
 
   test "verifies exact readiness selection without cross-spacecraft leakage" do
@@ -460,13 +460,13 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
         "source_operational_readiness_report"
       ])
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
              Schema.validate_artifact(readiness_report)
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(artifact["candidate_rejection_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -495,7 +495,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
                "candidate_refresh.candidate_scoped_operational_readiness",
              "candidate_rejection_rejected_candidate_id_keys" => "leo_1_observe_target_a_1",
              "candidate_rejection_operational_readiness_filter_source_artifact_type_keys" =>
-               "planned_activity.v1",
+               "planned_activity.v2",
              "candidate_rejection_operational_readiness_filter_source_artifact_id_keys" =>
                "leo_1_observe_target_a_1",
              "candidate_rejection_operational_readiness_filter_status_keys" => "blocked",
@@ -512,8 +512,8 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
                "activity_context" => %{
                  "provenance" => %{
                    "operational_readiness_candidate_filter" => %{
-                     "source_schema_contract" => "operational_readiness_report.v1",
-                     "source_artifact_types" => ["planned_activity.v1"],
+                     "source_schema_contract" => "operational_readiness_report.v2",
+                     "source_artifact_types" => ["planned_activity.v2"],
                      "source_artifact_ids" => ["leo_1_observe_target_a_1"],
                      "operational_readiness_statuses" => ["blocked"],
                      "selection_scopes" => ["candidate_artifact"],
@@ -532,16 +532,16 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     readiness_report =
       get_in(request, ["accepted_planning_state", "operational_readiness_report"])
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_report.v2"}} =
              Schema.validate_artifact(readiness_report)
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
 
     stale_identity_observations =
@@ -586,10 +586,10 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
     assert nonmatching_artifact["candidate_rejection_report"]["rejected_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(nonmatching_artifact)
   end
 
@@ -616,7 +616,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
              "candidate_rejection_source" => "candidate_refresh.candidate_scoped_quality_gate",
              "candidate_rejection_rejected_candidate_id_keys" => "leo_1_observe_target_a_1",
              "candidate_rejection_quality_gate_filter_source_artifact_type_keys" =>
-               "planned_activity.v1",
+               "planned_activity.v2",
              "candidate_rejection_quality_gate_filter_source_artifact_id_keys" =>
                "leo_1_observe_target_a_1",
              "candidate_rejection_quality_gate_filter_status_keys" => "blocked",
@@ -633,8 +633,8 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
                "activity_context" => %{
                  "provenance" => %{
                    "quality_gate_candidate_filter" => %{
-                     "source_schema_contract" => "quality_gate_report.v1",
-                     "source_artifact_types" => ["planned_activity.v1"],
+                     "source_schema_contract" => "quality_gate_report.v2",
+                     "source_artifact_types" => ["planned_activity.v2"],
                      "source_artifact_ids" => ["leo_1_observe_target_a_1"],
                      "quality_gate_statuses" => ["blocked"],
                      "selection_scopes" => ["candidate_artifact"],
@@ -651,16 +651,16 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
     request = candidate_refresh_candidate_scoped_quality_gate_selection_challenge_request()
     quality_gate_report = get_in(request, ["accepted_planning_state", "quality_gate_report"])
 
-    assert {:ok, %{"schema_contract" => "quality_gate_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "quality_gate_report.v2"}} =
              Schema.validate_artifact(quality_gate_report)
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
 
     stale_identity_observations =
@@ -706,10 +706,10 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtureTest 
 
     assert nonmatching_artifact["candidate_rejection_report"]["rejected_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Schema.validate_artifact(nonmatching_artifact)
   end
 end

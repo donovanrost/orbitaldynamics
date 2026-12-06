@@ -48,21 +48,21 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportValidationTest do
            ]) == validation_model_limits
 
     assert get_in(schemas, [
-             "validation_safety_case_summary.v1",
+             "validation_safety_case_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_validation_safety_case_summary"
 
     assert get_in(schemas, [
-             "validation_safety_case_summary.v1",
+             "validation_safety_case_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == validation_model_limits
 
     assert get_in(schemas, [
-             "validation_safety_case_summary.v1",
+             "validation_safety_case_summary.v2",
              "properties",
              "model_limits",
              "items",

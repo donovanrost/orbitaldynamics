@@ -21,7 +21,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
       end)
 
     assert output =~ "OrbitalDynamics schema lint"
-    assert output =~ "contract: campaign_plan.v1"
+    assert output =~ "contract: campaign_plan.v2"
     assert output =~ "status: pass"
     assert output =~ "errors: 0"
   end
@@ -49,7 +49,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
     assert %{
              "schema_contract" => "schema_validation_report.v1",
              "validation_mode" => "artifact_file",
-             "validated_contract" => "campaign_plan.v1",
+             "validated_contract" => "campaign_plan.v2",
              "status" => "pass",
              "error_count" => 0,
              "warning_count" => 0,
@@ -81,7 +81,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
     assert %{
              "schema_contract" => "schema_validation_report.v1",
              "validation_mode" => "artifact_file",
-             "validated_contract" => "campaign_plan.v1",
+             "validated_contract" => "campaign_plan.v2",
              "artifact_path" => ^input_path,
              "status" => "pass",
              "error_count" => 0
@@ -115,7 +115,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
     assert output =~ "status: fail"
     assert output =~ "error $.plan_id: is required"
-    assert output =~ "fix $.plan_id: Populate this required field for campaign_plan.v1"
+    assert output =~ "fix $.plan_id: Populate this required field for campaign_plan.v2"
   end
 
   test "prints a failing JSON schema validation report before raising" do
@@ -142,7 +142,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
     assert %{
              "schema_contract" => "schema_validation_report.v1",
-             "validated_contract" => "campaign_plan.v1",
+             "validated_contract" => "campaign_plan.v2",
              "status" => "fail",
              "error_count" => 1,
              "errors" => [
@@ -187,7 +187,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
     assert %{
              "schema_contract" => "schema_validation_report.v1",
-             "validated_contract" => "campaign_plan.v1",
+             "validated_contract" => "campaign_plan.v2",
              "status" => "fail",
              "error_count" => 1,
              "errors" => [
@@ -225,7 +225,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
     File.write!(
       Path.join(input_dir, "policy_decision.json"),
       :json.encode(%{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "classification" => "auto_approvable"
       })
     )
@@ -259,9 +259,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
     assert output =~ "artifacts: 5"
     assert output =~ "skipped: 0"
     assert output =~ "status: pass"
-    assert output =~ "contract=campaign_plan.v1 status=pass"
-    assert output =~ "contract=policy_decision.v1 status=pass"
-    assert output =~ "contract=result_artifact.v1 status=pass"
+    assert output =~ "contract=campaign_plan.v2 status=pass"
+    assert output =~ "contract=policy_decision.v2 status=pass"
+    assert output =~ "contract=result_artifact.v2 status=pass"
     assert output =~ "contract=study_benchmark.v1 status=pass"
     assert output =~ "contract=manifest_field_reference.v1 status=pass"
 
@@ -298,7 +298,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
     assert output =~ "files: 1"
     assert output =~ "artifacts: 1"
     assert output =~ "skipped: 0"
-    assert output =~ "contract=planned_activity.v1 status=pass"
+    assert output =~ "contract=planned_activity.v2 status=pass"
   end
 
   test "checked-in study_results schema validation batch report is fresh" do
@@ -413,7 +413,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
     assert Enum.any?(reports, fn %{"path" => path, "report" => report} ->
              String.ends_with?(path, "invalid_campaign.json") and
-               report["validated_contract"] == "campaign_plan.v1" and
+               report["validated_contract"] == "campaign_plan.v2" and
                report["status"] == "fail"
            end)
 
@@ -436,7 +436,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
   defp campaign_artifact do
     %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "generated_at" => "2026-05-14T00:00:00Z",
       "planner" => "campaign_planner.v1",
       "plan_id" => "campaign_plan:test:2026-05-14T00:00:00Z",
@@ -453,7 +453,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
         "timeline_selector" => "per_spacecraft_greedy_non_overlapping",
         "resource_filter" => "resource_summary_availability_and_margin_filter",
         "contact_filter" => "ground_network_availability_filter_before_ranking",
-        "cadence_integration" => "artifact_only_no_api_or_database_writes",
+        "scheduler_handoff_integration" => "artifact_only_no_api_or_database_writes",
         "constraints" => %{},
         "scoring_policy" => %{}
       },
@@ -474,7 +474,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
   defp planned_activity_artifact do
     %{
-      "schema_contract" => "planned_activity.v1",
+      "schema_contract" => "planned_activity.v2",
       "id" => "observe_target_a",
       "type" => "observe",
       "scenario_id" => "leo_1",
@@ -486,7 +486,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.LintTest do
 
   defp result_artifact do
     artifact = %{
-      "schema_version" => 1,
+      "schema_version" => 2,
       "generated_at" => "2026-05-14T00:00:00Z",
       "study_id" => "result_wrapper",
       "run" => %{},

@@ -1,9 +1,9 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ApprovalRequirement.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a approval requirement review row."
+  @moduledoc "The scheduler handoff manifest row of a approval requirement review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
-  alias OrbitalDynamics.CadenceImport.{
+  alias OrbitalDynamics.HandoffManifest.{
     ApprovalContextPolicy,
     CandidateDiffFields,
     JsonNormalization

@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationCandidateSourceRep
 
   test "timeline publication replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_publication_summary" => %{
-              "contract" => "timeline_publication_summary.v1",
+              "contract" => "timeline_publication_summary.v2",
               "count" => 1,
               "row_count" => 1,
               "paths" => [
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationCandidateSourceRep
       "provenance" => %{
         "source_reports" => %{
           "timeline_publication_summary" => %{
-            "contract" => "timeline_publication_summary.v1",
+            "contract" => "timeline_publication_summary.v2",
             "count" => 9,
             "row_count" => 9,
             "publication_ids" => ["timeline_publication:stale"]

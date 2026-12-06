@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferPlanImpact
       |> Map.put("source_provider_counteroffer_plan_impact_summary", direct_summary)
       |> Map.put("provider_counteroffer_plan_impact_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_provider_counteroffer_plan_impact_summary" =>
           Map.delete(wrapped_summary, "provenance"),
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferPlanImpact
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -235,7 +235,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferPlanImpact
     assert branch(artifact, "derived_provider_counteroffer_pressure_canonical_counteroffer")
     assert branch(artifact, "derived_provider_counteroffer_pressure_wrapped_counteroffer")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyProviderCounterofferPlanImpact
     %{
       "schema_contract" => "provider_counteroffer_plan_impact_summary.v1",
       "model" => "artifact_only_provider_counteroffer_plan_impact_summary",
-      "source_artifact_type" => "provider_counteroffer_report.v1",
+      "source_artifact_type" => "provider_counteroffer_report.v2",
       "source" => "campaign_planner_test.#{prefix}.provider_counteroffer_plan_impact_summary",
       "plan_impact_status" => "review_required",
       "counteroffer_count" => 1,

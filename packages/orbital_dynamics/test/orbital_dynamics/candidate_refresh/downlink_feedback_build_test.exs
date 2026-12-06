@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackBuildTest do
     assert get_in(downlink, ["throughput_model", "station_throughput_factor_source"]) ==
              "operational_feedback.station_throughput_factor.station"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackBuildTest do
 
     assert downlink["score_terms"]["contact_success_adjustment"] < 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackBuildTest do
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackBuildTest do
              "operational_feedback.downlink_demand_mb.station"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackBuildTest do
     assert artifact["freshness_report"]["horizon_start_offset_s"] == 0.0
     assert artifact["freshness_report"]["status"] == "current"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -289,7 +289,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkFeedbackBuildTest do
              "downlink_demand_sources"
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

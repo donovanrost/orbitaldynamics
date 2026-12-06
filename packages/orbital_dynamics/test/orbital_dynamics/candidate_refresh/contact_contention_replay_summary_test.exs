@@ -1,15 +1,15 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview}
 
   test "contact contention replay filters invalid contact IDs that do not match the count" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_contact_contention_report"],
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
   test "contact contention replay drops non-positive fallback direction pressure" do
     refresh = %{
       "source_contact_contention_report" => %{
-        "schema_contract" => "contact_contention_report.v1",
+        "schema_contract" => "contact_contention_report.v2",
         "conflict_groups" => [],
         "invalid_contact_inputs" => [],
         "direction_counts" => %{"negative_direction" => -1, "zero_direction" => 0}
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     refute Map.has_key?(source_summary, "source_report_contact_contention_direction_counts")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
   test "source report summary aggregates direct contact contention core count maps" do
     refresh = %{
       "source_contact_contention_report" => %{
-        "schema_contract" => "contact_contention_report.v1",
+        "schema_contract" => "contact_contention_report.v2",
         "conflict_groups" => [
           %{
             "group_id" => "equator_prime:contention:1",
@@ -141,7 +141,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     }
 
     assert %{
-             "source_report_contact_contention_contract" => "contact_contention_report.v1",
+             "source_report_contact_contention_contract" => "contact_contention_report.v2",
              "source_report_contact_contention_count" => 1,
              "source_report_contact_contention_row_count" => 2,
              "source_report_contact_contention_paths" => ["source_contact_contention_report"],
@@ -198,12 +198,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
            } = summary = CandidateRefresh.source_report_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_contact_contention_contract" => "contact_contention_report.v1",
+             "source_report_contact_contention_contract" => "contact_contention_report.v2",
              "source_report_contact_contention_count" => 1,
              "source_report_contact_contention_row_count" => 2,
              "source_report_contact_contention_paths" => ["source_contact_contention_report"],
@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
   test "contact contention replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
   test "contact contention source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "contact_contention_report.v1"},
+      %{"contract" => "contact_contention_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.contact_contention_report"]},
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "contact_contention_report" => partial_summary
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_contact_contention_contract"] ==
-                 "contact_contention_report.v1"
+                 "contact_contention_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_contact_contention_contract")
       end
@@ -310,11 +310,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
   test "contact contention source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.contact_contention_report"]
@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_contact_contention_contract"] ==
-             "contact_contention_report.v1"
+             "contact_contention_report.v2"
 
     assert source_summary["source_report_contact_contention_count"] == 0
     assert source_summary["source_report_contact_contention_row_count"] == 0
@@ -340,13 +340,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     summaries = [
       {"missing paths",
        %{
-         "contract" => "contact_contention_report.v1",
+         "contract" => "contact_contention_report.v2",
          "count" => 1,
          "row_count" => 2
        }},
       {"nil paths",
        %{
-         "contract" => "contact_contention_report.v1",
+         "contract" => "contact_contention_report.v2",
          "count" => 1,
          "row_count" => 2,
          "paths" => nil
@@ -355,7 +355,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
     for {label, contact_contention_summary} <- summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "contact_contention_report" => contact_contention_summary
@@ -366,7 +366,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
       source_summary = CandidateRefresh.source_report_summary(artifact)
 
       assert source_summary["source_report_contact_contention_contract"] ==
-               "contact_contention_report.v1",
+               "contact_contention_report.v2",
              label
 
       assert source_summary["source_report_contact_contention_count"] == 1, label
@@ -377,11 +377,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
   test "contact contention source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -393,7 +393,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_contact_contention_contract"] ==
-             "contact_contention_report.v1"
+             "contact_contention_report.v2"
 
     assert source_summary["source_report_contact_contention_count"] == 1
     assert source_summary["source_report_contact_contention_row_count"] == 2
@@ -409,11 +409,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_report" => %{
-            "contract" => "contact_contention_report.v1",
+            "contract" => "contact_contention_report.v2",
             "count" => 1,
             "conflict_group_count" => 0,
             "invalid_contact_input_count" => 0,
@@ -486,7 +486,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
   test "replays contact contention source reports from review and import containers" do
     source_report = %{
-      "schema_contract" => "contact_contention_report.v1",
+      "schema_contract" => "contact_contention_report.v2",
       "input_contact_count" => 3,
       "conflict_group_count" => 1,
       "invalid_contact_input_count" => 1,
@@ -512,19 +512,19 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     }
 
     review = OperatorReview.from_contact_contention_report(source_report)
-    manifest = CadenceImport.from_contact_contention_report(source_report)
+    manifest = HandoffManifest.from_contact_contention_report(source_report)
 
     refresh = %{
       "source_operator_review_package" => review,
-      "source_cadence_import_manifest" => manifest
+      "source_scheduler_handoff_manifest" => manifest
     }
 
     assert %{
              "paths" => [
                "source_operator_review_package.rows.source_contact_contention",
-               "source_cadence_import_manifest.rows.source_contact_contention"
+               "source_scheduler_handoff_manifest.rows.source_contact_contention"
              ],
-             "contract" => "contact_contention_report.v1",
+             "contract" => "contact_contention_report.v2",
              "count" => 2,
              "row_count" => 4,
              "conflict_group_count" => 2,
@@ -548,7 +548,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
 
   test "contact contention replay filters uncorrelated direction routing" do
     contention_summary = %{
-      "contract" => "contact_contention_report.v1",
+      "contract" => "contact_contention_report.v2",
       "count" => 1,
       "conflict_group_count" => 0,
       "invalid_contact_input_count" => 0,
@@ -588,7 +588,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionReplaySummaryTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{"contact_contention_report" => contention_summary}
       }

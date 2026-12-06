@@ -1,6 +1,6 @@
 # Artifact Overview and Branch Replay
 
-`campaign_strategy.v3` compares branch-local repairs and recommends a branch.
+`campaign_strategy.v4` compares branch-local repairs and recommends a branch.
 
 ## Top-level shape
 
@@ -22,9 +22,9 @@ Resource projection overflow/shortfall and availability pressure is promoted int
 
 When branch derivation is enabled, prior reports can derive branch-local refresh events. The sources below feed this replay path.
 
-### From `resource_projection_report.v1` pressure rows
+### From `resource_projection_report.v2` pressure rows
 
-Prior `resource_projection_report.v1` pressure rows can derive branch-local refresh events for:
+Prior `resource_projection_report.v2` pressure rows can derive branch-local refresh events for:
 
 - projected storage overflow
 - downlink shortfall
@@ -93,7 +93,7 @@ These preserve objective status, selected-contact, selected-target, source-obser
 
 **Score-term fallback** — when objective-satisfaction provider rows carry deterministic `score_terms` instead of top-level requirement fields, downlink shortfall, contact-count gap, and target-gap terms are normalized into the same branch-local refresh events, including score-term map key case/whitespace/hyphen variants.
 
-**Executable refresh objectives** — prior candidate-refresh `source_objective_satisfaction_report` replay now consumes direct reports, result-artifact embedded reports, and preserved operator-review / Cadence-import objective-satisfaction rows as executable refresh objectives:
+**Executable refresh objectives** — prior candidate-refresh `source_objective_satisfaction_report` replay now consumes direct reports, result-artifact embedded reports, and preserved operator-review / scheduler-handoff objective-satisfaction rows as executable refresh objectives:
 
 - non-passing downlink-completion rows become `downlink_completion` objectives
 - target coverage/commitment rows become target revisit/coverage objectives
@@ -102,7 +102,7 @@ These preserve objective status, selected-contact, selected-target, source-obser
 
 ### From objective tradeoff reports
 
-Prior `source_objective_tradeoff_report` or `objective_tradeoff_report` rows — plus `source_objective_tradeoff_report` or `objective_tradeoff_report` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and objective-tradeoff rows preserved in operator-review packages or Cadence-import manifests — can derive branch-local refresh events when rows carry explicit downlink, collection-latency, or target-gap fields.
+Prior `source_objective_tradeoff_report` or `objective_tradeoff_report` rows — plus `source_objective_tradeoff_report` or `objective_tradeoff_report` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and objective-tradeoff rows preserved in operator-review packages or scheduler-handoff manifests — can derive branch-local refresh events when rows carry explicit downlink, collection-latency, or target-gap fields.
 
 **Score-term gap inference** — required downlink volume, contact count, or target-observation count can be inferred from deterministic `score_terms` gap evidence such as `downlink_shortfall_mb`, `contact_count_gap`, `missing_observation_count`, `target_gap_count`, `target_coverage_gap_count`, `missing_revisit_count`, `revisit_shortfall_count`, or `coverage_gap_count` when the row does not promote those gaps to top-level fields. Score-term map key case/whitespace/hyphen variants are normalized before lookup.
 
@@ -122,7 +122,7 @@ Derived events preserve branch/scenario identity, score deltas, score terms, sou
 
 ### From score-term reports
 
-Prior `source_score_term_report` or `score_term_report` rows — plus `source_score_term_report` or `score_term_report` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and score-term rows preserved in operator-review packages or Cadence-import manifests — can also derive branch-local downlink-completion-gap or urgent-target refresh events when they carry explicit station-routed downlink/contact gap evidence or target-routed observation/coverage gap evidence.
+Prior `source_score_term_report` or `score_term_report` rows — plus `source_score_term_report` or `score_term_report` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and score-term rows preserved in operator-review packages or scheduler-handoff manifests — can also derive branch-local downlink-completion-gap or urgent-target refresh events when they carry explicit station-routed downlink/contact gap evidence or target-routed observation/coverage gap evidence.
 
 **Collection-latency score-term rows** — these accept the same provider delivery aliases for latency limits, actual delivery latency, collection-end timing, delivery deadlines, and data-volume demand, including nested source-observation/source-activity station, scenario, collection/product/payload/instrument selectors, data-volume evidence, and target identity/priority/geometry for score-term collection-latency and urgent-target replay.
 
@@ -137,7 +137,7 @@ Score-term key case/whitespace/hyphen variants are normalized while preserving:
 
 ### From constraint reports
 
-Prior or mission-state `source_constraint_report` or `constraint_report` rows — plus `source_constraint_report` or `constraint_report` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and constraint rows preserved in operator-review packages or Cadence-import manifests — feed two derivation paths.
+Prior or mission-state `source_constraint_report` or `constraint_report` rows — plus `source_constraint_report` or `constraint_report` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and constraint rows preserved in operator-review packages or scheduler-handoff manifests — feed two derivation paths.
 
 **Resource-margin pressure** — failed or warning resource-margin constraints normalize status, severity, and metric case/whitespace/hyphen variants before becoming branch-local resource-margin-pressure refresh events when they carry a numeric margin value, including campaign constraint-key metric aliases such as `min_projected_*_margin` and fuel / `thermal_margin_c`.
 

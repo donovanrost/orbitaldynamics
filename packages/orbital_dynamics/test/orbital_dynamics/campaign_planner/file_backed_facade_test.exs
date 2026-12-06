@@ -28,16 +28,16 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
         "studies/leo_constellation_campaign_repair_v2.json"
       )
 
-    assert artifact["schema_version"] == 2
+    assert artifact["schema_version"] == 3
 
     assert artifact["source_plan_id"] ==
              "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z"
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
   test "strategy accepts checked-in JSON request with embedded branch candidate refresh" do
     artifact =
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
              "branch_id" => "operator_station_outage",
              "assumptions" => %{
                "candidate_source" => %{
-                 "type" => "candidate_refresh.v1",
+                 "type" => "candidate_refresh.v2",
                  "refresh_id" => "candidate_refresh:operator_station_outage:2026-05-14T00:00:00Z"
                }
              },
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
              }
            } = branch(artifact, "operator_station_outage")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CampaignPlanner.FileBackedFacadeTest do
         "candidate_activities" => [downlink("dl_stale", 700.0, 760.0)]
       })
 
-    assert_raise ArgumentError, ~r/invalid candidate_refresh.v1 artifact/, fn ->
+    assert_raise ArgumentError, ~r/invalid candidate_refresh.v2 artifact/, fn ->
       strategy(prior_plan,
         branches: [
           %{id: "baseline"},

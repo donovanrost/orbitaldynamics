@@ -89,14 +89,14 @@
         "sla_s" => 900
       },
       %{
-        "cadence_import_statuses" => ["missing", "invalid"],
+        "scheduler_handoff_statuses" => ["missing", "invalid"],
         "classification" => "operator_review_required",
         "escalation_level" => "planning_lead",
         "escalation_queue" => "mission_planning",
         "escalation_role" => "mission_planner",
-        "id" => "missing_cadence_import_review",
-        "reason" => "missing or invalid Cadence import context requires adapter review",
-        "required_authority" => "cadence_import_boundary_authority",
+        "id" => "missing_scheduler_handoff_review",
+        "reason" => "missing or invalid scheduler handoff context requires adapter review",
+        "required_authority" => "scheduler_handoff_boundary_authority",
         "requirement_types" => ["command_review", "health_check_review",
          "contact_schedule_change", "downstream_window_review"],
         "sla_s" => 900
@@ -183,5 +183,5 @@
   },
   "description" => "Classify command, uplink, tracking, and downlink contact authority boundaries by direction.",
   "id" => "command_contact_authority_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

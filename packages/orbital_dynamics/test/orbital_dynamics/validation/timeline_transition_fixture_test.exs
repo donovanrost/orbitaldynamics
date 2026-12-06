@@ -18,11 +18,11 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated timeline transition application summary reference fixtures" do
-    fixture_id = "fixture.artifact.timeline_transition_application_summary.v1"
+    fixture_id = "fixture.artifact.timeline_transition_application_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_transition_application_summary.v1"
+    assert fixture["model_id"] == "artifact.timeline_transition_application_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = timeline_transition_application_summary_fixture()
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(report,
-               schema_contract: "timeline_transition_application_summary.v1"
+               schema_contract: "timeline_transition_application_summary.v2"
              )
   end
 
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_transition_application_summary.v1"
+    assert fixture["model_id"] == "artifact.timeline_transition_application_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     summary = timeline_transition_application_selected_integrity_summary_fixture()
@@ -168,16 +168,16 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
 
     assert {:ok, _valid_summary} =
              Schema.validate_artifact(summary,
-               schema_contract: "timeline_transition_application_summary.v1"
+               schema_contract: "timeline_transition_application_summary.v2"
              )
   end
 
   test "verifies curated timeline transition application report reference fixtures" do
-    fixture_id = "fixture.artifact.timeline_transition_application_report.v1"
+    fixture_id = "fixture.artifact.timeline_transition_application_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_transition_application_report.v1"
+    assert fixture["model_id"] == "artifact.timeline_transition_application_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = timeline_transition_application_report_fixture()
@@ -222,14 +222,14 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(report,
-               schema_contract: "timeline_transition_application_report.v1"
+               schema_contract: "timeline_transition_application_report.v2"
              )
 
     stale_application_count = Map.put(report, "application_count", 0)
 
     assert {:error, stale_application_count_report} =
              Schema.validate_artifact(stale_application_count,
-               schema_contract: "timeline_transition_application_report.v1"
+               schema_contract: "timeline_transition_application_report.v2"
              )
 
     assert Enum.any?(
@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
 
     assert {:error, stale_transition_decision_counts_report} =
              Schema.validate_artifact(stale_transition_decision_counts,
-               schema_contract: "timeline_transition_application_report.v1"
+               schema_contract: "timeline_transition_application_report.v2"
              )
 
     assert Enum.any?(
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "timeline_transition_application_report.v1"
+               schema_contract: "timeline_transition_application_report.v2"
              )
 
     assert Enum.any?(
@@ -268,7 +268,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_transition_application_report.v1"
+    assert fixture["model_id"] == "artifact.timeline_transition_application_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = timeline_transition_application_selected_integrity_fixture()
@@ -360,7 +360,7 @@ defmodule OrbitalDynamics.Validation.TimelineTransitionFixtureTest do
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(report,
-               schema_contract: "timeline_transition_application_report.v1"
+               schema_contract: "timeline_transition_application_report.v2"
              )
   end
 end

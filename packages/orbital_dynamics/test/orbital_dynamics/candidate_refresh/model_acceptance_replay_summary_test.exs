@@ -165,7 +165,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
                "operator_authority" => "not_granted_by_model_acceptance_replay_summary",
                "model_certification" => "not_performed_by_summary",
                "import_approval" => "not_granted_by_model_acceptance_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.model_acceptance_replay_summary(refresh)
@@ -174,11 +174,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "quality_gate_report", %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "status_counts" => %{"blocked" => 99},
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
     }
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "source_model_acceptance_report" => compact_model_acceptance_report
     }
 
@@ -277,7 +277,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
   test "model acceptance replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -309,7 +309,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "model_acceptance_report" =>
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
   test "model acceptance source summary preserves non-identity rollups with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "model_acceptance_report" => %{
@@ -366,7 +366,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
   test "model acceptance source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "model_acceptance_report" => %{
@@ -394,7 +394,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
   test "model acceptance source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "model_acceptance_report" => %{
@@ -418,7 +418,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
   test "model acceptance source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "model_acceptance_report" => %{
@@ -443,7 +443,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
   test "model acceptance replay treats status and model routing maps as review pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "model_acceptance_report" => %{
@@ -504,7 +504,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
   test "model acceptance replay preserves routing pressure with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "model_acceptance_report" => %{
@@ -544,7 +544,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceReplaySummaryTest do
 
   test "model acceptance replay treats explicit empty routing maps as zero counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "model_acceptance_report" => %{

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
 
   test "link capacity replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
 
   test "link capacity source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "link_capacity_report.v1"},
+      %{"contract" => "link_capacity_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.link_capacity_report"]},
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "link_capacity_report" => partial_summary
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_link_capacity_contract"] ==
-                 "link_capacity_report.v1"
+                 "link_capacity_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_link_capacity_contract")
       end
@@ -64,11 +64,11 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
 
   test "link capacity source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.link_capacity_report"]
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_link_capacity_contract"] ==
-             "link_capacity_report.v1"
+             "link_capacity_report.v2"
 
     assert source_summary["source_report_link_capacity_count"] == 0
     assert source_summary["source_report_link_capacity_row_count"] == 0
@@ -93,12 +93,12 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
   test "link capacity source summary omits missing identity paths after preserving counts" do
     partial_summaries = [
       %{
-        "contract" => "link_capacity_report.v1",
+        "contract" => "link_capacity_report.v2",
         "count" => 1,
         "row_count" => 2
       },
       %{
-        "contract" => "link_capacity_report.v1",
+        "contract" => "link_capacity_report.v2",
         "count" => 1,
         "row_count" => 2,
         "paths" => nil
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "link_capacity_report" => partial_summary
@@ -119,13 +119,13 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
       replay_summary = CandidateRefresh.link_capacity_replay_summary(artifact)
 
       assert source_summary["source_report_link_capacity_contract"] ==
-               "link_capacity_report.v1"
+               "link_capacity_report.v2"
 
       assert source_summary["source_report_link_capacity_count"] == 1
       assert source_summary["source_report_link_capacity_row_count"] == 2
       refute Map.has_key?(source_summary, "source_report_link_capacity_paths")
 
-      assert replay_summary["contract"] == "link_capacity_report.v1"
+      assert replay_summary["contract"] == "link_capacity_report.v2"
       assert replay_summary["source_report_count"] == 1
       assert replay_summary["source_report_row_count"] == 2
       assert replay_summary["source_report_paths"] == []
@@ -134,11 +134,11 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
 
   test "link capacity source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -151,14 +151,14 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
     replay_summary = CandidateRefresh.link_capacity_replay_summary(artifact)
 
     assert source_summary["source_report_link_capacity_contract"] ==
-             "link_capacity_report.v1"
+             "link_capacity_report.v2"
 
     assert source_summary["source_report_link_capacity_count"] == 1
     assert source_summary["source_report_link_capacity_row_count"] == 2
     assert Map.has_key?(source_summary, "source_report_link_capacity_paths")
     assert source_summary["source_report_link_capacity_paths"] == []
 
-    assert replay_summary["contract"] == "link_capacity_report.v1"
+    assert replay_summary["contract"] == "link_capacity_report.v2"
     assert replay_summary["source_report_count"] == 1
     assert replay_summary["source_report_row_count"] == 2
     assert replay_summary["source_report_paths"] == []
@@ -166,11 +166,11 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
 
   test "link capacity replay preserves throughput and routing maps with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 1,
             "capacity_adjusted_throughput_mb_by_ground_station" => %{
               "equator_prime" => 120.0
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
     replay_summary = CandidateRefresh.link_capacity_replay_summary(artifact)
 
     assert source_summary["source_report_link_capacity_contract"] ==
-             "link_capacity_report.v1"
+             "link_capacity_report.v2"
 
     refute Map.has_key?(source_summary, "source_report_link_capacity_count")
     refute Map.has_key?(source_summary, "source_report_link_capacity_row_count")
@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacitySourceIdentityReplaySumma
              "actual_shortfall" => ["actual_contact"]
            }
 
-    assert replay_summary["contract"] == "link_capacity_report.v1"
+    assert replay_summary["contract"] == "link_capacity_report.v2"
     assert replay_summary["source_report_count"] == 1
     assert replay_summary["source_report_row_count"] == 0
     assert replay_summary["source_report_paths"] == []

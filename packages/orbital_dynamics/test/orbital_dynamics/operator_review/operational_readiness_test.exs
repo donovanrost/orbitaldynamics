@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "operational_readiness_report.v1",
+             "source_artifact_type" => "operational_readiness_report.v2",
              "source_artifact_id" => "operational_readiness:resource_pressure",
              "review_count" => 2,
              "operational_readiness_review_count" => 2,
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
              ],
              "resource_blocking_dimension_counts" => %{"communications" => 2},
              "source_operational_readiness_report" => %{
-               "schema_contract" => "operational_readiness_report.v1",
+               "schema_contract" => "operational_readiness_report.v2",
                "report_id" => "operational_readiness:resource_pressure"
              }
            } = summary_row
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
                &(&1["readiness_gate_id"] == "resource_availability")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
     package = OperatorReview.from_operational_readiness_report(report)
 
     assert %{
-             "source_artifact_type" => "operational_readiness_report.v1",
+             "source_artifact_type" => "operational_readiness_report.v2",
              "source_artifact_id" => "operational_readiness:resource_pressure",
              "review_count" => 2,
              "operational_readiness_review_count" => 2,
@@ -168,18 +168,18 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
     assert %{
              "required_operator_action" => "record_operational_readiness_analysis_only",
              "approval_status" => "not_required",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "operational_readiness_status" => "analysis_only",
              "source_operational_readiness_report" => %{
                "assumptions" => %{"not_for_execution" => true},
-               "model_limits" => ["artifact_only", "does_not_write_cadence"]
+               "model_limits" => ["artifact_only", "does_not_write_scheduler"]
              }
            } = summary_row
 
     assert %{
              "required_operator_action" => "record_operational_readiness_analysis_only",
              "approval_status" => "not_required",
-             "cadence_import_status" => "not_applicable",
+             "scheduler_handoff_status" => "not_applicable",
              "readiness_gate_status" => "analysis_only",
              "readiness_gate_classification" => "analysis_only",
              "analysis_mode" => "not_for_execution",
@@ -195,17 +195,17 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
                &(&1["readiness_gate_id"] == "resource_availability")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   defp operational_readiness_resource_report do
     %{
-      "schema_contract" => "operational_readiness_report.v1",
-      "schema_version" => 1,
+      "schema_contract" => "operational_readiness_report.v2",
+      "schema_version" => 2,
       "model" => "artifact_only_operational_readiness_classifier",
       "report_id" => "operational_readiness:resource_pressure",
-      "source_artifact_type" => "planned_activity.v1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_resource_pressure",
       "readiness_level" => "operator_review",
       "import_classification" => "review_only",
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadinessTest do
       "review_gate_count" => 0,
       "analysis_gate_count" => 1,
       "assumptions" => %{"not_for_execution" => true},
-      "model_limits" => ["artifact_only", "does_not_write_cadence"]
+      "model_limits" => ["artifact_only", "does_not_write_scheduler"]
     })
     |> update_in(["gates", Access.at(0)], fn gate ->
       Map.merge(gate, %{

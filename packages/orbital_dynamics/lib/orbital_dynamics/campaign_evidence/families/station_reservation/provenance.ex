@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Provenanc
       key: "station_reservation_report",
       name: "station_reservation",
       replay: %{
-        contract: "station_reservation_report.v1",
+        contract: "station_reservation_report.v2",
         assumptions: [
           "provider_reservation",
           "station_calendar_mutation",

@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.IdentityScopes do
   defp scopes_before do
     [
       %{
-        "scope" => "candidate_refresh.v1.candidate_activities",
+        "scope" => "candidate_refresh.v2.candidate_activities",
         "identity_fields" => [
           "scenario_id",
           "type",
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.Schema.IdentityScopes do
         "ordering" => ["result_event_type", "scenario_id", "source_window_id", "starts_at_s"]
       },
       %{
-        "scope" => "candidate_refresh.v1.refreshed_windows.generated_window_id",
+        "scope" => "candidate_refresh.v2.refreshed_windows.generated_window_id",
         "generated_id_field" => "id",
         "identity_fields" => [
           "type",
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Schema.IdentityScopes do
   defp scopes_after do
     [
       %{
-        "scope" => "contact_contention_report.v1.conflict_groups.generated_group_id",
+        "scope" => "contact_contention_report.v2.conflict_groups.generated_group_id",
         "generated_id_field" => "id",
         "identity_fields" => [
           "resource_scope",
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.IdentityScopes do
         ]
       },
       %{
-        "scope" => "contact_contention_resolution_report.v1.recommendations.generated_group_id",
+        "scope" => "contact_contention_resolution_report.v2.recommendations.generated_group_id",
         "generated_id_field" => "group_id",
         "identity_fields" => [
           "group_id",
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.Schema.IdentityScopes do
         ]
       },
       %{
-        "scope" => "timeline_publication_summary.v1.publication_id",
+        "scope" => "timeline_publication_summary.v2.publication_id",
         "generated_id_field" => "publication_id",
         "identity_fields" => [
           "publication_sequence",

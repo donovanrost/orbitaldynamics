@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarBuildFilterTest do
              ]
            } = artifact["contact_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarBuildFilterTest do
              ]
            } = artifact["contact_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarBuildFilterTest do
 
     refute Map.has_key?(downlink_allocation, "station_calendar_entry_ambiguous")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -280,7 +280,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarBuildFilterTest do
              ]
            } = artifact["contact_filter_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackDemandRe
   test "source report summary aggregates contact allocation capacity-pack demand" do
     refresh = %{
       "source_contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => [
           %{
             "contact_id" => "selected_contact",
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackDemandRe
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_contact_allocation_contract" => "contact_allocation_report.v1",
+             "source_report_contact_allocation_contract" => "contact_allocation_report.v2",
              "source_report_contact_allocation_count" => 1,
              "source_report_contact_allocation_row_count" => 5,
              "source_report_contact_allocation_paths" => ["source_contact_allocation_report"],
@@ -566,7 +566,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackDemandRe
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_contact_allocation_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.contact_allocation_report",
-      "contract" => "contact_allocation_report.v1",
+      "contract" => "contact_allocation_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 5,
       "source_report_paths" => ["source_contact_allocation_report"],
@@ -752,7 +752,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackDemandRe
         "contact_allocation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_contact_allocation_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -763,12 +763,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackDemandRe
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_contact_allocation_contract" => "contact_allocation_report.v1",
+             "source_report_contact_allocation_contract" => "contact_allocation_report.v2",
              "source_report_contact_allocation_count" => 1,
              "source_report_contact_allocation_row_count" => 5,
              "source_report_contact_allocation_paths" => ["source_contact_allocation_report"],

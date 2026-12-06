@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRefreshSpec.ContactAllocatio
   field :schema_contract, :string,
     required: true,
     description: "Stable executable contract identifier",
-    const: "contact_allocation_report.v1"
+    const: "contact_allocation_report.v2"
 
   field :model, :string, required: true, const: "deterministic_station_contact_allocation"
   field :source, :string, required: true

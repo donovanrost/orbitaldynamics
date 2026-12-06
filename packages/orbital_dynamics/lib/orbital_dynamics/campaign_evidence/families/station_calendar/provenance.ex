@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Provenance d
       key: "station_calendar_report",
       name: "station_calendar",
       replay: %{
-        contract: "station_calendar_report.v1",
+        contract: "station_calendar_report.v2",
         assumptions: [
           "station_calendar_mutation",
           "schedule_mutation",

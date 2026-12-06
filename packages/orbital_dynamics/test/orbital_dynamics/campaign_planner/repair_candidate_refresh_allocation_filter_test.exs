@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
               "ends_at_s" => 780.0,
               "selected" => true,
               "policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "classification" => "blocked_by_policy",
                 "policy_bundle_id" => "contact_allocation_policy_v1"
               }
@@ -78,7 +78,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
       end)
 
     contention_resolution_summary =
-      "study_results/contact_contention_resolution_summary_v1.json"
+      "study_results/contact_contention_resolution_summary_v2.json"
       |> File.read!()
       |> :json.decode()
 
@@ -111,14 +111,14 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            ]
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "deferred_contact_count" => 1,
              "blocked_contact_count" => 1,
              "rows" => allocation_rows
            } = artifact["source_contact_allocation_report"]
 
     assert %{
-             "schema_contract" => "contact_contention_resolution_report.v1",
+             "schema_contract" => "contact_contention_resolution_report.v2",
              "recommendations" => [
                %{
                  "group_id" => "station:equator_prime:contention:1",
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
              contention_resolution_summary
 
     assert %{
-             "schema_contract" => "contact_contention_report.v1",
+             "schema_contract" => "contact_contention_report.v2",
              "conflict_groups" => [
                %{
                  "id" => "station:equator_prime:contention:1",
@@ -229,9 +229,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
              "selected_contact_id" => "dl_1",
              "selected_contact_ids" => ["dl_1"],
              "deferred_contact_ids" => ["dl_2"],
-             "source_summary_schema_contract" => "contact_contention_resolution_summary.v1",
+             "source_summary_schema_contract" => "contact_contention_resolution_summary.v2",
              "source_contact_contention_resolution_summary" => %{
-               "schema_contract" => "contact_contention_resolution_summary.v1",
+               "schema_contract" => "contact_contention_resolution_summary.v2",
                "recommendation_group_ids" => [
                  "spacecraft:sat_1:contention:1",
                  "station:equator_prime:contention:1"
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
              )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_allocation" and
                  &1["source_review_type"] == "contact_allocation_review" and
                  &1["contact_id"] == "dl_deferred" and
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_allocation" and
                  &1["source_review_type"] == "contact_allocation_review" and
                  &1["contact_id"] == "dl_blocked" and
@@ -270,7 +270,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_allocation" and
                  &1["source_review_type"] == "contact_allocation_review" and
                  &1["contact_id"] == "dl_policy_blocked" and
@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_contention" and
                  &1["source_review_type"] == "contact_contention_review" and
                  &1["subject_id"] == "station:equator_prime:contention:1" and
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_contention_resolution" and
                  &1["source_review_type"] == "contact_contention_recommendation" and
                  &1["selected_contact_id"] == "dl_refreshed" and
@@ -301,23 +301,23 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
              "selected_contact_id" => "dl_1",
              "selected_contact_ids" => ["dl_1"],
              "deferred_contact_ids" => ["dl_2"],
-             "has_cadence_import" => false,
+             "has_scheduler_handoff" => false,
              "source_review_row" => %{
                "source" =>
                  "campaign_repair.source_contact_contention_resolution_summary.summary_recommendations",
                "source_contact_contention_resolution_summary" => %{
-                 "schema_contract" => "contact_contention_resolution_summary.v1"
+                 "schema_contract" => "contact_contention_resolution_summary.v2"
                }
              }
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(get_in(&1, ["source_review_row", "source"]) ==
                    "campaign_repair.source_contact_contention_resolution_summary.summary_recommendations" and
                    &1["subject_id"] == "station:equator_prime:contention:1")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -497,20 +497,20 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
            )
 
     assert Enum.any?(
-             pressured_artifact["cadence_import_manifest"]["rows"],
+             pressured_artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["import_action"] == "review_contact_allocation" and
                  &1["source_review_type"] == "contact_allocation_review" and
                  &1["contact_id"] == "dl_reduced" and
                  &1["station_availability"] == "reduced_capacity")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(nominal_artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(pressured_artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(deduplicated_artifact)
 
     wrong_source_artifact =
@@ -539,11 +539,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",
@@ -590,7 +590,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
 
   defp contact_allocation_report do
     %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "source" => "candidate_refresh.candidate_activities",
       "input_contact_count" => 2,
@@ -627,7 +627,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
         }
       ],
       "contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "model" => "thin_ground_network_availability_filter",
         "input_candidate_count" => 2,
         "kept_candidate_count" => 2,
@@ -635,7 +635,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
         "suppressed_candidates" => []
       },
       "contact_contention_report" => %{
-        "schema_contract" => "contact_contention_report.v1",
+        "schema_contract" => "contact_contention_report.v2",
         "model" => "single_station_interval_overlap",
         "input_contact_count" => 2,
         "conflicted_contact_count" => 2,
@@ -657,7 +657,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairCandidateRefreshAllocationFilter
         ]
       },
       "contact_contention_resolution_report" => %{
-        "schema_contract" => "contact_contention_resolution_report.v1",
+        "schema_contract" => "contact_contention_resolution_report.v2",
         "model" => "deterministic_contact_contention_recommendation",
         "policy" => %{
           "selection_rule" => "highest_score_earliest_start",

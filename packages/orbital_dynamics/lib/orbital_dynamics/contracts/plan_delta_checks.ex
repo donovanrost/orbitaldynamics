@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Checks do
       "source_timeline_id",
       "replacement_timeline_id"
     ])
-    |> validate_optional_schema_contract(path, delta, "plan_delta.v1")
+    |> validate_optional_schema_contract(path, delta, "plan_delta.v2")
     |> expect_optional_type(path, delta, "timeline_link", :map)
     |> validate_optional_timeline_link(path, delta, "timeline_link")
     |> expect_optional_type(path, delta, "reason", :binary)
@@ -241,7 +241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanDeltaSpec.Checks do
     |> expect_number(path, planned, "ends_at_s")
     |> validate_interval(path, planned)
     |> expect_optional_type(path, planned, "timeline_identity", :map)
-    |> expect_optional_type(path, planned, "cadence_import", :map)
+    |> expect_optional_type(path, planned, "scheduler_handoff", :map)
   end
 
   defp validate_planned_source_identity(issues, path, planned, delta) do

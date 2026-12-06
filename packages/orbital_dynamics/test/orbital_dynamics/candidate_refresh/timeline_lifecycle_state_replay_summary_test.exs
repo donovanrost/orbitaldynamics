@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
 
   test "source report summary replays timeline lifecycle-state summaries" do
     planned = [
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
       },
       "source_timeline_lifecycle_state_summary" => lifecycle_summary,
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "provenance" => %{"trust_boundary" => "wrapped_lifecycle_summary"},
         "timeline_lifecycle_state_summary" => Map.delete(lifecycle_summary, "provenance")
       }
@@ -360,7 +360,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
              replay
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -509,7 +509,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
 
   test "timeline lifecycle state replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -543,7 +543,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "timeline_lifecycle_state_summary" =>
@@ -574,7 +574,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
 
   test "timeline lifecycle state source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_lifecycle_state_summary" => %{
@@ -602,7 +602,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
 
   test "timeline lifecycle state source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_lifecycle_state_summary" => %{
@@ -626,7 +626,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
 
   test "timeline lifecycle state source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_lifecycle_state_summary" => %{
@@ -719,19 +719,19 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
     wrapped_summary = lifecycle_summary.("wrapped_lifecycle", "wrapped_lifecycle_boundary")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:timeline_lifecycle_handoff",
       "source_timeline_lifecycle_state_summary" => [direct_summary],
       "timeline_lifecycle_state_summary" => canonical_summary,
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "provenance" => %{"trust_boundary" => "wrapped_result_artifact_boundary"},
         "timeline_lifecycle_state_summary" => Map.delete(wrapped_summary, "provenance")
       }
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     lifecycle_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "timeline_lifecycle_state_review"))
@@ -739,7 +739,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
     assert length(lifecycle_rows) == 6
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "timeline_lifecycle_state_review_count" => 6,
              "review_type_counts" => %{"timeline_lifecycle_state_review" => 6}
            } = review
@@ -777,7 +777,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
     assert length(import_rows) == 6
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "import_action_counts" => %{"review_timeline_lifecycle_state" => 6},
              "source_review_type_counts" => %{"timeline_lifecycle_state_review" => 6}
            } = import
@@ -788,10 +788,10 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineLifecycleStateReplaySummaryTe
                  &1["source_review_row"]["source_timeline_lifecycle_state"])
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 end

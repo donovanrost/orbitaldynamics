@@ -9,28 +9,28 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineActivityStatesSourceContr
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     source_states = [
-      read_json!("study_results/timeline_activity_state_v1.json"),
+      read_json!("study_results/timeline_activity_state_v2.json"),
       read_json!("study_results/timeline_activity_status_state_v1.json"),
       read_json!("study_results/timeline_activity_approval_state_v1.json")
     ]
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put(@source_field, source_states)
 
     %{artifact: artifact}
   end
 
   test "validates every optional V2 source activity-state contract", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert Enum.all?(artifact[@source_field], fn state ->
              match?({:ok, %{}}, Schema.validate_artifact(state))
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -56,11 +56,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelineActivityStatesSourceContr
   end
 
   test "exports the heterogeneous plural activity-state property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "array"
 
     for contract <- [
-          "timeline_activity_state.v1",
+          "timeline_activity_state.v2",
           "timeline_activity_status_state.v1",
           "timeline_activity_approval_state.v1"
         ] do

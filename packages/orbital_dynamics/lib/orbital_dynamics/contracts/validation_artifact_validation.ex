@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Contracts.ValidationArtifactValidation do
   alias Orbital.Artifact.Catalog
   alias Orbital.Artifact.CollectionValidation
 
-  # `model_acceptance_report.v1`, `validation_safety_case_summary.v1` and `validation_record.v1`
+  # `model_acceptance_report.v1`, `validation_safety_case_summary.v2` and `validation_record.v1`
   # are spec-backed (orbital_assurance); embedded copies resolve through the catalogue.
   def validate_optional_model_acceptance_report(issues, _path, nil), do: issues
 
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.ValidationArtifactValidation do
   def validate_optional_safety_case_summary(issues, _path, nil), do: issues
 
   def validate_optional_safety_case_summary(issues, path, %{} = summary),
-    do: Catalog.validate_embedded(issues, path, "validation_safety_case_summary.v1", summary)
+    do: Catalog.validate_embedded(issues, path, "validation_safety_case_summary.v2", summary)
 
   def validate_optional_safety_case_summary(issues, path, _summary),
     do: [error(path, "must be an object") | issues]

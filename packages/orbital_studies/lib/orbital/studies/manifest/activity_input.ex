@@ -355,7 +355,7 @@ defmodule Orbital.Studies.Manifest.ActivityInput do
          {:ok, source_window_id} <- optional_identifier(spec, "source_window_id"),
          {:ok, source_window_type} <- optional_identifier(spec, "source_window_type"),
          {:ok, source_window} <- optional_map_or_nil(spec, "source_window"),
-         {:ok, cadence_import} <- optional_map_or_nil(spec, "cadence_import"),
+         {:ok, scheduler_handoff} <- optional_map_or_nil(spec, "scheduler_handoff"),
          {:ok, provenance} <- optional_map(spec, "provenance"),
          {:ok, direction} <- optional_contact_direction(spec),
          {:ok, ground_station_id} <- optional_ground_station_id(spec) do
@@ -517,7 +517,7 @@ defmodule Orbital.Studies.Manifest.ActivityInput do
          source_window_id: source_window_id,
          source_window_type: source_window_type,
          source_window: source_window,
-         cadence_import: cadence_import,
+         scheduler_handoff: scheduler_handoff,
          provenance: provenance,
          direction: direction,
          ground_station_id: ground_station_id

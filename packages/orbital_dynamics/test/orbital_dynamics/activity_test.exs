@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.ActivityTest do
     assert :exclusive_with_timeline_ids in preserved_fields
     assert :source_window_type in preserved_fields
     assert :source_window in preserved_fields
-    assert :cadence_import in preserved_fields
+    assert :scheduler_handoff in preserved_fields
     assert :execution_uncertainty in preserved_fields
     assert :no_command_execution in known_limits
 
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.ActivityTest do
         source_window_id: :window_1,
         source_window_type: :target_visibility,
         source_window: %{id: :window_1, detector: :target_visibility, confidence: :declared},
-        cadence_import: %{
+        scheduler_handoff: %{
           external_id: :cadence_window_1,
           activity_type: :observation,
           provider: :cadence
@@ -355,7 +355,7 @@ defmodule OrbitalDynamics.ActivityTest do
              confidence: :declared
            }
 
-    assert activity.cadence_import == %{
+    assert activity.scheduler_handoff == %{
              external_id: :cadence_window_1,
              activity_type: :observation,
              provider: :cadence
@@ -373,7 +373,7 @@ defmodule OrbitalDynamics.ActivityTest do
              source_window_id: :window_1,
              source_window_type: :target_visibility,
              source_window: %{id: :window_1, detector: :target_visibility},
-             cadence_import: %{external_id: :cadence_window_1, activity_type: :observation},
+             scheduler_handoff: %{external_id: :cadence_window_1, activity_type: :observation},
              provenance: %{source: :candidate_refresh}
            } = Activity.to_map(activity)
   end
@@ -1345,15 +1345,15 @@ defmodule OrbitalDynamics.ActivityTest do
         "source_window" => %{
           "id" => "window:leo_1:equator_prime:1",
           "type" => "ground_station_access",
-          "provider" => "candidate_refresh.v1"
+          "provider" => "candidate_refresh.v2"
         },
-        "cadence_import" => %{
+        "scheduler_handoff" => %{
           "external_id" => "cadence:contact:dl_1",
           "activity_type" => "contact",
-          "schema_contract" => "cadence_import_manifest.v1"
+          "schema_contract" => "scheduler_handoff_manifest.v2"
         },
         "execution_uncertainty" => %{"timing_3sigma_s" => 2.0},
-        "provenance" => %{"source" => "candidate_refresh.v1"},
+        "provenance" => %{"source" => "candidate_refresh.v2"},
         "metadata" => %{"source" => "provider_row"},
         "allow_overlap?" => "false"
       })
@@ -1382,15 +1382,15 @@ defmodule OrbitalDynamics.ActivityTest do
              source_window: %{
                "id" => "window:leo_1:equator_prime:1",
                "type" => "ground_station_access",
-               "provider" => "candidate_refresh.v1"
+               "provider" => "candidate_refresh.v2"
              },
-             cadence_import: %{
+             scheduler_handoff: %{
                "external_id" => "cadence:contact:dl_1",
                "activity_type" => "contact",
-               "schema_contract" => "cadence_import_manifest.v1"
+               "schema_contract" => "scheduler_handoff_manifest.v2"
              },
              execution_uncertainty: %{"timing_3sigma_s" => 2.0},
-             provenance: %{"source" => "candidate_refresh.v1"},
+             provenance: %{"source" => "candidate_refresh.v2"},
              metadata: %{"source" => "provider_row"},
              allow_overlap?: false,
              resource: %{
@@ -1829,27 +1829,27 @@ defmodule OrbitalDynamics.ActivityTest do
     end
   end
 
-  test "canonicalizes cadence import aliases at artifact ingress" do
+  test "canonicalizes scheduler handoff aliases at artifact ingress" do
     activity =
       Activity.from_map!(%{
         "id" => "cmd_import_alias",
         "type" => "command",
         "start_s" => 10.0,
         "end_s" => 20.0,
-        "cadence_import" => %{
+        "scheduler_handoff" => %{
           "id" => "cadence:cmd_import_alias",
           "import_type" => "command",
-          "contract" => "proposed_contact.v1",
+          "contract" => "proposed_contact.v2",
           "provider" => "cadence",
           "adapter" => "cadence_command_adapter",
           "trust_boundary" => "orbital_dynamics_to_cadence_adapter"
         }
       })
 
-    assert activity.cadence_import == %{
+    assert activity.scheduler_handoff == %{
              "external_id" => "cadence:cmd_import_alias",
              "activity_type" => "command",
-             "schema_contract" => "proposed_contact.v1",
+             "schema_contract" => "proposed_contact.v2",
              "provider" => "cadence",
              "adapter" => "cadence_command_adapter",
              "trust_boundary" => "orbital_dynamics_to_cadence_adapter"
@@ -1857,10 +1857,10 @@ defmodule OrbitalDynamics.ActivityTest do
 
     artifact_map = Activity.to_artifact_map(activity)
 
-    assert artifact_map["cadence_import"] == activity.cadence_import
-    refute Map.has_key?(artifact_map["cadence_import"], "id")
-    refute Map.has_key?(artifact_map["cadence_import"], "import_type")
-    refute Map.has_key?(artifact_map["cadence_import"], "contract")
+    assert artifact_map["scheduler_handoff"] == activity.scheduler_handoff
+    refute Map.has_key?(artifact_map["scheduler_handoff"], "id")
+    refute Map.has_key?(artifact_map["scheduler_handoff"], "import_type")
+    refute Map.has_key?(artifact_map["scheduler_handoff"], "contract")
   end
 
   test "rejects malformed lighting numeric fields at artifact ingress" do

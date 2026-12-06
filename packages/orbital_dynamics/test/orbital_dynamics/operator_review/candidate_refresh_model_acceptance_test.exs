@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "candidate refresh source model acceptance reports become operator review rows" do
     report =
@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_model_acceptance_review:001",
       "source_model_acceptance_report" => [report]
     }
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_model_acceptance_review:001",
              "review_count" => 2,
              "model_acceptance_review_count" => 2
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -69,10 +69,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_model_acceptance_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "model_acceptance_report" => report
       }
     }
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_model_acceptance_review:001",
              "review_count" => 2,
              "model_acceptance_review_count" => 2
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:state_model_acceptance_review:001",
       "accepted_planning_state" => %{"source_model_acceptance_report" => report},
       "mission_state" => %{"model_acceptance_report" => report}
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:state_model_acceptance_review:001",
              "review_count" => 4,
              "model_acceptance_review_count" => 4
@@ -157,12 +157,12 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshModelAcceptanceTest do
              }
            } = List.first(package["rows"])
 
-    manifest = CadenceImport.from_candidate_refresh_artifact(artifact)
+    manifest = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert manifest["row_count"] == 0
     assert manifest["rows"] == []
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

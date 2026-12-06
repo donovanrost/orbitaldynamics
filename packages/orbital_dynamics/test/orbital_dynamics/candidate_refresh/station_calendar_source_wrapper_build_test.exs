@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
 
   test "replays station calendar reports from result artifact wrappers" do
     report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
           "id" => "station_calendar:prior_downlink_capacity_zero",
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
     }
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "station_calendar_report" => report,
       "provenance" => %{"trust_boundary" => "mission_planning"}
     }
@@ -62,13 +62,13 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
              }
            ] = artifact["contact_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "replays station calendar reports from operator review packages and Cadence import manifests" do
+  test "replays station calendar reports from operator review packages and scheduler handoff manifests" do
     report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
           "id" => "station_calendar:prior_reserved_contact",
@@ -89,11 +89,11 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
     }
 
     package = OperatorReview.from_station_calendar_report(report)
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     for source <- [
           %{"source_operator_review_package" => package},
-          %{"source_cadence_import_manifest" => manifest}
+          %{"source_scheduler_handoff_manifest" => manifest}
         ] do
       artifact =
         result_set()
@@ -123,14 +123,14 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
                }
              ] = artifact["contact_filter_report"]["suppressed_candidates"]
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "inherits result artifact trust boundaries for reviewed and imported station calendar rows" do
     report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
           "id" => "station_calendar:reviewed_capacity_zero",
@@ -149,13 +149,13 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
     }
 
     package = OperatorReview.from_station_calendar_report(report)
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     for {source, expected_path} <- [
           {
             %{
               "source_result_artifact" => %{
-                "schema_contract" => "result_artifact.v1",
+                "schema_contract" => "result_artifact.v2",
                 "operator_review_package" => package,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
@@ -165,12 +165,12 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
           {
             %{
               "source_result_artifact" => %{
-                "schema_contract" => "result_artifact.v1",
-                "cadence_import_manifest" => manifest,
+                "schema_contract" => "result_artifact.v2",
+                "scheduler_handoff_manifest" => manifest,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
             },
-            "source_result_artifact.cadence_import_manifest.rows.source_station_calendar_review"
+            "source_result_artifact.scheduler_handoff_manifest.rows.source_station_calendar_review"
           }
         ] do
       artifact =
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
 
       assert %{
                "paths" => [^expected_path],
-               "contract" => "station_calendar_report.v1",
+               "contract" => "station_calendar_report.v2",
                "count" => 1,
                "row_count" => 1,
                "affected_contact_count" => 1,
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceWrapperBuildTest
                "trust_boundaries" => ["mission_planning"]
              } = get_in(artifact, ["provenance", "source_reports", "station_calendar_report"])
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end

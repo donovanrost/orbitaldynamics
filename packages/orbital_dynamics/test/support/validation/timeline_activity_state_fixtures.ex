@@ -26,12 +26,12 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
   end
 
   def timeline_activity_state_fixture_observations do
-    "timeline_activity_state.v1"
+    "timeline_activity_state.v2"
     |> Evidence.artifact_observations(timeline_activity_state_fixture())
   end
 
   def timeline_activity_state_fixture do
-    read_json!("study_results/timeline_activity_state_v1.json")
+    read_json!("study_results/timeline_activity_state_v2.json")
   end
 
   def generated_timeline_activity_state_fixture do
@@ -129,12 +129,12 @@ defmodule OrbitalDynamics.Validation.TimelineActivityStateFixtures do
   end
 
   def timeline_activity_lifecycle_state_fixture_observations do
-    "timeline_activity_lifecycle_state.v1"
+    "timeline_activity_lifecycle_state.v2"
     |> Evidence.artifact_observations(timeline_activity_lifecycle_state_fixture())
   end
 
   def timeline_activity_lifecycle_state_fixture do
-    read_json!("study_results/timeline_activity_lifecycle_state_v1.json")
+    read_json!("study_results/timeline_activity_lifecycle_state_v2.json")
   end
 
   def generated_timeline_activity_lifecycle_state_fixture do

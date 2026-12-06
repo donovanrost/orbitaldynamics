@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMetadata do
   def candidate_source(_prior_plan, %{} = candidate_refresh, candidate_refresh_request) do
     source =
       %{
-        "type" => "candidate_refresh.v1",
+        "type" => "candidate_refresh.v2",
         "refresh_id" => Map.get(candidate_refresh, "refresh_id"),
         "snapshot_id" => Map.get(candidate_refresh, "snapshot_id"),
         "generated_at" => Map.get(candidate_refresh, "generated_at"),

@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
   alias OrbitalDynamics.CampaignPlanner.BranchComparisonReport
 
   alias OrbitalDynamics.Contracts.{
-    CadenceImportValidation,
+    SchedulerHandoffValidation,
     CampaignDecisionSupportValidation,
     DecisionSupportValidation
   }
@@ -497,8 +497,10 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
     |> validate_optional_objective_tradeoff_report(Map.get(artifact, "objective_tradeoff_report"))
     |> validate_optional_pareto_frontier_report(Map.get(artifact, "pareto_frontier_report"))
     |> OrbitalDynamics.Contracts.CampaignStrategyOperatorReviewContracts.validate(artifact)
-    |> OrbitalDynamics.Contracts.CampaignStrategyCadenceImportContracts.validate(artifact)
-    |> validate_optional_cadence_import_manifest(Map.get(artifact, "cadence_import_manifest"))
+    |> OrbitalDynamics.Contracts.CampaignStrategySchedulerHandoffContracts.validate(artifact)
+    |> validate_optional_scheduler_handoff_manifest(
+      Map.get(artifact, "scheduler_handoff_manifest")
+    )
     |> validate_optional_operational_feedback_provenance(artifact)
   end
 
@@ -3600,8 +3602,8 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
       get_in(artifact, ["operator_review_package", "provenance"])
     )
     |> validate_optional_copy(
-      "$.cadence_import_manifest.provenance.source_plan_id",
-      get_in(artifact, ["cadence_import_manifest", "provenance"]),
+      "$.scheduler_handoff_manifest.provenance.source_plan_id",
+      get_in(artifact, ["scheduler_handoff_manifest", "provenance"]),
       "source_plan_id",
       Map.get(artifact, "source_plan_id"),
       "must match enclosing CampaignStrategy source_plan_id"
@@ -3683,19 +3685,19 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyProducedSurfaceContracts do
   defp validate_optional_pareto_frontier_report(issues, _report),
     do: [error("$.pareto_frontier_report", "must be an object") | issues]
 
-  defp validate_optional_cadence_import_manifest(issues, value) when value in [nil, :null],
+  defp validate_optional_scheduler_handoff_manifest(issues, value) when value in [nil, :null],
     do: issues
 
-  defp validate_optional_cadence_import_manifest(issues, %{} = manifest) do
-    CadenceImportValidation.validate_manifest_artifact(
+  defp validate_optional_scheduler_handoff_manifest(issues, %{} = manifest) do
+    SchedulerHandoffValidation.validate_manifest_artifact(
       issues,
-      "$.cadence_import_manifest",
+      "$.scheduler_handoff_manifest",
       manifest
     )
   end
 
-  defp validate_optional_cadence_import_manifest(issues, _manifest),
-    do: [error("$.cadence_import_manifest", "must be an object") | issues]
+  defp validate_optional_scheduler_handoff_manifest(issues, _manifest),
+    do: [error("$.scheduler_handoff_manifest", "must be an object") | issues]
 
   defp validate_optional_operational_feedback_provenance(issues, artifact) do
     case Map.get(artifact, "operational_feedback_provenance") do

@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
              "derivation_reason" => "realized_observation_missed"
            } = List.first(revisit["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              revisit["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
              &(&1["type"] == "observe" and &1["target_id"] == "target_a")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
              "source_activity_ids" => ["target_a_late_a", "target_a_late_b"]
            } = List.first(revisit["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
              "derivation_reason" => "realized_observation_rejected"
            } = List.first(revisit["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitFeedbackRefreshTe
              "derivation_reason" => "realized_observation_failed"
            } = List.first(revisit["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

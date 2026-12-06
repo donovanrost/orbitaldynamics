@@ -7,8 +7,8 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
     review_summary = %{
       "model" => "artifact_only_provider_counteroffer_review_summary",
       "schema_contract" => "provider_counteroffer_review_summary.v1",
-      "source_artifact_type" => "provider_counteroffer_report.v1",
-      "source_counteroffer_artifact_type" => "station_calendar_report.v1",
+      "source_artifact_type" => "provider_counteroffer_report.v2",
+      "source_counteroffer_artifact_type" => "station_calendar_report.v2",
       "source_artifact_id" => "provider_counteroffer_artifact_1",
       "counteroffer_count" => 1,
       "reviewable_count" => 1,
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
       ],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_writes",
-        "source" => "provider_counteroffer_report.v1",
+        "source" => "provider_counteroffer_report.v2",
         "operator_authority" => "not_granted_by_summary"
       }
     }
@@ -120,12 +120,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
              "branch_local_plan_impact_pressure" => false,
              "assumptions" => %{
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.provider_counteroffer_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
   test "source report summary derives provider counteroffer routing maps from rows" do
     refresh = %{
       "source_provider_counteroffer_report" => %{
-        "schema_contract" => "provider_counteroffer_report.v1",
+        "schema_contract" => "provider_counteroffer_report.v2",
         "counteroffer_count" => 1,
         "reviewable_count" => 1,
         "counteroffer_status_counts" => %{"stale_status" => 99},
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_provider_counteroffer_contract" => "provider_counteroffer_report.v1",
+             "source_report_provider_counteroffer_contract" => "provider_counteroffer_report.v2",
              "source_report_provider_counteroffer_count" => 2,
              "source_report_provider_counteroffer_row_count" => 2,
              "source_report_provider_counteroffer_paths" => [
@@ -258,7 +258,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_provider_counteroffer_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.provider_counteroffer_report",
-      "contract" => "provider_counteroffer_report.v1",
+      "contract" => "provider_counteroffer_report.v2",
       "source_report_count" => 2,
       "source_report_row_count" => 2,
       "source_report_paths" => [
@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
         "provider_write" => "not_performed_by_summary",
         "schedule_mutation" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_provider_counteroffer_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
@@ -329,11 +329,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "quality_gate_report", %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "counteroffer_status_counts" => %{"unrelated" => 99},
@@ -344,7 +344,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
     assert %{
              "source_report_family_count" => 2,
-             "source_report_provider_counteroffer_contract" => "provider_counteroffer_report.v1",
+             "source_report_provider_counteroffer_contract" => "provider_counteroffer_report.v2",
              "source_report_provider_counteroffer_count" => 2,
              "source_report_provider_counteroffer_row_count" => 2,
              "source_report_provider_counteroffer_paths" => [
@@ -377,7 +377,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
   test "source report summary replays exact provider counteroffer reports from result artifacts" do
     source_report = %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "source" => "exact.source.provider_counteroffers",
       "counteroffer_status_counts" => %{"stale_status" => 99},
       "required_operator_action_counts" => %{"stale_action" => 99},
@@ -404,7 +404,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
     }
 
     result_report = %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "source" => "exact.result.provider_counteroffers",
       "counteroffer_status_counts" => %{"stale_result_status" => 99},
       "required_operator_action_counts" => %{"stale_result_action" => 99},
@@ -436,7 +436,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
     }
 
     assert %{
-             "source_report_provider_counteroffer_contract" => "provider_counteroffer_report.v1",
+             "source_report_provider_counteroffer_contract" => "provider_counteroffer_report.v2",
              "source_report_provider_counteroffer_count" => 2,
              "source_report_provider_counteroffer_row_count" => 2,
              "source_report_provider_counteroffer_paths" => [
@@ -463,7 +463,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
              "source_reports" => %{
                "provider_counteroffer_report" => %{
                  "paths" => ["source_result_artifact", "result_artifact"],
-                 "contract" => "provider_counteroffer_report.v1",
+                 "contract" => "provider_counteroffer_report.v2",
                  "count" => 2,
                  "row_count" => 2,
                  "reviewable_count" => 1,
@@ -496,7 +496,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
            } = CandidateRefresh.source_report_summary(refresh)
 
     assert %{
-             "contract" => "provider_counteroffer_report.v1",
+             "contract" => "provider_counteroffer_report.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => ["source_result_artifact", "result_artifact"],
@@ -533,7 +533,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
   test "provider counteroffer replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -553,7 +553,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
   test "provider counteroffer source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "provider_counteroffer_report.v1"},
+      %{"contract" => "provider_counteroffer_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.provider_counteroffer_report"]},
@@ -567,7 +567,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "provider_counteroffer_report" => partial_summary
@@ -579,7 +579,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_provider_counteroffer_contract"] ==
-                 "provider_counteroffer_report.v1"
+                 "provider_counteroffer_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_provider_counteroffer_contract")
       end
@@ -592,7 +592,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
   test "provider counteroffer replay treats preserved ID maps as family pressure" do
     base_summary = %{
-      "contract" => "provider_counteroffer_report.v1",
+      "contract" => "provider_counteroffer_report.v2",
       "count" => 1,
       "row_count" => 1,
       "paths" => ["provenance.source_reports.provider_counteroffer_report"],
@@ -632,7 +632,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ProviderCounterofferReplaySummaryTest
 
     for {label, evidence, expected_pressure} <- cases do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "provider_counteroffer_report" => Map.merge(base_summary, evidence)

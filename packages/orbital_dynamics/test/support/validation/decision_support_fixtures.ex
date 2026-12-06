@@ -4,12 +4,12 @@ defmodule OrbitalDynamics.Validation.DecisionSupportFixtures do
   alias Orbital.Evidence
 
   def maneuver_review_report_fixture_observations do
-    "maneuver_review_report.v1"
+    "maneuver_review_report.v2"
     |> Evidence.artifact_observations(maneuver_review_report_fixture())
   end
 
   def maneuver_review_report_fixture do
-    read_json!("study_results/maneuver_review_report_v1.json")
+    read_json!("study_results/maneuver_review_report_v2.json")
   end
 
   def monte_carlo_reproducibility_report_fixture_observations do

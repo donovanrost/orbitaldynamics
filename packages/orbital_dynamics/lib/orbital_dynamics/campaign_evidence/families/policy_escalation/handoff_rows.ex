@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.PolicyEscalation.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a policy escalation review row."
+  @moduledoc "The scheduler handoff manifest row of a policy escalation review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.PolicyEscalation.HandoffRows
             {"import_status",
              {:call, :adapter_import_status,
               [{:const, "present"}, {:default, "approval_status", "operator_review_required"}]}},
-            {"cadence_import_status", {:const, "present"}}
+            {"scheduler_handoff_status", {:const, "present"}}
           ],
       passthrough: ~w(
         source subject_id required_operator_action reason policy_bundle_id

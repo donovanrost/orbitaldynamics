@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
 
   test "operational timeline replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "operational_timeline_report" => %{
-              "contract" => "operational_timeline_report.v1",
+              "contract" => "operational_timeline_report.v2",
               "count" => 1,
               "row_count" => 4,
               "paths" => [
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
               "activity_status_counts" => %{"partial" => 1, "planned" => 3},
               "approval_status_counts" => %{"review_required" => 4},
               "required_operator_action_counts" => %{"review_branch_ops_timeline" => 4},
-              "cadence_import_status_counts" => %{"review" => 4},
+              "scheduler_handoff_status_counts" => %{"review" => 4},
               "timeline_integrity_issue_count" => 1,
               "dependency_integrity_issue_count" => 1,
               "exclusivity_integrity_issue_count" => 1,
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.operational_timeline_report"
 
-    assert summary["contract"] == "operational_timeline_report.v1"
+    assert summary["contract"] == "operational_timeline_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 4
 
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
     assert summary["activity_status_counts"] == %{"partial" => 1, "planned" => 3}
     assert summary["approval_status_counts"] == %{"review_required" => 4}
     assert summary["required_operator_action_counts"] == %{"review_branch_ops_timeline" => 4}
-    assert summary["cadence_import_status_counts"] == %{"review" => 4}
+    assert summary["scheduler_handoff_status_counts"] == %{"review" => 4}
     assert summary["timeline_integrity_issue_count"] == 1
     assert summary["dependency_integrity_issue_count"] == 1
     assert summary["exclusivity_integrity_issue_count"] == 1
@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "operational_timeline_report" => %{
-            "contract" => "operational_timeline_report.v1",
+            "contract" => "operational_timeline_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -163,13 +163,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
 
   test "operational timeline replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "operational_timeline_report" => %{},
             "timeline_feedback_report" => %{
-              "contract" => "timeline_feedback_report.v1",
+              "contract" => "timeline_feedback_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_timeline_feedback_report"
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
       "provenance" => %{
         "source_reports" => %{
           "operational_timeline_report" => %{
-            "contract" => "operational_timeline_report.v1",
+            "contract" => "operational_timeline_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_operational_timeline_report"],
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
 
   test "operational timeline replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -224,7 +224,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
       "provenance" => %{
         "source_reports" => %{
           "operational_timeline_report" => %{
-            "contract" => "operational_timeline_report.v1",
+            "contract" => "operational_timeline_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_operational_timeline_report"],
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineCandidateSourceRep
 
     assert summary["input_keys"] == ["command_success_rate"]
     assert summary["activity_id_counts"] == %{}
-    assert summary["contract"] == "operational_timeline_report.v1"
+    assert summary["contract"] == "operational_timeline_report.v2"
     assert summary["branch_local_operational_timeline_pressure"]
     refute summary["branch_local_feedback_pressure"]
     refute summary["branch_local_activity_routing_pressure"]

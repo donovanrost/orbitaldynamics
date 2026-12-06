@@ -18,8 +18,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
              "type" => "risk_driver",
              "risk_type" => "operational_readiness_pressure",
              "severity" => "medium",
-             "report_id" => "operational_readiness:resource_projection_report.v1:live_ops",
-             "source_artifact_type" => "resource_projection_report.v1",
+             "report_id" => "operational_readiness:resource_projection_report.v2:live_ops",
+             "source_artifact_type" => "resource_projection_report.v2",
              "source_artifact_id" => "live_ops",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
@@ -43,11 +43,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
              "type" => "risk_driver",
              "risk_type" => "quality_gate_pressure",
              "severity" => "medium",
-             "report_id" => "quality_gate:resource_projection_report.v1:live_ops",
-             "source_artifact_type" => "resource_projection_report.v1",
+             "report_id" => "quality_gate:resource_projection_report.v2:live_ops",
+             "source_artifact_type" => "resource_projection_report.v2",
              "source_artifact_id" => "live_ops",
              "source_readiness_report_id" =>
-               "operational_readiness:resource_projection_report.v1:live_ops",
+               "operational_readiness:resource_projection_report.v2:live_ops",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
              "quality_gate_status" => "review_required",
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
                "activity_precondition_evaluation" => "not_performed_by_strategy_branch",
                "timeline_mutation" => "not_performed_by_strategy_branch",
                "operator_authority" => "not_granted_by_strategy_branch",
-               "cadence_import" => "not_performed_by_strategy_branch"
+               "scheduler_handoff" => "not_performed_by_strategy_branch"
              }
            } =
              Enum.find(
@@ -384,16 +384,16 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
              "downstream_invalidation_status" => "invalidated",
              "dependency_impact_status" => "review_required",
              "source_artifact_id" => "timeline:selected_plan:v2",
-             "source_artifact_type" => "operational_timeline_report.v1",
+             "source_artifact_type" => "operational_timeline_report.v2",
              "publication_authority" => "mission_operations",
              "supersedes_artifact_ids" => ["timeline:selected_plan:v1"],
              "downstream_product_ids" => [
                "operator_review:selected:v1",
-               "cadence_import:selected:v1"
+               "scheduler_handoff:selected:v1"
              ],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:selected:v1",
-               "operator_review:selected:v1"
+               "operator_review:selected:v1",
+               "scheduler_handoff:selected:v1"
              ],
              "downstream_invalidation_reason_counts" => %{
                "dependency_impact_review_required" => 2
@@ -569,7 +569,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
                "timeline_preservation_application" => "not_performed_by_strategy_branch",
                "timeline_mutation" => "not_performed_by_strategy_branch",
                "operator_authority" => "not_granted_by_strategy_branch",
-               "cadence_import" => "not_performed_by_strategy_branch"
+               "scheduler_handoff" => "not_performed_by_strategy_branch"
              }
            } =
              Enum.find(
@@ -725,7 +725,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
              "station_reservation_hold_import_readiness_source" =>
                "station_calendar_report.reservation_evidence",
              "station_reservation_hold_import_readiness_source_artifact_type" =>
-               "station_reservation_report.v1",
+               "station_reservation_report.v2",
              "station_reservation_hold_import_readiness_status" => "review_required",
              "station_reservation_hold_import_classification" => "review_only",
              "station_reservation_hold_count" => 2,
@@ -734,9 +734,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
                "reservation_hold_missing"
              ],
              "station_reservation_hold_import_execution_boundary" =>
-               "artifact_only_no_provider_or_cadence_writes",
+               "artifact_only_no_provider_or_scheduler_writes",
              "station_reservation_hold_provider_write" => "not_performed_by_summary",
-             "station_reservation_hold_cadence_write" => "not_performed_by_summary",
+             "station_reservation_hold_scheduler_write" => "not_performed_by_summary",
              "station_reservation_hold_reservation_acceptance" => "not_performed_by_summary",
              "feedback_source" =>
                "mission_state.source_station_reservation_hold_import_readiness_summary",
@@ -864,7 +864,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
              "severity" => "high",
              "validation_status" => "fail",
              "validation_mode" => "artifact_file",
-             "validated_contract" => "candidate_refresh.v1",
+             "validated_contract" => "candidate_refresh.v2",
              "validated_artifact_family" => "candidate_refresh",
              "artifact_path" => "study_results/candidate_refresh.json",
              "issue_severity" => "error",
@@ -894,7 +894,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
              "validation_safety_case_status" => "blocked",
              "evidence_status" => "blocked",
              "input_contract" => "model_acceptance_report.v1",
-             "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v1"],
+             "input_contracts" => ["model_acceptance_report.v1", "quality_gate_report.v2"],
              "evidence_ref" => "model_acceptance_report.v1:model.blocked",
              "evidence_count" => 2,
              "accepted_evidence_count" => 0,
@@ -908,11 +908,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
              "evidence_status_counts" => %{"blocked" => 1, "review_required" => 1},
              "evidence_refs_by_status" => %{
                "blocked" => ["model_acceptance_report.v1:model.blocked"],
-               "review_required" => ["quality_gate_report.v1:gate.review"]
+               "review_required" => ["quality_gate_report.v2:gate.review"]
              },
              "evidence_refs_by_contract" => %{
                "model_acceptance_report.v1" => ["model_acceptance_report.v1:model.blocked"],
-               "quality_gate_report.v1" => ["quality_gate_report.v1:gate.review"]
+               "quality_gate_report.v2" => ["quality_gate_report.v2:gate.review"]
              },
              "required_operator_action" => "review_blocked_validation_safety_case",
              "feedback_source" => "mission_state.source_validation_safety_case_summary.evidence",
@@ -980,8 +980,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
     assert %{
              "type" => "operational_readiness_pressure",
              "recommended_branch_id" => "urgent",
-             "report_id" => "operational_readiness:resource_projection_report.v1:live_ops",
-             "source_artifact_type" => "resource_projection_report.v1",
+             "report_id" => "operational_readiness:resource_projection_report.v2:live_ops",
+             "source_artifact_type" => "resource_projection_report.v2",
              "source_artifact_id" => "live_ops",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
@@ -1004,11 +1004,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationPressureEventsTe
     assert %{
              "type" => "quality_gate_pressure",
              "recommended_branch_id" => "urgent",
-             "report_id" => "quality_gate:resource_projection_report.v1:live_ops",
-             "source_artifact_type" => "resource_projection_report.v1",
+             "report_id" => "quality_gate:resource_projection_report.v2:live_ops",
+             "source_artifact_type" => "resource_projection_report.v2",
              "source_artifact_id" => "live_ops",
              "source_readiness_report_id" =>
-               "operational_readiness:resource_projection_report.v1:live_ops",
+               "operational_readiness:resource_projection_report.v2:live_ops",
              "readiness_level" => "operator_review",
              "import_classification" => "review_only",
              "quality_gate_status" => "review_required",

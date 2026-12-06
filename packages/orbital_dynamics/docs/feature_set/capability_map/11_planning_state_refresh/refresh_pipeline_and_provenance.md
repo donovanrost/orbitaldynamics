@@ -7,7 +7,7 @@
 
 ## Refresh inputs and core regeneration
 
-`candidate_refresh.v1` manifests can start from:
+`candidate_refresh.v2` manifests can start from:
 
 - an `accepted_planning_state.v1` snapshot, or
 - a simple `candidate_refresh.orbit_data` state-estimate batch.
@@ -146,7 +146,7 @@ fingerprint, detector digests, and both refresh-ID surfaces are recomputed.
 
 ## Contact allocation and filtering
 
-- Embeds a `contact_allocation_report.v1` over refreshed contact candidates for allocated/deferred/blocked branch-refresh review, with optional allocation policy decisions over post-resource-filter contacts plus contact-filtered blocked rows.
+- Embeds a `contact_allocation_report.v2` over refreshed contact candidates for allocated/deferred/blocked branch-refresh review, with optional allocation policy decisions over post-resource-filter contacts plus contact-filtered blocked rows.
 - Keeps only effectively allocated contacts in final `candidate_activities` and `contact_intents`.
 - Reuses the shared contact/resource filter modules so refresh `approval_policy` evidence is preserved on embedded contact and resource suppression rows.
 
@@ -170,7 +170,7 @@ fingerprint, detector digests, and both refresh-ID surfaces are recomputed.
 - Declares V1 capability metadata and known limits.
 - Preserves source-window lineage.
 - Classifies standalone operational-feedback trust boundaries in candidate-refresh provenance as `declared` or `missing`.
-- Warns when scoring/filtering feedback is applied without a declared trust boundary, while preserving that warning's structured feedback trust context in operator-review and Cadence import rows.
+- Warns when scoring/filtering feedback is applied without a declared trust boundary, while preserving that warning's structured feedback trust context in operator-review and scheduler handoff rows.
 - Warns when accepted-state covariance/source-identity evidence requires review,
   while keeping that evidence metadata-only and non-authoritative for
   CandidateRefresh decisions.
@@ -197,34 +197,34 @@ fingerprint, detector digests, and both refresh-ID surfaces are recomputed.
 
 ### Resource projection and resource-filter reports
 
-- Emits source `resource_projection_report.v1` storage, downlink, battery, payload, antenna, spacecraft, and degraded pressure rows as the same resource-margin/availability feedback before filtering, including rows preserved in operator-review packages and Cadence-import manifests while retaining report or row trust-boundary evidence.
-- Replays prior `resource_filter_report.v1` suppression rows from direct source reports, result-artifact wrappers, operator-review packages, and Cadence-import manifests as resource-margin/availability feedback before regenerated candidates are filtered.
+- Emits source `resource_projection_report.v2` storage, downlink, battery, payload, antenna, spacecraft, and degraded pressure rows as the same resource-margin/availability feedback before filtering, including rows preserved in operator-review packages and scheduler-handoff manifests while retaining report or row trust-boundary evidence.
+- Replays prior `resource_filter_report.v2` suppression rows from direct source reports, result-artifact wrappers, operator-review packages, and scheduler-handoff manifests as resource-margin/availability feedback before regenerated candidates are filtered.
 
 ### Contact-filter reports
 
-- Replays prior `contact_filter_report.v1` station suppressions from the same direct, wrapped, review, and import surfaces as ground-network unavailable/reserved/zero-capacity station intervals before regenerated contacts are filtered, while preserving contact-filter source report provenance, suppression reason counts, invalid contact input counts, and trust-boundary evidence.
+- Replays prior `contact_filter_report.v2` station suppressions from the same direct, wrapped, review, and import surfaces as ground-network unavailable/reserved/zero-capacity station intervals before regenerated contacts are filtered, while preserving contact-filter source report provenance, suppression reason counts, invalid contact input counts, and trust-boundary evidence.
 
 ### Unavailable-resource readiness, quality-gate, and contact-allocation evidence
 
-- Applies schema-valid blocked `quality_gate_report.v1` or
-  `operational_readiness_report.v1` evidence to any regenerated candidate only
-  when the report is scoped to `planned_activity.v1` and its non-empty
+- Applies schema-valid blocked `quality_gate_report.v2` or
+  `operational_readiness_report.v2` evidence to any regenerated candidate only
+  when the report is scoped to `planned_activity.v2` and its non-empty
   `source_artifact_id` exactly equals the candidate ID. Aggregate blocked
   status, generic compact summaries, gate-row IDs, nonmatching source IDs,
   malformed reports, and review-only, analysis-only, or passed reports remain
   provenance-only.
 - Applies direct, accepted-state, mission-state, and result-artifact-wrapped
-  `operational_readiness_report.v1`
+  `operational_readiness_report.v2`
   `evidence.resource_blocked_contact_ids_by_spacecraft_id` maps and
-  `operational_quality_gate_unavailable_resource_summary.v1` evidence to
+  `operational_quality_gate_unavailable_resource_summary.v2` evidence to
   regenerated contact selection only when an exact candidate contact ID is
   listed under that candidate's spacecraft identity in the respective
   blocked-contact map.
-- Applies canonical `contact_allocation_report.v1` rows carrying
+- Applies canonical `contact_allocation_report.v2` rows carrying
   `source_resource_suppression` through the same exact candidate-ID and
   spacecraft-identity boundary. The filter derives contact and spacecraft
   scope from the row; stale top-level resource-blocked maps are not selection
-  inputs. Operator-review and Cadence-import round trips retain the embedded
+  inputs. Operator-review and scheduler-handoff round trips retain the embedded
   row status, scope, blocking dimension, suppression, and resource trust, with
   wrapper-qualified source paths in the rejection evidence.
 - Readiness reports with only aggregate resource pressure and no explicit
@@ -232,32 +232,32 @@ fingerprint, detector digests, and both refresh-ID surfaces are recomputed.
   quality-summary reasons, pressure counts, blocking-dimension maps, and contact
   IDs scoped to another spacecraft do not suppress candidates; an explicit map
   can still yield a zero-rejection explanation of the evaluated set.
-- Emits `candidate_rejection_report.v1` rows for the evaluated candidate set,
+- Emits `candidate_rejection_report.v2` rows for the evaluated candidate set,
   preserving readiness, quality, or contact-allocation source paths,
   artifact/report identity, exact candidate scope, resource blocking dimension,
   spacecraft scope, and trust evidence. Matching prior candidates are
   invalidated with source-specific reasons, and the existing
-  operator-review/Cadence-import handoff remains review-only.
+  operator-review/scheduler-handoff handoff remains review-only.
 
 ### Station-calendar reports
 
-- Replays prior `station_calendar_report.v1` affected-contact rows from direct source reports, result-artifact wrappers, operator-review packages, and Cadence-import manifests as the same unavailable, reserved, and zero-capacity pre-filter station feedback, while preserving calendar-entry, reservation, source-review, source-path, provenance, and trust-boundary evidence — including wrapper trust boundaries inherited by nested operator-review packages or nested Cadence-import manifests when reconstructed review rows omit row-level trust.
-- Replays prior `station_calendar_report.v1` provider-calendar contention groups from the same direct, wrapped, review, and import surfaces as branch-local reserved/unavailable/zero-capacity station intervals derived from their source calendar entries, preserving source provider entries, provider IDs, provider-entry IDs, reservation IDs, owner/status lists, directions, provenance, and trust-boundary evidence, and keeping provider-specific contention status flattened on the generated contact-filter suppression row instead of collapsing it to a generic reserved-overlap label.
+- Replays prior `station_calendar_report.v2` affected-contact rows from direct source reports, result-artifact wrappers, operator-review packages, and scheduler-handoff manifests as the same unavailable, reserved, and zero-capacity pre-filter station feedback, while preserving calendar-entry, reservation, source-review, source-path, provenance, and trust-boundary evidence — including wrapper trust boundaries inherited by nested operator-review packages or nested scheduler-handoff manifests when reconstructed review rows omit row-level trust.
+- Replays prior `station_calendar_report.v2` provider-calendar contention groups from the same direct, wrapped, review, and import surfaces as branch-local reserved/unavailable/zero-capacity station intervals derived from their source calendar entries, preserving source provider entries, provider IDs, provider-entry IDs, reservation IDs, owner/status lists, directions, provenance, and trust-boundary evidence, and keeping provider-specific contention status flattened on the generated contact-filter suppression row instead of collapsing it to a generic reserved-overlap label.
 
 ### Contact-intent rows
 
-- Replays prior `contact_intent.v1` rows from direct source intents, result-artifact wrappers, operator-review packages, and Cadence-import manifests as the same unavailable/reserved/zero-capacity pre-filter station feedback, while preserving contact-intent policy, reservation, timing, and trust-boundary evidence — including wrapper trust boundaries inherited by embedded contact-intent rows from direct wrappers, nested operator-review packages, or nested Cadence-import manifests when those rows omit row-level trust.
-- Compact `contact_intent_summary.v1` source inputs with embedded rows derive
+- Replays prior `contact_intent.v2` rows from direct source intents, result-artifact wrappers, operator-review packages, and scheduler-handoff manifests as the same unavailable/reserved/zero-capacity pre-filter station feedback, while preserving contact-intent policy, reservation, timing, and trust-boundary evidence — including wrapper trust boundaries inherited by embedded contact-intent rows from direct wrappers, nested operator-review packages, or nested scheduler-handoff manifests when those rows omit row-level trust.
+- Compact `contact_intent_summary.v2` source inputs with embedded rows derive
   CandidateRefresh source-report and replay direction/capacity routing from the
   rows before summary aggregates are merged, preventing stale top-level maps
   from hiding row-local contact-intent pressure.
 
 ## Downlink-completion objectives from prior reports
 
-- Converts prior `contact_contention_resolution_report.v1` deferred downlink recommendations from direct source reports, result-artifact wrappers, operator-review packages, and Cadence-import manifests into downlink-completion objectives while preserving selected/deferred contact and source-window evidence.
-- Summarizes direct, result-artifact-wrapped, operator-review, and Cadence-import `contact_contention_report.v1` inputs with conflict-group, invalid-contact-input, resource-scope, required-action, path, and trust-boundary counts **without mutating candidate selection**.
-- Converts prior `contact_allocation_report.v1` deferred, blocked, or policy-blocked downlink rows, plus prior `link_capacity_report.v1` selected or actual downlink shortfall rows, from direct source reports, result-artifact wrappers, operator-review packages, and Cadence-import manifests into downlink-completion objectives before regenerated downlinks are scored.
-- Compact `link_capacity_summary.v1` inputs with embedded rows derive
+- Converts prior `contact_contention_resolution_report.v2` deferred downlink recommendations from direct source reports, result-artifact wrappers, operator-review packages, and scheduler-handoff manifests into downlink-completion objectives while preserving selected/deferred contact and source-window evidence.
+- Summarizes direct, result-artifact-wrapped, operator-review, and scheduler-handoff `contact_contention_report.v2` inputs with conflict-group, invalid-contact-input, resource-scope, required-action, path, and trust-boundary counts **without mutating candidate selection**.
+- Converts prior `contact_allocation_report.v2` deferred, blocked, or policy-blocked downlink rows, plus prior `link_capacity_report.v2` selected or actual downlink shortfall rows, from direct source reports, result-artifact wrappers, operator-review packages, and scheduler-handoff manifests into downlink-completion objectives before regenerated downlinks are scored.
+- Compact `link_capacity_summary.v2` inputs with embedded rows derive
   CandidateRefresh source-report and replay throughput, selected/actual contact,
   source-window, and direction-routing maps from rows before stale top-level
   summary aggregates are merged.
@@ -276,9 +276,9 @@ Standalone candidate-refresh result-artifact wrappers accept canonical and adapt
 Additional wrapper behaviors:
 
 - List-valued embedded report keys whose indexed source paths and inherited wrapper trust boundaries are retained in provenance.
-- Embedded `refresh_budget_report.v1` payloads are executable-validated through the refresh wrapper, so input/kept/dropped count mismatches cannot hide inside `candidate_refresh.v1`.
-- `candidate_rejection_report.v1` rows can be replayed as refresh-scoped candidate-rejection review/import handoff rows.
-- Nested operator-review packages or Cadence-import manifests inside those wrappers inherit the same wrapper trust boundary before review/import rows are reconstructed into source reports.
+- Embedded `refresh_budget_report.v1` payloads are executable-validated through the refresh wrapper, so input/kept/dropped count mismatches cannot hide inside `candidate_refresh.v2`.
+- `candidate_rejection_report.v2` rows can be replayed as refresh-scoped candidate-rejection review/import handoff rows.
+- Nested operator-review packages or scheduler-handoff manifests inside those wrappers inherit the same wrapper trust boundary before review/import rows are reconstructed into source reports.
 
 ## `provenance.source_reports` summaries
 
@@ -297,7 +297,7 @@ Each summary carries paths plus its relevant counts/summaries:
 - **Allocation** — contact-allocation station-pressure contact counts by ground station, station availability, precedence availability, and precedence rank.
 - **Station calendars** — station-calendar affected-contact counts by ground station and availability; station-calendar provider-contention counts by provider and ground station.
 - **Contact filter/intent** — contact-filter station-suppression counts by ground station, availability, and status; contact-intent station-feedback and status count maps, plus row-derived compact-summary direction/capacity routing when embedded contact-intent rows are present.
-- **Quality gates and readiness** — quality-gate row/status/classification count maps derived from quality-gate rows when rows are present; readiness and quality-gate Cadence-import gate import-status/freshness/schema-validation count maps.
+- **Quality gates and readiness** — quality-gate row/status/classification count maps derived from quality-gate rows when rows are present; readiness and quality-gate scheduler-handoff gate import-status/freshness/schema-validation count maps.
 - **Adapter boundary** — adapter-boundary declared/missing/untrusted count maps.
 - **Counteroffers** — provider-counteroffer status/action/cost/lock-deadline summaries.
 - **Freshness and budget** — freshness status/reason summaries; refresh-budget kept/dropped/limit summaries.
@@ -312,7 +312,7 @@ Each summary carries paths plus its relevant counts/summaries:
 Callers can also use `CandidateRefresh.source_report_summary/1` or
 `OrbitalDynamics.candidate_refresh_source_report_summary/1` to inspect the same
 normalized source-report provenance from a refresh request or built
-`candidate_refresh.v1` artifact **without replaying or mutating refresh
+`candidate_refresh.v2` artifact **without replaying or mutating refresh
 state** — including top-level source-report path maps by family, contract, and
 trust-boundary status for branch-local adapter routing, with those summary
 routing semantics advertised through the public capability catalog. Timeline
@@ -335,23 +335,23 @@ Repair- and strategy-generated candidate-source metadata also preserves:
 
 V3 strategy derivation can create branch-local refresh requests from mission-state rows, carrying review evidence without selecting, importing, accepting, certifying, approving, or reserving the underlying item:
 
-- **`candidate_rejection_report.v1` rows** that are rejected, reviewable, and require `review_candidate_rejection` — carrying candidate ID, rejection reasons, trust boundary, and source path as branch event evidence, without selecting or importing the rejected candidate.
-- **`provider_counteroffer_report.v1` rows** that are reviewable and require `review_provider_counteroffer` — carrying counteroffer ID, timing, cost, start/end/duration timing deltas, lock-deadline, provider/station identity, trust boundary, and source path, without accepting the offer or reserving provider time.
+- **`candidate_rejection_report.v2` rows** that are rejected, reviewable, and require `review_candidate_rejection` — carrying candidate ID, rejection reasons, trust boundary, and source path as branch event evidence, without selecting or importing the rejected candidate.
+- **`provider_counteroffer_report.v2` rows** that are reviewable and require `review_provider_counteroffer` — carrying counteroffer ID, timing, cost, start/end/duration timing deltas, lock-deadline, provider/station identity, trust boundary, and source path, without accepting the offer or reserving provider time.
 - **`schema_validation_report.v1` error or warning rows** — carrying validation status/mode, validated contract, issue path/message, remediation, trust boundary, and source path, without changing candidate selection.
-- **`operational_readiness_report.v1` non-importable summaries or non-passed gate rows** — carrying readiness level, import classification, gate ID/status/classification, evidence, trust boundary, and source path, without approving operator actions or writing to Cadence.
-- **`quality_gate_report.v1` non-passed rows** — carrying gate ID/status/classification, row-derived readiness/count context, resource-availability reason IDs/counts when present, trust boundary, and source path, without approving operator actions or writing to Cadence.
+- **`operational_readiness_report.v2` non-importable summaries or non-passed gate rows** — carrying readiness level, import classification, gate ID/status/classification, evidence, trust boundary, and source path, without approving operator actions or writing to the scheduler.
+- **`quality_gate_report.v2` non-passed rows** — carrying gate ID/status/classification, row-derived readiness/count context, resource-availability reason IDs/counts when present, trust boundary, and source path, without approving operator actions or writing to the scheduler.
 - **`model_acceptance_report.v1` rows** that require review or are blocked/unknown — carrying intended use, model ID, validation level, acceptance status, report-level status counts, model ID routing maps, trust boundary, and source path, without certifying models or approving imports.
 
 ## Branch-local replay from review/import containers
 
-- Operational readiness provenance also replays from branch-local `operator_review_package.v1` and `cadence_import_manifest.v1` containers, so a branch can preserve readiness routing context even when the original readiness report was only available as review/import rows.
+- Operational readiness provenance also replays from branch-local `operator_review_package.v2` and `scheduler_handoff_manifest.v2` containers, so a branch can preserve readiness routing context even when the original readiness report was only available as review/import rows.
 - Schema-validation provenance follows the same branch-local replay path for `schema_validation_report.v1` rows preserved in review/import containers.
-- Provider counteroffer summaries also replay from branch-local operator-review packages and Cadence import manifests, without accepting counteroffers.
+- Provider counteroffer summaries also replay from branch-local operator-review packages and scheduler handoff manifests, without accepting counteroffers.
 
 ## Validation and integrity
 
 - Candidate-diff and candidate-rejection report scalar counts export and validate as non-negative integers.
-- Emits the same `resource_filter_report.v1` model-limit/source-quality/trust-boundary count shape even when no resource summaries are supplied.
+- Emits the same `resource_filter_report.v2` model-limit/source-quality/trust-boundary count shape even when no resource summaries are supplied.
 - Preserves declared operational-feedback trust boundaries on feedback-synthesized resource summaries and downstream resource-suppression review/import rows.
 - Preserves invalid explicit or feedback-mutated resource summaries as nested `invalid_resource_summary_input` review/import evidence, with `review_status` constrained to `operator_review_required`, **without filtering refreshed candidates from malformed resource state**.
 - Validates the emitted artifact through `mix orbital_dynamics.schema.lint`.

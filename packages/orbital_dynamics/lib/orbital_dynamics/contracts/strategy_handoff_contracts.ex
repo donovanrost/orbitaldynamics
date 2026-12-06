@@ -1052,8 +1052,8 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
      "station_reservation_hold_import_execution_boundaries"},
     {"station_reservation_hold_provider_write_values",
      "station_reservation_hold_provider_write_values"},
-    {"station_reservation_hold_cadence_write_values",
-     "station_reservation_hold_cadence_write_values"},
+    {"station_reservation_hold_scheduler_write_values",
+     "station_reservation_hold_scheduler_write_values"},
     {"station_reservation_hold_reservation_acceptance_values",
      "station_reservation_hold_reservation_acceptance_values"},
     {"station_reservation_hold_feedback_sources", "station_reservation_hold_feedback_sources"},
@@ -1151,16 +1151,16 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     {"contact_intent_pressure_approval_statuses", "contact_intent_pressure_approval_statuses"},
     {"contact_intent_pressure_required_operator_actions",
      "contact_intent_pressure_required_operator_actions"},
-    {"contact_intent_pressure_cadence_import_statuses",
-     "contact_intent_pressure_cadence_import_statuses"},
+    {"contact_intent_pressure_scheduler_handoff_statuses",
+     "contact_intent_pressure_scheduler_handoff_statuses"},
     {"contact_intent_pressure_gate_statuses", "contact_intent_pressure_gate_statuses"},
     {"contact_intent_pressure_policy_classifications",
      "contact_intent_pressure_policy_classifications"},
     {"contact_intent_pressure_policy_bundle_ids", "contact_intent_pressure_policy_bundle_ids"},
-    {"contact_intent_pressure_invalid_cadence_import_values",
-     "contact_intent_pressure_invalid_cadence_import_values"},
-    {"contact_intent_pressure_invalid_cadence_import_reasons",
-     "contact_intent_pressure_invalid_cadence_import_reasons"},
+    {"contact_intent_pressure_invalid_scheduler_handoff_values",
+     "contact_intent_pressure_invalid_scheduler_handoff_values"},
+    {"contact_intent_pressure_invalid_scheduler_handoff_reasons",
+     "contact_intent_pressure_invalid_scheduler_handoff_reasons"},
     {"contact_intent_pressure_invalid_activity_input_values",
      "contact_intent_pressure_invalid_activity_input_values"},
     {"contact_intent_pressure_invalid_activity_input_reasons",
@@ -1633,14 +1633,14 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
 
   def validate_strategy_recommendation_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_strategy_recommendation_matches(
+  def validate_scheduler_handoff_source_review_strategy_recommendation_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if strategy_recommendation_handoff_row?(row) do
       issues
-      |> validate_cadence_source_review_pairs(
+      |> validate_scheduler_handoff_source_review_pairs(
         path,
         row,
         source_review_row,
@@ -1672,8 +1672,12 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_strategy_recommendation_matches(issues, _path, _row),
-    do: issues
+  def validate_scheduler_handoff_source_review_strategy_recommendation_matches(
+        issues,
+        _path,
+        _row
+      ),
+      do: issues
 
   def validate_strategy_tradeoff_matches_source(issues, path, row) do
     if strategy_tradeoff_handoff_row?(row) do
@@ -1685,14 +1689,14 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_strategy_tradeoff_matches(
+  def validate_scheduler_handoff_source_review_strategy_tradeoff_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if strategy_tradeoff_handoff_row?(row) do
       issues
-      |> validate_cadence_source_review_pairs(
+      |> validate_scheduler_handoff_source_review_pairs(
         path,
         row,
         source_review_row,
@@ -1717,7 +1721,7 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_strategy_tradeoff_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_strategy_tradeoff_matches(issues, _path, _row),
     do: issues
 
   def validate_branch_comparison_matches_source(
@@ -1777,13 +1781,13 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
 
   def validate_ranking_comparison_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_ranking_comparison_matches(
+  def validate_scheduler_handoff_source_review_ranking_comparison_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if ranking_comparison_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -1795,7 +1799,7 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_ranking_comparison_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_ranking_comparison_matches(issues, _path, _row),
     do: issues
 
   def validate_pareto_frontier_matches_source(
@@ -1819,13 +1823,13 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
 
   def validate_pareto_frontier_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_pareto_frontier_matches(
+  def validate_scheduler_handoff_source_review_pareto_frontier_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if pareto_frontier_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -1837,7 +1841,8 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_pareto_frontier_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_pareto_frontier_matches(issues, _path, _row),
+    do: issues
 
   def strategy_recommendation_handoff_row?(row) do
     Map.get(row, "review_type") == "strategy_recommendation" or
@@ -2053,7 +2058,7 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
     end)
   end
 
-  defp validate_cadence_source_review_pairs(
+  defp validate_scheduler_handoff_source_review_pairs(
          issues,
          path,
          row,
@@ -2068,7 +2073,7 @@ defmodule OrbitalDynamics.Contracts.StrategyHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{source_field}",
-            "must match #{row_field} on Cadence import row"
+            "must match #{row_field} on scheduler handoff row"
           )
           | acc
         ]

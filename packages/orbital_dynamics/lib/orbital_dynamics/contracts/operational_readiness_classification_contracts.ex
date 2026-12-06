@@ -4,8 +4,8 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessClassificationContracts 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
 
   @required_assumptions [
-    "classification_uses_declared_operator_review_and_cadence_import_manifest_evidence",
-    "cadence_import_manifest_rows_are_adapter_handoff_not_external_import_writes"
+    "classification_uses_declared_operator_review_and_scheduler_handoff_manifest_evidence",
+    "scheduler_handoff_manifest_rows_are_adapter_handoff_not_external_import_writes"
   ]
 
   def validate_assumptions(issues, path, report) do

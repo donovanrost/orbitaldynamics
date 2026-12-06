@@ -7,7 +7,7 @@
   constraints, branch comparison, model assumptions, and generated artifacts.
 - JSON manifests and artifacts remain the primary interoperability surface until
   there is a stronger reason for another transport.
-- External orbit products and Cadence-sourced state updates are inputs to the
+- External orbit products and the scheduler-sourced state updates are inputs to the
   planner, not proof that OrbitalDynamics owns operational orbit determination.
 - Validation and reproducibility are more important than maximizing numerical
   sophistication early.

@@ -200,13 +200,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
              "branch_requires_operator_review" => true,
              "branch_requires_operator_review_count" => 1
            } =
-             artifact["cadence_import_manifest"]["rows"]
+             artifact["scheduler_handoff_manifest"]["rows"]
              |> Enum.find(
                &(&1["import_action"] == "import_strategy_recommendation" and
                    &1["selected"] == true)
              )
 
-    review_import = OrbitalDynamics.cadence_import_manifest(artifact["operator_review_package"])
+    review_import =
+      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     assert %{
              "import_action" => "review_strategy_recommendation",
@@ -371,7 +372,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
                  &1["resource_pressure_types"] == ["spacecraft_unavailable"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -476,22 +477,22 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationExplanationTest 
              "resource_pressure_types" => ["downlink_shortfall"],
              "first_resource_pressure_kinds" => ["downlink_shortfall"]
            } =
-             artifact["cadence_import_manifest"]["rows"]
+             artifact["scheduler_handoff_manifest"]["rows"]
              |> Enum.find(&(&1["import_action"] == "import_strategy_recommendation"))
 
     assert "leo_1_downlink_equator_prime_1" in import_activity_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp candidate_refresh_artifact(candidates, opts) do
     %{
-      "schema_version" => 1,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_version" => 2,
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
       "study_id" => "candidate_refresh_test",
       "snapshot_id" => "ops-state-1",

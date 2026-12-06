@@ -252,7 +252,7 @@
       "check_field_order": "activity_count|candidate_activity_count|planner",
       "fail_check_count": 0,
       "fixture_id": "fixture.artifact.campaign_plan.leo_constellation_v1",
-      "model_id": "artifact.campaign_plan.v1",
+      "model_id": "artifact.campaign_plan.v2",
       "pass_check_count": 3,
       "schema_contract": "validation_reference_report.v1",
       "status": "pass",

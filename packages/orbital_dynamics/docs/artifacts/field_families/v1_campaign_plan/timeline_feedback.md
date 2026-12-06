@@ -1,31 +1,31 @@
 # Timeline Feedback Report
 
 `OrbitalDynamics.reconcile_timeline_feedback/2` builds
-`timeline_feedback_report.v1` rows by comparing planned activity IDs with
+`timeline_feedback_report.v2` rows by comparing planned activity IDs with
 `realized_activity.v1` feedback. Realized feedback accepts completed, executed,
 partial, missed, failed, delayed, canceled/cancelled, and rejected provider
 statuses. Provider-shaped rows whose `status` is a correlation state such as
 `matched` and whose `realized_status` carries the execution outcome use
 `realized_status` for feedback classification, status transitions, protection
-decisions, operator review, and Cadence import while preserving the match state
+decisions, operator review, and scheduler handoff while preserving the match state
 as `feedback_status`. Realized rows can also derive terminal execution status
 from normalized lifecycle-event tokens such as `record_completion` and
 `record_failure`; lifecycle events that describe non-terminal states, such as
 `start_execution`, stay reviewable as invalid realized feedback. The report embeds an
-`operator_review_package.v1` with `realized_feedback` rows for completed,
+`operator_review_package.v2` with `realized_feedback` rows for completed,
 variance, exception, missing-realization, and unplanned-realization review
 cases, including typed planned-to-realized status transitions. When realized
 feedback carries a provider timeline ID, the
 `realized_activity_context` also includes a nested `timeline_identity`; the same
 context, status-transition evidence, and planned timeline protection decision
-are preserved into operator review and Cadence import rows. Timeline feedback
+are preserved into operator review and scheduler handoff rows. Timeline feedback
 rows also lift station-calendar reduced-capacity context
 (`capacity_fraction`, `capacity_fraction_min`, and `capacity_fraction_max`) from
 declared fraction fields, provider percent aliases, nested model/context maps,
 and source station-calendar entry/overlap evidence before preserving it through
-operator review and Cadence import. Report-level
+operator review and scheduler handoff. Report-level
 `status_counts`, feedback-kind, match-strategy,
-Cadence-import-status, planned-protection, execution-uncertainty,
+scheduler-handoff-status, planned-protection, execution-uncertainty,
 operational-feedback-exclusion, duplicate-feedback, and ambiguous-timeline
 counters are validated against the emitted rows. The standalone JSON Schema also
 exposes `model_limits`, operational-feedback provenance, and the nested Cadence
@@ -54,7 +54,7 @@ that exceed the threshold are routed to variance review/import instead of
 record-only completion.
 Provider rows may also declare `feedback_weight` with an optional
 `feedback_weight_source`; weighted rows preserve that evidence through
-timeline-feedback, operator-review, and Cadence-import rows, and the derived
+timeline-feedback, operator-review, and scheduler-handoff rows, and the derived
 `operational_feedback` success/throughput/priority maps use deterministic
 weighted averages instead of treating every provider row equally; additive
 downlink-demand feedback is scaled by the same weight before branch-local
@@ -67,7 +67,7 @@ feedback, review, or import artifacts are emitted. Clean unit-interval
 success/completion factors and nonnegative feedback weights are accepted, while
 out-of-range, negative, or malformed declarations are retained as invalid
 realized-feedback sections on timeline-feedback, operator-review, and
-Cadence-import rows instead of being clamped into derived operational feedback;
+scheduler-handoff rows instead of being clamped into derived operational feedback;
 rows with invalid feedback weights are excluded from weighted operational
 feedback until reviewed. Explicit valid realized success factors take
 precedence over planned confidence factors when deriving operational feedback
@@ -83,7 +83,7 @@ Planned or realized maneuver feedback may also declare
 `delta_v_3sigma_magnitude_km_s`, and `execution_uncertainty_source`, preserve
 planned and realized variants inside their activity contexts, and carry the
 selected declared context through the embedded operator-review package and
-Cadence import manifest without implying command execution. Report-level
+scheduler handoff manifest without implying command execution. Report-level
 `execution_uncertainty_declared_count` and `execution_uncertainty_missing_count`
 are derived from the emitted rows and executable validation rejects stale
 summaries.
@@ -100,7 +100,7 @@ missing identity or shape, missing status, or unsupported provider status, as
 source activity evidence, so malformed feedback inputs reach review/import
 artifacts instead of raising before artifact generation. Unsupported provider
 statuses are promoted to `unsupported_realized_status` on feedback, review, and
-Cadence import rows, while missing status stays a distinct invalid-input reason,
+scheduler handoff rows, while missing status stays a distinct invalid-input reason,
 so adapter queues can route them without unpacking the nested source payload.
 Malformed realized rows that still identify a planned activity or timeline are
 correlated back to that planned row before review, so operators see invalid
@@ -112,16 +112,16 @@ The report
 also projects realized provider/source/adapter, external ID, schema contract,
 trust boundary, source-quality label, received/ingested timestamps, and
 provenance onto top-level timeline-feedback, operator-review, and
-Cadence-import rows so import queues can filter provider handoffs without
+scheduler-handoff rows so import queues can filter provider handoffs without
 unpacking nested realized context. Rows that
 declare realized provider, adapter, or adapter-version metadata must also
 declare `realized_trust_boundary` directly or through
 `realized_provenance.trust_boundary`, matching the executable validation and
 exported JSON Schema rule for external feedback provenance. The report also
-embeds a `cadence_import_manifest.v1` with deterministic record/review
+embeds a `scheduler_handoff_manifest.v2` with deterministic record/review
 adapter rows for those feedback comparisons. This is also artifact-only: it
 records feedback review/import rows but does not update the source schedule.
-The upstream `realized_activity.v1` contract and `realized_state_snapshot.v1`
+The upstream `realized_activity.v1` contract and `realized_state_snapshot.v2`
 activity rows expose the same trust-boundary requirement in exported JSON Schema:
 provider, adapter, adapter-version, or external ID context requires
 `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary`;
@@ -136,7 +136,7 @@ refresh. When timeline feedback derives throughput from rate and duration
 instead of provider-supplied `actual_throughput_mb`, rows preserve an
 `actual_data_rate_throughput_derivation` audit object with the rate unit,
 duration, formula label, and derived megabytes.
-`realized_state_snapshot.v1` executable validation also checks snapshot-level
+`realized_state_snapshot.v2` executable validation also checks snapshot-level
 `model_limits` against `CampaignPlanner.realized_state_snapshot_model_limits/0`,
 so provider-feedback snapshots cannot silently drift from the planner's
 artifact-only no-mutation boundary.
@@ -162,7 +162,7 @@ state-of-charge as a planning-grade power-margin alias and battery capacity /
 energy-used evidence, so V3 can consume a timeline-feedback artifact as the
 source of resource-pressure branch refresh.
 The same telemetry is lifted onto typed timeline-feedback rows and carried
-through the embedded operator-review package and Cadence import manifest:
+through the embedded operator-review package and scheduler handoff manifest:
 spacecraft ID, fuel/power/storage/downlink margins, battery state-of-charge,
 battery capacity and energy-used fields, spacecraft/payload/antenna availability,
 degraded mode, mode label, and incompatible or suppressed activity type lists
@@ -179,25 +179,25 @@ activity-context fields as operational timeline rows: thermal zone ID,
 planned/measured temperature, operating bounds, derived margin, status, model,
 source, and confidence. Timeline-feedback row reconciliation lifts those fields
 to row-level evidence and preserves them in source/realized activity contexts
-through operator-review and Cadence-import handoffs; this is still artifact
+through operator-review and scheduler-handoff handoffs; this is still artifact
 evidence, not thermal propagation or subsystem simulation.
 Observation lighting and eclipse evidence follows the same feedback handoff:
 planned and realized eclipse-overlap fraction/duration, lighting condition,
 detail/model labels, and confidence are normalized into feedback rows, preserved
 inside source/realized activity contexts, and lifted into operator-review and
-Cadence-import rows for adapter routing without claiming penumbra or sensor
+scheduler-handoff rows for adapter routing without claiming penumbra or sensor
 illumination fidelity.
 Observation quality evidence follows the same artifact-only handoff: planned
 and realized image/product quality score, quality status/source, cloud-cover
 fraction, and blur score normalize from common provider aliases, emit
-planned/realized/delta or match fields in `timeline_feedback_report.v1`, and
-flow through operator-review and Cadence-import rows without claiming image
+planned/realized/delta or match fields in `timeline_feedback_report.v2`, and
+flow through operator-review and scheduler-handoff rows without claiming image
 processing or sensor-product validation. When realized observation feedback has
 no explicit success factor or result label, numeric realized image-quality
 score also feeds the existing `operational_feedback.observation_success_rate`
 handoff so branch-local candidate refresh can consume it through the same
 reviewable feedback path as lower-level observation-success evidence. When a
-standalone `candidate_refresh.v1` request supplies no explicit observation
+standalone `candidate_refresh.v2` request supplies no explicit observation
 success rate or image-quality score, target-keyed cloud-cover or blur feedback
 and target catalog quality fields use a deterministic inverse-quality factor
 for observation scoring while still preserving the original cloud/blur evidence
@@ -208,13 +208,13 @@ cloud-cover fraction, and blur score on the normalized branch event; when no
 explicit `observation_success_factor` is supplied, the image-quality score is
 used as that existing feedback factor with `feedback_source:
 branch_event.image_quality_score`. Branch comparison, operator-review, and
-Cadence-import strategy-tradeoff rows summarize that branch-event quality
+scheduler-handoff strategy-tradeoff rows summarize that branch-event quality
 evidence as minimum image-quality score, status/source lists, maximum
 cloud-cover fraction, and maximum blur score for adapter routing. When that
 branch is selected, the strategy-recommendation operator-review row and the
-Cadence import row derived from that review package flatten the same
+scheduler handoff row derived from that review package flatten the same
 branch-event quality summary so adapter queues do not need to reopen
-`source_recommendation.explanation`. The nested operator-review and Cadence
+`source_recommendation.explanation`. The nested operator-review and the scheduler
 import row schemas declare those flattened fields, and executable validation
 checks list shapes, count maps, stable branch IDs, and unit-interval quality
 metrics.
@@ -225,19 +225,19 @@ maneuver-uncertainty, observation-quality, and lighting/eclipsing fields.
 Nested activity contexts accept lighting confidence as either the qualitative
 sampled-eclipse label used by candidate/timeline rows or the numeric confidence
 used by realized feedback handoffs.
-Cadence import manifest rows expose the same schema for import, source,
+scheduler handoff manifest rows expose the same schema for import, source,
 realized, and replacement activity contexts so adapters can validate the known
 handoff fields without unpacking opaque source-review payloads.
 When feedback is derived, the report also emits
 `operational_feedback_provenance` using the same source-list shape consumed by
 V3 strategy artifacts, including source report status, feedback-kind, match
-strategy, Cadence-import status, realized source-quality, planned-protection
+strategy, scheduler-handoff status, realized source-quality, planned-protection
 decision counts, input keys, source-report count and row count, declared
 feedback trust boundaries, and the
 count of rows excluded from derived operational feedback because they require
 identity review. Contact direction,
 station, or source-window mismatches and observation target mismatches are kept
-in timeline-feedback/operator-review/Cadence-import rows but marked review-only
+in timeline-feedback/operator-review/scheduler-handoff rows but marked review-only
 for `operational_feedback`, preventing mismatched provider telemetry from
 silently changing strategy feedback maps.
 Executable validation enforces non-negative integer top-level counts and checks
@@ -247,7 +247,7 @@ also checks `status_counts` against the emitted row statuses plus planned,
 realized, row, duplicate, and ambiguity totals against the emitted feedback
 rows, matching the exported JSON Schema contract. It also emits and validates
 row-derived `feedback_kind_counts`, `match_strategy_counts`,
-`cadence_import_status_counts`, and `planned_protection_decision_counts`, so
+`scheduler_handoff_status_counts`, and `planned_protection_decision_counts`, so
 V2/V3 repair and adapter queues can route realized feedback by operational kind,
 match source, import readiness, and preservation decision without recounting or
 reinterpreting rows.
@@ -262,7 +262,7 @@ IDs and source rows, and routes it to ambiguity review instead of attaching it
 to an arbitrary planned activity.
 Feedback rows now carry command/contact semantics when the planned or realized
 activity has that context: feedback kind, direction, ground station, source
-window lineage, Cadence import status plus adapter external ID/contract when
+window lineage, scheduler handoff status plus adapter external ID/contract when
 declared, command success/result, command/contact/observation success factors
 and factor sources, contact success/result, planned-versus-actual
 throughput deltas, planned-versus-actual data-volume deltas, product/collection
@@ -272,7 +272,7 @@ timeline identity, dependency/exclusivity stable-ID arrays, timeline-integrity
 review evidence from the shared typed activity normalizer, realized activity
 IDs, realized activity type, and planned
 operator-action context. Feedback rows, embedded operator-review rows, and
-Cadence import rows also preserve reusable source and realized activity-context
+scheduler handoff rows also preserve reusable source and realized activity-context
 maps plus normalized source planned and realized activity objects. Realized
 feedback rows now separately expose planned and realized direction, ground
 station, and source-window IDs plus match-status fields; completed contact or
@@ -287,10 +287,10 @@ identity, actual data volume, and
 metadata. This lets adapters correlate provider feedback without reopening the
 source schedule or provider payload.
 The embedded operator-review package
-and Cadence import manifest preserve that same feedback correlation context,
+and scheduler handoff manifest preserve that same feedback correlation context,
 including planned timeline identity, dependency/exclusivity context, and
 timeline-integrity review fields from the planned activity, plus
-the planned item Cadence import ID, type, contract, preparation status, product
+the planned item scheduler handoff ID, type, contract, preparation status, product
 identity, and planned/actual data-volume comparison fields. When a
 realized feedback row
 declares `contact_success` or `command_success`, reconciliation preserves that
@@ -301,7 +301,7 @@ throughput than the planned contact expected. Completed contact and command
 rows with a partial `completed_fraction` also preserve that fraction as
 `contact_success_factor` or `command_success_factor` evidence with
 `realized_activity.completed_fraction` provenance before the row is handed to
-operator review, Cadence import, or V3 operational-feedback calibration. The
+operator review, scheduler handoff, or V3 operational-feedback calibration. The
 timeline-feedback operational-feedback provenance also records per-field,
 per-key trust boundaries for contributing rows, so V3 derived command/contact
 feedback branches can carry the source trust boundary even when the report
@@ -317,9 +317,9 @@ exclusivity, or opt-in missing-dependency integrity issues are also routed to
 record-only completion. Feedback rows now also expose planned/realized/match
 fields for target, resource, collection, product, payload, and instrument identity, and a
 completed realized observation or product row with an identity mismatch is
-review-gated as realized variance before Cadence import. Those rows also carry
+review-gated as realized variance before scheduler handoff. Those rows also carry
 `identity_match_status`, `identity_mismatch_fields`, and
-`identity_mismatch_count`, preserved through operator-review and Cadence-import
+`identity_mismatch_count`, preserved through operator-review and scheduler-handoff
 manifests, so adapter queues can route variance reviews without scanning each
 individual `*_match_status` field. Executable validation now enforces stable-ID
 syntax for planned/realized feedback, review, and import identity fields,
@@ -332,8 +332,8 @@ being stringified as IDs. Executed
 contact, command, and
 generic activity feedback records completion through the same review/import
 surface as completed feedback, but completed or executed contacts and commands
-whose planned activity lacks a Cadence import identity remain review-gated as
-`prepare_cadence_import` and receive `blocked_missing_cadence_import` manifest
+whose planned activity lacks a scheduler handoff identity remain review-gated as
+`prepare_scheduler_handoff` and receive `blocked_missing_scheduler_handoff` manifest
 status rather than becoming record-only imports. Completed or executed feedback
 for planned work already marked status- or approval-policy-blocked or rejected
 also remains review-gated through `resolve_blocked_activity` or
@@ -355,8 +355,8 @@ uses the same provider-result precedence, so a `completed` downlink with a
 failed provider result no longer satisfies latency recovery or blocks the
 replacement contact, including when the failed contact is supplied through
 array/object missed-downlink lineage such as `missed_downlink_activity_ids`;
-the exported `strategy_branch.v1` and nested
-`campaign_strategy.v3` branch event schemas expose the associated
+the exported `strategy_branch.v2` and nested
+`campaign_strategy.v4` branch event schemas expose the associated
 `contact_result`, realized status, missed downlink ID, contact count,
 downlink-volume, latency, downlink-demand and downlink-completion source
 lineage, and combined-branch source lineage fields as typed optional
@@ -396,7 +396,7 @@ trimming whitespace, case-folding, folding whitespace-or-hyphen separators to
 underscores, splitting comma-separated result tokens, and flattening list- or map-valued
 provider result payloads; failure aliases win when mixed provider evidence
 contains both success and failure tokens.
-Operator-review rows and Cadence import manifest rows preserve that
+Operator-review rows and scheduler handoff manifest rows preserve that
 `contact_result` alongside `command_result` and `observation_result`; list- and map-valued
 provider results are flattened to deterministic comma-joined strings in derived
 timeline-feedback rows, realized activity context, review rows, import rows, and
@@ -416,7 +416,7 @@ contact, command, and maneuver results, so a completed observation with
 success factors still win. Maneuver feedback rows expose planned and realized
 delta-v vectors, vector deltas, magnitude deltas, and match status; completed
 maneuver feedback with a planned/realized delta-v mismatch is routed to
-realized-variance review before Cadence import.
+realized-variance review before scheduler handoff.
 `realized_activity.v1` itself now types direction, flat station/target/spacecraft IDs,
 provider-shaped `station`, `ground_station`, `target`, `spacecraft`, and `satellite` identity objects,
 source-window ID, actual start/end timing, completion fraction, provider reason,
@@ -444,11 +444,11 @@ standalone execution feedback snapshots.
 Executable validation rejects reversed actual execution intervals, negative
 actual throughput/data-volume evidence, out-of-range completion fractions and
 success factors, and malformed success-factor evidence before feedback rows
-reach review/import surfaces; `timeline_feedback_report.v1` applies the same
+reach review/import surfaces; `timeline_feedback_report.v2` applies the same
 non-negative actual-throughput and actual-data-volume checks to embedded
 feedback rows and activity context, carries the same unit-interval checks for
 completion and success-factor evidence, and the downstream operator-review and
-Cadence-import contracts preserve those checks when review/import rows are
+scheduler-handoff contracts preserve those checks when review/import rows are
 validated directly.
 Provider-shaped realized activity rows that declare a provider or adapter must
 also declare `external_id` and a `trust_boundary` either directly or in
@@ -458,10 +458,10 @@ report and context fields while preserving the original realized activity row.
 Standalone `realized_activity.v1` rows can be replayed directly by V3 strategy
 as branch-local contact, throughput, observation, command, or maneuver feedback,
 and can be normalized through `OrbitalDynamics.operator_review_package/1` and
-`OrbitalDynamics.cadence_import_manifest/2`; without planned activity context
+`OrbitalDynamics.scheduler_handoff_manifest/2`; without planned activity context
 they are reconciled as `realized_only` feedback and routed to
 `review_unplanned_realization` / `review_realized_feedback` rows.
-Standalone `realized_state_snapshot.v1` rows use the same replay and facade
+Standalone `realized_state_snapshot.v2` rows use the same replay and facade
 paths by expanding their embedded activities into deterministic branch-local
 feedback and realized-feedback review/import rows while preserving the snapshot
 ID as the source artifact.

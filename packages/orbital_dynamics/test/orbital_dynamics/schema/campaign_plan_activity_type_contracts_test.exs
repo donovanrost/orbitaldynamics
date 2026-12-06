@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityTypeContractsTest do
   end
 
   test "exports nonblank type constraints without freezing the vocabulary" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     for {schema_path, _artifact_path} <- activity_surfaces() do
       type_schema = get_in(schema, schema_path ++ ["properties", "type"])
@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityTypeContractsTest do
       |> Map.put("proposed_contacts", [])
       |> Map.put("contact_intents", [])
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

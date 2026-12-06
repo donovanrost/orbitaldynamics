@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.OperationalReadiness.EvidenceNormalization do
     |> Enum.frequencies()
   end
 
-  defp artifact_policy_classifications(%{"schema_contract" => "policy_decision.v1"} = decision) do
+  defp artifact_policy_classifications(%{"schema_contract" => "policy_decision.v2"} = decision) do
     [decision["classification"]]
   end
 

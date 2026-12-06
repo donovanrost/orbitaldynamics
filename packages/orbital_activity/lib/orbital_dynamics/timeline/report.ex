@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Timeline.Report do
   @moduledoc """
-  Builds the `operational_timeline_report.v1` artifact and classifies timeline rows.
+  Builds the `operational_timeline_report.v2` artifact and classifies timeline rows.
   """
 
   alias Orbital.Artifact.Encoding
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Timeline.Report do
   @command_contact_directions OrbitalDynamics.Timeline.Model.command_contact_directions()
 
   @doc """
-  Builds an `operational_timeline_report.v1` from planned activities.
+  Builds an `operational_timeline_report.v2` from planned activities.
   """
   def operational_report(activities, opts \\ [])
 
@@ -74,8 +74,8 @@ defmodule OrbitalDynamics.Timeline.Report do
       "approval_status_counts" => OrbitalDynamics.Timeline.Rows.count_by(rows, "approval_status"),
       "required_operator_action_counts" =>
         OrbitalDynamics.Timeline.Rows.count_by(rows, "required_operator_action"),
-      "cadence_import_status_counts" =>
-        OrbitalDynamics.Timeline.Rows.count_by(rows, "cadence_import_status"),
+      "scheduler_handoff_status_counts" =>
+        OrbitalDynamics.Timeline.Rows.count_by(rows, "scheduler_handoff_status"),
       "operational_kind_counts" =>
         OrbitalDynamics.Timeline.Rows.count_by(rows, "operational_kind"),
       "execution_uncertainty_declared_count" =>

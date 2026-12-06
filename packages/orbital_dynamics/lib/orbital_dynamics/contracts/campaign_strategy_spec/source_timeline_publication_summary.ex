@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceTimelinePub
 
   use Orbital.Artifact.Spec, fragment: true
 
-  field :schema_contract, :string, required: true, const: "timeline_publication_summary.v1"
+  field :schema_contract, :string, required: true, const: "timeline_publication_summary.v2"
   field :model, :string, required: true, const: "artifact_only_timeline_publication_summary"
   field :validation_level, :string, required: true, const: "artifact_contract"
   field :source, :string, required: true

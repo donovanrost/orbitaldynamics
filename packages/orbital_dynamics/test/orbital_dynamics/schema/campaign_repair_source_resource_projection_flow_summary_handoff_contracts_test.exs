@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSummaryHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.ResourceProjection
   alias OrbitalDynamics.Schema
@@ -10,27 +10,27 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
   @source "campaign_repair.source_resource_projection_flow_summary.projected_resources"
 
   setup_all do
-    summary = read_json!("study_results/resource_projection_flow_summary_v1.json")
+    summary = read_json!("study_results/resource_projection_flow_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put(@field, summary)
 
     repair =
       Map.put(repair, "operator_review_package", OperatorReview.from_repair_artifact(repair))
 
     repair =
-      Map.put(repair, "cadence_import_manifest", CadenceImport.from_repair_artifact(repair))
+      Map.put(repair, "scheduler_handoff_manifest", HandoffManifest.from_repair_artifact(repair))
 
     %{repair: repair, expected: ResourceProjection.flow_summary_rows(summary, @source)}
   end
 
   test "replays normalized resource-flow projections", %{repair: repair, expected: expected} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
     review = source_rows(repair, "operator_review_package")
-    imports = source_rows(repair, "cadence_import_manifest")
+    imports = source_rows(repair, "scheduler_handoff_manifest")
     ids = Enum.map(expected, & &1["subject_id"])
     projections = Enum.map(expected, & &1["source_resource_projection"])
 
@@ -44,9 +44,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
   end
 
   test "keeps additive packages and projection copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -56,24 +56,24 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
         &Enum.map(&1, fn row -> drop_copy(row, false) end)
       )
       |> update_in(
-        ["cadence_import_manifest", "rows"],
+        ["scheduler_handoff_manifest", "rows"],
         &Enum.map(&1, fn row -> drop_copy(row, true) end)
       )
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects flow-summary identity drift at every produced path", %{repair: repair} do
     ri = source_index(repair, "operator_review_package")
-    ci = source_index(repair, "cadence_import_manifest")
+    ci = source_index(repair, "scheduler_handoff_manifest")
 
     for {error_path, path} <- [
           {"$.operator_review_package.rows[#{ri}].source",
            ["operator_review_package", "rows", Access.at(ri), "source"]},
-          {"$.cadence_import_manifest.rows[#{ci}].source",
-           ["cadence_import_manifest", "rows", Access.at(ci), "source"]},
-          {"$.cadence_import_manifest.rows[#{ci}].source_review_row.source",
-           ["cadence_import_manifest", "rows", Access.at(ci), "source_review_row", "source"]}
+          {"$.scheduler_handoff_manifest.rows[#{ci}].source",
+           ["scheduler_handoff_manifest", "rows", Access.at(ci), "source"]},
+          {"$.scheduler_handoff_manifest.rows[#{ci}].source_review_row.source",
+           ["scheduler_handoff_manifest", "rows", Access.at(ci), "source_review_row", "source"]}
         ] do
       assert_error(put_in(repair, path, @source <> ".legacy"), error_path)
     end
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
 
   test "rejects normalized projection drift at every produced path", %{repair: repair} do
     ri = source_index(repair, "operator_review_package")
-    ci = source_index(repair, "cadence_import_manifest")
+    ci = source_index(repair, "scheduler_handoff_manifest")
 
     for {error_path, path} <- [
           {"$.operator_review_package.rows[#{ri}].source_resource_projection",
@@ -93,18 +93,18 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
              "source_resource_projection_flow_summary",
              "model"
            ]},
-          {"$.cadence_import_manifest.rows[#{ci}].source_resource_projection",
+          {"$.scheduler_handoff_manifest.rows[#{ci}].source_resource_projection",
            [
-             "cadence_import_manifest",
+             "scheduler_handoff_manifest",
              "rows",
              Access.at(ci),
              "source_resource_projection",
              "source_resource_projection_flow_summary",
              "model"
            ]},
-          {"$.cadence_import_manifest.rows[#{ci}].source_review_row.source_resource_projection",
+          {"$.scheduler_handoff_manifest.rows[#{ci}].source_review_row.source_resource_projection",
            [
-             "cadence_import_manifest",
+             "scheduler_handoff_manifest",
              "rows",
              Access.at(ci),
              "source_review_row",
@@ -125,29 +125,29 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceProjectionFlowSumma
         &Enum.map(&1, fn row -> drift(row, false) end)
       )
       |> update_in(
-        ["cadence_import_manifest", "rows"],
+        ["scheduler_handoff_manifest", "rows"],
         &Enum.map(&1, fn row -> drift(row, true) end)
       )
 
     ri = source_index(repair, "operator_review_package")
-    ci = source_index(repair, "cadence_import_manifest")
+    ci = source_index(repair, "scheduler_handoff_manifest")
 
     missing_review =
       update_in(repair, ["operator_review_package", "rows"], &List.delete_at(&1, ri))
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], &List.delete_at(&1, ci))
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], &List.delete_at(&1, ci))
 
     stale = Map.delete(repair, @field)
 
     for {path, invalid} <- [
           {"$.operator_review_package.rows[#{ri}].source_resource_projection", coordinated},
-          {"$.cadence_import_manifest.rows[#{ci}].source_review_row.source_resource_projection",
+          {"$.scheduler_handoff_manifest.rows[#{ci}].source_review_row.source_resource_projection",
            coordinated},
           {"$.operator_review_package.rows", missing_review},
-          {"$.cadence_import_manifest.rows", missing_import},
+          {"$.scheduler_handoff_manifest.rows", missing_import},
           {"$.operator_review_package.rows", stale},
-          {"$.cadence_import_manifest.rows", stale}
+          {"$.scheduler_handoff_manifest.rows", stale}
         ],
         do: assert_error(invalid, path)
   end

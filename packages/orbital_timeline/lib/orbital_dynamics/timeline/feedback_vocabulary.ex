@@ -2,8 +2,8 @@ defmodule OrbitalDynamics.Timeline.FeedbackVocabulary do
   @moduledoc """
   The vocabulary of planned-versus-realized timeline feedback rows.
 
-  Timeline artifacts (`timeline_activity_state.v1` and its siblings) and
-  `timeline_feedback_report.v1` share one row shape. The vocabulary that shape
+  Timeline artifacts (`timeline_activity_state.v2` and its siblings) and
+  `timeline_feedback_report.v2` share one row shape. The vocabulary that shape
   draws on lives here, in the layer that owns the timeline, so contracts for
   timeline artifacts do not read it from the campaign-layer reconciler
   (`OrbitalDynamics.TimelineFeedback`, which reads it from here as well).

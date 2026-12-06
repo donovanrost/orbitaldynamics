@@ -25,7 +25,7 @@ defmodule Orbital.Studies.ResultArtifact do
   alias Orbital.Studies.ResultSet.Report
   alias Orbital.Optimization.Search.MonteCarlo
 
-  @schema_version 1
+  @schema_version 2
   @event_detector_modules %{
     "access_windows" => AccessWindows,
     "eclipses" => Eclipses,
@@ -116,7 +116,7 @@ defmodule Orbital.Studies.ResultArtifact do
   @doc """
   Checks whether an existing result artifact can be reused for a manifest run.
 
-  The preflight validates the saved artifact as `result_artifact.v1`, then
+  The preflight validates the saved artifact as `result_artifact.v2`, then
   optionally checks the expected study ID, manifest SHA, and run ID. It does not
   rerun propagation or mutate the artifact.
   """
@@ -148,7 +148,7 @@ defmodule Orbital.Studies.ResultArtifact do
   end
 
   defp validate_result_artifact_for_resume(%{} = artifact) do
-    case Extension.validate_artifact(artifact, contract: "result_artifact.v1") do
+    case Extension.validate_artifact(artifact, contract: "result_artifact.v2") do
       {:ok, _report} -> :ok
       {:error, report} -> {:error, %{reason: :invalid_artifact, errors: report["errors"]}}
     end

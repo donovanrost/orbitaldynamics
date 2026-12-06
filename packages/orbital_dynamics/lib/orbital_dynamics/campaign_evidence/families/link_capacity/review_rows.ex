@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
   def package(report) do
     {rows, source_artifact_id, provenance} = package_input(report)
 
-    build_package(rows, "link_capacity_report.v1", source_artifact_id, provenance)
+    build_package(rows, "link_capacity_report.v2", source_artifact_id, provenance)
   end
 
   def package_input(report) do
@@ -599,7 +599,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
     |> compact_map()
   end
 
-  defp link_capacity_summary?(%{"schema_contract" => "link_capacity_summary.v1"}), do: true
+  defp link_capacity_summary?(%{"schema_contract" => "link_capacity_summary.v2"}), do: true
   defp link_capacity_summary?(_report), do: false
 
   defp relay_data_path_summary?(%{} = summary) do
@@ -629,14 +629,14 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.ReviewRows do
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "link_capacity_report.v1"} = report,
+         %{"schema_contract" => "link_capacity_report.v2"} = report,
          source
        ) do
     source_link_capacity_report_rows(report, source)
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "link_capacity_summary.v1"} = summary,
+         %{"schema_contract" => "link_capacity_summary.v2"} = summary,
          source
        ) do
     source_link_capacity_report_rows(summary, source)

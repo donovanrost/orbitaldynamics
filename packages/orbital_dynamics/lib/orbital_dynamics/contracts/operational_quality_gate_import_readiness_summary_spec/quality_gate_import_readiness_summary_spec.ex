@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operational_quality_gate_import_readiness_summary.v1",
+    contract: "operational_quality_gate_import_readiness_summary.v2",
     family: "operational_quality_gate_import_readiness_summary",
-    version: 1,
-    nested_contracts: ["quality_gate_report.v1"]
+    version: 2,
+    nested_contracts: ["quality_gate_report.v2"]
 
   schema_contract_field()
 
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
     required: true,
     const: "artifact_only_quality_gate_import_readiness_summary"
 
-  field :source, enum(["quality_gate_report.v1"]), required: true
+  field :source, enum(["quality_gate_report.v2"]), required: true
   field :source_artifact_type, :string, required: true
   field :source_artifact_id, :stable_id, required: true
   field :source_quality_gate_report_id, :stable_id, required: true
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
   field :manifest_review_required_count, :integer, required: true, min: 0
   field :blocked_import_count, :integer, required: true, min: 0
   field :missing_import_count, :integer, required: true, min: 0
-  field :invalid_cadence_import_count, :integer, required: true, min: 0
+  field :invalid_scheduler_handoff_count, :integer, required: true, min: 0
   field :current_freshness_count, :integer, required: true, min: 0
   field :stale_freshness_count, :integer, required: true, min: 0
   field :unknown_freshness_count, :integer, required: true, min: 0
@@ -31,8 +31,8 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
   field :freshness_status_ids, list_of(:string), required: true
   field :import_status_counts, map_of(integer(min: 0)), required: true
   field :import_status_ids, list_of(:string), required: true
-  field :cadence_import_status_counts, map_of(integer(min: 0)), required: true
-  field :cadence_import_status_ids, list_of(:string), required: true
+  field :scheduler_handoff_status_counts, map_of(integer(min: 0)), required: true
+  field :scheduler_handoff_status_ids, list_of(:string), required: true
   field :freshness_review_required, :boolean, required: true
   field :import_preparation_required, :boolean, required: true
   field :import_blocked, :boolean, required: true

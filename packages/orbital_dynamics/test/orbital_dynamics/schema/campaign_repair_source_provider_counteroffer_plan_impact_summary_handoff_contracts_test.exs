@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
 
   test "validates Repair source provider-counteroffer plan-impact-summary handoffs in producer order",
        %{repair: repair, source_summary: source_summary} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected_source_rows = enriched_impact_rows(source_summary)
     review_rows = source_review_rows(repair)
@@ -88,9 +88,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
   test "keeps additive source provider-counteroffer plan-impact-summary handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_counteroffer_row?(row) do
             row
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source provider-counteroffer plan-impact-summary handoff drift", %{
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
     import_source_drift =
       put_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
         wrong_source
       )
 
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(import_index),
           "source_review_row",
@@ -169,7 +169,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(import_index),
           "source_provider_counteroffer",
@@ -183,7 +183,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(import_index),
           "source_review_row",
@@ -205,15 +205,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
       {"$.operator_review_package.rows[#{review_index}].source", review_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_provider_counteroffer",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source", import_source_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source", import_source_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        import_nested_source_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_provider_counteroffer",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_provider_counteroffer",
        import_outer_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_provider_counteroffer",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_provider_counteroffer",
        import_nested_copy_drift},
       {"$.operator_review_package.rows", eligibility_drift},
-      {"$.cadence_import_manifest.rows", eligibility_drift}
+      {"$.scheduler_handoff_manifest.rows", eligibility_drift}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -320,7 +320,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_counteroffer_row?/1)
+    Enum.filter(
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
+      &source_counteroffer_row?/1
+    )
   end
 
   defp source_review_index(repair) do
@@ -332,7 +335,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceProviderCounterofferPlanImp
 
   defp source_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &source_counteroffer_row?/1
     )
   end

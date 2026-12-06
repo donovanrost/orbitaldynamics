@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
 
   alias Orbital.Studies.ResultSet
 
-  @schema_version 1
+  @schema_version 2
 
   def build(%ResultSet{} = result_set, opts \\ []) do
     raw_refresh = Keyword.fetch!(opts, :candidate_refresh)
@@ -169,10 +169,10 @@ defmodule OrbitalDynamics.CandidateRefresh.Build do
 
     %{
       "schema_version" => @schema_version,
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "artifact_type" => "candidate_refresh",
       "generated_at" => DateTime.to_iso8601(generated_at),
-      "planner" => "candidate_refresh.v1",
+      "planner" => "candidate_refresh.v2",
       "refresh_id" =>
         BuildRefreshId.build(
           refresh,

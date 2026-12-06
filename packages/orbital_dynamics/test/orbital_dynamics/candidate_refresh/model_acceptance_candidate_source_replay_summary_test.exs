@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ModelAcceptanceCandidateSourceReplayS
 
   test "model acceptance replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{

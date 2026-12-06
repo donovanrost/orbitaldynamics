@@ -1,8 +1,8 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Summary do
   @moduledoc """
   The summary stage of the link capacity family: the declaration `Orbital.Lineage.Summary`
-  builds the summary of the `link_capacity_report.v1` reports and the
-  `link_capacity_summary.v1` / `relay_data_path_summary.v1` summaries of a candidate refresh from.
+  builds the summary of the `link_capacity_report.v2` reports and the
+  `link_capacity_summary.v2` / `relay_data_path_summary.v1` summaries of a candidate refresh from.
 
   The readers of one report's values are in `__MODULE__.Report`; what is merged and how is
   declared here.
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.LinkCapacity.Summary do
 
     %{
       prepare: &Report.normalize/1,
-      header: %{contract: {:derived, "link_capacity_report.v1"}, trust: @trust},
+      header: %{contract: {:derived, "link_capacity_report.v2"}, trust: @trust},
       steps: [
         {:fields,
          [

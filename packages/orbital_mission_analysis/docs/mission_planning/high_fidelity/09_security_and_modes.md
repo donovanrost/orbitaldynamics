@@ -192,7 +192,7 @@ Candidate gates:
 - warnings acknowledged
 - artifact marked importable, review-only, or not-for-execution
 
-Quality-gate outputs should be machine-readable so Cadence can decide whether a
+Quality-gate outputs should be machine-readable so the scheduler can decide whether a
 planner artifact is eligible for import, review, or rejection.
 
 ## Resilience and Partial Planning
@@ -255,6 +255,6 @@ Feature areas:
 - cross-mission isolation
 - shared ground-network provider references
 
-Artifacts should carry enough metadata for Cadence or another host system to
+Artifacts should carry enough metadata for the scheduler or another host system to
 enforce tenant, mission, and program boundaries.
 

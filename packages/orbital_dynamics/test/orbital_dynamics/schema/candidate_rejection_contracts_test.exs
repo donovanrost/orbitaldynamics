@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Schema.CandidateRejectionContractsTest do
 
   test "validates standalone candidate rejection report contracts" do
     report = %{
-      "schema_contract" => "candidate_rejection_report.v1",
+      "schema_contract" => "candidate_rejection_report.v2",
       "model" => "artifact_only_candidate_rejection_explanation",
       "source" => "operational_timeline.candidate_rows",
       "candidate_count" => 2,
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CandidateRejectionContractsTest do
       "assumptions" => %{"execution_boundary" => "artifact_only_no_schedule_mutation"}
     }
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_model = Map.put(report, "model", "candidate_rejection_explanation")
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.Schema.CandidateRejectionContractsTest do
                  String.starts_with?(&1["message"], "must be one of"))
            )
 
-    assert {:ok, schema} = Schema.json_schema("candidate_rejection_report.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_rejection_report.v2")
 
     assert get_in(schema, ["properties", "model", "const"]) ==
              "artifact_only_candidate_rejection_explanation"

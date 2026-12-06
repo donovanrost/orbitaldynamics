@@ -7,12 +7,12 @@
     "expected": {
       "activity_count": 0,
       "approval_requirement_count": 1,
-      "cadence_import_candidate_rejection_row_count": 1,
+      "scheduler_handoff_candidate_rejection_row_count": 1,
       "delta_count": 1,
       "operator_review_candidate_rejection_review_count": 1,
       "planner": "campaign_planner.v2",
-      "policy_decision_contract": "policy_decision.v1",
-      "schema_version": 2,
+      "policy_decision_contract": "policy_decision.v2",
+      "schema_version": 3,
       "source_candidate_count": 0,
       "source_candidate_rejection_rejected_count": 1,
       "source_candidate_rejection_report_count": 1,
@@ -26,18 +26,18 @@
     "id": "fixture.artifact.campaign_repair.leo_constellation_v2",
     "inputs": {
       "artifact_path": "study_results/leo_constellation_campaign_repair_v2.json",
-      "contract": "campaign_repair.v2"
+      "contract": "campaign_repair.v3"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks contract shape and stable product counts only"
     ],
-    "model_id": "artifact.campaign_repair.v2",
+    "model_id": "artifact.campaign_repair.v3",
     "reference_case": "checked-in LEO constellation campaign repair artifact",
     "tolerances": {
       "activity_count": 0,
       "approval_requirement_count": 0,
-      "cadence_import_candidate_rejection_row_count": 0,
+      "scheduler_handoff_candidate_rejection_row_count": 0,
       "delta_count": 0,
       "operator_review_candidate_rejection_review_count": 0,
       "schema_version": 0,
@@ -64,7 +64,7 @@
       "request_type": "repair",
       "schema_contract": "campaign_request_lint.v1",
       "semantic_validator": "campaign_planner.request_validation_report",
-      "source_plan_contract": "campaign_plan.v1",
+      "source_plan_contract": "campaign_plan.v2",
       "source_plan_status": "pass",
       "status": "pass",
       "validation_mode": "campaign_request_lint"
@@ -98,7 +98,7 @@
       "planner": "campaign_planner.v3",
       "ranked_branch_count": 7,
       "recommended_branch_id": "derived_urgent_target_target_hot",
-      "schema_version": 3,
+      "schema_version": 4,
       "score_term_report_derived_row_count": 1674,
       "score_term_report_key_count": 62,
       "score_term_report_key_counts": {
@@ -242,13 +242,13 @@
     "id": "fixture.artifact.campaign_strategy.leo_constellation_v3",
     "inputs": {
       "artifact_path": "study_results/leo_constellation_campaign_strategy_v3.json",
-      "contract": "campaign_strategy.v3"
+      "contract": "campaign_strategy.v4"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks contract shape and stable product counts only"
     ],
-    "model_id": "artifact.campaign_strategy.v3",
+    "model_id": "artifact.campaign_strategy.v4",
     "reference_case": "checked-in LEO constellation campaign strategy artifact",
     "tolerances": {
       "branch_count": 0,

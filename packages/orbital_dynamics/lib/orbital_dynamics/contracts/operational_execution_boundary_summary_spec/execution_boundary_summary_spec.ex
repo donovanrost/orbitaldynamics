@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "operational_execution_boundary_summary.v1",
+    contract: "operational_execution_boundary_summary.v2",
     family: "operational_execution_boundary_summary",
-    version: 1,
-    nested_contracts: ["operational_readiness_report.v1"]
+    version: 2,
+    nested_contracts: ["operational_readiness_report.v2"]
 
   schema_contract_field()
 
@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec do
     required: true,
     const: "artifact_only_operational_execution_boundary_summary"
 
-  field :source, enum(["operational_readiness_report.v1"]), required: true
+  field :source, enum(["operational_readiness_report.v2"]), required: true
   field :source_artifact_type, :string, required: true
   field :source_artifact_id, :stable_id, required: true
 
@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec do
   field :import_eligible, :boolean, required: true
   field :handoff_only, :boolean, required: true
   field :execution_allowed, :boolean, required: true
-  field :cadence_write_allowed, :boolean, required: true
+  field :scheduler_write_allowed, :boolean, required: true
   field :operator_authority_granted, :boolean, required: true
 
   field :execution_boundary,
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec do
 
     field :analysis_mode_source, :string
     field :blocked_import_count, :integer, min: 0
-    field :cadence_import_status_counts, map_of(integer(min: 0))
+    field :scheduler_handoff_status_counts, map_of(integer(min: 0))
     field :changed_field_counts, map_of(integer(min: 0))
     field :changed_timeline_ids, list_of(:stable_id)
     field :current_freshness_count, :integer, min: 0
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummarySpec do
     field :impacted_source_activity_ids, list_of(:stable_id)
     field :impacted_source_timeline_ids, list_of(:stable_id)
     field :import_status_counts, map_of(integer(min: 0))
-    field :invalid_cadence_import_count, :integer, min: 0
+    field :invalid_scheduler_handoff_count, :integer, min: 0
     field :invalidated_downstream_product_ids, list_of(:stable_id)
     field :invalidated_downstream_product_ids_by_reason, map_of(list_of(:stable_id))
     field :manifest_review_required_count, :integer, min: 0

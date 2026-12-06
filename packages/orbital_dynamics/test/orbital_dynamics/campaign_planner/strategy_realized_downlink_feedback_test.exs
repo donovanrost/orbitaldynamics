@@ -90,7 +90,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
              "trust_boundary" => "ops_command_direct"
            } = List.first(branch(artifact, "derived_command_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
     assert downlink["downlink_completion_source"] ==
              "operational_feedback.downlink_demand_mb.station"
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -250,7 +250,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
     assert get_in(artifact, ["operational_feedback", "downlink_demand_mb"]) == %{}
     refute branch(artifact, "derived_downlink_demand_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
              "station_throughput_factor" => 0.25
            } = List.first(throughput_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -396,7 +396,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
              "contact_success_factor" => 0.25
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -441,7 +441,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRealizedDownlinkFeedbackTest d
     assert branch(artifact, "derived_station_throughput_feedback")
     assert branch(artifact, "derived_downlink_demand_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

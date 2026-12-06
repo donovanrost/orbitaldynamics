@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrapperBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
 
   test "replays contact allocation pressure from result artifact wrappers" do
     report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "rows" => [
         %{
           "contact_id" => "dl_prior_blocked",
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     }
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "contact_allocation_report" => report,
       "provenance" => %{"trust_boundary" => "mission_planning"}
     }
@@ -44,13 +44,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays contact allocation pressure from operator review packages" do
     report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "rows" => [
         %{
           "contact_id" => "dl_prior_deferred",
@@ -78,13 +78,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "replays contact allocation pressure from Cadence import manifests" do
+  test "replays contact allocation pressure from scheduler handoff manifests" do
     report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "rows" => [
         %{
           "contact_id" => "dl_prior_policy_blocked",
@@ -98,14 +98,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
       ]
     }
 
-    manifest = CadenceImport.from_contact_allocation_report(report)
+    manifest = HandoffManifest.from_contact_allocation_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     blocked_contact_id = "leo_1_downlink_equator_prime_1"
     report = resource_blocked_contact_allocation_report(blocked_contact_id, "sat_1")
     operator_review = OperatorReview.from_contact_allocation_report(report)
-    cadence_import = CadenceImport.from_contact_allocation_report(report)
+    scheduler_handoff = HandoffManifest.from_contact_allocation_report(report)
 
     wrapper_cases = [
       {
@@ -132,10 +132,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
         ["allocation_report_round_trip", "allocation_resource_round_trip"]
       },
       {
-        "source_cadence_import_manifest",
-        cadence_import,
-        "source_cadence_import_manifest.rows.source_contact_allocation",
-        "cadence_import_manifest.rows.source_contact_allocation",
+        "source_scheduler_handoff_manifest",
+        scheduler_handoff,
+        "source_scheduler_handoff_manifest.rows.source_contact_allocation",
+        "scheduler_handoff_manifest.rows.source_contact_allocation",
         ["allocation_resource_round_trip"]
       }
     ]
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
                ]
 
         handoff_review = OperatorReview.from_candidate_refresh_artifact(artifact)
-        handoff_import = CadenceImport.from_candidate_refresh_artifact(artifact)
+        handoff_import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
         assert Enum.any?(
                  handoff_review["rows"],
@@ -204,16 +204,16 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
                      &1["subject_id"] == blocked_contact_id)
                )
 
-        assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+        assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
                  Schema.validate_artifact(rejection_report)
 
-        assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+        assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
                  Schema.validate_artifact(handoff_review)
 
-        assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+        assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
                  Schema.validate_artifact(handoff_import)
 
-        assert {:ok, %{"schema_contract" => "candidate_refresh.v1"}} =
+        assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
                  Schema.validate_artifact(artifact)
       end
     )
@@ -221,14 +221,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
     cross_spacecraft_manifest =
       blocked_contact_id
       |> resource_blocked_contact_allocation_report("sat_2")
-      |> CadenceImport.from_contact_allocation_report()
+      |> HandoffManifest.from_contact_allocation_report()
 
     cross_spacecraft_artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", cross_spacecraft_manifest),
+          |> Map.put("source_scheduler_handoff_manifest", cross_spacecraft_manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -239,13 +239,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationPressureSourceWrappe
 
     assert cross_spacecraft_artifact["candidate_rejection_report"]["rejected_count"] == 0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(operator_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
-             Schema.validate_artifact(cadence_import)
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
+             Schema.validate_artifact(scheduler_handoff)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(cross_spacecraft_manifest)
   end
 

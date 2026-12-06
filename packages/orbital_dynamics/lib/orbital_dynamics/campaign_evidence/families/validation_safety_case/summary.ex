@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ValidationSafetyCase.Summary do
   @moduledoc """
-  The summary declaration of the `validation_safety_case_summary.v1` summaries of a candidate
+  The summary declaration of the `validation_safety_case_summary.v2` summaries of a candidate
   refresh (see `Orbital.Lineage.Summary`). `__MODULE__.Report` reads the evidence rows of one
   summary, falling back to its aggregate fields.
   """
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ValidationSafetyCase.Summary
   def declaration do
     %{
       header: %{
-        contract: {:constant, "validation_safety_case_summary.v1"},
+        contract: {:constant, "validation_safety_case_summary.v2"},
         trust: :report,
         counts: false
       },

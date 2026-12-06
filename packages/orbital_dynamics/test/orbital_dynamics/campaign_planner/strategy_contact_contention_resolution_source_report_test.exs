@@ -15,9 +15,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
       deferred_contact_id = "#{prefix}_deferred_contact"
 
       %{
-        "schema_contract" => "contact_contention_resolution_summary.v1",
+        "schema_contract" => "contact_contention_resolution_summary.v2",
         "model" => "artifact_only_contact_contention_resolution_summary",
-        "source_artifact_type" => "contact_contention_resolution_report.v1",
+        "source_artifact_type" => "contact_contention_resolution_report.v2",
         "policy" => %{"selection_rule" => "highest_score_earliest_start"},
         "conflict_group_count" => 1,
         "recommendation_count" => 1,
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
           "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
           "candidate_mutation" => "none",
           "operator_authority" => "not_granted_by_summary",
-          "source" => "contact_contention_resolution_report.v1"
+          "source" => "contact_contention_resolution_report.v2"
         },
         "provenance" => %{
           "trust_boundary" => "#{prefix}_contact_contention_resolution_summary_boundary"
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
       |> Map.put("source_contact_contention_resolution_summary", direct_summary)
       |> Map.put("contact_contention_resolution_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "contact_contention_resolution_summary" => Map.delete(wrapped_summary, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_contact_contention_resolution_boundary"}
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
                "artifact_only_contact_contention_resolution_summary" => 3
              },
              "source_report_contact_contention_resolution_source_summary_schema_contract_counts" =>
-               %{"contact_contention_resolution_summary.v1" => 3},
+               %{"contact_contention_resolution_summary.v2" => 3},
              "source_report_contact_contention_resolution_selected_contact_ids" => [
                "canonical_selected_contact",
                "direct_selected_contact",
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
                     1.0e-9
 
     assert %{
-             "contract" => "contact_contention_resolution_summary.v1",
+             "contract" => "contact_contention_resolution_summary.v2",
              "source_report_count" => 3,
              "source_report_row_count" => 3,
              "source_report_paths" => replay_source_paths,
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
                "artifact_only_contact_contention_resolution_summary" => 3
              },
              "source_summary_schema_contract_counts" => %{
-               "contact_contention_resolution_summary.v1" => 3
+               "contact_contention_resolution_summary.v2" => 3
              },
              "conflict_group_count" => 3,
              "recommendation_count" => 3,
@@ -275,7 +275,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
                "contact_allocation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } =
              replay_summary =
@@ -321,7 +321,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
              "wrapped_contact_contention_resolution_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
                            selected_fraction,
                            deferred_fraction ->
       %{
-        "schema_contract" => "contact_contention_resolution_report.v1",
+        "schema_contract" => "contact_contention_resolution_report.v2",
         "model" => "deterministic_contact_contention_resolution",
         "recommendations" => [
           %{
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
       |> Map.put("source_contact_contention_resolution_report", direct_report)
       |> Map.put("contact_contention_resolution_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "contact_contention_resolution_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{
@@ -428,7 +428,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
         }
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_contact_contention_resolution_report" =>
           Map.delete(result_wrapped_report, "provenance"),
@@ -452,7 +452,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -505,7 +505,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "contact_contention_resolution_report.v1",
+             "contract" => "contact_contention_resolution_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => replay_source_paths,
@@ -629,7 +629,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionResolutionSou
              "mission_state.source_result_artifact.contact_contention_resolution_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

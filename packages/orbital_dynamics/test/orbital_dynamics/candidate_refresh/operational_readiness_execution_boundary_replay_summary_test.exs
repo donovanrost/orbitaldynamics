@@ -16,13 +16,13 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
     assert %{
              "source_report_family_count" => 1,
              "source_report_counts_by_contract" => %{
-               "operational_execution_boundary_summary.v1" => 4
+               "operational_execution_boundary_summary.v2" => 4
              },
              "source_report_row_counts_by_contract" => %{
-               "operational_execution_boundary_summary.v1" => 4
+               "operational_execution_boundary_summary.v2" => 4
              },
              "source_report_operational_readiness_contract" =>
-               "operational_execution_boundary_summary.v1",
+               "operational_execution_boundary_summary.v2",
              "source_report_operational_readiness_count" => 4,
              "source_report_operational_readiness_row_count" => 4,
              "source_report_operational_readiness_paths" => [
@@ -52,16 +52,16 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
                    "source_operational_execution_boundary_summary",
                    "source_result_artifact.operational_execution_boundary_summary"
                  ],
-                 "contract" => "operational_execution_boundary_summary.v1",
+                 "contract" => "operational_execution_boundary_summary.v2",
                  "count" => 4,
                  "row_count" => 4,
                  "source_summary_model_counts" => %{
                    "artifact_only_operational_execution_boundary_summary" => 4
                  },
                  "source_summary_schema_contract_counts" => %{
-                   "operational_execution_boundary_summary.v1" => 4
+                   "operational_execution_boundary_summary.v2" => 4
                  },
-                 "source_artifact_type_counts" => %{"planned_activity.v1" => 4},
+                 "source_artifact_type_counts" => %{"planned_activity.v2" => 4},
                  "readiness_level_counts" => %{"analysis_only" => 4},
                  "import_classification_counts" => %{"analysis_only" => 4},
                  "status_counts" => %{"analysis_only" => 4},
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
                  "analysis_mode_source_counts" => %{"root" => 4},
                  "handoff_only_count" => 4,
                  "execution_denied_count" => 4,
-                 "cadence_write_denied_count" => 4,
+                 "scheduler_write_denied_count" => 4,
                  "operator_authority_denied_count" => 4,
                  "gate_count" => 20,
                  "passed_gate_count" => 16,
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
 
     replay_summary = CandidateRefresh.operational_readiness_replay_summary(refresh)
 
-    assert replay_summary["contract"] == "operational_execution_boundary_summary.v1"
+    assert replay_summary["contract"] == "operational_execution_boundary_summary.v2"
     assert replay_summary["source_report_count"] == 4
     assert replay_summary["source_report_row_count"] == 4
     assert replay_summary["import_ineligible_count"] == 4
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
     assert replay_summary["analysis_mode_source_counts"] == %{"root" => 4}
     assert replay_summary["handoff_only_count"] == 4
     assert replay_summary["execution_denied_count"] == 4
-    assert replay_summary["cadence_write_denied_count"] == 4
+    assert replay_summary["scheduler_write_denied_count"] == 4
     assert replay_summary["operator_authority_denied_count"] == 4
     assert replay_summary["non_passed_gate_count"] == 4
     assert replay_summary["non_passed_gate_ids"] == ["operational_mode"]
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
     refute replay_summary["branch_local_resource_pressure"]
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
       "source_result_artifact" => [
         direct_summary,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "operational_execution_boundary_summary" => nested_summary
         }
       ]
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
              ]
 
     assert get_in(source_summary, ["source_reports", "operational_readiness_report", "contract"]) ==
-             "operational_execution_boundary_summary.v1"
+             "operational_execution_boundary_summary.v2"
 
     assert get_in(source_summary, ["source_reports", "operational_readiness_report", "count"]) ==
              2
@@ -167,17 +167,17 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
              "source_result_artifact[1].operational_execution_boundary_summary"
            ]
 
-    assert replay_summary["contract"] == "operational_execution_boundary_summary.v1"
+    assert replay_summary["contract"] == "operational_execution_boundary_summary.v2"
     assert replay_summary["execution_denied_count"] == 2
     assert replay_summary["branch_local_execution_boundary_pressure"]
   end
 
   defp operational_execution_boundary_summary_fixture do
     %{
-      "schema_contract" => "operational_execution_boundary_summary.v1",
+      "schema_contract" => "operational_execution_boundary_summary.v2",
       "model" => "artifact_only_operational_execution_boundary_summary",
-      "source" => "operational_readiness_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "operational_readiness_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
       "readiness_level" => "analysis_only",
       "import_classification" => "analysis_only",
@@ -185,7 +185,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
       "import_eligible" => false,
       "handoff_only" => true,
       "execution_allowed" => false,
-      "cadence_write_allowed" => false,
+      "scheduler_write_allowed" => false,
       "operator_authority_granted" => false,
       "execution_boundary" => "analysis_only_not_for_execution",
       "analysis_mode" => "simulation",
@@ -205,10 +205,10 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalReadinessExecutionBoundary
       "non_passed_gate_count" => 1,
       "non_passed_gate_ids" => ["operational_mode"],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write_no_command_execution",
-        "source" => "operational_readiness_report.v1",
+        "execution_boundary" => "artifact_only_no_scheduler_write_no_command_execution",
+        "source" => "operational_readiness_report.v2",
         "operator_authority" => "not_granted_by_execution_boundary_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [

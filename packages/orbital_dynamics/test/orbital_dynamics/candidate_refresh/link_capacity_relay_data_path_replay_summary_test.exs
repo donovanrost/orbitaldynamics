@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityRelayDataPathReplaySummar
     refute replay_summary["branch_local_actual_throughput_pressure"]
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -221,7 +221,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityRelayDataPathReplaySummar
       "source_result_artifact" => [
         direct_summary,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "relay_data_path_summary" => nested_summary
         }
       ]

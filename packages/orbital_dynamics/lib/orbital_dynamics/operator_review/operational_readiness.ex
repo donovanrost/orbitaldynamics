@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
     {rows, source_artifact_id, provenance} = package_input(report)
 
     rows
-    |> build_package("operational_readiness_report.v1", source_artifact_id, provenance)
+    |> build_package("operational_readiness_report.v2", source_artifact_id, provenance)
     |> put_report_summary(report)
   end
 
@@ -43,7 +43,8 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
         "action" => action,
         "required_operator_action" => action,
         "approval_status" => operational_readiness_approval_status(classification),
-        "cadence_import_status" => operational_readiness_cadence_import_status(classification),
+        "scheduler_handoff_status" =>
+          operational_readiness_scheduler_handoff_status(classification),
         "reason" => operational_readiness_reason(report, classification),
         "source_artifact_type" => report["source_artifact_type"],
         "source_artifact_id" => report["source_artifact_id"],
@@ -117,7 +118,8 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
         "action" => action,
         "required_operator_action" => action,
         "approval_status" => operational_readiness_gate_approval_status(gate),
-        "cadence_import_status" => operational_readiness_cadence_import_status(classification),
+        "scheduler_handoff_status" =>
+          operational_readiness_scheduler_handoff_status(classification),
         "reason" => gate["reason"],
         "source_artifact_type" => report["source_artifact_type"],
         "source_artifact_id" => report["source_artifact_id"],
@@ -166,13 +168,13 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
     }
   end
 
-  defp operational_readiness_gate_context(%{"id" => "cadence_import"} = gate) do
+  defp operational_readiness_gate_context(%{"id" => "scheduler_handoff"} = gate) do
     %{
       "ready_for_import_count" => gate["ready_for_import_count"],
       "manifest_review_required_count" => gate["manifest_review_required_count"],
       "blocked_import_count" => gate["blocked_import_count"],
       "missing_import_count" => gate["missing_import_count"],
-      "invalid_cadence_import_count" => gate["invalid_cadence_import_count"],
+      "invalid_scheduler_handoff_count" => gate["invalid_scheduler_handoff_count"],
       "current_freshness_count" => gate["current_freshness_count"],
       "stale_freshness_count" => gate["stale_freshness_count"],
       "unknown_freshness_count" => gate["unknown_freshness_count"],
@@ -184,7 +186,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
       "schema_validation_remediation_count" => gate["schema_validation_remediation_count"],
       "schema_validation_status_counts" => gate["schema_validation_status_counts"],
       "import_status_counts" => gate["import_status_counts"],
-      "cadence_import_status_counts" => gate["cadence_import_status_counts"]
+      "scheduler_handoff_status_counts" => gate["scheduler_handoff_status_counts"]
     }
   end
 
@@ -410,7 +412,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
 
     is_number(summary["gate_count"]) and
       (summary["model"] == "artifact_only_import_eligibility_summary" or
-         summary["schema_contract"] == "operational_import_eligibility_summary.v1")
+         summary["schema_contract"] == "operational_import_eligibility_summary.v2")
   end
 
   defp operational_readiness_gate_summary?(%{} = summary) do
@@ -418,7 +420,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
 
     is_number(summary["gate_count"]) and
       (summary["model"] == "artifact_only_operational_readiness_gate_summary" or
-         summary["schema_contract"] == "operational_readiness_gate_summary.v1")
+         summary["schema_contract"] == "operational_readiness_gate_summary.v2")
   end
 
   defp operational_execution_boundary_summary?(%{} = summary) do
@@ -426,7 +428,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
 
     is_number(summary["gate_count"]) and
       (summary["model"] == "artifact_only_operational_execution_boundary_summary" or
-         summary["schema_contract"] == "operational_execution_boundary_summary.v1")
+         summary["schema_contract"] == "operational_execution_boundary_summary.v2")
   end
 
   defp candidate_refresh_result_artifact_rows(artifact) do
@@ -448,7 +450,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "operational_readiness_report.v1"} = report,
+         %{"schema_contract" => "operational_readiness_report.v2"} = report,
          source
        ) do
     source_report_rows(report, source)
@@ -503,11 +505,11 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
             "action" => action,
             "required_operator_action" => action,
             "approval_status" => operational_readiness_approval_status(classification),
-            "cadence_import_status" =>
-              operational_readiness_cadence_import_status(classification),
+            "scheduler_handoff_status" =>
+              operational_readiness_scheduler_handoff_status(classification),
             "reason" =>
               "candidate refresh included #{summary["count"] || 0} operational readiness source report(s) classified #{classification}",
-            "source_artifact_type" => "operational_readiness_report.v1",
+            "source_artifact_type" => "operational_readiness_report.v2",
             "source_artifact_id" => report_id,
             "readiness_level" => operational_readiness_summary_readiness_level(summary),
             "import_classification" => classification,
@@ -520,7 +522,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
             "evidence" => evidence,
             "source_operational_readiness_report" =>
               Map.merge(summary, %{
-                "schema_contract" => "operational_readiness_report.v1",
+                "schema_contract" => "operational_readiness_report.v2",
                 "summary_source" =>
                   "candidate_refresh.provenance.source_reports.operational_readiness_report"
               })
@@ -634,8 +636,8 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
   defp operational_readiness_approval_status("blocked"), do: "blocked_by_policy"
   defp operational_readiness_approval_status(_classification), do: "operator_review_required"
 
-  defp operational_readiness_cadence_import_status("analysis_only"), do: "not_applicable"
-  defp operational_readiness_cadence_import_status(_classification), do: "present"
+  defp operational_readiness_scheduler_handoff_status("analysis_only"), do: "not_applicable"
+  defp operational_readiness_scheduler_handoff_status(_classification), do: "present"
 
   defp readiness_level("importable"), do: "import_eligible"
   defp readiness_level("review_only"), do: "operator_review"
@@ -668,7 +670,7 @@ defmodule OrbitalDynamics.OperatorReview.OperationalReadiness do
       "status",
       "handoff_only",
       "execution_allowed",
-      "cadence_write_allowed",
+      "scheduler_write_allowed",
       "operator_authority_granted",
       "execution_boundary",
       "analysis_mode",

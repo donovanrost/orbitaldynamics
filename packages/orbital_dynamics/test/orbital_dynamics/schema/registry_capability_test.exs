@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
              Enum.find(
                policy["generated_id_scopes"],
                &(&1["scope"] ==
-                   "candidate_refresh.v1.refreshed_windows.generated_window_id")
+                   "candidate_refresh.v2.refreshed_windows.generated_window_id")
              )
 
     assert %{
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
              Enum.find(
                policy["generated_id_scopes"],
                &(&1["scope"] ==
-                   "contact_contention_report.v1.conflict_groups.generated_group_id")
+                   "contact_contention_report.v2.conflict_groups.generated_group_id")
              )
 
     assert %{
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
              Enum.find(
                policy["generated_id_scopes"],
                &(&1["scope"] ==
-                   "contact_contention_resolution_report.v1.recommendations.generated_group_id")
+                   "contact_contention_resolution_report.v2.recommendations.generated_group_id")
              )
 
     assert %{
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
                &(&1["scope"] == "relay_data_path_summary.v1.rows.generated_route_id")
              )
 
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
     assert schema["properties"]["plan_id"]["pattern"] == policy["stable_id_pattern"]
 
     invalid_artifact = Map.put(campaign_artifact(), "plan_id", "campaign plan with spaces")
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.Schema.RegistryCapabilityTest do
     publication_id_scope =
       Enum.find(
         Schema.identity_policy()["generated_id_scopes"],
-        &(&1["scope"] == "timeline_publication_summary.v1.publication_id")
+        &(&1["scope"] == "timeline_publication_summary.v2.publication_id")
       )
 
     assert publication_id_scope["generated_id_field"] == "publication_id"

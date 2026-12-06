@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Provenan
   )
   @review_maps ~w(
     operational_kind_counts activity_status_counts approval_status_counts
-    required_operator_action_counts cadence_import_status_counts
+    required_operator_action_counts scheduler_handoff_status_counts
     timeline_integrity_issue_type_counts
   )
 
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Provenan
       key: "operational_timeline_report",
       name: "operational_timeline",
       replay: %{
-        contract: "operational_timeline_report.v1",
+        contract: "operational_timeline_report.v2",
         assumptions: [
           "operational_feedback_application",
           "timeline_mutation",
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalTimeline.Provenan
         fields:
           Enum.map(
             ~w(operational_kind_counts activity_id_counts activity_status_counts
-               approval_status_counts required_operator_action_counts cadence_import_status_counts),
+               approval_status_counts required_operator_action_counts scheduler_handoff_status_counts),
             &{&1, :merge_count_maps}
           )
       }

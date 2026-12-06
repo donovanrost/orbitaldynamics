@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineActivityLifecycleState.Collect do
   @moduledoc """
-  Timeline activity lifecycle states (`timeline_activity_lifecycle_state.v1`).
+  Timeline activity lifecycle states (`timeline_activity_lifecycle_state.v2`).
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
-  @contract "timeline_activity_lifecycle_state.v1"
+  @contract "timeline_activity_lifecycle_state.v2"
 
   @doc "The collect declaration of the family (see `OrbitalDynamics.CampaignEvidence.Families.Collect`)."
   def declaration do

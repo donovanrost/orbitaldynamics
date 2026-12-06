@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackReviewImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -63,11 +63,11 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackReviewImpo
              "source_operational_timeline_trust_boundaries"
            ]) == ["timeline_review_queue"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "replays operational timeline feedback rows from Cadence import manifests" do
+  test "replays operational timeline feedback rows from scheduler handoff manifests" do
     report =
       Timeline.operational_report(
         [
@@ -86,14 +86,14 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackReviewImpo
         source: "ops.timeline"
       )
 
-    manifest = CadenceImport.from_operational_timeline_report(report)
+    manifest = HandoffManifest.from_operational_timeline_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -105,7 +105,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackReviewImpo
              "provenance",
              "operational_feedback",
              "source_operational_timeline_report_paths"
-           ]) == ["source_cadence_import_manifest.rows.source_operational_timeline"]
+           ]) == ["source_scheduler_handoff_manifest.rows.source_operational_timeline"]
 
     assert get_in(artifact, [
              "provenance",
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CandidateRefresh.OperationalTimelineFeedbackReviewImpo
              "source_operational_timeline_observation_feedback_count"
            ]) == 1
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

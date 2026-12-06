@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert schema["properties"]["evaluation_time"]["format"] == "date-time"
     assert schema["properties"]["evaluation_time"]["pattern"] == "Z$"
 
-    assert {:ok, decision_schema} = Schema.json_schema("policy_decision.v1")
+    assert {:ok, decision_schema} = Schema.json_schema("policy_decision.v2")
 
     assert decision_schema["properties"]["authority_context"]["required"] ==
              AuthorityContext.required_fields()
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     decision = recommended_branch["policy_decision"]
     recommendation = left["recommendation"]
     review = left["operator_review_package"]
-    manifest = left["cadence_import_manifest"]
+    manifest = left["scheduler_handoff_manifest"]
     review_row = strategy_recommendation_review_row(review)
     selected_manifest_row = selected_strategy_manifest_row(manifest)
 
@@ -189,25 +189,25 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert manifest["authority_context_evaluation"] == evaluation
     assert selected_manifest_row["authority_context_evaluation"] == evaluation
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2", "status" => "pass"}} =
              Schema.validate_artifact(decision)
 
-    assert {:ok, %{"schema_contract" => "strategy_recommendation.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "strategy_recommendation.v2", "status" => "pass"}} =
              Schema.validate_artifact(recommendation)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2", "status" => "pass"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Schema.validate_artifact(manifest)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(left)
 
     replacement = AuthorityContext.new!(authority_attrs("authority-revision-18"))
 
     drifted =
-      update_in(left, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(left, ["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn
           %{"import_action" => "import_strategy_recommendation"} = row ->
             Map.put(row, "authority_context", replacement)
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     decision = artifact |> branch("baseline") |> Map.fetch!("policy_decision")
     recommendation = artifact["recommendation"]
     review = artifact["operator_review_package"]
-    manifest = artifact["cadence_import_manifest"]
+    manifest = artifact["scheduler_handoff_manifest"]
     review_row = strategy_recommendation_review_row(review)
     selected_manifest_row = selected_strategy_manifest_row(manifest)
 
@@ -342,7 +342,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       artifact
       |> deep_drop_keys(evidence_propagation_fields())
       |> deep_replace_key("eligibility_status", "eligible")
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn
           %{"import_action" => "import_strategy_recommendation"} = row ->
             Map.put(row, "import_status", "ready_for_import")
@@ -351,10 +351,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
             row
         end)
       end)
-      |> update_in(["cadence_import_manifest"], &recompute_import_status_counts/1)
+      |> update_in(["scheduler_handoff_manifest"], &recompute_import_status_counts/1)
       |> recompute_enclosing_ids()
 
-    fully_stripped_manifest = fully_stripped_tamper["cadence_import_manifest"]
+    fully_stripped_manifest = fully_stripped_tamper["scheduler_handoff_manifest"]
     fully_stripped_selected = selected_strategy_manifest_row(fully_stripped_manifest)
 
     refute contains_key_recursively?(fully_stripped_tamper, "authority_context")
@@ -540,14 +540,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert artifact["recommendation"]["recommended_branch_id"] == "baseline"
     assert artifact["recommendation"]["eligibility_status"] == "eligible"
 
-    assert artifact["cadence_import_manifest"]
+    assert artifact["scheduler_handoff_manifest"]
            |> selected_strategy_manifest_row()
            |> Map.fetch!("import_status") == "ready_for_import"
 
-    selected_row = selected_strategy_manifest_row(artifact["cadence_import_manifest"])
+    selected_row = selected_strategy_manifest_row(artifact["scheduler_handoff_manifest"])
 
     blocked_row =
-      Enum.find(artifact["cadence_import_manifest"]["rows"], fn row ->
+      Enum.find(artifact["scheduler_handoff_manifest"]["rows"], fn row ->
         row["source_review_type"] == "strategy_branch_comparison" and
           row["branch_id"] == "blocked_maneuver"
       end)
@@ -559,7 +559,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
     mixed_tamper =
       artifact
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn
           %{"branch_id" => "blocked_maneuver"} = row ->
             row
@@ -571,10 +571,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
             row
         end)
       end)
-      |> update_in(["cadence_import_manifest"], &recompute_import_status_counts/1)
+      |> update_in(["scheduler_handoff_manifest"], &recompute_import_status_counts/1)
 
     tampered_blocked_row =
-      Enum.find(mixed_tamper["cadence_import_manifest"]["rows"], fn row ->
+      Enum.find(mixed_tamper["scheduler_handoff_manifest"]["rows"], fn row ->
         row["branch_id"] == "blocked_maneuver"
       end)
 
@@ -586,7 +586,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     assert tampered_blocked_row["import_status"] == "ready_for_import"
 
     assert {:error, standalone_manifest_report} =
-             Schema.validate_artifact(mixed_tamper["cadence_import_manifest"])
+             Schema.validate_artifact(mixed_tamper["scheduler_handoff_manifest"])
 
     assert Enum.any?(standalone_manifest_report["errors"], fn issue ->
              String.ends_with?(issue["path"], ".approval_status") and
@@ -606,7 +606,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
            end)
 
     omitted_import_copies =
-      artifact["cadence_import_manifest"]
+      artifact["scheduler_handoff_manifest"]
       |> update_in(["rows"], fn rows ->
         Enum.map(rows, fn
           %{"branch_id" => "blocked_maneuver"} = row ->
@@ -634,10 +634,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
     assert {:error, _report} =
              artifact
-             |> Map.put("cadence_import_manifest", omitted_import_copies)
+             |> Map.put("scheduler_handoff_manifest", omitted_import_copies)
              |> Schema.validate_artifact()
 
-    assert artifact["cadence_import_manifest"]["ready_count"] > 0
+    assert artifact["scheduler_handoff_manifest"]["ready_count"] > 0
     assert {:ok, %{"status" => "pass"}} = Schema.validate_artifact(artifact)
   end
 
@@ -650,7 +650,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
         strategy_request(authority_context_mode: "explicit", authority_context: context)
       )
 
-    manifest = artifact["cadence_import_manifest"]
+    manifest = artifact["scheduler_handoff_manifest"]
     selected_row = selected_strategy_manifest_row(manifest)
     source = selected_row["source_branch_comparison"]
 
@@ -743,14 +743,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       |> recompute_enclosing_ids()
 
     strategy_id = get_in(tampered, ["strategy_metadata", "strategy_id"])
-    manifest = tampered["cadence_import_manifest"]
+    manifest = tampered["scheduler_handoff_manifest"]
 
     assert tampered["authority_context"] == second_context
     assert tampered["authority_context_evaluation"] == retained_evaluation
     assert tampered["operator_review_package"]["source_artifact_id"] == strategy_id
     assert manifest["source_artifact_id"] == strategy_id
     assert manifest["provenance"]["source_artifact_id"] == strategy_id
-    assert manifest["manifest_id"] == "cadence_import_manifest:#{strategy_id}"
+    assert manifest["manifest_id"] == "scheduler_handoff_manifest:#{strategy_id}"
 
     assert {:error, report} = Schema.validate_artifact(tampered)
 
@@ -765,7 +765,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     for produced <- [
           tampered["recommendation"],
           tampered["operator_review_package"],
-          tampered["cadence_import_manifest"]
+          tampered["scheduler_handoff_manifest"]
         ] do
       assert {:error, boundary_report} = Schema.validate_artifact(produced)
 
@@ -832,7 +832,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
       recommendation = artifact["recommendation"]
       review = artifact["operator_review_package"]
-      manifest = artifact["cadence_import_manifest"]
+      manifest = artifact["scheduler_handoff_manifest"]
       review_row = strategy_recommendation_review_row(review)
       selected_manifest_row = selected_strategy_manifest_row(manifest)
 
@@ -938,11 +938,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
         assert {:error, _enclosing_manifest_report} =
                  artifact
-                 |> Map.put("cadence_import_manifest", nested_manifest_tamper)
+                 |> Map.put("scheduler_handoff_manifest", nested_manifest_tamper)
                  |> Schema.validate_artifact()
       end
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -964,13 +964,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
            |> :erlang.term_to_binary([:deterministic])
            |> then(&:crypto.hash(:sha256, &1))
            |> Base.encode16(case: :lower) ==
-             "5314397f416ac43f657c3dc4bd5243d4b01c8f33f0f4ac7248d2d70f83a8bdc5"
+             "7dded75630014cb016eb9e38d5d967c11c0f406b955dcedad0324785066f1f4a"
 
     refute Map.has_key?(legacy, "authority_context")
     refute Map.has_key?(legacy, "authority_context_evaluation")
     refute Map.has_key?(legacy["recommendation"], "authority_context")
     refute Map.has_key?(legacy["operator_review_package"], "authority_context")
-    refute Map.has_key?(legacy["cadence_import_manifest"], "authority_context")
+    refute Map.has_key?(legacy["scheduler_handoff_manifest"], "authority_context")
 
     refute legacy == context_without_mode
     assert context_without_mode["eligibility_status"] == "non_eligible"
@@ -1086,7 +1086,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       end)["operator_review_package"]
 
     erased_manifest =
-      artifact["cadence_import_manifest"]
+      artifact["scheduler_handoff_manifest"]
       |> update_in(["rows"], fn rows ->
         Enum.map(rows, fn
           %{"source_review_type" => "strategy_branch_comparison"} = row ->
@@ -1121,7 +1121,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
     assert {:error, _report} =
              artifact
-             |> Map.put("cadence_import_manifest", erased_manifest)
+             |> Map.put("scheduler_handoff_manifest", erased_manifest)
              |> Schema.validate_artifact()
   end
 
@@ -1129,7 +1129,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
   test "legacy strategy review and import readiness validate without authority gates" do
     legacy = strategy(test_plan(), strategy_request())
     review = legacy["operator_review_package"]
-    manifest = legacy["cadence_import_manifest"]
+    manifest = legacy["scheduler_handoff_manifest"]
     selected = selected_strategy_manifest_row(manifest)
 
     refute Map.has_key?(legacy, "eligibility_status")
@@ -1155,7 +1155,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       )
 
     improper_manifest =
-      update_in(artifact, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(artifact, ["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn
           %{"import_action" => "import_strategy_recommendation"} = row ->
             Map.put(row, "source_branch_comparison", [%{} | :improper_tail])
@@ -1163,7 +1163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           row ->
             row
         end)
-      end)["cadence_import_manifest"]
+      end)["scheduler_handoff_manifest"]
 
     improper_review =
       update_in(artifact, ["operator_review_package", "rows"], fn rows ->
@@ -1190,7 +1190,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
     assert {:error, _report} =
              artifact
-             |> Map.put("cadence_import_manifest", improper_manifest)
+             |> Map.put("scheduler_handoff_manifest", improper_manifest)
              |> Schema.validate_artifact()
 
     assert {:error, _report} =
@@ -1236,7 +1236,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
         artifact <- [
           failed,
           failed["operator_review_package"],
-          failed["cadence_import_manifest"]
+          failed["scheduler_handoff_manifest"]
         ] do
       present_null = Map.put(artifact, "authority_context", context_value)
       assert {:error, report} = Schema.validate_artifact(present_null)
@@ -1265,9 +1265,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
          improper_container(artifact["operator_review_package"]["rows"])
        ), "$.rows"},
       {Map.put(
-         artifact["cadence_import_manifest"],
+         artifact["scheduler_handoff_manifest"],
          "rows",
-         improper_container(artifact["cadence_import_manifest"]["rows"])
+         improper_container(artifact["scheduler_handoff_manifest"]["rows"])
        ), "$.rows"},
       {Map.put(
          artifact["branch_comparison_report"],
@@ -1285,9 +1285,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
        ), "$.operator_review_package.rows"},
       {put_in(
          artifact,
-         ["cadence_import_manifest", "rows"],
-         improper_container(artifact["cadence_import_manifest"]["rows"])
-       ), "$.cadence_import_manifest.rows"},
+         ["scheduler_handoff_manifest", "rows"],
+         improper_container(artifact["scheduler_handoff_manifest"]["rows"])
+       ), "$.scheduler_handoff_manifest.rows"},
       {put_in(
          artifact,
          ["branch_comparison_report", "rows"],
@@ -1332,7 +1332,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
       end)["operator_review_package"]
 
     spoofed_manifest =
-      update_in(artifact, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(artifact, ["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn
           %{"source_review_type" => "strategy_branch_comparison"} = row ->
             shallow_recommendation =
@@ -1350,7 +1350,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
           row ->
             row
         end)
-      end)["cadence_import_manifest"]
+      end)["scheduler_handoff_manifest"]
 
     for artifact_under_validation <- [
           spoofed_review,
@@ -1365,7 +1365,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
     for artifact_under_validation <- [
           spoofed_manifest,
-          Map.put(artifact, "cadence_import_manifest", spoofed_manifest)
+          Map.put(artifact, "scheduler_handoff_manifest", spoofed_manifest)
         ] do
       assert {:error, report} = Schema.validate_artifact(artifact_under_validation)
 
@@ -1435,7 +1435,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
     )
     |> Map.put(
       "blocked_count",
-      Enum.count(rows, &(&1["import_status"] == "blocked_missing_cadence_import"))
+      Enum.count(rows, &(&1["import_status"] == "blocked_missing_scheduler_handoff"))
     )
     |> Map.put("import_status_counts", frequency_map(rows, "import_status"))
   end
@@ -1491,7 +1491,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
     artifact
     |> deep_replace_value(old_id, new_id)
-    |> put_in(["cadence_import_manifest", "manifest_id"], "cadence_import_manifest:#{new_id}")
+    |> put_in(
+      ["scheduler_handoff_manifest", "manifest_id"],
+      "scheduler_handoff_manifest:#{new_id}"
+    )
   end
 
   defp deep_replace_value(value, expected, replacement) when value == expected, do: replacement
@@ -1533,7 +1536,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyAuthorityContextTest do
 
   defp canonical_hash_term(value), do: value
 
-  defp strip_snapshot_model_limits(%{"schema_contract" => "realized_state_snapshot.v1"} = value) do
+  defp strip_snapshot_model_limits(%{"schema_contract" => "realized_state_snapshot.v2"} = value) do
     value
     |> Map.delete("model_limits")
     |> Map.new(fn {key, nested_value} -> {key, strip_snapshot_model_limits(nested_value)} end)

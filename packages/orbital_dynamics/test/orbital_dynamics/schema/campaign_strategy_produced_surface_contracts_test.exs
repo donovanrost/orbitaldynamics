@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   # Full-artifact mutation matrices belong to the complete regression run.
   @moduletag :exhaustive
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CampaignPlanner.BranchComparisonReport
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.Schema
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     objective_tradeoff_report
     pareto_frontier_report
     operational_feedback_provenance
-    cadence_import_manifest
+    scheduler_handoff_manifest
   )
 
   setup_all do
@@ -24,16 +24,16 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   end
 
   test "validates the complete checked V3 produced top-level surface", %{strategy: strategy} do
-    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v3")
+    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
     declared_fields = schema["properties"] |> Map.keys() |> MapSet.new()
 
     assert {:ok, inferred_report} = Schema.validate_artifact(strategy)
 
     assert {:ok, explicit_report} =
-             Schema.validate_artifact(strategy, contract: "campaign_strategy.v3")
+             Schema.validate_artifact(strategy, contract: "campaign_strategy.v4")
 
     assert inferred_report == explicit_report
-    assert inferred_report["schema_contract"] == "campaign_strategy.v3"
+    assert inferred_report["schema_contract"] == "campaign_strategy.v4"
     assert inferred_report["status"] == "pass"
 
     assert strategy
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   test "keeps produced-surface fields optional for older strategies", %{strategy: strategy} do
     artifact = Map.drop(strategy, @produced_fields)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -710,9 +710,9 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     end
   end
 
-  # Full campaign_strategy.v3 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
   @tag timeout: 180_000
-  test "rejects CampaignStrategy Cadence import manifest source drift", %{
+  test "rejects CampaignStrategy scheduler handoff manifest source drift", %{
     strategy: strategy
   } do
     shadow_strategies = [
@@ -761,14 +761,14 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
       invalid =
         Map.put(
           strategy,
-          "cadence_import_manifest",
-          CadenceImport.from_strategy_artifact(shadow)
+          "scheduler_handoff_manifest",
+          HandoffManifest.from_strategy_artifact(shadow)
         )
 
       produced_errors = assert_produced_errors(invalid)
 
       assert Enum.any?(produced_errors, fn issue ->
-               issue["path"] == "$.cadence_import_manifest.rows" and
+               issue["path"] == "$.scheduler_handoff_manifest.rows" and
                  String.contains?(issue["message"], source)
              end)
     end
@@ -1987,9 +1987,11 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
         Map.merge(row, feedback_details)
       end)
       |> then(&Map.put(&1, "operator_review_package", OperatorReview.from_strategy_artifact(&1)))
-      |> then(&Map.put(&1, "cadence_import_manifest", CadenceImport.from_strategy_artifact(&1)))
+      |> then(
+        &Map.put(&1, "scheduler_handoff_manifest", HandoffManifest.from_strategy_artifact(&1))
+      )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(artifact)
 
     for {field, value} <- feedback_details do
@@ -2375,8 +2377,8 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
     coherent =
       Map.put(
         coherent,
-        "cadence_import_manifest",
-        CadenceImport.from_strategy_artifact(coherent)
+        "scheduler_handoff_manifest",
+        HandoffManifest.from_strategy_artifact(coherent)
       )
 
     assert {:ok, _validation_report} = Schema.validate_artifact(coherent)
@@ -2601,11 +2603,11 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
         &Map.delete(&1, "source_plan_id")
       )
       |> update_in(
-        ["cadence_import_manifest", "provenance"],
+        ["scheduler_handoff_manifest", "provenance"],
         &Map.delete(&1, "source_plan_id")
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(older)
   end
 
@@ -2637,17 +2639,17 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
          ["operator_review_package", "provenance", "source_provenance"],
          &Map.put(&1, "run_id", "drift")
        )},
-      {"$.cadence_import_manifest.provenance.source_plan_id",
+      {"$.scheduler_handoff_manifest.provenance.source_plan_id",
        put_in(
          strategy,
-         ["cadence_import_manifest", "provenance", "source_plan_id"],
+         ["scheduler_handoff_manifest", "provenance", "source_plan_id"],
          "campaign_plan:drift"
        )}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
       expected_message =
-        if expected_path == "$.cadence_import_manifest.provenance.source_plan_id" do
+        if expected_path == "$.scheduler_handoff_manifest.provenance.source_plan_id" do
           "must match enclosing CampaignStrategy source_plan_id"
         end
 
@@ -2665,7 +2667,10 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
         "objective_tradeoff_report.v0"
       )
       |> put_in(["pareto_frontier_report", "schema_contract"], "pareto_frontier_report.v0")
-      |> put_in(["cadence_import_manifest", "schema_contract"], "cadence_import_manifest.v0")
+      |> put_in(
+        ["scheduler_handoff_manifest", "schema_contract"],
+        "scheduler_handoff_manifest.v0"
+      )
 
     # The derived field checks (types, constants, stable IDs) report together; the replay check
     # of the provenance source count runs only on an artifact that passes them (C5f: the spec
@@ -2687,10 +2692,10 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
       "$.score_term_report.schema_contract",
       "$.objective_tradeoff_report.schema_contract",
       "$.pareto_frontier_report.schema_contract",
-      "$.cadence_import_manifest.schema_contract"
+      "$.scheduler_handoff_manifest.schema_contract"
     ]
 
-    assert public_validation_report["schema_contract"] == "campaign_strategy.v3"
+    assert public_validation_report["schema_contract"] == "campaign_strategy.v4"
     assert public_validation_report["status"] == "fail"
     assert public_validation_report["warnings"] == []
     assert length(public_validation_report["errors"]) >= length(expected_paths)
@@ -2701,7 +2706,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   end
 
   test "exports direct schemas for every produced-surface report" do
-    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v3")
+    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
     properties = schema["properties"]
 
     assert properties["source_repair_id"]["type"] == ["string", "null"]
@@ -2724,11 +2729,11 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
            ]) == "pareto_frontier_report.v1"
 
     assert get_in(properties, [
-             "cadence_import_manifest",
+             "scheduler_handoff_manifest",
              "properties",
              "schema_contract",
              "const"
-           ]) == "cadence_import_manifest.v1"
+           ]) == "scheduler_handoff_manifest.v2"
 
     assert get_in(properties, [
              "operational_feedback_provenance",

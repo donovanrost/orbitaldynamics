@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
     assert downlink["station_availability"] == "reduced_capacity"
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "input_contact_count" => allocation_input_count,
              "allocated_contact_count" => allocated_count,
              "rows" => allocation_rows
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
     baseline = branch(artifact, "baseline")
 
     assert %{
-             "schema_contract" => "contact_allocation_report.v1",
+             "schema_contract" => "contact_allocation_report.v2",
              "source" => "campaign_repair.activities",
              "deferred_contact_count" => 1,
              "rows" => allocation_rows
@@ -134,12 +134,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
              "allocation_reason" => "same_spacecraft_contention"
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "contact_allocation_review" and
                    &1["contact_id"] == "dl_dsn" and &1["branch_id"] == "baseline")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -164,7 +164,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
              "feedback_source" => "operational_feedback.station_throughput_factor"
            } = List.first(throughput_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              throughput_branch["assumptions"]["candidate_source"]
 
     downlink =
@@ -180,7 +180,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
              &(&1["type"] == "station_throughput_factor_low" and &1["value"] == 0.5)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -215,7 +215,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactThroughputFeedbackTest 
              "equator_prime" => 15.0
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

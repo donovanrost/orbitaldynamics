@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Collect do
   @moduledoc """
-  Contact contention reports (`contact_contention_report.v1`), including the one a result
+  Contact contention reports (`contact_contention_report.v2`), including the one a result
   artifact's contact allocation report nests.
   """
 
@@ -21,7 +21,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Collect do
              {:all,
               [
                 {:list, ["conflict_groups", "invalid_contact_inputs"]},
-                {:contract, [nil, "contact_contention_report.v1"]}
+                {:contract, [nil, "contact_contention_report.v2"]}
               ]}
            ]}
         ],
@@ -38,7 +38,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactContention.Collect do
           ],
           report: %{
             fields: %{
-              "schema_contract" => "contact_contention_report.v1",
+              "schema_contract" => "contact_contention_report.v2",
               "model" => "preserved_contact_contention_review_rows"
             },
             rows: nil,

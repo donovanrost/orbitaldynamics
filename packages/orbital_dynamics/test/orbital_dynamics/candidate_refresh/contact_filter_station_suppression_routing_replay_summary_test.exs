@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterStationSuppressionRoutin
   test "source report summary aggregates contact filter station suppression routing maps" do
     refresh = %{
       "source_contact_filter_report" => %{
-        "schema_contract" => "contact_filter_report.v1",
+        "schema_contract" => "contact_filter_report.v2",
         "suppressed_candidates" => [
           %{
             "id" => "dl_station_unavailable",
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterStationSuppressionRoutin
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_contact_filter_contract" => "contact_filter_report.v1",
+             "source_report_contact_filter_contract" => "contact_filter_report.v2",
              "source_report_contact_filter_count" => 1,
              "source_report_contact_filter_row_count" => 4,
              "source_report_contact_filter_paths" => ["source_contact_filter_report"],
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterStationSuppressionRoutin
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_contact_filter_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.contact_filter_report",
-      "contract" => "contact_filter_report.v1",
+      "contract" => "contact_filter_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 4,
       "source_report_paths" => ["source_contact_filter_report"],
@@ -421,7 +421,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterStationSuppressionRoutin
         "contact_allocation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_contact_filter_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -432,12 +432,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactFilterStationSuppressionRoutin
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
-             "source_report_contact_filter_contract" => "contact_filter_report.v1",
+             "source_report_contact_filter_contract" => "contact_filter_report.v2",
              "source_report_contact_filter_count" => 1,
              "source_report_contact_filter_row_count" => 4,
              "source_report_contact_filter_paths" => ["source_contact_filter_report"],

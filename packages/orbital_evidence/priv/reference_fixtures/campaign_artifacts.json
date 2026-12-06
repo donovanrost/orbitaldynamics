@@ -11,7 +11,7 @@
       "planner": "campaign_planner.v1",
       "proposed_contact_count": 1,
       "ranked_timeline_count": 1,
-      "schema_version": 1,
+      "schema_version": 2,
       "warning_count": 0
     },
     "fixture_type": "curated_internal_artifact_regression",
@@ -19,13 +19,13 @@
     "inputs": {
       "artifact_key": "campaign_plan",
       "artifact_path": "study_results/leo_constellation_campaign.json",
-      "contract": "campaign_plan.v1"
+      "contract": "campaign_plan.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks contract shape, stable product counts, and embedded strategy score-term routing only"
     ],
-    "model_id": "artifact.campaign_plan.v1",
+    "model_id": "artifact.campaign_plan.v2",
     "reference_case": "checked-in LEO constellation campaign plan artifact",
     "tolerances": {
       "activity_count": 0,
@@ -63,7 +63,7 @@
       "run_status": "completed",
       "run_study_id": "candidate_refresh_orbit_data_v1",
       "run_trajectory_count": 1,
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "candidate_refresh_orbit_data_v1",
       "target_visibility_window_count": 1,
       "top_level_key_count": 16,
@@ -73,13 +73,13 @@
     "id": "fixture.artifact.result_artifact.candidate_refresh_orbit_data_v1",
     "inputs": {
       "artifact_path": "study_results/candidate_refresh_orbit_data_v1.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks orbit-data candidate-refresh wrapper counts, nested refresh counts, execution status, run metadata, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in orbit-data candidate-refresh result artifact",
     "tolerances": {
       "access_window_count": 0,
@@ -128,7 +128,7 @@
       "run_status": "completed",
       "run_study_id": "candidate_refresh_v1",
       "run_trajectory_count": 1,
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "candidate_refresh_v1",
       "target_visibility_window_count": 1,
       "top_level_key_count": 16,
@@ -138,13 +138,13 @@
     "id": "fixture.artifact.result_artifact.candidate_refresh_v1",
     "inputs": {
       "artifact_path": "study_results/candidate_refresh_v1.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks candidate-refresh wrapper counts, nested refresh counts, execution status, run metadata, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in candidate-refresh result artifact",
     "tolerances": {
       "access_window_count": 0,
@@ -192,7 +192,7 @@
       "run_status": "completed",
       "run_study_id": "ground_track_crossings",
       "run_trajectory_count": 1,
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "ground_track_crossings",
       "target_visibility_window_count": 0,
       "top_level_key_count": 15,
@@ -202,13 +202,13 @@
     "id": "fixture.artifact.result_artifact.ground_track_crossings",
     "inputs": {
       "artifact_path": "study_results/ground_track_crossings.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks ground-track wrapper counts, execution status, run metadata, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in ground-track crossing result artifact",
     "tolerances": {
       "access_window_count": 0,
@@ -255,7 +255,7 @@
       "run_status": "completed",
       "run_study_id": "leo_access_demo",
       "run_trajectory_count": 2,
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "leo_access_demo",
       "target_visibility_window_count": 0,
       "top_level_key_count": 15,
@@ -265,13 +265,13 @@
     "id": "fixture.artifact.result_artifact.leo_access_demo",
     "inputs": {
       "artifact_path": "study_results/leo_access_demo.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks event-rich wrapper product counts, execution status, run metadata, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in LEO access result artifact",
     "tolerances": {
       "access_window_count": 0,
@@ -317,7 +317,7 @@
       "run_status": "completed",
       "run_study_id": "leo_access_demo",
       "run_trajectory_count": 2,
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "leo_access_demo",
       "target_visibility_window_count": 0,
       "top_level_key_count": 15,
@@ -327,13 +327,13 @@
     "id": "fixture.artifact.result_artifact.leo_access_demo_manifest",
     "inputs": {
       "artifact_path": "study_results/leo_access_demo_manifest.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks manifest-driven access wrapper counts, execution status, run metadata, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in manifest-driven LEO access result artifact",
     "tolerances": {
       "access_window_count": 0,
@@ -373,13 +373,13 @@
       "execution_report_scenario_count": 0,
       "execution_report_status": "completed",
       "has_campaign_plan": true,
-      "payload_metrics_artifact_body_bytes": 363180,
+      "payload_metrics_artifact_body_bytes": 363595,
       "payload_metrics_contract": "result_payload_metrics.v1",
       "payload_metrics_section_count": 15,
       "payload_metrics_top_level_key_count": 15,
       "run_status": "completed",
       "run_study_id": "leo_constellation_campaign",
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "leo_constellation_campaign",
       "target_visibility_window_count": 1,
       "top_level_key_count": 16,
@@ -389,13 +389,13 @@
     "id": "fixture.artifact.result_artifact.leo_constellation_campaign",
     "inputs": {
       "artifact_path": "study_results/leo_constellation_campaign.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks wrapper-level product counts, embedded campaign counts, execution status, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in LEO constellation campaign result artifact",
     "tolerances": {
       "access_window_count": 0,
@@ -439,7 +439,7 @@
       "run_status": "completed",
       "run_study_id": "leo_dispersion_monte_carlo",
       "run_trajectory_count": 20,
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "leo_dispersion_monte_carlo",
       "target_visibility_window_count": 0,
       "top_level_key_count": 19,
@@ -449,13 +449,13 @@
     "id": "fixture.artifact.result_artifact.leo_dispersion_monte_carlo",
     "inputs": {
       "artifact_path": "study_results/leo_dispersion_monte_carlo.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks Monte Carlo wrapper counts, nested report presence, execution status, run metadata, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in LEO dispersion Monte Carlo result artifact",
     "tolerances": {
       "access_window_count": 0,
@@ -497,7 +497,7 @@
       "run_status": "completed",
       "run_study_id": "mission_plan_checkout",
       "run_trajectory_count": 1,
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "mission_plan_checkout",
       "target_visibility_window_count": 0,
       "top_level_key_count": 16,
@@ -507,13 +507,13 @@
     "id": "fixture.artifact.result_artifact.mission_plan_checkout",
     "inputs": {
       "artifact_path": "study_results/mission_plan_checkout.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks mission-plan checkout wrapper counts, maneuver review presence, execution status, run metadata, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in mission-plan checkout result artifact",
     "tolerances": {
       "access_window_count": 0,
@@ -560,7 +560,7 @@
       "run_status": "completed",
       "run_study_id": "raise_apogee_search",
       "run_trajectory_count": 4,
-      "schema_version": 1,
+      "schema_version": 2,
       "study_id": "raise_apogee_search",
       "target_visibility_window_count": 0,
       "top_level_key_count": 19,
@@ -570,13 +570,13 @@
     "id": "fixture.artifact.result_artifact.raise_apogee_search",
     "inputs": {
       "artifact_path": "study_results/raise_apogee_search.json",
-      "contract": "result_artifact.v1"
+      "contract": "result_artifact.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks maneuver-search wrapper counts, nested report presence, execution status, run metadata, and payload metrics only"
     ],
-    "model_id": "artifact.result_artifact.v1",
+    "model_id": "artifact.result_artifact.v2",
     "reference_case": "checked-in raise-apogee maneuver search result artifact",
     "tolerances": {
       "access_window_count": 0,

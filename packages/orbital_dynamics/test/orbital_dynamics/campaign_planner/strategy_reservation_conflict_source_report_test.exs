@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReservationConflictSourceRepor
       |> Map.put("source_contact_allocation_reservation_conflict_summary", direct_summary)
       |> Map.put("contact_allocation_reservation_conflict_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_contact_allocation_reservation_conflict_summary" =>
           Map.delete(wrapped_summary, "provenance"),
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReservationConflictSourceRepor
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReservationConflictSourceRepor
              },
              "station_reservation_expiration_status_counts" => %{"expired" => 8},
              "reservation_conflict_summary_schema_contract" =>
-               "contact_allocation_reservation_conflict_summary.v1",
+               "contact_allocation_reservation_conflict_summary.v2",
              "branch_local_contact_allocation_pressure" => true,
              "branch_local_reservation_conflict_pressure" => true
            }
@@ -168,9 +168,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReservationConflictSourceRepor
     }
 
     %{
-      "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+      "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
       "model" => "artifact_only_contact_allocation_reservation_conflict_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" =>
         "campaign_planner_test.#{prefix}.contact_allocation_reservation_conflict_summary",
       "input_contact_count" => 2,
@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReservationConflictSourceRepor
       "reservation_review_rows" => [conflict_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_reservation_conflict_summary"
       },
       "provenance" => %{"trust_boundary" => "#{prefix}_reservation_conflict_fixture"}

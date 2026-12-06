@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceSchemaValidationBatchHan
       remediations,
       report_copies
     )
-    |> validate_cadence_handoff(
+    |> validate_scheduler_handoff_fields(
       artifact,
       sources,
       source_issues,
@@ -99,39 +99,40 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceSchemaValidationBatchHan
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          sources,
          source_issues,
          remediations,
          report_copies
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_schema_validation_row?/1)
+    import_rows =
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_schema_validation_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(source_issues),
       "must contain one Repair source schema-validation-batch import row per nested error and warning"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       sources,
       [["source"], ["source_review_row", "source"]],
       "must match the corresponding indexed Repair source schema-validation-batch issue collection"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_issues,
       [["source_validation_issue"], ["source_review_row", "source_validation_issue"]],
       "must match the corresponding nested Repair source schema-validation-batch issue"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       remediations,
       [
@@ -141,7 +142,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceSchemaValidationBatchHan
       "must match the corresponding nested Repair source schema-validation-batch remediation"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       report_copies,
       [
@@ -152,7 +153,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceSchemaValidationBatchHan
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _sources,
@@ -167,7 +168,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceSchemaValidationBatchHan
       repair_schema_validation_source?(row_source(row))
   end
 
-  defp cadence_schema_validation_row?(row) do
+  defp scheduler_handoff_schema_validation_row?(row) do
     (Map.get(row, "source_review_type") == "schema_validation_review" or
        Map.get(row, "import_action") == "review_schema_validation") and
       repair_schema_validation_source?(row_source(row))

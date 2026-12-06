@@ -21,11 +21,11 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated contact filter report reference fixtures" do
-    fixture_id = "fixture.artifact.contact_filter_report.v1"
+    fixture_id = "fixture.artifact.contact_filter_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.contact_filter_report.v1"
+    assert fixture["model_id"] == "artifact.contact_filter_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = contact_filter_report_fixture()
@@ -68,16 +68,16 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     stale_suppressed_count = Map.put(report, "suppressed_candidate_count", 1)
 
     assert {:error, stale_suppressed_count_report} =
              Schema.validate_artifact(stale_suppressed_count,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
 
     assert {:error, stale_kept_count_report} =
              Schema.validate_artifact(stale_kept_count,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
 
     assert {:error, stale_reservation_match_status_counts_report} =
              Schema.validate_artifact(stale_reservation_match_status_counts,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -115,7 +115,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
 
     assert {:error, stale_invalid_contact_input_ids_report} =
              Schema.validate_artifact(stale_invalid_contact_input_ids,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -125,11 +125,11 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   end
 
   test "verifies curated contact contention report reference fixtures" do
-    fixture_id = "fixture.artifact.contact_contention_report.v1"
+    fixture_id = "fixture.artifact.contact_contention_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.contact_contention_report.v1"
+    assert fixture["model_id"] == "artifact.contact_contention_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = contact_contention_report_fixture()
@@ -172,16 +172,16 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "contact_contention_report.v1"
+               schema_contract: "contact_contention_report.v2"
              )
 
     stale_conflict_group_count = Map.put(report, "conflict_group_count", 1)
 
     assert {:error, stale_conflict_group_count_report} =
              Schema.validate_artifact(stale_conflict_group_count,
-               schema_contract: "contact_contention_report.v1"
+               schema_contract: "contact_contention_report.v2"
              )
 
     assert Enum.any?(
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
 
     assert {:error, stale_conflicted_contact_count_report} =
              Schema.validate_artifact(stale_conflicted_contact_count,
-               schema_contract: "contact_contention_report.v1"
+               schema_contract: "contact_contention_report.v2"
              )
 
     assert Enum.any?(
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.contact_contention_report.v1"
+    assert fixture["model_id"] == "artifact.contact_contention_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = contact_contention_cross_station_fixture()
@@ -217,9 +217,9 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
 
     assert checked_in_report == report
 
-    assert {:ok, %{"schema_contract" => "contact_contention_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "contact_contention_report.v1"
+               schema_contract: "contact_contention_report.v2"
              )
 
     assert {:ok, verification} =
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
 
     assert {:error, stale_row_count_report} =
              Schema.validate_artifact(stale_row_count,
-               schema_contract: "contact_contention_report.v1"
+               schema_contract: "contact_contention_report.v2"
              )
 
     assert Enum.any?(
@@ -266,11 +266,11 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   end
 
   test "verifies curated contact contention resolution report reference fixtures" do
-    fixture_id = "fixture.artifact.contact_contention_resolution_report.v1"
+    fixture_id = "fixture.artifact.contact_contention_resolution_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.contact_contention_resolution_report.v1"
+    assert fixture["model_id"] == "artifact.contact_contention_resolution_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = contact_contention_resolution_report_fixture()
@@ -313,16 +313,16 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
                  &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_report.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "contact_contention_resolution_report.v1"
+               schema_contract: "contact_contention_resolution_report.v2"
              )
 
     stale_recommendation_count = Map.put(report, "recommendation_count", 1)
 
     assert {:error, stale_recommendation_count_report} =
              Schema.validate_artifact(stale_recommendation_count,
-               schema_contract: "contact_contention_resolution_report.v1"
+               schema_contract: "contact_contention_resolution_report.v2"
              )
 
     assert Enum.any?(
@@ -334,7 +334,7 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
 
     assert {:error, stale_conflict_group_count_report} =
              Schema.validate_artifact(stale_conflict_group_count,
-               schema_contract: "contact_contention_resolution_report.v1"
+               schema_contract: "contact_contention_resolution_report.v2"
              )
 
     assert Enum.any?(
@@ -344,11 +344,11 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
   end
 
   test "verifies curated contact contention resolution summary reference fixtures" do
-    fixture_id = "fixture.artifact.contact_contention_resolution_summary.v1"
+    fixture_id = "fixture.artifact.contact_contention_resolution_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.contact_contention_resolution_summary.v1"
+    assert fixture["model_id"] == "artifact.contact_contention_resolution_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = contact_contention_resolution_summary_fixture()
@@ -429,9 +429,9 @@ defmodule OrbitalDynamics.Validation.ContactContentionFixtureTest do
              &(&1["field"] == "execution_boundary" and &1["status"] == "fail")
            )
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v2"}} =
              Schema.validate_artifact(report,
-               schema_contract: "contact_contention_resolution_summary.v1"
+               schema_contract: "contact_contention_resolution_summary.v2"
              )
   end
 end

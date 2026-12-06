@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationProviderReserva
 
   test "resolves source, collected, and canonical provider-reservation request summaries" do
     summary = %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "provider_reservation_request_status" => "review_required"
     }
 

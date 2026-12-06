@@ -17,8 +17,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
 
     blocked_readiness_event = %{
       type: "operational_readiness_pressure",
-      report_id: "operational_readiness:planned_activity.v1:blocking_gate",
-      source_artifact_type: "planned_activity.v1",
+      report_id: "operational_readiness:planned_activity.v2:blocking_gate",
+      source_artifact_type: "planned_activity.v2",
       source_artifact_id: "blocking_gate",
       readiness_level: "blocked",
       import_classification: "blocked",
@@ -41,10 +41,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
 
     blocked_quality_gate_event = %{
       type: "quality_gate_pressure",
-      report_id: "quality_gate:planned_activity.v1:blocking_gate",
-      source_artifact_type: "planned_activity.v1",
+      report_id: "quality_gate:planned_activity.v2:blocking_gate",
+      source_artifact_type: "planned_activity.v2",
       source_artifact_id: "blocking_gate",
-      source_readiness_report_id: "operational_readiness:planned_activity.v1:blocking_gate",
+      source_readiness_report_id: "operational_readiness:planned_activity.v2:blocking_gate",
       readiness_level: "blocked",
       import_classification: "blocked",
       quality_gate_status: "blocked",
@@ -53,14 +53,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
       review_gate_count: 0,
       analysis_gate_count: 0,
       blocked_gate_count: 1,
-      gate_id: "cadence_import",
+      gate_id: "scheduler_handoff",
       gate_status: "blocked",
       gate_classification: "blocked",
       gate_reason: "quality gate blocks import",
       required_operator_action: "review_blocked_operational_readiness",
       feedback_source: "mission_state.source_quality_gate_report.rows",
       feedback_scope: "quality_gate",
-      feedback_key: "cadence_import",
+      feedback_key: "scheduler_handoff",
       trust_boundary: "mission_state_quality_gate_report"
     }
 
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
                &(&1["type"] == risk_type and &1["severity"] == "high")
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
@@ -164,8 +164,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
 
     blocked_readiness_import_event = %{
       type: "operational_readiness_pressure",
-      report_id: "operational_readiness:planned_activity.v1:import_blocked",
-      source_artifact_type: "planned_activity.v1",
+      report_id: "operational_readiness:planned_activity.v2:import_blocked",
+      source_artifact_type: "planned_activity.v2",
       source_artifact_id: "import_blocked",
       readiness_level: "operator_review",
       import_classification: "review_only",
@@ -175,29 +175,29 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
       review_gate_count: 1,
       analysis_gate_count: 0,
       blocked_gate_count: 0,
-      readiness_gate_id: "cadence_import",
+      readiness_gate_id: "scheduler_handoff",
       readiness_gate_status: "review_required",
       readiness_gate_classification: "review_only",
-      readiness_gate_reason: "Cadence import row is blocked by missing import evidence",
+      readiness_gate_reason: "scheduler handoff row is blocked by missing import evidence",
       import_blocked: true,
       blocked_import_count: 1,
-      invalid_cadence_import_count: 0,
-      import_status_counts: %{"blocked_missing_cadence_import" => 1},
-      cadence_import_status_counts: %{"missing" => 1},
-      blocked_import_quality_gate_row_ids: ["quality_gate:cadence_import:missing"],
+      invalid_scheduler_handoff_count: 0,
+      import_status_counts: %{"blocked_missing_scheduler_handoff" => 1},
+      scheduler_handoff_status_counts: %{"missing" => 1},
+      blocked_import_quality_gate_row_ids: ["quality_gate:scheduler_handoff:missing"],
       required_operator_action: "review_operational_readiness",
       feedback_source: "mission_state.source_operational_readiness_report.gates",
       feedback_scope: "operational_readiness",
-      feedback_key: "cadence_import",
+      feedback_key: "scheduler_handoff",
       trust_boundary: "mission_state_operational_readiness_report"
     }
 
     blocked_quality_import_event = %{
       type: "quality_gate_pressure",
-      report_id: "quality_gate:planned_activity.v1:import_invalid",
-      source_artifact_type: "planned_activity.v1",
+      report_id: "quality_gate:planned_activity.v2:import_invalid",
+      source_artifact_type: "planned_activity.v2",
       source_artifact_id: "import_invalid",
-      source_readiness_report_id: "operational_readiness:planned_activity.v1:import_invalid",
+      source_readiness_report_id: "operational_readiness:planned_activity.v2:import_invalid",
       readiness_level: "operator_review",
       import_classification: "review_only",
       quality_gate_status: "review_required",
@@ -206,20 +206,20 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
       review_gate_count: 1,
       analysis_gate_count: 0,
       blocked_gate_count: 0,
-      gate_id: "cadence_import",
+      gate_id: "scheduler_handoff",
       gate_status: "review_required",
       gate_classification: "review_only",
-      gate_reason: "Cadence import row is invalid",
+      gate_reason: "scheduler handoff row is invalid",
       import_blocked: true,
       blocked_import_count: 0,
-      invalid_cadence_import_count: 1,
+      invalid_scheduler_handoff_count: 1,
       import_status_counts: %{"review_required_before_import" => 1},
-      cadence_import_status_counts: %{"invalid" => 1},
-      blocked_import_quality_gate_row_ids: ["quality_gate:cadence_import:invalid"],
+      scheduler_handoff_status_counts: %{"invalid" => 1},
+      blocked_import_quality_gate_row_ids: ["quality_gate:scheduler_handoff:invalid"],
       required_operator_action: "review_operational_readiness",
       feedback_source: "mission_state.source_quality_gate_report.rows",
       feedback_scope: "quality_gate",
-      feedback_key: "cadence_import",
+      feedback_key: "scheduler_handoff",
       trust_boundary: "mission_state_quality_gate_report"
     }
 
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
                &(&1["type"] == risk_type and &1["import_blocked"] == true)
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
 
@@ -271,9 +271,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
       blocked_readiness_import_event
       | import_blocked: false,
         blocked_import_count: 0,
-        invalid_cadence_import_count: 1,
+        invalid_scheduler_handoff_count: 1,
         import_status_counts: %{"review_required_before_import" => 1},
-        cadence_import_status_counts: %{"invalid" => 1},
+        scheduler_handoff_status_counts: %{"invalid" => 1},
         blocked_import_quality_gate_row_ids: []
     }
 
@@ -281,9 +281,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
       blocked_quality_import_event
       | import_blocked: false,
         blocked_import_count: 0,
-        invalid_cadence_import_count: 1,
+        invalid_scheduler_handoff_count: 1,
         import_status_counts: %{"review_required_before_import" => 1},
-        cadence_import_status_counts: %{"invalid" => 1},
+        scheduler_handoff_status_counts: %{"invalid" => 1},
         blocked_import_quality_gate_row_ids: []
     }
 
@@ -321,11 +321,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyReadinessRecommendationTest do
                review_branch["risk_indicators"],
                &(&1["type"] == risk_type and
                    &1["import_blocked"] == false and
-                   &1["invalid_cadence_import_count"] == 1 and
+                   &1["invalid_scheduler_handoff_count"] == 1 and
                    &1["import_status_counts"] == %{"review_required_before_import" => 1})
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
                Schema.validate_artifact(review_artifact)
     end
   end

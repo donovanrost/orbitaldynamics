@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a station calendar review row."
+  @moduledoc "The scheduler handoff manifest row of a station calendar review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.HandoffRows 
               [{:const, "present"}, {:default, "approval_status", "operator_review_required"}]}},
             {"contact_result", {:call, :provider_result_artifact_value, ["contact_result"]}},
             {"command_result", {:call, :provider_result_artifact_value, ["command_result"]}},
-            {"cadence_import_status", {:const, "not_applicable"}}
+            {"scheduler_handoff_status", {:const, "not_applicable"}}
           ],
       passthrough: ~w(
         branch_id subject_id contact_id scenario_id activity_type direction
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.HandoffRows 
         station_reservation_hold_import_status_counts
         station_reservation_hold_required_import_action_counts
         station_reservation_hold_import_execution_boundary
-        station_reservation_hold_provider_write station_reservation_hold_cadence_write
+        station_reservation_hold_provider_write station_reservation_hold_scheduler_write
         station_reservation_hold_reservation_acceptance
         source_station_reservation_hold_import_readiness_summary
         provider_calendar_contention_status provider_calendar_contention_group_id

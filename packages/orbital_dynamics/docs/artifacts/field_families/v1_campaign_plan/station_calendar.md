@@ -6,7 +6,7 @@ used by repair, allocation, and station-calendar overlays, enforcing the same
 stable-ID, trust-boundary, and unit-interval capacity boundaries as the provider
 schema. Provider artifacts must declare either `trust_boundary` or
 `provenance.trust_boundary` before executable validation accepts them.
-`OrbitalDynamics.station_calendar_report/3` builds `station_calendar_report.v1`
+`OrbitalDynamics.station_calendar_report/3` builds `station_calendar_report.v2`
 rows by overlaying declared provider, provider-list, or ground network availability/capacity
 intervals onto contact candidates. Affected rows carry stable IDs,
 contact/scenario/station IDs, timing, calendar-entry lineage, flattened
@@ -14,7 +14,7 @@ provider/entry IDs when the calendar came from `station_calendar_provider.v1`,
 availability status, capacity fractions, and ambiguity markers when multiple
 same-priority provider rows overlap. The report is advisory and artifact-only;
 it does not call provider APIs or reserve station time. Direct
-`candidate_refresh.v1` requests merge declared `ground_network` intervals with
+`candidate_refresh.v2` requests merge declared `ground_network` intervals with
 `station_calendar_provider.v1` artifacts, preserving provider reservations and
 trust-boundary evidence when both inputs describe the same station window. When
 a provider-normalized row and a raw `ground_network` row carry the same explicit
@@ -38,13 +38,13 @@ entry ID as `station_calendar_entry_id`, falling back to the provider row's
 stable `id` when the canonical entry field is absent.
 V3 branch derivation can also consume prior `source_station_calendar_report`,
 canonical `station_calendar_report`, or result-artifact-embedded
-`station_calendar_report.v1` affected-contact and provider-contention rows
+`station_calendar_report.v2` affected-contact and provider-contention rows
 directly. Reserved, unavailable, and reduced-capacity affected rows become the
 same branch-local ground-station reservation, outage, or capacity events used by
 mission-state provider inputs, preserving contact timing, station-calendar
 entry identity, reservation owner/status, capacity fraction, source-report path,
-and report or wrapper trust-boundary evidence. Prior `operator_review_package.v1`
-`station_calendar_review` rows and `cadence_import_manifest.v1`
+and report or wrapper trust-boundary evidence. Prior `operator_review_package.v2`
+`station_calendar_review` rows and `scheduler_handoff_manifest.v2`
 `review_station_calendar` rows replay the same branch-local derivation from
 their preserved `source_station_calendar_review` payloads, using the
 review/import queue trust boundary when the original report is no longer
@@ -55,10 +55,10 @@ for affected contacts. This preserves provider trust evidence even when a
 calendar artifact has no overlapping contacts, while each affected row still
 classifies provider trust provenance as `declared` or `missing`. That row-level
 trust-boundary status is preserved through approval context, operator-review
-rows, and Cadence-import rows.
+rows, and scheduler-handoff rows.
 Affected rows also preserve the applied provider-calendar entry and the full
 set of overlapping provider-calendar entries as structured source evidence, so
-operator-review and Cadence-import queues can inspect provider context without
+operator-review and scheduler-handoff queues can inspect provider context without
 reconstructing it from entry IDs. Those nested source entries and overlaps now
 share a typed contract for provider/entry/station/reservation IDs,
 availability/status, capacity fraction, reservation owner/status, timing, and
@@ -77,12 +77,12 @@ reserving station time, mutating schedules, or resolving the conflict. When an
 approval policy is supplied, provider-calendar contention groups use the same
 station-calendar/provider context selectors as contact-contention rows and carry
 approval requirements, rule matches, policy decisions, and escalation metadata
-through operator-review and Cadence-import handoffs. V3 branch derivation can
+through operator-review and scheduler-handoff handoffs. V3 branch derivation can
 also replay preserved provider-calendar contention groups into branch-local
 candidate-refresh station events from their source entries, preserving the
 contention group ID, entry IDs, reservation ownership/status, trust boundary,
 and overlap window as audit context whether the group is read from the original
-station-calendar report or from later operator-review/Cadence-import source
+station-calendar report or from later operator-review/scheduler-handoff source
 rows.
 Provider-shaped availability and status values are canonicalized for case,
 whitespace, and hyphen differences before validation, so values such as
@@ -90,7 +90,7 @@ whitespace, and hyphen differences before validation, so values such as
 `reserved` and `reduced_capacity`.
 Affected rows preserve source contact/command success flags, feedback
 confidence factors, source labels, and command result through approval-policy
-context, operator-review rows, and Cadence-import rows so station-calendar
+context, operator-review rows, and scheduler-handoff rows so station-calendar
 handoffs do not lose provider feedback evidence.
 Operational timeline activity contexts canonicalize those station-calendar
 availability, status, contention, reservation, and nested source-calendar status
@@ -114,7 +114,7 @@ suppressible/contact-request boundaries, use the same provider direction
 aliases for downlink, tracking, and health-check rows, and advertise
 `provider_direction_aliases` in capabilities. The applied direction list is
 preserved through refreshed downlinks, contact-intent rows, contact-allocation
-rows, operator-review rows, and Cadence-import rows.
+rows, operator-review rows, and scheduler-handoff rows.
 Reserved-overlap approval context also preserves singular reservation owner,
 status, and `station_reservation_match_status`, so policy decisions can
 distinguish owned reservation time from conflicting reserved time without
@@ -131,7 +131,7 @@ semantics. Executable validation checks report-level `model_limits` against
 `OrbitalDynamics.Communications.StationCalendar.capabilities/0`, so standalone
 and embedded overlays stay aligned with the declared provider-only boundary.
 Station-calendar operator-review rows lift the matched policy
-escalation queue, role, authority, and SLA from policy decisions, and Cadence
+escalation queue, role, authority, and SLA from policy decisions, and the scheduler
 import rows preserve that same `source_policy_escalation` context so adapters
 can route reservation, outage, or severe-capacity review without unpacking the
 full policy decision.

@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackMapB
         candidate_refresh:
           refresh_request()
           |> Map.put("source_result_artifact", %{
-            "schema_contract" => "result_artifact.v1",
+            "schema_contract" => "result_artifact.v2",
             "metadata" => %{"trust_boundary" => "cadence_feedback_archive"},
             "operational_feedback" => %{
               "downlink_demand_mb" => %{"equator_prime" => 180.0},
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackMapB
              "source_result_artifact_operational_feedback_trust_boundaries"
            ]) == ["cadence_feedback_archive"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -75,7 +75,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackMapB
           refresh_request()
           |> Map.put("source_result_artifact", [
             %{
-              "schema_contract" => "result_artifact.v1",
+              "schema_contract" => "result_artifact.v2",
               "metadata" => %{"trust_boundary" => "cadence_feedback_archive_a"},
               "operational_feedback" => %{
                 "downlink_demand_mb" => %{"equator_prime" => 180.0},
@@ -85,7 +85,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackMapB
               }
             },
             %{
-              "schema_contract" => "result_artifact.v1",
+              "schema_contract" => "result_artifact.v2",
               "provenance" => %{"trust_boundary" => "cadence_feedback_archive_b"},
               "operational_feedback" => %{
                 "target_priority_overrides" => %{"target_a" => 4.0}
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackMapB
              "target_priority_overrides" => %{"target_a" => ["cadence_feedback_archive_b"]}
            }
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

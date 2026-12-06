@@ -5,17 +5,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationCapacityPackSum
 
   test "preserves every source and canonical capacity-pack summary in source order" do
     source_a = %{
-      schema_contract: "contact_allocation_capacity_pack_summary.v1",
+      schema_contract: "contact_allocation_capacity_pack_summary.v2",
       source: "capacity_pack:source_a"
     }
 
     source_b = %{
-      "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+      "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
       "source" => "capacity_pack:source_b"
     }
 
     canonical = %{
-      "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+      "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
       "source" => "capacity_pack:canonical"
     }
 
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationCapacityPackSum
 
     assert RepairSourceReports.contact_allocation_capacity_pack_summaries(candidate_refresh) == [
              %{
-               "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+               "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
                "source" => "capacity_pack:source_a"
              },
              source_b,
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationCapacityPackSum
            ]
 
     assert RepairSourceReports.contact_allocation_capacity_pack_summary(candidate_refresh) == %{
-             "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+             "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
              "source" => "capacity_pack:source_a"
            }
   end

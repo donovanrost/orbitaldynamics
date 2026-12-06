@@ -26,10 +26,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshProvenanceContrac
   end
 
   test "validates optional source provenance at its exact repair path", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -70,8 +70,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshProvenanceContrac
   end
 
   test "reuses the CandidateRefresh provenance schema" do
-    assert {:ok, repair_schema} = Schema.json_schema("campaign_repair.v2")
-    assert {:ok, refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, repair_schema} = Schema.json_schema("campaign_repair.v3")
+    assert {:ok, refresh_schema} = Schema.json_schema("candidate_refresh.v2")
 
     assert repair_schema["properties"][@source_field] ==
              refresh_schema["properties"]["provenance"]

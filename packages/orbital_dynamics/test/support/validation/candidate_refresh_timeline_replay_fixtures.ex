@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
     ]
 
   def candidate_refresh_timeline_activity_precondition_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_timeline_activity_precondition_fixture())
   end
 
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
   end
 
   def candidate_refresh_timeline_lifecycle_state_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_timeline_lifecycle_state_fixture())
   end
 
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
   end
 
   def candidate_refresh_timeline_activity_lifecycle_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_timeline_activity_lifecycle_fixture())
   end
 
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures do
   end
 
   def candidate_refresh_timeline_transition_application_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_timeline_transition_application_fixture())
   end
 

@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
                "replay_scope" => "candidate_diff_source_report_provenance_only",
                "operator_authority" => "not_granted_by_candidate_diff_replay_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.candidate_diff_replay_summary(refresh)
@@ -183,11 +183,11 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "quality_gate_report", %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "diff_reason_counts" => %{"unrelated" => 99},
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
 
   test "candidate diff replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "candidate_diff_report" => partial_summary
@@ -286,7 +286,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
 
   test "candidate diff source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "candidate_diff_report" => %{
@@ -331,7 +331,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
 
     for {label, candidate_diff_summary} <- summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "candidate_diff_report" => candidate_diff_summary
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
 
   test "candidate diff source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "candidate_diff_report" => %{
@@ -378,7 +378,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
 
   test "candidate diff replay preserves pressure maps with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "candidate_diff_report" => %{
@@ -441,7 +441,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateDiffReplaySummaryTest do
 
   test "candidate diff replay treats preserved maps as branch-local pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "candidate_diff_report" => %{

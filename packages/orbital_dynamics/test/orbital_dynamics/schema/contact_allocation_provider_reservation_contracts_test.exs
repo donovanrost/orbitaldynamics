@@ -38,9 +38,9 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTe
     }
 
     summary = %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.provider_reservation_request_summary",
       "input_contact_count" => 3,
       "provider_reservation_candidate_contact_count" => 2,
@@ -83,14 +83,14 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTe
       "provider_reservation_review_rows" => [review_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "provider_reservation_execution" => "not_performed_by_summary",
         "operator_authority" => "not_granted_by_provider_reservation_request_summary"
       }
     }
 
     assert {:ok,
-            %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v1"}} =
+            %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     matched_review_row =
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.Schema.ContactAllocationProviderReservationContractsTe
       |> Map.put("provider_reservation_review_ids_by_match_status", %{})
 
     assert {:ok,
-            %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v1"}} =
+            %{"schema_contract" => "contact_allocation_provider_reservation_request_summary.v2"}} =
              Schema.validate_artifact(matched_review_summary)
 
     invalid_match_status_routes =

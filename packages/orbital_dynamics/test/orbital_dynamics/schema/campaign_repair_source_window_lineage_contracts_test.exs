@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceWindowLineageContractsTest 
   end
 
   test "validates every optional V2 source-window lineage row", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert Enum.all?(artifact[@source_field], fn lineage ->
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceWindowLineageContractsTest 
              )
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceWindowLineageContractsTest 
   end
 
   test "exports the source-window lineage property and nested contract" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "array"
 
     assert get_in(schema, ["$defs", "source_window_lineage.v1", "type"]) == "object"

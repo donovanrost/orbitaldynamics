@@ -1,0 +1,101 @@
+{
+  "contract": "contact_contention_resolution_report.v2",
+  "observations": {
+    "action_counts": {
+      "count_rows_by_value": ["$recommendations","action"]
+    },
+    "candidate_count_total": {
+      "sum_numeric": ["$recommendations","candidate_count"]
+    },
+    "conflict_group_count": "conflict_group_count",
+    "deferred_contact_count": {
+      "sum": [
+        {
+          "pluck_count": ["$recommendations","deferred_contact_ids"]
+        }
+      ]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "recommendation_count": "recommendation_count",
+    "recommendation_row_count": {
+      "length": ["$recommendations"]
+    },
+    "resolution_boundary": "assumptions.boundary",
+    "resource_scope_counts": {
+      "count_rows_by_value": ["$recommendations","resource_scope"]
+    },
+    "review_required_recommendation_count": {
+      "get_default": [
+        {
+          "count_rows_by_value": ["$recommendations","review_status"]
+        },
+        "operator_review_required",
+        0
+      ]
+    },
+    "row_derived_conflict_group_count": {
+      "unique_value_count": ["$recommendations","group_id"]
+    },
+    "row_derived_deferred_contact_count": {
+      "sum": [
+        {
+          "pluck_count": ["$recommendations","deferred_contact_ids"]
+        }
+      ]
+    },
+    "row_derived_recommendation_count": {
+      "length": ["$recommendations"]
+    },
+    "row_derived_review_required_recommendation_count": {
+      "get_default": [
+        {
+          "count_rows_by_value": ["$recommendations","review_status"]
+        },
+        "operator_review_required",
+        0
+      ]
+    },
+    "row_derived_selected_contact_count": {
+      "pred_count": [
+        "$recommendations",
+        {
+          "lit": {
+            "has_key": "selected_contact_id"
+          }
+        }
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "selected_contact_count": {
+      "pred_count": [
+        "$recommendations",
+        {
+          "lit": {
+            "has_key": "selected_contact_id"
+          }
+        }
+      ]
+    },
+    "selected_contact_ids_by_resource_scope": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$recommendations","resource_scope","selected_contact_id"]
+        }
+      ]
+    },
+    "selection_reason_counts": {
+      "count_rows_by_value": ["$recommendations","selection_reason"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","recommendations"]
+      },
+      "name": "recommendations"
+    }
+  ]
+}

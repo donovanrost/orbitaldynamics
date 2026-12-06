@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineTransitionApplic
       summary_copies,
       expected_sources
     )
-    |> validate_cadence_handoff(
+    |> validate_scheduler_handoff_fields(
       artifact,
       source_rows,
       summary_copies,
@@ -93,9 +93,9 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineTransitionApplic
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          source_rows,
          summary_copies,
          expected_sources
@@ -103,25 +103,25 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineTransitionApplic
     import_rows =
       indexed_rows(
         Map.get(manifest, "rows"),
-        &cadence_application_row?/1
+        &scheduler_handoff_application_row?/1
       )
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(source_rows),
       "must contain one Repair source timeline transition-application-summary import row per eligible enclosing review application"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source timeline transition-application-summary source"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_rows,
       [
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineTransitionApplic
       "must match the corresponding eligible enclosing Repair summary review application"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       summary_copies,
       [
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineTransitionApplic
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _source_rows,
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineTransitionApplic
       repair_application_source?(row_source(row))
   end
 
-  defp cadence_application_row?(row) do
+  defp scheduler_handoff_application_row?(row) do
     (Map.get(row, "source_review_type") == "timeline_diff_review" or
        Map.get(row, "import_action") == "review_timeline_diff") and
       repair_application_source?(row_source(row))

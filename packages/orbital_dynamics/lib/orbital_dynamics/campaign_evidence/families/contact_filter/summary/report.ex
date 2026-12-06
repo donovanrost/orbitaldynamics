@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ContactFilter.Summary.Report
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Values read from one `contact_filter_report.v1`: suppressed candidate rows,
+  # Values read from one `contact_filter_report.v2`: suppressed candidate rows,
   # their contacts, directions and suppression reasons, and the ground-station
   # suppression they imply. Explicit report fields are used when rows are absent.
 

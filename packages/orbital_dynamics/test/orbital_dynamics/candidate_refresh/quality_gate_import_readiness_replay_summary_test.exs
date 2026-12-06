@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
              "source_report_family_count" => 1,
              "source_report_count" => 1,
              "source_report_row_count" => 2,
-             "source_report_quality_gate_contract" => "quality_gate_report.v1",
+             "source_report_quality_gate_contract" => "quality_gate_report.v2",
              "source_report_quality_gate_count" => 1,
              "source_report_quality_gate_row_count" => 2,
              "source_report_quality_gate_paths" => [
@@ -35,16 +35,16 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "artifact_only_quality_gate_import_readiness_summary" => 1
              },
              "source_report_quality_gate_source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_import_readiness_summary.v1" => 1
+               "operational_quality_gate_import_readiness_summary.v2" => 1
              },
              "source_report_quality_gate_source_artifact_type_counts" => %{
-               "quality_gate_report.v1" => 1
+               "quality_gate_report.v2" => 1
              },
              "source_report_quality_gate_publication_status_counts" => %{
                "published" => 1
              },
              "source_report_quality_gate_timeline_publication_source_artifact_type_counts" => %{
-               "operational_timeline_report.v1" => 1
+               "operational_timeline_report.v2" => 1
              },
              "source_report_quality_gate_publication_ids" => [
                "timeline_publication:import_ready"
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
              "source_report_quality_gate_manifest_review_required_count" => 1,
              "source_report_quality_gate_blocked_import_count" => 1,
              "source_report_quality_gate_missing_import_count" => 1,
-             "source_report_quality_gate_invalid_cadence_import_count" => 1,
+             "source_report_quality_gate_invalid_scheduler_handoff_count" => 1,
              "source_report_quality_gate_freshness_status_counts" => %{
                "stale" => 1,
                "unknown" => 1
@@ -80,41 +80,41 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "ready_for_import",
                "review_required_before_import"
              ],
-             "source_report_quality_gate_cadence_import_status_counts" => %{
+             "source_report_quality_gate_scheduler_handoff_status_counts" => %{
                "invalid" => 1,
                "missing" => 1,
                "present" => 1
              },
-             "source_report_quality_gate_cadence_import_status_ids" => [
+             "source_report_quality_gate_scheduler_handoff_status_ids" => [
                "invalid",
                "missing",
                "present"
              ],
              "source_report_quality_gate_quality_gate_row_ids_by_status" => %{
-               "blocked" => ["quality_gate:cadence_import:blocked"],
-               "review_required" => ["quality_gate:cadence_import:stale"]
+               "blocked" => ["quality_gate:scheduler_handoff:blocked"],
+               "review_required" => ["quality_gate:scheduler_handoff:stale"]
              },
              "source_report_quality_gate_quality_gate_ids_by_status" => %{
-               "blocked" => ["cadence_import"],
-               "review_required" => ["cadence_import"]
+               "blocked" => ["scheduler_handoff"],
+               "review_required" => ["scheduler_handoff"]
              },
              "source_report_quality_gate_stale_or_unknown_freshness_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:stale"
+               "quality_gate:scheduler_handoff:stale"
              ],
              "source_report_quality_gate_import_preparation_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:stale"
+               "quality_gate:scheduler_handoff:stale"
              ],
              "source_report_quality_gate_blocked_import_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:blocked"
+               "quality_gate:scheduler_handoff:blocked"
              ],
-             "source_report_quality_gate_import_readiness_gate_ids" => ["cadence_import"],
+             "source_report_quality_gate_import_readiness_gate_ids" => ["scheduler_handoff"],
              "source_reports" => %{
                "quality_gate_report" => %{
                  "paths" => ["source_operational_quality_gate_import_readiness_summary"],
-                 "contract" => "quality_gate_report.v1",
+                 "contract" => "quality_gate_report.v2",
                  "row_count" => 2,
                  "source_summary_schema_contract_counts" => %{
-                   "operational_quality_gate_import_readiness_summary.v1" => 1
+                   "operational_quality_gate_import_readiness_summary.v2" => 1
                  },
                  "publication_status_counts" => %{"published" => 1},
                  "freshness_status_ids" => ["stale", "unknown"],
@@ -122,13 +122,13 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                    "ready_for_import",
                    "review_required_before_import"
                  ],
-                 "cadence_import_status_ids" => ["invalid", "missing", "present"],
+                 "scheduler_handoff_status_ids" => ["invalid", "missing", "present"],
                  "timeline_publication_source_artifact_type_counts" => %{
-                   "operational_timeline_report.v1" => 1
+                   "operational_timeline_report.v2" => 1
                  },
                  "quality_gate_row_ids_by_status" => %{
-                   "blocked" => ["quality_gate:cadence_import:blocked"],
-                   "review_required" => ["quality_gate:cadence_import:stale"]
+                   "blocked" => ["quality_gate:scheduler_handoff:blocked"],
+                   "review_required" => ["quality_gate:scheduler_handoff:stale"]
                  }
                }
              }
@@ -143,12 +143,12 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "artifact_only_quality_gate_import_readiness_summary" => 1
              },
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_import_readiness_summary.v1" => 1
+               "operational_quality_gate_import_readiness_summary.v2" => 1
              },
-             "source_artifact_type_counts" => %{"quality_gate_report.v1" => 1},
+             "source_artifact_type_counts" => %{"quality_gate_report.v2" => 1},
              "publication_status_counts" => %{"published" => 1},
              "timeline_publication_source_artifact_type_counts" => %{
-               "operational_timeline_report.v1" => 1
+               "operational_timeline_report.v2" => 1
              },
              "publication_ids" => ["timeline_publication:import_ready"],
              "source_artifact_ids" => ["operational_timeline:import_ready"],
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
              "manifest_review_required_count" => 1,
              "blocked_import_count" => 1,
              "missing_import_count" => 1,
-             "invalid_cadence_import_count" => 1,
+             "invalid_scheduler_handoff_count" => 1,
              "freshness_status_counts" => %{"stale" => 1, "unknown" => 1},
              "freshness_status_ids" => ["stale", "unknown"],
              "schema_validation_status_counts" => %{"fail" => 1},
@@ -175,30 +175,30 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "ready_for_import",
                "review_required_before_import"
              ],
-             "cadence_import_status_counts" => %{
+             "scheduler_handoff_status_counts" => %{
                "invalid" => 1,
                "missing" => 1,
                "present" => 1
              },
-             "cadence_import_status_ids" => ["invalid", "missing", "present"],
+             "scheduler_handoff_status_ids" => ["invalid", "missing", "present"],
              "quality_gate_row_ids_by_status" => %{
-               "blocked" => ["quality_gate:cadence_import:blocked"],
-               "review_required" => ["quality_gate:cadence_import:stale"]
+               "blocked" => ["quality_gate:scheduler_handoff:blocked"],
+               "review_required" => ["quality_gate:scheduler_handoff:stale"]
              },
              "review_required_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:stale"
+               "quality_gate:scheduler_handoff:stale"
              ],
-             "blocked_quality_gate_row_ids" => ["quality_gate:cadence_import:blocked"],
+             "blocked_quality_gate_row_ids" => ["quality_gate:scheduler_handoff:blocked"],
              "stale_or_unknown_freshness_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:stale"
+               "quality_gate:scheduler_handoff:stale"
              ],
              "import_preparation_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:stale"
+               "quality_gate:scheduler_handoff:stale"
              ],
              "blocked_import_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:blocked"
+               "quality_gate:scheduler_handoff:blocked"
              ],
-             "import_readiness_gate_ids" => ["cadence_import"],
+             "import_readiness_gate_ids" => ["scheduler_handoff"],
              "branch_local_review_pressure" => true,
              "branch_local_import_pressure" => true,
              "branch_local_resource_pressure" => false,
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
            } = replay_summary = CandidateRefresh.quality_gate_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
     import_readiness_summary = quality_gate_import_readiness_summary_fixture()
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "readiness_adapter"},
       "source_operational_quality_gate_import_readiness_summary" => import_readiness_summary
     }
@@ -237,23 +237,23 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "source_result_artifact[0].source_operational_quality_gate_import_readiness_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_import_readiness_summary.v1" => 1
+               "operational_quality_gate_import_readiness_summary.v2" => 1
              },
              "quality_gate_row_ids_by_status" => %{
-               "blocked" => ["quality_gate:cadence_import:blocked"],
-               "review_required" => ["quality_gate:cadence_import:stale"]
+               "blocked" => ["quality_gate:scheduler_handoff:blocked"],
+               "review_required" => ["quality_gate:scheduler_handoff:stale"]
              },
              "freshness_status_ids" => ["stale", "unknown"],
              "import_status_ids" => [
                "ready_for_import",
                "review_required_before_import"
              ],
-             "cadence_import_status_ids" => ["invalid", "missing", "present"],
+             "scheduler_handoff_status_ids" => ["invalid", "missing", "present"],
              "stale_or_unknown_freshness_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:stale"
+               "quality_gate:scheduler_handoff:stale"
              ],
              "blocked_import_quality_gate_row_ids" => [
-               "quality_gate:cadence_import:blocked"
+               "quality_gate:scheduler_handoff:blocked"
              ],
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["readiness_adapter", "readiness_summary_fixture"]
@@ -264,18 +264,18 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
                "source_result_artifact[0].source_operational_quality_gate_import_readiness_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_import_readiness_summary.v1" => 1
+               "operational_quality_gate_import_readiness_summary.v2" => 1
              },
              "freshness_status_ids" => ["stale", "unknown"],
              "import_status_ids" => [
                "ready_for_import",
                "review_required_before_import"
              ],
-             "cadence_import_status_ids" => ["invalid", "missing", "present"],
+             "scheduler_handoff_status_ids" => ["invalid", "missing", "present"],
              "branch_local_import_pressure" => true
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -453,10 +453,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
 
   defp quality_gate_import_readiness_summary_fixture do
     %{
-      "schema_contract" => "operational_quality_gate_import_readiness_summary.v1",
+      "schema_contract" => "operational_quality_gate_import_readiness_summary.v2",
       "model" => "artifact_only_quality_gate_import_readiness_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "quality_gate_report.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "quality_gate_report.v2",
       "source_artifact_id" => "quality_gate:ops_import_readiness",
       "source_quality_gate_report_id" => "quality_gate:ops_import_readiness",
       "source_readiness_report_id" => "operational_readiness:ops_import_readiness",
@@ -465,7 +465,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
       "manifest_review_required_count" => 1,
       "blocked_import_count" => 1,
       "missing_import_count" => 1,
-      "invalid_cadence_import_count" => 1,
+      "invalid_scheduler_handoff_count" => 1,
       "current_freshness_count" => 0,
       "stale_freshness_count" => 1,
       "unknown_freshness_count" => 1,
@@ -482,44 +482,44 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateImportReadinessReplaySumma
         "review_required_before_import" => 1
       },
       "import_status_ids" => ["ready_for_import", "review_required_before_import"],
-      "cadence_import_status_counts" => %{
+      "scheduler_handoff_status_counts" => %{
         "invalid" => 1,
         "missing" => 1,
         "present" => 1
       },
-      "cadence_import_status_ids" => ["invalid", "missing", "present"],
+      "scheduler_handoff_status_ids" => ["invalid", "missing", "present"],
       "quality_gate_row_ids_by_status" => %{
-        "blocked" => ["quality_gate:cadence_import:blocked"],
-        "review_required" => ["quality_gate:cadence_import:stale"]
+        "blocked" => ["quality_gate:scheduler_handoff:blocked"],
+        "review_required" => ["quality_gate:scheduler_handoff:stale"]
       },
       "quality_gate_ids_by_status" => %{
-        "blocked" => ["cadence_import"],
-        "review_required" => ["cadence_import"]
+        "blocked" => ["scheduler_handoff"],
+        "review_required" => ["scheduler_handoff"]
       },
       "publication_status_counts" => %{"published" => 1},
       "dependency_impact_status_counts" => %{},
       "publication_authority_counts" => %{"automation" => 1},
-      "source_artifact_type_counts" => %{"operational_timeline_report.v1" => 1},
+      "source_artifact_type_counts" => %{"operational_timeline_report.v2" => 1},
       "publication_ids" => ["timeline_publication:import_ready"],
       "source_artifact_ids" => ["operational_timeline:import_ready"],
       "timeline_diff_changed_count" => 1,
       "changed_field_counts" => %{"end_time" => 1},
       "changed_timeline_ids" => ["timeline:import_ready"],
       "timeline_ids_by_changed_field" => %{"end_time" => ["timeline:import_ready"]},
-      "review_required_quality_gate_row_ids" => ["quality_gate:cadence_import:stale"],
-      "blocked_quality_gate_row_ids" => ["quality_gate:cadence_import:blocked"],
+      "review_required_quality_gate_row_ids" => ["quality_gate:scheduler_handoff:stale"],
+      "blocked_quality_gate_row_ids" => ["quality_gate:scheduler_handoff:blocked"],
       "ready_quality_gate_row_ids" => [],
       "analysis_only_quality_gate_row_ids" => [],
       "stale_or_unknown_freshness_quality_gate_row_ids" => [
-        "quality_gate:cadence_import:stale"
+        "quality_gate:scheduler_handoff:stale"
       ],
-      "import_preparation_quality_gate_row_ids" => ["quality_gate:cadence_import:stale"],
-      "blocked_import_quality_gate_row_ids" => ["quality_gate:cadence_import:blocked"],
-      "import_readiness_gate_ids" => ["cadence_import"],
+      "import_preparation_quality_gate_row_ids" => ["quality_gate:scheduler_handoff:stale"],
+      "blocked_import_quality_gate_row_ids" => ["quality_gate:scheduler_handoff:blocked"],
+      "import_readiness_gate_ids" => ["scheduler_handoff"],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "operator_authority" => "not_granted_by_import_readiness_summary",
-        "cadence_write" => "not_performed_by_summary"
+        "scheduler_write" => "not_performed_by_summary"
       },
       "provenance" => %{"trust_boundary" => "readiness_summary_fixture"}
     }

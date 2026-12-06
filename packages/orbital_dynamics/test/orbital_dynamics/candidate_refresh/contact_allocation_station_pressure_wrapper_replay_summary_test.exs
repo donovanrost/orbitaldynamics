@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureWrapp
   test "source report summary replays contact allocation station-pressure summaries from result artifact wrappers" do
     refresh = %{
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "source_contact_allocation_station_pressure_summary" =>
           contact_allocation_station_pressure_summary_fixture()
           |> Map.delete("provenance"),
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureWrapp
                    "source_result_artifact.source_contact_allocation_station_pressure_summary"
                  ],
                  "station_pressure_summary_schema_contract" =>
-                   "contact_allocation_station_pressure_summary.v1",
+                   "contact_allocation_station_pressure_summary.v2",
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ground_partner_api"]
                }
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureWrapp
                "source_result_artifact.source_contact_allocation_station_pressure_summary"
              ],
              "station_pressure_summary_schema_contract" =>
-               "contact_allocation_station_pressure_summary.v1",
+               "contact_allocation_station_pressure_summary.v2",
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["ground_partner_api"],
              "branch_local_station_pressure" => true,
@@ -71,9 +71,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureWrapp
     }
 
     %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "model" => "artifact_only_contact_allocation_station_pressure_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.contact_allocation_station_pressure_summary",
       "input_contact_count" => 2,
       "station_pressure_contact_count" => 1,
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationStationPressureWrapp
       "review_rows" => [station_pressure_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_station_pressure_summary"
       },
       "provenance" => %{"trust_boundary" => "station_pressure_fixture"}

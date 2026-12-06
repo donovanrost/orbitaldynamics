@@ -1,12 +1,12 @@
 defmodule OrbitalDynamics.ResourceProjectionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, ResourceProjection, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, ResourceProjection, Schema}
 
   test "declares resource projection capabilities" do
     assert %{
-             artifact_contract: "resource_projection_report.v1",
-             flow_summary_artifact_contract: "resource_projection_flow_summary.v1",
+             artifact_contract: "resource_projection_report.v2",
+             flow_summary_artifact_contract: "resource_projection_flow_summary.v2",
              validation_level: :artifact_contract,
              model: :thin_selected_activity_resource_projection,
              row_semantics: row_semantics,
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     refute Map.has_key?(ResourceProjection.capabilities(), :handoff_artifacts)
 
     assert OrbitalDynamics.capability_catalog().operations.resource_projection.handoff_artifacts ==
-             ["operator_review_package.v1", "cadence_import_manifest.v1"]
+             ["operator_review_package.v2", "scheduler_handoff_manifest.v2"]
 
     assert :resource_projection_report in public_facades
     assert :resource_projection_flow_report in public_facades
@@ -343,7 +343,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_review_status =
@@ -383,7 +383,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
 
     review = OperatorReview.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
     assert Enum.any?(review["rows"], fn row ->
@@ -395,9 +395,9 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                get_in(row, ["source_resource_summary", "battery_energy_used_wh"]) == -10.0
            end)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(manifest["rows"], fn row ->
@@ -478,7 +478,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -502,12 +502,12 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = flow_summary = ResourceProjection.flow_summary(report)
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
 
     review = OperatorReview.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
     assert Enum.any?(review["rows"], fn row ->
@@ -515,9 +515,9 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                get_in(row, ["source_resource_summary", "battery_state_of_charge"]) == 0.7
            end)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(manifest["rows"], fn row ->
@@ -619,7 +619,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -643,7 +643,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  true
            end)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     duplicate_manifest_rows =
       Enum.filter(
@@ -664,10 +664,10 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  true
            end)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -750,7 +750,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -768,7 +768,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                    "mixed_wildcard_resource_summary_scope")
              )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -783,10 +783,10 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                    "mixed_wildcard_resource_summary_scope")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -857,7 +857,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_review_status =
@@ -918,7 +918,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"scenario_id" => "leo_1"}
            } = hd(review["rows"])
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert %{
              "import_action" => "review_resource_projection",
@@ -1016,7 +1016,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"estimated_energy_used_wh" => -2.0}
            } = Enum.find(invalid_inputs, &(&1["activity_id"] == "obs_negative_energy"))
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -1028,7 +1028,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                    "negative_capacity_adjusted_throughput_mb")
            )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -1119,7 +1119,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"estimated_energy_generated_wh" => "a lot"}
            } = Enum.find(invalid_inputs, &(&1["activity_id"] == "obs_bad_energy"))
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -1130,7 +1130,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  &1["invalid_activity_input_reason"] == "invalid_estimated_storage_mb")
            )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -1210,7 +1210,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"planned_latency_s" => "late"}
            } = Enum.find(invalid_inputs, &(&1["activity_id"] == "obs_bad_latency"))
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1318,7 +1318,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
 
     refute Map.has_key?(bad_nested_source_window, "source_window_id")
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -1330,7 +1330,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  get_in(&1, ["source_activity", "source_window_id"]) == "bad source window")
            )
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -1383,7 +1383,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
       ResourceProjection.report(activities, summaries, source: "unit_test.resource_summaries")
 
     assert %{
-             "schema_contract" => "resource_projection_report.v1",
+             "schema_contract" => "resource_projection_report.v2",
              "model" => "thin_selected_activity_resource_projection",
              "input_resource_summary_count" => 1,
              "activity_count" => 2,
@@ -1503,7 +1503,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "storage" => "subsystem.data_recorder.storage_buffer.planning_grade"
            }
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     stale_subsystem_ids =
@@ -1643,7 +1643,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert_in_delta projection["starting_battery_energy_used_wh"], 200.0, 1.0e-9
     assert_in_delta projection["projected_battery_energy_used_wh"], 300.0, 1.0e-9
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1700,7 +1700,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1785,7 +1785,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert projected_power_margin_context == 0.0
     assert battery_state_of_charge_after == 0.0
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1844,7 +1844,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -1856,7 +1856,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "resource_pressure_types" => ["thermal_margin_below_limit"]
            } = hd(review["rows"])
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert %{
              "import_action" => "review_resource_projection",
@@ -1908,7 +1908,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
 
     refute Map.has_key?(hd(report["projected_resources"]), "resource_trust_boundary")
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -1923,7 +1923,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
 
     refute Map.has_key?(hd(flow_summary["projected_resources"]), "resource_trust_boundary")
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
 
     stale_trust_boundary_ids =
@@ -1986,7 +1986,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -2004,7 +2004,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = flow_summary = ResourceProjection.flow_summary(report)
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
   end
 
@@ -2150,11 +2150,11 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
-             "schema_contract" => "resource_projection_flow_summary.v1",
+             "schema_contract" => "resource_projection_flow_summary.v2",
              "ignored_activity_count" => 4,
              "ignored_activity_ids" => [
                "dl_completed",
@@ -2174,7 +2174,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = flow_summary = ResourceProjection.flow_summary(report)
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
 
     stale_ignored_summary =
@@ -2315,7 +2315,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -2330,7 +2330,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -2436,7 +2436,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -2453,7 +2453,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -2570,7 +2570,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -2582,13 +2582,13 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -2662,7 +2662,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -2673,7 +2673,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -2751,12 +2751,12 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"metadata" => %{"completion_fraction" => -0.25}}
            } = Enum.find(invalid_inputs, &(&1["activity_id"] == "obs_undercomplete"))
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
     assert Enum.any?(review["rows"], fn row ->
@@ -2765,9 +2765,9 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                get_in(row, ["source_activity", "completed_fraction"]) == 1.4
            end)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     assert Enum.any?(manifest["rows"], fn row ->
@@ -2832,7 +2832,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"metadata" => %{"received_data_mb" => "unknown"}}
            } = Enum.find(invalid_inputs, &(&1["activity_id"] == "obs_bad_received"))
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -2989,7 +2989,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3081,7 +3081,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3156,7 +3156,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3237,7 +3237,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"command_result" => "accepted"}
            } = hd(report["invalid_activity_inputs"])
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3314,7 +3314,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = report["projected_resources"]
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3374,7 +3374,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"activity_type" => ""}
            } = hd(report["invalid_activity_inputs"])
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3469,7 +3469,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "source_activity" => %{"capacity_pack_capacity_fraction" => 1.25}
            } = Enum.find(invalid_inputs, &(&1["activity_id"] == "bad_pack_fraction_downlink"))
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3579,7 +3579,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                &(&1["activity_id"] == "invalid_overlap_allocation_capacity")
              )
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3648,7 +3648,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3779,7 +3779,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     flow_summary = ResourceProjection.flow_summary(report)
@@ -3795,7 +3795,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = flow_summary
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
   end
 
@@ -3923,7 +3923,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     flow_summary = ResourceProjection.flow_summary(report)
@@ -3942,7 +3942,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = flow_summary
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
   end
 
@@ -4091,7 +4091,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     flow_summary = ResourceProjection.flow_summary(report)
@@ -4110,7 +4110,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = flow_summary
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
   end
 
@@ -4243,7 +4243,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     flow_summary = ResourceProjection.flow_summary(report)
@@ -4270,7 +4270,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = flow_summary
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -4294,10 +4294,10 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -4318,7 +4318,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = manifest["rows"]
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -4398,7 +4398,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     flow_summary = ResourceProjection.flow_summary(report)
@@ -4431,7 +4431,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = flow_summary
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_summary)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -4449,7 +4449,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_resource_projection_report(report)
+    manifest = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -4521,7 +4521,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert "projected downlink capacity exceeds stored data by 55.0 MB" in warnings
     assert report_warnings == Enum.sort(warnings)
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4584,7 +4584,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4665,7 +4665,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4713,7 +4713,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4866,7 +4866,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                "resource_pressure_types" => ["downlink_shortfall", "storage_overflow"],
                "approval_status" => "blocked_by_policy",
                "policy_decision" => %{
-                 "schema_contract" => "policy_decision.v1",
+                 "schema_contract" => "policy_decision.v2",
                  "policy_bundle_id" => "conservative_ops_v1",
                  "classification" => "blocked_by_policy",
                  "approval_requirement_count" => 0
@@ -4878,7 +4878,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
 
     assert [
              %{
-               "schema_contract" => "approval_requirement.v1",
+               "schema_contract" => "approval_requirement.v2",
                "id" => "approval:resource_projection:leo_1:downlink_shortfall",
                "activity_id" => "resource_projection:leo_1",
                "activity_type" => "resource_projection",
@@ -4898,7 +4898,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                }
              },
              %{
-               "schema_contract" => "approval_requirement.v1",
+               "schema_contract" => "approval_requirement.v2",
                "id" => "approval:resource_projection:leo_1:storage_overflow",
                "activity_id" => "resource_projection:leo_1",
                "activity_type" => "resource_projection",
@@ -4931,7 +4931,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
                  &1["risk_type"] == "downlink_shortfall")
            )
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_resource_projection_report(report)
@@ -4943,7 +4943,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              }
            ] = review["rows"]
 
-    import = CadenceImport.from_resource_projection_report(report)
+    import = HandoffManifest.from_resource_projection_report(report)
 
     assert [
              %{
@@ -5030,8 +5030,8 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     flow_report = ResourceProjection.flow_report(activities, summaries, source: "flow_test")
 
     assert %{
-             "schema_contract" => "resource_projection_flow_summary.v1",
-             "schema_version" => 1,
+             "schema_contract" => "resource_projection_flow_summary.v2",
+             "schema_version" => 2,
              "model" => "artifact_only_selected_activity_resource_flow_summary",
              "source" => "flow_test",
              "activity_count" => 2,
@@ -5196,18 +5196,18 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert OrbitalDynamics.resource_projection_flow_summary(flow_report) == flow_report
 
     assert ResourceProjection.flow_summary(%{
-             schema_contract: "resource_projection_flow_summary.v1",
+             schema_contract: "resource_projection_flow_summary.v2",
              model: "artifact_only_selected_activity_resource_flow_summary",
              source: "atom_keyed_fixture",
              activity_resource_flow: []
            }) == %{
-             "schema_contract" => "resource_projection_flow_summary.v1",
+             "schema_contract" => "resource_projection_flow_summary.v2",
              "model" => "artifact_only_selected_activity_resource_flow_summary",
              "source" => "atom_keyed_fixture",
              "activity_resource_flow" => []
            }
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(flow_report)
 
     stale_subsystem_contract =
@@ -5613,7 +5613,7 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
              "activity_resource_flow" => []
            } = invalid_report
 
-    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_flow_summary.v2"}} =
              Schema.validate_artifact(invalid_report)
   end
 end

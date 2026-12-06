@@ -31,7 +31,7 @@ Status: **implemented**.
   - clean numeric-string resource quantities and margins;
   - nested `spacecraft` / `satellite` identity aliases advertised through `ResourceSummary.capabilities/0` stable-identity metadata, with capability row semantics also naming provenance aliases and activity-type constraint lists, plus availability aliases/status tokens, degraded aliases, and margin aliases;
   - JSON-style availability booleans normalized into typed artifact fields.
-- `ResourceSummary.roll_forward/3` and `OrbitalDynamics.resource_summary_roll_forward/3` expose a ResourceSummary-centered convenience facade over the schema-validated `ResourceProjection.flow_report/3` model, returning compact selected-activity storage/downlink/battery flow evidence without schedule mutation, subsystem simulation, realized-state reconciliation, or Cadence import authority. Station-calendar pressure routing preserves provider IDs, provider-entry IDs, directions, and capacity fractions for review queues. Battery flow evidence is derived only from declared activity energy consumption/generation and externally supplied resource summaries; `ResourceSummary.capabilities/0` advertises this thin selected-activity projection boundary separately from unsupported continuous subsystem propagation.
+- `ResourceSummary.roll_forward/3` and `OrbitalDynamics.resource_summary_roll_forward/3` expose a ResourceSummary-centered convenience facade over the schema-validated `ResourceProjection.flow_report/3` model, returning compact selected-activity storage/downlink/battery flow evidence without schedule mutation, subsystem simulation, realized-state reconciliation, or scheduler handoff authority. Station-calendar pressure routing preserves provider IDs, provider-entry IDs, directions, and capacity fractions for review queues. Battery flow evidence is derived only from declared activity energy consumption/generation and externally supplied resource summaries; `ResourceSummary.capabilities/0` advertises this thin selected-activity projection boundary separately from unsupported continuous subsystem propagation.
 - ResourceSummary roll-forward capability metadata now also advertises the
   row-derived pressure direction and capacity-fraction maps exposed by compact
   flow summaries, so callers using the ResourceSummary facade can rely on the
@@ -86,38 +86,38 @@ Status: **implemented**.
 
 ### Resource candidate filtering (`ResourceFilter`)
 
-- `ResourceFilter` plus the public facades `OrbitalDynamics.filter_resource_candidates/3` and `OrbitalDynamics.resource_filter_report/3` apply the same deterministic resource-summary availability/margin suppression model to standalone candidate lists. Existing `resource_filter_report.v1` artifacts are accepted as idempotent handoff inputs when adapters already hold the suppression report.
-- `ResourceFilter.summary/1`/`3` and `OrbitalDynamics.resource_filter_summary/1`/`3` expose a compact artifact-only suppression summary over `resource_filter_report.v1`, including exact ResourceFilter `model_limits`, suppressed candidate IDs, suppression reason and resource-blocking-dimension counts, source-quality/trust-boundary routing maps, invalid input IDs, duplicate suppression counts, review rows, and explicit no-schedule-mutation/no-resource-propagation assumptions. Existing `resource_filter_summary.v1` artifacts are accepted as idempotent handoff inputs for compact-review adapters that already hold the summary. The schema export pins the artifact-only summary model and exact capability limits used by runtime validation. CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `resource_filter_summary.v1` handoffs as compact resource-filter provenance, preserving the summary contract, review rows, invalid resource-summary inputs, suppression routing, source paths, and trust boundaries without rerunning resource filtering.
+- `ResourceFilter` plus the public facades `OrbitalDynamics.filter_resource_candidates/3` and `OrbitalDynamics.resource_filter_report/3` apply the same deterministic resource-summary availability/margin suppression model to standalone candidate lists. Existing `resource_filter_report.v2` artifacts are accepted as idempotent handoff inputs when adapters already hold the suppression report.
+- `ResourceFilter.summary/1`/`3` and `OrbitalDynamics.resource_filter_summary/1`/`3` expose a compact artifact-only suppression summary over `resource_filter_report.v2`, including exact ResourceFilter `model_limits`, suppressed candidate IDs, suppression reason and resource-blocking-dimension counts, source-quality/trust-boundary routing maps, invalid input IDs, duplicate suppression counts, review rows, and explicit no-schedule-mutation/no-resource-propagation assumptions. Existing `resource_filter_summary.v2` artifacts are accepted as idempotent handoff inputs for compact-review adapters that already hold the summary. The schema export pins the artifact-only summary model and exact capability limits used by runtime validation. CandidateRefresh accepts direct, accepted-state, mission-state, and result-artifact-wrapped `resource_filter_summary.v2` handoffs as compact resource-filter provenance, preserving the summary contract, review rows, invalid resource-summary inputs, suppression routing, source paths, and trust boundaries without rerunning resource filtering.
 - **Scoping** — single spacecraft-specific summaries are scoped to matching spacecraft or scenario IDs, retaining wildcard behavior only for ID-less single summaries.
 - **Optional approval-policy evidence** — for payload/degraded-resource blockers; antenna-unavailable contact/tracking/command/uplink/health-check blockers; and margin-pressure suppressions.
 - **Availability normalization** — normalizes `payload_available?`, `antenna_available?`, `spacecraft_available?`, `spacecraft_availability`, payload/antenna/spacecraft status aliases, and provider-style availability status words before suppression.
 - **Activity-type constraints** — accepts explicit `suppressed_activity_types` and `incompatible_activity_types` declarations from atoms, strings, comma-separated strings, or typed maps before suppressing matching observation, contact, command/uplink, tracking, and health-check candidates as activity-type resource blockers. This includes provider activity-direction aliases such as `commands`, `sband_command`, `downlinking`, `dl`, and `tracking_pass` before those summary rows feed ResourceFilter or ResourceProjection, with schema-visible activity-type risk and blocking-dimension evidence.
 - `ResourceSummary.capabilities/0` advertises the same resource availability aliases plus accepted true/false status tokens used by the normalizer.
-- **Reservation/station-calendar passthrough** — preserves station reservation identity, owner/status, and `station_reservation_match_status` through resource-filter approval, review, and Cadence-import rows when candidate context supplies it, and flattens station-calendar entry identity from nested provider source evidence on suppressed rows, approval context, review rows, and import rows.
+- **Reservation/station-calendar passthrough** — preserves station reservation identity, owner/status, and `station_reservation_match_status` through resource-filter approval, review, and scheduler-handoff rows when candidate context supplies it, and flattens station-calendar entry identity from nested provider source evidence on suppressed rows, approval context, review rows, and import rows.
 
 ### Resource risk evidence and invalid-input preservation
 
-- Availability suppressions carry explicit resource risk indicators into `policy_decision.v1` evidence with suppressed-row spacecraft, scenario, station, target, and direction scope, while every suppressed row carries a deterministic resource blocking dimension for operator triage even without policy classification.
+- Availability suppressions carry explicit resource risk indicators into `policy_decision.v2` evidence with suppressed-row spacecraft, scenario, station, target, and direction scope, while every suppressed row carries a deterministic resource blocking dimension for operator triage even without policy classification.
 - Malformed map candidates are preserved as invalid resource-filter review/import rows instead of clamping malformed feedback confidence into suppression, review, or import evidence, when they:
   - are missing stable identity;
   - carry malformed stable-ID candidate/scenario/spacecraft/station/target/source-window identity;
   - declare out-of-range contact/command success factors; or
   - are missing a usable activity kind.
-- For those preserved rows, schema-facing fields are sanitized, provider station-calendar entry evidence is preserved when supplied, and optional `policy_decision.v1` evidence comes from the degraded-payload guard invalid resource-filter input rules instead of leaking through as kept candidates or weak suppressed rows.
+- For those preserved rows, schema-facing fields are sanitized, provider station-calendar entry evidence is preserved when supplied, and optional `policy_decision.v2` evidence comes from the degraded-payload guard invalid resource-filter input rules instead of leaking through as kept candidates or weak suppressed rows.
 
-### `resource_filter_report.v1` model limits and counts
+### `resource_filter_report.v2` model limits and counts
 
 - Emits schema-visible `model_limits` from `ResourceFilter.capabilities/0` with executable validation and JSON Schema export constants against the same capability metadata, including:
   - resource availability alias/status-token and degraded-alias metadata;
   - capability row semantics for availability suppression, margin-policy suppression, source-quality and trust-boundary count maps, station-context passthrough, invalid input review rows, candidate stable identity fields, station-calendar ID-list fields;
   - resource-margin aliases such as `storage_capacity_margin`, `downlink_capacity_margin`, and `battery_soc` before policy suppression, with `battery_soc` also feeding `power_margin` when no explicit power margin is supplied.
-- `resource_filter_report.v1` carries optional capability-derived assumptions for policy fields, availability aliases and status tokens, degraded and margin aliases, provider/station direction aliases, provider result-map value keys, candidate identity fields, station-calendar ID-list fields, suppression reasons, and review statuses. Executable validation rejects stale present values while preserving older reports that omit the additive capability fields.
+- `resource_filter_report.v2` carries optional capability-derived assumptions for policy fields, availability aliases and status tokens, degraded and margin aliases, provider/station direction aliases, provider result-map value keys, candidate identity fields, station-calendar ID-list fields, suppression reasons, and review statuses. Executable validation rejects stale present values while preserving older reports that omit the additive capability fields.
 - Its input-summary and suppressed-resource count maps are schema-exported non-negative integer count maps, and executable validation rejects negative values before adapters consume the report.
 
-### `contact_filter_report.v1` model limits and counts
+### `contact_filter_report.v2` model limits and counts
 
 - Emits schema-visible `model_limits` from `ContactFilter.capabilities/0`, with executable validation checking those limits against the same capability metadata, so its ground-network, provider-reservation, schedule-mutation, and link-budget limits are inspectable without assumptions prose.
-- Exposes row-derived `station_reservation_match_status_counts` so Cadence-facing adapters can route reserved-station matches and overlaps without scanning suppressed rows.
+- Exposes row-derived `station_reservation_match_status_counts` so scheduler-facing adapters can route reserved-station matches and overlaps without scanning suppressed rows.
 
 ### Ambiguity handling in contact and resource suppression
 
@@ -129,15 +129,15 @@ Status: **implemented**.
   - native downlink, tracking, command, uplink, and health-check rows;
   - direction-bearing `planned_contact` or provider `contact` rows, including `station_id`-only provider rows and nested `station` / `ground_station` identity objects;
   - provider-shaped station/time rows that omit explicit type or direction, plus direction-only command/uplink/health-check station windows.
-- Command/uplink suppressions are lifted as `command_review` requirements and health-check suppressions as `health_check_review` requirements onto operator-review and Cadence import rows for adapter routing.
+- Command/uplink suppressions are lifted as `command_review` requirements and health-check suppressions as `health_check_review` requirements onto operator-review and scheduler handoff rows for adapter routing.
 - Command/uplink contacts are left out of downlink-margin suppression, and command-result rows without command type/direction are kept review-gated.
 - **Duplicate-ID disambiguation** — contact-filter suppressed rows disambiguate duplicate suppressed candidate IDs with deterministic suffixes while preserving the original candidate ID as `base_candidate_id`.
-- Contact-filter suppressed rows also preserve station-calendar overlap, reservation-list, and ambiguous-entry metadata plus schema-safe provider result labels, contact/command success flags, feedback confidence factors, and source labels through approval-policy context, operator-review rows, and Cadence-import rows without creating new suppressions from valid feedback alone. Out-of-range contact/command feedback confidence is review-gated as invalid contact input instead of being clamped into policy, review, or import evidence.
+- Contact-filter suppressed rows also preserve station-calendar overlap, reservation-list, and ambiguous-entry metadata plus schema-safe provider result labels, contact/command success flags, feedback confidence factors, and source labels through approval-policy context, operator-review rows, and scheduler-handoff rows without creating new suppressions from valid feedback alone. Out-of-range contact/command feedback confidence is review-gated as invalid contact input instead of being clamped into policy, review, or import evidence.
 
 ### Resource-filter suppressed-row handling
 
 - Uses the same deterministic duplicate-ID disambiguation so review/import artifacts do not collapse separate resource suppressions with the same source candidate ID.
-- Resource-filter suppressed downlink/contact rows preserve schema-safe provider result labels, contact/command success flags, feedback confidence factors, command results, and source labels through approval-policy context, operator-review rows, and Cadence-import rows without turning feedback evidence into a new resource suppression. `ResourceFilter.capabilities/0` exposes the provider-result map keys used to derive those schema-safe result labels.
+- Resource-filter suppressed downlink/contact rows preserve schema-safe provider result labels, contact/command success flags, feedback confidence factors, command results, and source labels through approval-policy context, operator-review rows, and scheduler-handoff rows without turning feedback evidence into a new resource suppression. `ResourceFilter.capabilities/0` exposes the provider-result map keys used to derive those schema-safe result labels.
 - Resource-filter reports keep input-summary source-quality and trust-boundary counts distinct from row-derived `suppressed_resource_source_quality_counts` and `suppressed_resource_trust_boundary_status_counts`, while invalid external resource summaries are preserved as `invalid_resource_summary_input` review evidence and excluded from suppression decisions (including explicit storage or battery derived margins that contradict supplied capacity/used evidence).
 
 ### Cross-checking validation
@@ -163,12 +163,12 @@ Status: **implemented**.
 - V3 branch ground-station outage/reservation/capacity events accept `station_id` as an alias for `ground_station_id` in branch-local refresh filters, capacity adjustments, and risk explanations.
 - Downlink completion and collection-latency objectives preserve that station alias plus nested `spacecraft` / `satellite` selector identity through derived gap events and candidate matching.
 
-### `candidate_refresh.v1` and station inputs
+### `candidate_refresh.v2` and station inputs
 
-- Standalone `candidate_refresh.v1` turns station-scoped collection-latency objectives into the same required-downlink demand fields, score terms, throughput-model context, and activity context used by explicit downlink-completion objectives, including the campaign-compatible `required_throughput_mb`, `required_volume_mb`, and `min_downlink_mb` demand aliases.
+- Standalone `candidate_refresh.v2` turns station-scoped collection-latency objectives into the same required-downlink demand fields, score terms, throughput-model context, and activity context used by explicit downlink-completion objectives, including the campaign-compatible `required_throughput_mb`, `required_volume_mb`, and `min_downlink_mb` demand aliases.
 - Declared `ground_network` rows that use `station_id` feed standalone contact filtering, candidate-refresh station capacity/availability annotations, and V3 mission-state derived branch generation instead of being treated as unrelated stations.
 - Candidate refresh treats provider `capacity_percent` / `station_capacity_percent` aliases and nested throughput/capacity/activity context as station-capacity evidence before scoring generated downlinks.
-- `study_manifest.v1` exposes the same alias for campaign and candidate-refresh ground-network inputs while normalizing campaign entries into canonical `ground_station_id` metadata.
+- `study_manifest.v2` exposes the same alias for campaign and candidate-refresh ground-network inputs while normalizing campaign entries into canonical `ground_station_id` metadata.
 - Mission-plan contact activities in study manifests accept `station_id` for downlink, tracking, command, and planned-contact station context while preserving canonical activity metadata.
 
 ### Candidate-refresh fallbacks from mission/accepted state
@@ -180,18 +180,18 @@ Status: **implemented**.
 
 ### Feedback-derived constraints and prior activities
 
-- Operational feedback resource-availability overrides can add summary-level `suppressed_activity_types` and `incompatible_activity_types` constraints before refresh filtering, so branch-local resource restrictions derived from feedback suppress matching refreshed candidates through the same `resource_summary.v1` and `resource_filter_report.v1` evidence path as explicit resource summaries.
+- Operational feedback resource-availability overrides can add summary-level `suppressed_activity_types` and `incompatible_activity_types` constraints before refresh filtering, so branch-local resource restrictions derived from feedback suppress matching refreshed candidates through the same `resource_summary.v1` and `resource_filter_report.v2` evidence path as explicit resource summaries.
 - Candidate-refresh manifest `prior_candidate_activities` expose provider-shaped `station_id`, nested `station` / `ground_station` identity objects, and direction fields — including provider direction aliases and direction-only command/uplink/tracking/health-check station windows with station and time context — so stale prior contact rows can use the same semantic diff path as runtime refresh requests.
 
-### `candidate_refresh.v1` resource emission and replay provenance
+### `candidate_refresh.v2` resource emission and replay provenance
 
-- `candidate_refresh.v1` emits `resource_summary.v1` rows and a `resource_filter_report.v1` when resource summaries suppress unavailable payload candidates, antenna-unavailable downlink/tracking candidates, or configured fuel, power, storage, downlink, and externally supplied thermal margin thresholds.
+- `candidate_refresh.v2` emits `resource_summary.v1` rows and a `resource_filter_report.v2` when resource summaries suppress unavailable payload candidates, antenna-unavailable downlink/tracking candidates, or configured fuel, power, storage, downlink, and externally supplied thermal margin thresholds.
 - Replayed resource-projection and resource-filter margin feedback supersedes stale capacity/used derivation inputs on the affected summary, so reviewed storage-margin pressure still drives suppression instead of becoming an invalid resource-summary input (including resource source-quality counts for the input summaries).
-- Source `resource_projection_report.v1` artifacts — including rows replayed from operator-review packages and Cadence-import manifests — preserve projected resources and direction-scoped activity routing separately from invalid projection activity or summary inputs in candidate-refresh source-report provenance, so reviewed invalid projection evidence remains audit-visible without being replayed as resource feedback.
+- Source `resource_projection_report.v2` artifacts — including rows replayed from operator-review packages and scheduler-handoff manifests — preserve projected resources and direction-scoped activity routing separately from invalid projection activity or summary inputs in candidate-refresh source-report provenance, so reviewed invalid projection evidence remains audit-visible without being replayed as resource feedback.
 - Candidate-refresh storage/downlink pressure replay preserves all-contact plus selected/deferred capacity-pack station contact-ID maps, capacity-pack contact counts, per-status demand maps, status contact-ID maps, requirement-source counts/contact IDs, packed/deferred ID sets, reduced-capacity pack group counts/status/ID routing, all/selected/unused capacity-adjusted throughput row counts plus station/direction maps, and actual-throughput row-count pressure alongside resource-projection direction counts, activity-ID maps by direction, ground-station, source-window, station-calendar entry, provider ID, and provider-entry ID routing by pressure type, allowing branch-local station, access-window, direction, and provider-adapter pressure queues to inspect the composed replay summary without reopening activity-resource flow rows.
 - Candidate-refresh contact-intent replay now exposes a compact direction-routing map that groups contact count, contact IDs, capacity-pack contact IDs, and required-capacity fraction by direction, so branch-local downlink, command, tracking, and health-check refresh queues can route contact-intent pressure without reopening raw intent rows.
 - Candidate-refresh contact-allocation replay preserves provider-reservation request-ready, review-required, and no-request contact-ID maps by direction and by direction/ground station, letting branch-local station and direction queues separate downlink, command, tracking, and uplink reservation pressure without reopening provider request rows.
-- Source `resource_filter_report.v1` artifacts replayed from review/import handoffs likewise preserve invalid resource-summary inputs separately from suppressed candidates in candidate-refresh provenance, keeping invalid resource-state evidence review-visible without turning it into operational feedback.
+- Source `resource_filter_report.v2` artifacts replayed from review/import handoffs likewise preserve invalid resource-summary inputs separately from suppressed candidates in candidate-refresh provenance, keeping invalid resource-state evidence review-visible without turning it into operational feedback.
 - Candidate-refresh resource-filter replay preserves suppressed-candidate
   direction counts and candidate-ID maps by direction, so downlink, command,
   tracking, and health-check resource suppression pressure can be routed without
@@ -205,7 +205,7 @@ Status: **implemented**.
 
 ### V1 campaign resource projection
 
-- V1 campaign artifacts can project selected activities against campaign-manifest `resource_summaries` in `resource_projection_report.v1`, carrying:
+- V1 campaign artifacts can project selected activities against campaign-manifest `resource_summaries` in `resource_projection_report.v2`, carrying:
   - source-quality and declared-vs-missing trust-boundary status onto each projection row;
   - non-negative scalar resource/activity counters;
   - top-level row-derived `resource_source_quality_counts` and trust-boundary status counts;
@@ -226,7 +226,7 @@ Status: **implemented**.
 
 ### Compact resource-flow summaries
 
-- Compact resource-flow summaries can be derived either directly from selected activities plus `resource_summary.v1` rows or from an existing `resource_projection_report.v1`, so adapters can inspect storage/downlink roll-forward, projected remaining storage/downlink capacity, pressure evidence, and row-derived actual-vs-planned data-volume variance without reopening original planner inputs.
+- Compact resource-flow summaries can be derived either directly from selected activities plus `resource_summary.v1` rows or from an existing `resource_projection_report.v2`, so adapters can inspect storage/downlink roll-forward, projected remaining storage/downlink capacity, pressure evidence, and row-derived actual-vs-planned data-volume variance without reopening original planner inputs.
 
 ### Invalid external summaries in projection
 
@@ -236,7 +236,7 @@ Status: **implemented**.
 
 ### Resource-pressure approval and provider-calendar direction context
 
-- Projected storage overflow and downlink shortfall rows preserve typed `review_resource_projection` approval requirements plus deterministic resource-pressure status/type context when an approval policy is supplied, including the first pressure activity's contact direction, ground station, station-calendar entry, provider ID, provider-entry ID, and normalized `station_calendar_directions`, so resource-pressure policy matches, review rows, and Cadence import rows can route provider-calendar direction evidence without reopening nested flow rows.
+- Projected storage overflow and downlink shortfall rows preserve typed `review_resource_projection` approval requirements plus deterministic resource-pressure status/type context when an approval policy is supplied, including the first pressure activity's contact direction, ground station, station-calendar entry, provider ID, provider-entry ID, and normalized `station_calendar_directions`, so resource-pressure policy matches, review rows, and scheduler handoff rows can route provider-calendar direction evidence without reopening nested flow rows.
 - Source station-calendar entry/overlap capacity fractions, provider
   `capacity_pack_capacity_fraction`, and provider `capacity_percent` /
   `station_capacity_percent` aliases feed the effective downlink roll-forward,
@@ -246,8 +246,8 @@ Status: **implemented**.
 
 ### `ResourceProjection` and flow artifacts
 
-- `ResourceProjection` plus the public facade `OrbitalDynamics.resource_projection_report/3` expose the same thin storage/downlink projection model for standalone selected-activity lists. Existing `resource_projection_report.v1` artifacts are accepted as idempotent handoff inputs when adapters already hold the full projection report.
-- `ResourceProjection.flow_report/3`, `ResourceProjection.flow_summary/1`, `OrbitalDynamics.resource_projection_flow_report/3`, and `OrbitalDynamics.resource_projection_flow_summary/1` provide a compact schema-validated `resource_projection_flow_summary.v1` selected-activity flow artifact derived from a new or existing projection. Existing `resource_projection_flow_summary.v1` artifacts are accepted as idempotent handoff inputs so adapters that already hold compact flow evidence do not need to reopen full projection rows, including:
+- `ResourceProjection` plus the public facade `OrbitalDynamics.resource_projection_report/3` expose the same thin storage/downlink projection model for standalone selected-activity lists. Existing `resource_projection_report.v2` artifacts are accepted as idempotent handoff inputs when adapters already hold the full projection report.
+- `ResourceProjection.flow_report/3`, `ResourceProjection.flow_summary/1`, `OrbitalDynamics.resource_projection_flow_report/3`, and `OrbitalDynamics.resource_projection_flow_summary/1` provide a compact schema-validated `resource_projection_flow_summary.v2` selected-activity flow artifact derived from a new or existing projection. Existing `resource_projection_flow_summary.v2` artifacts are accepted as idempotent handoff inputs so adapters that already hold compact flow evidence do not need to reopen full projection rows, including:
   - row-derived storage/downlink/battery pressure evidence;
   - flattened `activity_resource_flow` rows;
   - resource-pressure type counts;
@@ -275,16 +275,16 @@ Status: **implemented**.
   battery and storage record IDs behind the selected-activity flow assumptions,
   so discovery clients can link flow evidence to declarative model contracts
   without treating the roll-forward as propagated subsystem state.
-- Generated `resource_projection_report.v1` artifacts and derived
-  `resource_projection_flow_summary.v1` artifacts also carry those exact
+- Generated `resource_projection_report.v2` artifacts and derived
+  `resource_projection_flow_summary.v2` artifacts also carry those exact
   subsystem capability contract/ID assumptions, and runtime validation rejects
   stale assumption values when adapters provide them, while keeping the fields
   additive for older artifacts.
-- V1 `campaign_plan.v1` artifacts attach that compact flow summary whenever
+- V1 `campaign_plan.v2` artifacts attach that compact flow summary whenever
   selected-activity resource projection is available, letting campaign-level
   review/import queues route storage, downlink, ignored-activity, and pressure
   evidence without reopening full projection rows or mutating schedules.
-- Capability metadata advertises the report and flow-summary public facades plus operator-review/Cadence-import handoff artifact contracts and `resource_projection_review` / `review_resource_projection` action names, plus:
+- Capability metadata advertises the report and flow-summary public facades plus operator-review/scheduler-handoff handoff artifact contracts and `resource_projection_review` / `review_resource_projection` action names, plus:
   - resource availability alias/status-token metadata;
   - degraded-alias metadata;
   - station/source station-calendar and contact-allocation capacity
@@ -315,12 +315,12 @@ Status: **implemented**.
     `metadata` variants) consumed before battery state projection;
   - the activity stable-identity fields used for invalid-input review.
 - Carries consumed/generated/net battery-energy aggregates and peak battery overuse through schema-visible, executable-validated handoff rows, plus declared collection-to-delivery latency evidence with planned/actual latency values, latency margin/status, aggregate latency review counts, late activity routing, and a declared-timestamp-only latency-model assumption.
-- Carries projected remaining storage/downlink capacity through operator-review and Cadence-import rows, and preserves the flow-summary total/minimum remaining-capacity context alongside source flow-summary evidence.
+- Carries projected remaining storage/downlink capacity through operator-review and scheduler-handoff rows, and preserves the flow-summary total/minimum remaining-capacity context alongside source flow-summary evidence.
 - **Scoping** — single spacecraft-specific summaries are scoped to matching spacecraft or scenario IDs while retaining wildcard behavior only for ID-less single summaries, with wildcard rows using stable `all_spacecraft` identifiers and mixed wildcard/scoped summary inputs routed to invalid-summary review instead of emitting a competing `unscoped_resource_summary` projection row.
 
 ### Maneuver-review artifact boundary
 
-- `maneuver_review_report.v1` exposes its artifact-only no-command-execution and
+- `maneuver_review_report.v2` exposes its artifact-only no-command-execution and
   no-schedule-mutation model limits as an exact runtime and JSON Schema export
   boundary, so maneuver review handoffs cannot rely on stale free-form
   assumptions when routing finite-burn or execution-uncertainty review evidence.
@@ -351,13 +351,13 @@ data-volume evidence, and declared battery-energy roll-forward evidence.
 - Malformed declared storage/downlink/battery resource estimate strings are likewise review-gated instead of being projected as zero-effect evidence.
 - Externally supplied negative `thermal_margin_c` is promoted to planning-grade thermal resource pressure through policy/review/import handoffs **without thermal propagation**.
 - Actual/planned completion ratios remain visible as ratios.
-- Preserves station-calendar entry/direction context on the flow row that first creates resource pressure, including provider and provider-entry identity when the pressure came from provider-calendar context, plus the effective station capacity fraction used for reduced-capacity downlink relief. The first-pressure source-window identity remains visible in strategy tradeoff, risk, operator-review, and Cadence-import rows without reopening nested flow evidence.
+- Preserves station-calendar entry/direction context on the flow row that first creates resource pressure, including provider and provider-entry identity when the pressure came from provider-calendar context, plus the effective station capacity fraction used for reduced-capacity downlink relief. The first-pressure source-window identity remains visible in strategy tradeoff, risk, operator-review, and scheduler-handoff rows without reopening nested flow evidence.
 
 ### Availability pressure rows
 
 - Summaries that declare `spacecraft_available: false`, `spacecraft_available?`, `spacecraft_availability`, or `spacecraft_status`/provider-style unavailable status words become `spacecraft_unavailable` resource pressure rows with selected activity effects ignored at zero storage/downlink impact.
 - Payload/antenna availability status aliases likewise zero out affected observation/contact effects as resource-availability pressure.
-- Explicit summary-level `suppressed_activity_types` and `incompatible_activity_types` declarations zero out matching selected activity effects as resource-availability pressure, with flow-row, projection-row, policy-review, operator-review, and Cadence-import preservation of the declared activity-type lists and ignored-effect reasons.
+- Explicit summary-level `suppressed_activity_types` and `incompatible_activity_types` declarations zero out matching selected activity effects as resource-availability pressure, with flow-row, projection-row, policy-review, operator-review, and scheduler-handoff preservation of the declared activity-type lists and ignored-effect reasons.
 - First-pressure activity context, policy-review classification, and review/import preservation of the spacecraft, payload, and antenna availability evidence are retained.
 
 ### Invalid resource-projection inputs
@@ -368,7 +368,7 @@ data-volume evidence, and declared battery-energy roll-forward evidence.
   - missing activity type;
   - declaring malformed station-capacity evidence; or
   - declaring malformed or negative storage, throughput, or battery energy quantities.
-- Those invalid activity and resource-summary rows can carry approval-policy evidence through operator-review and Cadence-import handoffs.
+- Those invalid activity and resource-summary rows can carry approval-policy evidence through operator-review and scheduler-handoff handoffs.
 - Executable validation cross-checks resource-projection invalid-input counts, valid-input counts, and invalid activity IDs against those preserved invalid-input rows, while also validating projected-resource activity/observation/downlink counters as non-negative integers and deriving input resource-summary counts and top-level warnings from `projected_resources`.
 
 ### Provider-shaped downlink rows and direction aliases
@@ -378,19 +378,19 @@ data-volume evidence, and declared battery-energy roll-forward evidence.
 
 ### Projection policy classification
 
-- Resource projection rows can optionally carry `policy_decision.v1` evidence for projected storage overflow, downlink shortfall, or battery depletion, and V1/V2/V3 planner embedded resource projections pass their approval policy into that row-level classification.
-- Operator-review and Cadence-import rows lift the effective/ignored activity counts and ignored activity IDs so terminal or rejected zero-effect activities remain visible without unpacking the nested resource flow. Flow summaries also expose ignored activity reason counts and IDs by ignored-effect reason for review/import triage.
+- Resource projection rows can optionally carry `policy_decision.v2` evidence for projected storage overflow, downlink shortfall, or battery depletion, and V1/V2/V3 planner embedded resource projections pass their approval policy into that row-level classification.
+- Operator-review and scheduler-handoff rows lift the effective/ignored activity counts and ignored activity IDs so terminal or rejected zero-effect activities remain visible without unpacking the nested resource flow. Flow summaries also expose ignored activity reason counts and IDs by ignored-effect reason for review/import triage.
 - Executable validation cross-checks resource-pressure status/type fields plus first-pressure activity pointers against projected overflow/shortfall/battery-depletion fields and `activity_resource_flow` while rejecting duplicate nested flow activity IDs.
 
 ### Planner integration (V1/V2/V3)
 
-- V1 campaign planning applies the same thin resource summary availability/margin filter before ranking, emitting `resource_filter_report.v1` with source-quality and trust-boundary status counts when summaries are supplied and preserving campaign approval-policy evidence on suppressed resource rows.
+- V1 campaign planning applies the same thin resource summary availability/margin filter before ranking, emitting `resource_filter_report.v2` with source-quality and trust-boundary status counts when summaries are supplied and preserving campaign approval-policy evidence on suppressed resource rows.
 - V2 repair and V3 branch repair preserve source resource summaries and source
   resource-filter reports from candidate-refresh artifacts. V2 declares its
   optional `source_resource_summaries` array with direct `resource_summary.v1`
   item-contract evidence in the generated schema and runs the standalone row
   validator before consuming those summaries.
-- V3 branch products emit `resource_projection_report.v1` when branch repair has source resource summaries.
+- V3 branch products emit `resource_projection_report.v2` when branch repair has source resource summaries.
 - Resource projection roll-forward is status-aware, preserving terminal or approval-rejected activities in the flow audit while assigning them zero projected resource effect, preserving approval rejection as the ignored reason even when the activity is also terminal. The same flow rows preserve planned/actual data-volume and completion-fraction evidence without using realized feedback to reconcile projected resource state, and compact summaries derive actual-volume evidence counts, total actual volume, total data-volume delta, and under/over/exact activity ID routing from those rows for audit-only review.
 - Capacity-only downlink resource summaries do not synthesize branch-level low-downlink risk for observation-only missions without a declared downlink-completion requirement.
 
@@ -450,9 +450,9 @@ Status: **partial**.
 
 ### Resource-filter unavailable/ambiguous handling
 
-- Resource-filter reports treat explicit, refresh-feedback, and branch-generated spacecraft-level unavailable summaries as `spacecraft_unavailable` suppressions with `spacecraft_health` blocking evidence carried through operator-review and Cadence-import rows.
-- Duplicate valid resource summaries for the same spacecraft or wildcard scope become explicit `ambiguous_resource_summary` suppression rows for matching candidates instead of letting source order choose a hidden resource state, preserving the source summary rows and quality/trust-status sets through operator-review, Cadence-import, and candidate-refresh handoffs.
-- Resource suppressions preserve externally supplied battery capacity, energy-used, state-of-charge, thermal margin, and spacecraft mode through resource-filter rows, approval-policy activity context, contact-allocation rows, operator-review rows, and Cadence-import handoff, and kept candidates are annotated with the source resource summary that made the resource check pass, with contact allocation advertising thermal-margin evidence preservation as an executable row semantic.
+- Resource-filter reports treat explicit, refresh-feedback, and branch-generated spacecraft-level unavailable summaries as `spacecraft_unavailable` suppressions with `spacecraft_health` blocking evidence carried through operator-review and scheduler-handoff rows.
+- Duplicate valid resource summaries for the same spacecraft or wildcard scope become explicit `ambiguous_resource_summary` suppression rows for matching candidates instead of letting source order choose a hidden resource state, preserving the source summary rows and quality/trust-status sets through operator-review, scheduler-handoff, and candidate-refresh handoffs.
+- Resource suppressions preserve externally supplied battery capacity, energy-used, state-of-charge, thermal margin, and spacecraft mode through resource-filter rows, approval-policy activity context, contact-allocation rows, operator-review rows, and scheduler-handoff handoff, and kept candidates are annotated with the source resource summary that made the resource check pass, with contact allocation advertising thermal-margin evidence preservation as an executable row semantic.
 
 ### Thermal-margin policy threshold
 

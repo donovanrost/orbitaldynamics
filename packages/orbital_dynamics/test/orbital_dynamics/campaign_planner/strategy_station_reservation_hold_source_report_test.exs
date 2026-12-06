@@ -15,9 +15,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
       reserved_by = "#{prefix}_calendar"
 
       %{
-        "schema_contract" => "station_reservation_hold_summary.v1",
+        "schema_contract" => "station_reservation_hold_summary.v2",
         "model" => "artifact_only_station_reservation_hold_summary",
-        "source_artifact_type" => "station_reservation_report.v1",
+        "source_artifact_type" => "station_reservation_report.v2",
         "source" => "station_calendar_report.reservation_evidence",
         "reservation_hold_count" => 1,
         "affected_contact_reservation_hold_count" => 1,
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
         ],
         "assumptions" => %{
           "execution_boundary" => "artifact_only_no_provider_reservation",
-          "source" => "station_reservation_report.v1",
+          "source" => "station_reservation_report.v2",
           "operator_authority" => "not_granted_by_summary"
         },
         "provenance" => %{
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
       |> Map.put("source_station_reservation_hold_summary", direct_summary)
       |> Map.put("station_reservation_hold_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "station_reservation_hold_summary" => Map.delete(wrapped_summary, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_station_reservation_hold_boundary"}
@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -160,9 +160,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
                "artifact_only_station_reservation_hold_summary" => 4
              },
              "source_summary_schema_contract_counts" => %{
-               "station_reservation_hold_summary.v1" => 4
+               "station_reservation_hold_summary.v2" => 4
              },
-             "source_artifact_type_counts" => %{"station_reservation_report.v1" => 4},
+             "source_artifact_type_counts" => %{"station_reservation_report.v2" => 4},
              "reservation_hold_count" => 4,
              "affected_contact_reservation_hold_count" => 4,
              "reservation_hold_review_status_counts" => %{"review_required" => 4},
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
                "station_calendar_mutation" => "not_performed_by_summary",
                "schedule_mutation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.station_reservation_replay_summary(candidate_source)
 
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
              "station_reservation_hold_count" => 1,
              "station_reservation_hold_ids" => ["direct_reservation_hold"],
              "station_reservation_hold_summary_source_artifact_type" =>
-               "station_reservation_report.v1",
+               "station_reservation_report.v2",
              "feedback_source" => "mission_state.source_station_reservation_hold_summary",
              "feedback_scope" => "station_calendar",
              "trust_boundary" => "direct_station_reservation_hold_row_boundary"
@@ -309,15 +309,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
              "direct_reservation_hold"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy ignores stale station-reservation hold summary aggregates when deriving pressure" do
     summary = %{
-      "schema_contract" => "station_reservation_hold_summary.v1",
+      "schema_contract" => "station_reservation_hold_summary.v2",
       "model" => "artifact_only_station_reservation_hold_summary",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "reservation_hold_count" => 99,
       "affected_contact_reservation_hold_count" => 99,
@@ -364,7 +364,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
       ],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation",
-        "source" => "station_reservation_report.v1",
+        "source" => "station_reservation_report.v2",
         "operator_authority" => "not_granted_by_summary"
       },
       "provenance" => %{"trust_boundary" => "stale_hold_summary_boundary"}
@@ -529,7 +529,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
                "station_reservation_hold_summary_source" =>
                  "station_calendar_report.reservation_evidence",
                "station_reservation_hold_summary_source_artifact_type" =>
-                 "station_reservation_report.v1",
+                 "station_reservation_report.v2",
                "station_reservation_hold_review_status" => "review_required",
                "station_reservation_hold_count" => 1,
                "station_reservation_hold_ids" => ["row_hold_id"],
@@ -562,7 +562,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
                "station_reservation_hold_summary_source" =>
                  "station_calendar_report.reservation_evidence",
                "station_reservation_hold_summary_source_artifact_type" =>
-                 "station_reservation_report.v1",
+                 "station_reservation_report.v2",
                "station_reservation_hold_review_status" => "review_required",
                "station_reservation_hold_count" => 1,
                "station_reservation_hold_ids" => ["row_provider_hold_id"],
@@ -608,12 +608,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldSourceRe
     assert_station_reservation_expiration_pressure_score_terms(hold_branch, artifact)
     assert_station_reservation_expiration_pressure_score_terms(provider_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

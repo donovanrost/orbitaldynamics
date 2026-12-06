@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidence.ProjectionSpec 
   )
 
   @direct_report_projection_fields ~w(
-    cadence_import_manifest
+    scheduler_handoff_manifest
     candidate_diff_report
     candidate_rejection_report
     candidate_refresh_request_source_report_summary
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CandidateRefresh.AcceptedStateEvidence.ProjectionSpec 
     schema_validation_batch_report
     schema_validation_report
     score_term_report
-    source_cadence_import_manifest
+    source_scheduler_handoff_manifest
     source_candidate_diff_report
     source_candidate_rejection_report
     source_command_window_report

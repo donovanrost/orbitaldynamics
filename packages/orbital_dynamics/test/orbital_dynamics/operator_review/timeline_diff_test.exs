@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
 
   test "builds review package from operator-relevant timeline diff rows" do
     report = %{
-      "schema_contract" => "timeline_diff_report.v1",
+      "schema_contract" => "timeline_diff_report.v2",
       "model" => "timeline_identity_activity_diff",
       "source" => "repair.activities",
       "source_activity_count" => 2,
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
     assert OrbitalDynamics.operator_review_package(atom_key_report) == package
 
     assert %{
-             "source_artifact_type" => "timeline_diff_report.v1",
+             "source_artifact_type" => "timeline_diff_report.v2",
              "source_artifact_id" => "repair.activities",
              "review_count" => 1,
              "timeline_diff_count" => 1
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
              }
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_timeline_diff =
@@ -240,7 +240,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
     assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_summary, :schema_contract)) ==
              package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_summary_ids =
@@ -305,13 +305,13 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
       "timeline_diff_summary" => direct_summary,
       "source_result_artifact" => [source_result_summary],
       "result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "timeline_diff_summary" => nested_summary
       }
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     diff_rows =
       Enum.filter(
@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
     assert length(diff_rows) == 9
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:diff_summary_result_handoff",
              "review_count" => 9,
              "timeline_diff_count" => 9,
@@ -373,10 +373,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
                ]) == 3)
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
       |> Map.put("source", "diff_summary_accepted_state")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:accepted_timeline_diff_summary_handoff",
       "accepted_planning_state" => %{
         "source_timeline_diff_summary" => summary
@@ -394,7 +394,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     diff_rows =
       Enum.filter(
@@ -405,7 +405,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
     assert length(diff_rows) == 3
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:accepted_timeline_diff_summary_handoff",
              "review_count" => 3,
              "timeline_diff_count" => 3,
@@ -467,10 +467,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
              }
            } = Enum.find(import_rows, &(&1["timeline_id"] == "timeline:cmd_lock"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -480,7 +480,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
       |> Map.put("source", "diff_summary_mission_state")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:mission_timeline_diff_summary_handoff",
       "mission_state" => %{
         "timeline_diff_summary" => summary
@@ -488,7 +488,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     diff_rows =
       Enum.filter(
@@ -499,7 +499,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
     assert length(diff_rows) == 3
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:mission_timeline_diff_summary_handoff",
              "review_count" => 3,
              "timeline_diff_count" => 3
@@ -544,10 +544,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDiffTest do
              }
            } = Enum.find(import["rows"], &(&1["timeline_id"] == "timeline:dl_removed"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 

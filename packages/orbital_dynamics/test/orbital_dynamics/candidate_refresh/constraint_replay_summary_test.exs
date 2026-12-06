@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
         "resource_mutation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_constraint_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
   test "constraint replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "constraint_report" =>
@@ -218,7 +218,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
   test "constraint source summary preserves non-identity rollups with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "constraint_report" => %{
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
   test "constraint source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "constraint_report" => %{
@@ -271,7 +271,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
   test "constraint source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "constraint_report" => %{
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
   test "constraint source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "constraint_report" => %{
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
   test "constraint replay summary treats routing maps as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "constraint_report" => %{
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ConstraintReplaySummaryTest do
 
   test "constraint replay preserves routing pressure with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "constraint_report" => %{

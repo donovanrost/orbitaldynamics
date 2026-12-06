@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
                "replay_scope" => "refresh_budget_source_report_provenance_only",
                "operator_authority" => "not_granted_by_refresh_budget_replay_summary",
                "import_approval" => "not_granted_by_refresh_budget_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary = CandidateRefresh.refresh_budget_replay_summary(refresh)
@@ -130,11 +130,11 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "quality_gate_report", %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "dropped_candidate_count" => 99,
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
 
   test "refresh budget replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "refresh_budget_report" =>
@@ -233,7 +233,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
 
   test "refresh budget source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "refresh_budget_report" => %{
@@ -261,7 +261,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
 
   test "refresh budget source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "refresh_budget_report" => %{
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
 
   test "refresh budget source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "refresh_budget_report" => %{
@@ -310,7 +310,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
 
   test "refresh budget replay treats reason maps and candidate IDs as budget pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "refresh_budget_report" => %{
@@ -356,7 +356,7 @@ defmodule OrbitalDynamics.CandidateRefresh.RefreshBudgetReplaySummaryTest do
 
   test "refresh budget replay treats preserved candidate-limit counts as budget pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "refresh_budget_report" => %{

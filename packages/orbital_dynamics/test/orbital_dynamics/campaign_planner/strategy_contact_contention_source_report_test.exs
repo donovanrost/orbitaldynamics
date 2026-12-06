@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionSourceReportT
   test "strategy carries mission-state contact-contention reports into branch refresh requests" do
     contention_report = fn prefix, trust_boundary, direction, station_id, action ->
       %{
-        "schema_contract" => "contact_contention_report.v1",
+        "schema_contract" => "contact_contention_report.v2",
         "model" => "single_station_interval_overlap",
         "input_contact_count" => 2,
         "conflicted_contact_count" => 2,
@@ -83,13 +83,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionSourceReportT
       |> Map.put("source_contact_contention_report", direct_report)
       |> Map.put("contact_contention_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "contact_contention_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_contact_contention_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_contact_contention_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_contact_contention_boundary"}
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionSourceReportT
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionSourceReportT
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "contact_contention_report.v1",
+             "contract" => "contact_contention_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 5,
              "source_report_paths" => replay_source_paths,
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactContentionSourceReportT
              "mission_state.source_result_artifact.contact_contention_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

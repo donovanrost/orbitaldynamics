@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceTimelineTra
 
   field :schema_contract, :string,
     required: true,
-    const: "timeline_transition_application_summary.v1"
+    const: "timeline_transition_application_summary.v2"
 
   field :model, :string,
     required: true,
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceTimelineTra
 
   field :source_artifact_type, :string,
     required: true,
-    const: "timeline_transition_application_report.v1"
+    const: "timeline_transition_application_report.v2"
 
   field :source, :string, required: true
   field :source_activity_count, :integer, required: true, min: 0

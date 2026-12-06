@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReadinessReport do
   @moduledoc false
 
   alias OrbitalDynamics.OperationalReadiness.AdapterBoundaryGate
-  alias OrbitalDynamics.OperationalReadiness.CadenceImportGate
+  alias OrbitalDynamics.OperationalReadiness.HandoffGate
   alias OrbitalDynamics.OperationalReadiness.GateSummary
   alias OrbitalDynamics.OperationalReadiness.MissionPolicyGate
   alias OrbitalDynamics.OperationalReadiness.OperatorReviewGate
@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.OperationalReadiness.ReadinessReport do
   alias OrbitalDynamics.OperationalReadiness.SourceContractGate
   alias OrbitalDynamics.CampaignEvidence.SourceIdentity
 
-  @schema_contract "operational_readiness_report.v1"
-  @schema_version 1
+  @schema_contract "operational_readiness_report.v2"
+  @schema_version 2
 
   def build(
         artifact,
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ReadinessReport do
         OperatorTrainingGate.build(evidence),
         ResourceAvailabilityGate.build(evidence),
         OperatorReviewGate.build(evidence),
-        CadenceImportGate.build(evidence)
+        HandoffGate.build(evidence)
       ]
       |> Enum.reject(&is_nil/1)
 
@@ -59,8 +59,8 @@ defmodule OrbitalDynamics.OperationalReadiness.ReadinessReport do
       "gates" => gates,
       "evidence" => evidence,
       "assumptions" => [
-        "classification_uses_declared_operator_review_and_cadence_import_manifest_evidence",
-        "cadence_import_manifest_rows_are_adapter_handoff_not_external_import_writes"
+        "classification_uses_declared_operator_review_and_scheduler_handoff_manifest_evidence",
+        "scheduler_handoff_manifest_rows_are_adapter_handoff_not_external_import_writes"
       ],
       "model_limits" => model_limits
     }

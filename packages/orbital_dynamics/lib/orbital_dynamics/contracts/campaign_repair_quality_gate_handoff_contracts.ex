@@ -35,7 +35,13 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairQualityGateHandoffContracts do
       source_reports,
       source
     )
-    |> validate_cadence_handoff(artifact, expected_sources, source_rows, source_reports, source)
+    |> validate_scheduler_handoff_fields(
+      artifact,
+      expected_sources,
+      source_rows,
+      source_reports,
+      source
+    )
   end
 
   def validate_source(issues, _artifact, _source_field, _source), do: issues
@@ -90,32 +96,33 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairQualityGateHandoffContracts do
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_rows,
          source_reports,
          source
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_quality_gate_row?(&1, source))
+    import_rows =
+      indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_quality_gate_row?(&1, source))
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain one Repair quality-gate import row per enclosing reviewable gate row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair quality-gate source identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_rows,
       [
@@ -125,7 +132,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairQualityGateHandoffContracts do
       "must match the corresponding enclosing Repair quality-gate report row"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_reports,
       [
@@ -136,7 +143,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairQualityGateHandoffContracts do
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _expected_sources,
@@ -151,7 +158,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairQualityGateHandoffContracts do
       quality_gate_source?(row_source(row), source)
   end
 
-  defp cadence_quality_gate_row?(row, source) do
+  defp scheduler_handoff_quality_gate_row?(row, source) do
     (Map.get(row, "source_review_type") == "quality_gate_review" or
        Map.get(row, "import_action") == "review_quality_gate") and
       quality_gate_source?(row_source(row), source)

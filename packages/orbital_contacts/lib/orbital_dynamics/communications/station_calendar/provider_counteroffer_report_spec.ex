@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "provider_counteroffer_report.v1",
+    contract: "provider_counteroffer_report.v2",
     family: "provider_counteroffer_report",
-    version: 1,
-    nested_contracts: ["station_calendar_provider.v1", "station_calendar_report.v1"]
+    version: 2,
+    nested_contracts: ["station_calendar_provider.v1", "station_calendar_report.v2"]
 
   import OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferDerivations
 
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferRep
 
   field(
     :source_artifact_type,
-    enum(["station_calendar_provider.v1", "station_calendar_report.v1"]),
+    enum(["station_calendar_provider.v1", "station_calendar_report.v2"]),
     required: true
   )
 

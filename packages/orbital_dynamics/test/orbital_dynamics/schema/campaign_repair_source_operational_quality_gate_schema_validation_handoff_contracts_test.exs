@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchemaValidationHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.QualityGate
   alias OrbitalDynamics.Schema
@@ -10,19 +10,19 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
 
   setup_all do
     summary =
-      read_json!("study_results/operational_quality_gate_schema_validation_summary_v1.json")
+      read_json!("study_results/operational_quality_gate_schema_validation_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_operational_quality_gate_schema_validation_summary", summary)
 
     repair =
       Map.put(repair, "operator_review_package", OperatorReview.from_repair_artifact(repair))
 
     repair =
-      Map.put(repair, "cadence_import_manifest", CadenceImport.from_repair_artifact(repair))
+      Map.put(repair, "scheduler_handoff_manifest", HandoffManifest.from_repair_artifact(repair))
 
     expected_rows = QualityGate.source_report_rows(summary, @source)
 
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     review_rows = source_review_rows(repair)
     import_rows = source_import_rows(repair)
@@ -62,9 +62,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
   end
 
   test "keeps additive packages and normalized evidence copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_quality_gate_copies/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_quality_gate_row?(row) do
             row
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects schema-validation source identity drift at every produced path", %{
@@ -101,17 +101,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source",
        put_in(
          repair,
-         ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+         ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -136,16 +136,16 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_quality_gate_row",
        put_schema_fail_count(repair, "operator_review_package", review_index, false)},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_quality_gate_row",
-       put_schema_fail_count(repair, "cadence_import_manifest", import_index, false)},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_quality_gate_row",
-       put_schema_fail_count(repair, "cadence_import_manifest", import_index, true)},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_quality_gate_row",
+       put_schema_fail_count(repair, "scheduler_handoff_manifest", import_index, false)},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_quality_gate_row",
+       put_schema_fail_count(repair, "scheduler_handoff_manifest", import_index, true)},
       {"$.operator_review_package.rows[#{review_index}].source_quality_gate_report",
        put_report_authority(repair, "operator_review_package", review_index, false)},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_quality_gate_report",
-       put_report_authority(repair, "cadence_import_manifest", import_index, false)},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_quality_gate_report",
-       put_report_authority(repair, "cadence_import_manifest", import_index, true)}
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_quality_gate_report",
+       put_report_authority(repair, "scheduler_handoff_manifest", import_index, false)},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_quality_gate_report",
+       put_report_authority(repair, "scheduler_handoff_manifest", import_index, true)}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &put_report_authority(&1, false))
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, &put_report_authority(&1, true))
       end)
 
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -183,12 +183,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_quality_gate_report",
        coordinated_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_quality_gate_report",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_quality_gate_report",
        coordinated_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -255,7 +255,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_quality_gate_row?/1)
+    Enum.filter(
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
+      &source_quality_gate_row?/1
+    )
   end
 
   defp source_review_index(repair) do
@@ -267,7 +270,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceOperationalQualityGateSchem
 
   defp source_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &source_quality_gate_row?/1
     )
   end

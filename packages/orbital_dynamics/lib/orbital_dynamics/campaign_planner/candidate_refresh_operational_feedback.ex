@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CandidateRefreshOperationalFeedback do
 
   def metadata(%{} = candidate_refresh) do
     %{
-      "source_report_contract" => "candidate_refresh.v1",
+      "source_report_contract" => "candidate_refresh.v2",
       "source_report_count" => 1,
       "source_refresh_id" => Map.get(candidate_refresh, "refresh_id"),
       "source_snapshot_id" => Map.get(candidate_refresh, "snapshot_id"),

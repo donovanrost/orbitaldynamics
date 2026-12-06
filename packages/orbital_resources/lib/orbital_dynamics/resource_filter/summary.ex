@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.ResourceFilter.Summary do
       "invalid_resource_summary_inputs" => invalid_summary_inputs,
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_schedule_mutation",
-        "source" => "resource_filter_report.v1",
+        "source" => "resource_filter_report.v2",
         "operator_authority" => "not_granted_by_resource_filter_summary",
         "resource_state_propagation" => "not_performed"
       }

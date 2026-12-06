@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
       when is_list(model_limits) and is_function(context_validator, 3) do
     freshness_counts = Map.get(summary, "freshness_status_counts")
     import_counts = Map.get(summary, "import_status_counts")
-    cadence_import_counts = Map.get(summary, "cadence_import_status_counts")
+    scheduler_handoff_counts = Map.get(summary, "scheduler_handoff_status_counts")
     quality_gate_row_ids_by_status = Map.get(summary, "quality_gate_row_ids_by_status")
     quality_gate_ids_by_status = Map.get(summary, "quality_gate_ids_by_status")
 
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
       path,
       summary,
       "schema_contract",
-      "operational_quality_gate_import_readiness_summary.v1"
+      "operational_quality_gate_import_readiness_summary.v2"
     )
     |> expect_equal(
       path,
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
       "model",
       "artifact_only_quality_gate_import_readiness_summary"
     )
-    |> expect_equal(path, summary, "source", "quality_gate_report.v1")
+    |> expect_equal(path, summary, "source", "quality_gate_report.v2")
     |> expect_type(path, summary, "source_artifact_type", :binary)
     |> validate_stable_ids(path, summary, [
       "source_artifact_id",
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
     |> expect_non_negative_integer(path, summary, "manifest_review_required_count")
     |> expect_non_negative_integer(path, summary, "blocked_import_count")
     |> expect_non_negative_integer(path, summary, "missing_import_count")
-    |> expect_non_negative_integer(path, summary, "invalid_cadence_import_count")
+    |> expect_non_negative_integer(path, summary, "invalid_scheduler_handoff_count")
     |> expect_non_negative_integer(path, summary, "current_freshness_count")
     |> expect_non_negative_integer(path, summary, "stale_freshness_count")
     |> expect_non_negative_integer(path, summary, "unknown_freshness_count")
@@ -79,13 +79,13 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
     )
     |> expect_type(path, summary, "import_status_ids", :list)
     |> validate_string_list_items(path, summary, "import_status_ids")
-    |> expect_type(path, summary, "cadence_import_status_counts", :map)
+    |> expect_type(path, summary, "scheduler_handoff_status_counts", :map)
     |> validate_non_negative_integer_count_map(
-      path <> ".cadence_import_status_counts",
-      cadence_import_counts
+      path <> ".scheduler_handoff_status_counts",
+      scheduler_handoff_counts
     )
-    |> expect_type(path, summary, "cadence_import_status_ids", :list)
-    |> validate_string_list_items(path, summary, "cadence_import_status_ids")
+    |> expect_type(path, summary, "scheduler_handoff_status_ids", :list)
+    |> validate_string_list_items(path, summary, "scheduler_handoff_status_ids")
     |> expect_type(path, summary, "freshness_review_required", :boolean)
     |> expect_type(path, summary, "import_preparation_required", :boolean)
     |> expect_type(path, summary, "import_blocked", :boolean)
@@ -142,10 +142,10 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
     case Map.get(summary, "assumptions") do
       %{} = assumptions ->
         [
-          {"source", "quality_gate_report.v1"},
-          {"execution_boundary", "artifact_only_no_cadence_write"},
+          {"source", "quality_gate_report.v2"},
+          {"execution_boundary", "artifact_only_no_scheduler_write"},
           {"operator_authority", "not_granted_by_import_readiness_summary"},
-          {"cadence_write", "not_performed_by_summary"},
+          {"scheduler_write", "not_performed_by_summary"},
           {"command_execution", "not_performed_by_summary"}
         ]
         |> Enum.reduce(issues, fn {field, expected}, acc ->
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
   defp validate_counts(issues, path, summary) do
     freshness_counts = Map.get(summary, "freshness_status_counts")
     import_counts = Map.get(summary, "import_status_counts")
-    cadence_import_counts = Map.get(summary, "cadence_import_status_counts")
+    scheduler_handoff_counts = Map.get(summary, "scheduler_handoff_status_counts")
 
     issues
     |> expect_field_equals(
@@ -195,23 +195,23 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
       "blocked_import_count",
       CollectionAggregation.non_negative_integer_map_value(
         import_counts,
-        "blocked_missing_cadence_import"
+        "blocked_missing_scheduler_handoff"
       ),
-      "must equal import_status_counts blocked_missing_cadence_import count"
+      "must equal import_status_counts blocked_missing_scheduler_handoff count"
     )
     |> expect_field_equals(
       path,
       summary,
       "missing_import_count",
-      CollectionAggregation.non_negative_integer_map_value(cadence_import_counts, "missing"),
-      "must equal cadence_import_status_counts missing count"
+      CollectionAggregation.non_negative_integer_map_value(scheduler_handoff_counts, "missing"),
+      "must equal scheduler_handoff_status_counts missing count"
     )
     |> expect_field_equals(
       path,
       summary,
-      "invalid_cadence_import_count",
-      CollectionAggregation.non_negative_integer_map_value(cadence_import_counts, "invalid"),
-      "must equal cadence_import_status_counts invalid count"
+      "invalid_scheduler_handoff_count",
+      CollectionAggregation.non_negative_integer_map_value(scheduler_handoff_counts, "invalid"),
+      "must equal scheduler_handoff_status_counts invalid count"
     )
     |> expect_field_equals(
       path,
@@ -251,9 +251,9 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
     |> expect_field_equals(
       path,
       summary,
-      "cadence_import_status_ids",
-      CollectionAggregation.positive_count_map_keys(cadence_import_counts),
-      "must equal cadence_import_status_counts keys with positive counts"
+      "scheduler_handoff_status_ids",
+      CollectionAggregation.positive_count_map_keys(scheduler_handoff_counts),
+      "must equal scheduler_handoff_status_counts keys with positive counts"
     )
     |> expect_field_equals(
       path,
@@ -402,7 +402,7 @@ defmodule OrbitalDynamics.Contracts.OperationalQualityGateImportReadinessSummary
 
   defp blocked?(summary) when is_map(summary) do
     with blocked when is_integer(blocked) <- Map.get(summary, "blocked_import_count"),
-         invalid when is_integer(invalid) <- Map.get(summary, "invalid_cadence_import_count") do
+         invalid when is_integer(invalid) <- Map.get(summary, "invalid_scheduler_handoff_count") do
       blocked > 0 or invalid > 0
     else
       _value -> nil

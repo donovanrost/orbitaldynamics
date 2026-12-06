@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary do
   @moduledoc """
-  The summary declaration of the `timeline_feedback_report.v1` reports of a candidate refresh
+  The summary declaration of the `timeline_feedback_report.v2` reports of a candidate refresh
   (see `Orbital.Lineage.Summary`). `__MODULE__.Report` reads one report.
   """
 
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary do
   def declaration do
     %{
       header: %{
-        contract: {:constant, "timeline_feedback_report.v1"},
+        contract: {:constant, "timeline_feedback_report.v2"},
         trust: %{
           row: [],
           report: [{:fun, &TrustBoundaries.report_boundaries(&1, :timeline_feedback)}]
@@ -38,8 +38,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineFeedback.Summary do
            {"feedback_kind_counts", :count_maps, &Report.field_counts(&1, "feedback_kind")},
            {"match_strategy_counts", :count_maps, &Report.field_counts(&1, "match_strategy")},
            {"activity_id_counts", :count_maps, &Report.activity_id_counts/1},
-           {"cadence_import_status_counts", :count_maps,
-            &Report.field_counts(&1, "cadence_import_status")}
+           {"scheduler_handoff_status_counts", :count_maps,
+            &Report.field_counts(&1, "scheduler_handoff_status")}
          ]},
         {:put, "input_keys",
          fn reports ->

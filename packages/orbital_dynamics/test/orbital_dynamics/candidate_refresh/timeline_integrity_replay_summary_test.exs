@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
 
   test "source report summary replays timeline integrity reports from row evidence" do
     report =
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
       "mission_state" => %{"source_timeline_integrity_report" => report},
       "source_timeline_integrity_report" => report,
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "provenance" => %{"trust_boundary" => "wrapped_timeline_integrity"},
         "timeline_integrity_report" => Map.delete(report, "provenance")
       }
@@ -62,8 +62,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
              "source_report_family_count" => 1,
              "source_report_count" => 4,
              "source_report_row_count" => 8,
-             "source_report_counts_by_contract" => %{"timeline_integrity_report.v1" => 4},
-             "source_report_timeline_integrity_contract" => "timeline_integrity_report.v1",
+             "source_report_counts_by_contract" => %{"timeline_integrity_report.v2" => 4},
+             "source_report_timeline_integrity_contract" => "timeline_integrity_report.v2",
              "source_report_timeline_integrity_count" => 4,
              "source_report_timeline_integrity_row_count" => 8,
              "source_report_timeline_integrity_paths" => [
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
                true,
              "source_reports" => %{
                "timeline_integrity_report" => %{
-                 "contract" => "timeline_integrity_report.v1",
+                 "contract" => "timeline_integrity_report.v2",
                  "count" => 4,
                  "row_count" => 8,
                  "timeline_integrity_issue_count" => 44,
@@ -145,7 +145,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
     assert %{
              "model" => "artifact_only_candidate_refresh_timeline_integrity_replay_summary",
              "source" => "candidate_refresh.source_report_provenance.timeline_integrity_report",
-             "contract" => "timeline_integrity_report.v1",
+             "contract" => "timeline_integrity_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 8,
              "source_report_paths" => [
@@ -183,7 +183,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
 
   test "timeline integrity replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
 
   test "timeline integrity source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "timeline_integrity_report.v1"},
+      %{"contract" => "timeline_integrity_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.timeline_integrity_report"]},
@@ -236,7 +236,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "timeline_integrity_report" => partial_summary
@@ -248,7 +248,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_timeline_integrity_contract"] ==
-                 "timeline_integrity_report.v1"
+                 "timeline_integrity_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_timeline_integrity_contract")
       end
@@ -261,11 +261,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
 
   test "timeline integrity source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_integrity_report" => %{
-            "contract" => "timeline_integrity_report.v1",
+            "contract" => "timeline_integrity_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.timeline_integrity_report"]
@@ -277,7 +277,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_integrity_contract"] ==
-             "timeline_integrity_report.v1"
+             "timeline_integrity_report.v2"
 
     assert source_summary["source_report_timeline_integrity_count"] == 0
     assert source_summary["source_report_timeline_integrity_row_count"] == 0
@@ -291,13 +291,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
     summaries = [
       {"missing paths",
        %{
-         "contract" => "timeline_integrity_report.v1",
+         "contract" => "timeline_integrity_report.v2",
          "count" => 1,
          "row_count" => 2
        }},
       {"nil paths",
        %{
-         "contract" => "timeline_integrity_report.v1",
+         "contract" => "timeline_integrity_report.v2",
          "count" => 1,
          "row_count" => 2,
          "paths" => nil
@@ -306,7 +306,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
 
     for {label, timeline_integrity_summary} <- summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "timeline_integrity_report" => timeline_integrity_summary
@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
       source_summary = CandidateRefresh.source_report_summary(artifact)
 
       assert source_summary["source_report_timeline_integrity_contract"] ==
-               "timeline_integrity_report.v1",
+               "timeline_integrity_report.v2",
              label
 
       assert source_summary["source_report_timeline_integrity_count"] == 1, label
@@ -328,11 +328,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
 
   test "timeline integrity source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_integrity_report" => %{
-            "contract" => "timeline_integrity_report.v1",
+            "contract" => "timeline_integrity_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -344,7 +344,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_integrity_contract"] ==
-             "timeline_integrity_report.v1"
+             "timeline_integrity_report.v2"
 
     assert source_summary["source_report_timeline_integrity_count"] == 1
     assert source_summary["source_report_timeline_integrity_row_count"] == 2
@@ -353,11 +353,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
 
   test "timeline integrity replay preserves pressure maps with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_integrity_report" => %{
-            "contract" => "timeline_integrity_report.v1",
+            "contract" => "timeline_integrity_report.v2",
             "count" => 1,
             "timeline_integrity_status_counts" => %{"review_required" => 1},
             "timeline_integrity_issue_type_counts" => %{"missing_dependency_timeline" => 1},
@@ -454,21 +454,21 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
     nested_report = integrity_report.("nested_integrity")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:timeline_integrity_handoff",
       "source_timeline_integrity_report" => [direct_report],
       "timeline_integrity_report" => canonical_report,
       "source_result_artifact" => [
         wrapped_report,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_integrity_report" => nested_report
         }
       ]
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     integrity_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "timeline_integrity_review"))
@@ -476,7 +476,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
     assert length(integrity_rows) == 8
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "timeline_integrity_review_count" => 8,
              "review_type_counts" => %{"timeline_integrity_review" => 8}
            } = review
@@ -535,7 +535,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
     assert length(import_rows) == 8
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "import_action_counts" => %{"review_timeline_integrity" => 8},
              "source_review_type_counts" => %{"timeline_integrity_review" => 8}
            } = import
@@ -547,10 +547,10 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineIntegrityReplaySummaryTest do
                  &1["source_review_row"]["source_timeline_integrity"])
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 end

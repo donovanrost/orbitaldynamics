@@ -5,8 +5,8 @@
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2"
     ],
     "expected": {
-      "assumption_source": "provider_counteroffer_report.v1",
-      "cadence_write": "not_performed_by_summary",
+      "assumption_source": "provider_counteroffer_report.v2",
+      "scheduler_write": "not_performed_by_summary",
       "counteroffer_count": 1,
       "counteroffer_ids_by_import_status": {
         "review_required_before_import": ["provider_offer_1"]
@@ -27,7 +27,7 @@
         "proposed": 1
       },
       "deadline_evaluation": "relative_to_now_s",
-      "execution_boundary": "artifact_only_no_provider_or_cadence_writes",
+      "execution_boundary": "artifact_only_no_provider_or_scheduler_writes",
       "import_classification": "review_only",
       "import_readiness_row_count": 1,
       "import_readiness_status": "review_required",
@@ -70,8 +70,8 @@
       "schema_contract": "provider_counteroffer_import_readiness_summary.v1",
       "source": "station_calendar_report.affected_contacts",
       "source_artifact_id": "station_calendar_report",
-      "source_artifact_type": "provider_counteroffer_report.v1",
-      "source_counteroffer_artifact_type": "station_calendar_report.v1"
+      "source_artifact_type": "provider_counteroffer_report.v2",
+      "source_counteroffer_artifact_type": "station_calendar_report.v2"
     },
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.provider_counteroffer_import_readiness_summary.v1",
@@ -105,7 +105,7 @@
     "expected": {
       "affected_provider_entry_ids": "provider_counteroffer_window",
       "affected_station_calendar_entry_ids": "provider_counteroffer_window",
-      "assumption_source": "provider_counteroffer_report.v1",
+      "assumption_source": "provider_counteroffer_report.v2",
       "cost_delta_counteroffer_ids": "provider_offer_1",
       "counteroffer_cost_delta_count": 1,
       "counteroffer_cost_delta_total": 125.5,
@@ -141,8 +141,8 @@
       "schema_contract": "provider_counteroffer_plan_impact_summary.v1",
       "source": "station_calendar_report.affected_contacts",
       "source_artifact_id": "station_calendar_report",
-      "source_artifact_type": "provider_counteroffer_report.v1",
-      "source_counteroffer_artifact_type": "station_calendar_report.v1",
+      "source_artifact_type": "provider_counteroffer_report.v2",
+      "source_counteroffer_artifact_type": "station_calendar_report.v2",
       "timing_shift_counteroffer_count": 1,
       "timing_shift_counteroffer_ids": "provider_offer_1"
     },
@@ -176,10 +176,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.provider_counteroffer_report.v1": {
+  "fixture.artifact.provider_counteroffer_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by provider_counteroffer_report.v1 validation tests"
+      "schema-linted by provider_counteroffer_report.v2 validation tests"
     ],
     "expected": {
       "counteroffer_cost_delta_count": 1,
@@ -201,14 +201,14 @@
       "row_derived_required_operator_action_count": 1,
       "row_derived_reviewable_count": 1,
       "row_derived_timing_shift_counteroffer_count": 1,
-      "schema_contract": "provider_counteroffer_report.v1",
-      "source_artifact_type": "station_calendar_report.v1",
+      "schema_contract": "provider_counteroffer_report.v2",
+      "source_artifact_type": "station_calendar_report.v2",
       "timing_shift_counteroffer_count": 1
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.provider_counteroffer_report.v1",
+    "id": "fixture.artifact.provider_counteroffer_report.v2",
     "inputs": {
-      "contract": "provider_counteroffer_report.v1",
+      "contract": "provider_counteroffer_report.v2",
       "provider_contract": "station_calendar_provider.v1",
       "provider_counteroffer_status": "proposed"
     },
@@ -217,7 +217,7 @@
       "checks declared provider counteroffer timing and cost evidence only",
       "does not call provider APIs, accept counteroffers, reserve station time, or mutate schedules"
     ],
-    "model_id": "artifact.provider_counteroffer_report.v1",
+    "model_id": "artifact.provider_counteroffer_report.v2",
     "reference_case": "curated provider counteroffer report preserving timing and cost impact evidence",
     "tolerances": {
       "counteroffer_cost_delta_count": 0,
@@ -248,7 +248,7 @@
     ],
     "expected": {
       "active_counteroffer_lock_deadline_count": 0,
-      "assumption_source": "provider_counteroffer_report.v1",
+      "assumption_source": "provider_counteroffer_report.v2",
       "counteroffer_count": 1,
       "counteroffer_ids_by_lock_deadline_status": {
         "expired": ["provider_offer_1"]
@@ -287,8 +287,8 @@
       "schema_contract": "provider_counteroffer_review_summary.v1",
       "source": "station_calendar_report.affected_contacts",
       "source_artifact_id": "station_calendar_report",
-      "source_artifact_type": "provider_counteroffer_report.v1",
-      "source_counteroffer_artifact_type": "station_calendar_report.v1"
+      "source_artifact_type": "provider_counteroffer_report.v2",
+      "source_counteroffer_artifact_type": "station_calendar_report.v2"
     },
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.provider_counteroffer_review_summary.v1",
@@ -317,10 +317,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.station_calendar_precedence_summary.v1": {
+  "fixture.artifact.station_calendar_precedence_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by station_calendar_precedence_summary.v1 validation tests"
+      "schema-linted by station_calendar_precedence_summary.v2 validation tests"
     ],
     "expected": {
       "affected_contact_count": 1,
@@ -365,23 +365,23 @@
       "reserved_under_higher_precedence_contact_ids_by_applied_status": {
         "unavailable": ["dl_1"]
       },
-      "schema_contract": "station_calendar_precedence_summary.v1",
+      "schema_contract": "station_calendar_precedence_summary.v2",
       "scope": "station_calendar_availability_precedence_review",
       "source": "ops_calendar",
-      "source_artifact_type": "station_calendar_report.v1",
+      "source_artifact_type": "station_calendar_report.v2",
       "unavailable_contact_ids": "dl_1"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.station_calendar_precedence_summary.v1",
+    "id": "fixture.artifact.station_calendar_precedence_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/station_calendar_precedence_summary_v1.json",
-      "contract": "station_calendar_precedence_summary.v1"
+      "artifact_path": "study_results/station_calendar_precedence_summary_v2.json",
+      "contract": "station_calendar_precedence_summary.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external provider validation",
       "checks compact precedence routing, higher-precedence reservation visibility, and no-provider/no-mutation boundaries only"
     ],
-    "model_id": "artifact.station_calendar_precedence_summary.v1",
+    "model_id": "artifact.station_calendar_precedence_summary.v2",
     "reference_case": "checked-in station calendar precedence summary artifact",
     "tolerances": {
       "affected_contact_count": 0,
@@ -437,7 +437,7 @@
   "fixture.artifact.station_calendar_report.stale_provider_reservation_hold": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by station_calendar_report.v1 validation tests"
+      "schema-linted by station_calendar_report.v2 validation tests"
     ],
     "expected": {
       "affected_contact_availability_counts": {
@@ -481,7 +481,7 @@
       "row_derived_station_reservation_match_status_counts": {
         "overlap": 1
       },
-      "schema_contract": "station_calendar_report.v1",
+      "schema_contract": "station_calendar_report.v2",
       "stale_reservation_hold_count": 1,
       "station_calendar_status_counts": {
         "reserved": 1
@@ -493,7 +493,7 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.station_calendar_report.stale_provider_reservation_hold",
     "inputs": {
-      "contract": "station_calendar_report.v1",
+      "contract": "station_calendar_report.v2",
       "provider_contract": "station_calendar_provider.v1",
       "provider_entry_status": "reservation_hold"
     },
@@ -502,7 +502,7 @@
       "checks declared provider-calendar evidence only",
       "does not call provider APIs, reserve station time, or mutate schedules"
     ],
-    "model_id": "artifact.station_calendar_report.v1",
+    "model_id": "artifact.station_calendar_report.v2",
     "reference_case": "curated station calendar report from stale but plausible provider reservation hold",
     "tolerances": {
       "affected_contact_count": 0,
@@ -517,7 +517,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.station_calendar_report.v1": {
+  "fixture.artifact.station_calendar_report.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -569,7 +569,7 @@
       "row_derived_station_reservation_match_status_counts": {
         "overlap": 1
       },
-      "schema_contract": "station_calendar_report.v1",
+      "schema_contract": "station_calendar_report.v2",
       "stale_reservation_hold_count": 0,
       "station_calendar_status_counts": {
         "available": 1,
@@ -580,16 +580,16 @@
       }
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.station_calendar_report.v1",
+    "id": "fixture.artifact.station_calendar_report.v2",
     "inputs": {
-      "artifact_path": "study_results/station_calendar_report_v1.json",
-      "contract": "station_calendar_report.v1"
+      "artifact_path": "study_results/station_calendar_report_v2.json",
+      "contract": "station_calendar_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external provider validation",
       "checks station-calendar overlay counts and artifact-only execution boundary only"
     ],
-    "model_id": "artifact.station_calendar_report.v1",
+    "model_id": "artifact.station_calendar_report.v2",
     "reference_case": "checked-in station calendar report artifact",
     "tolerances": {
       "affected_contact_count": 0,
@@ -604,14 +604,14 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.station_reservation_hold_import_readiness_summary.v1": {
+  "fixture.artifact.station_reservation_hold_import_readiness_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by station_reservation_hold_import_readiness_summary.v1 validation tests"
+      "schema-linted by station_reservation_hold_import_readiness_summary.v2 validation tests"
     ],
     "expected": {
-      "cadence_write": "not_performed_by_summary",
-      "execution_boundary": "artifact_only_no_provider_or_cadence_writes",
+      "scheduler_write": "not_performed_by_summary",
+      "execution_boundary": "artifact_only_no_provider_or_scheduler_writes",
       "import_classification": "review_only",
       "import_readiness_status": "review_required",
       "model": "artifact_only_station_reservation_hold_import_readiness_summary",
@@ -657,23 +657,23 @@
       "row_derived_reservation_hold_import_status_counts": {
         "review_required_before_import": 2
       },
-      "schema_contract": "station_reservation_hold_import_readiness_summary.v1",
+      "schema_contract": "station_reservation_hold_import_readiness_summary.v2",
       "source": "station_calendar_report.reservation_evidence",
-      "source_artifact_type": "station_reservation_report.v1"
+      "source_artifact_type": "station_reservation_report.v2"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.station_reservation_hold_import_readiness_summary.v1",
+    "id": "fixture.artifact.station_reservation_hold_import_readiness_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/station_reservation_hold_import_readiness_summary_v1.json",
-      "contract": "station_reservation_hold_import_readiness_summary.v1",
-      "source_contract": "station_reservation_report.v1"
+      "artifact_path": "study_results/station_reservation_hold_import_readiness_summary_v2.json",
+      "contract": "station_reservation_hold_import_readiness_summary.v2",
+      "source_contract": "station_reservation_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external provider validation",
       "checks hold import-readiness routing and no-provider/no-Cadence-write boundary only",
-      "does not call provider APIs, accept reservations, or write Cadence imports"
+      "does not call provider APIs, accept reservations, or write scheduler handoffs"
     ],
-    "model_id": "artifact.station_reservation_hold_import_readiness_summary.v1",
+    "model_id": "artifact.station_reservation_hold_import_readiness_summary.v2",
     "reference_case": "checked-in station reservation hold import-readiness summary",
     "tolerances": {
       "model_limit_count": 0,
@@ -684,10 +684,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.station_reservation_hold_summary.v1": {
+  "fixture.artifact.station_reservation_hold_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by station_reservation_hold_summary.v1 validation tests"
+      "schema-linted by station_reservation_hold_summary.v2 validation tests"
     ],
     "expected": {
       "affected_contact_reservation_hold_count": 1,
@@ -737,23 +737,23 @@
       "row_derived_reservation_hold_status_counts": {
         "held": 2
       },
-      "schema_contract": "station_reservation_hold_summary.v1",
+      "schema_contract": "station_reservation_hold_summary.v2",
       "source": "station_calendar_report.reservation_evidence",
-      "source_artifact_type": "station_reservation_report.v1"
+      "source_artifact_type": "station_reservation_report.v2"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.station_reservation_hold_summary.v1",
+    "id": "fixture.artifact.station_reservation_hold_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/station_reservation_hold_summary_v1.json",
-      "contract": "station_reservation_hold_summary.v1",
-      "source_contract": "station_reservation_report.v1"
+      "artifact_path": "study_results/station_reservation_hold_summary_v2.json",
+      "contract": "station_reservation_hold_summary.v2",
+      "source_contract": "station_reservation_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external provider validation",
       "checks hold summary routing and no-provider-write boundary only",
       "does not call provider APIs, accept reservations, or mutate schedules"
     ],
-    "model_id": "artifact.station_reservation_hold_summary.v1",
+    "model_id": "artifact.station_reservation_hold_summary.v2",
     "reference_case": "checked-in station reservation hold summary",
     "tolerances": {
       "affected_contact_reservation_hold_count": 0,
@@ -767,7 +767,7 @@
   "fixture.artifact.station_reservation_report.stale_provider_reservation_hold": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by station_reservation_report.v1 validation tests"
+      "schema-linted by station_reservation_report.v2 validation tests"
     ],
     "expected": {
       "affected_contact_reservation_count": 1,
@@ -790,7 +790,7 @@
       "row_derived_station_reservation_match_status_counts": {
         "overlap": 1
       },
-      "schema_contract": "station_reservation_report.v1",
+      "schema_contract": "station_reservation_report.v2",
       "station_reservation_match_status_counts": {
         "overlap": 1
       }
@@ -798,16 +798,16 @@
     "fixture_type": "curated_internal_artifact_regression",
     "id": "fixture.artifact.station_reservation_report.stale_provider_reservation_hold",
     "inputs": {
-      "contract": "station_reservation_report.v1",
+      "contract": "station_reservation_report.v2",
       "provider_entry_status": "reservation_hold",
-      "source_contract": "station_calendar_report.v1"
+      "source_contract": "station_calendar_report.v2"
     },
     "known_limits": [
       "internal artifact regression, not external provider validation",
       "checks reservation summary routing and no-provider-write boundary only",
       "does not call provider APIs, reserve station time, or mutate schedules"
     ],
-    "model_id": "artifact.station_reservation_report.v1",
+    "model_id": "artifact.station_reservation_report.v2",
     "reference_case": "curated station reservation summary from stale but plausible provider reservation hold",
     "tolerances": {
       "affected_contact_reservation_count": 0,
@@ -816,10 +816,10 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.station_reservation_review_summary.v1": {
+  "fixture.artifact.station_reservation_review_summary.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
-      "schema-linted by station_reservation_review_summary.v1 validation tests"
+      "schema-linted by station_reservation_review_summary.v2 validation tests"
     ],
     "expected": {
       "active_reservation_count": 1,
@@ -868,23 +868,23 @@
         "expired": ["dl_source_reserved"]
       },
       "row_derived_review_reservation_id_keys": "reservation_active|reservation_expired|reservation_missing",
-      "schema_contract": "station_reservation_review_summary.v1",
+      "schema_contract": "station_reservation_review_summary.v2",
       "source": "station_calendar_report.reservation_evidence",
-      "source_artifact_type": "station_reservation_report.v1"
+      "source_artifact_type": "station_reservation_report.v2"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.station_reservation_review_summary.v1",
+    "id": "fixture.artifact.station_reservation_review_summary.v2",
     "inputs": {
-      "artifact_path": "study_results/station_reservation_review_summary_v1.json",
-      "contract": "station_reservation_review_summary.v1",
-      "source_contract": "station_reservation_report.v1"
+      "artifact_path": "study_results/station_reservation_review_summary_v2.json",
+      "contract": "station_reservation_review_summary.v2",
+      "source_contract": "station_reservation_report.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external provider validation",
       "checks review summary routing and no-provider-write boundary only",
       "does not call provider APIs, accept reservations, or mutate schedules"
     ],
-    "model_id": "artifact.station_reservation_review_summary.v1",
+    "model_id": "artifact.station_reservation_review_summary.v2",
     "reference_case": "checked-in station reservation review summary",
     "tolerances": {
       "active_reservation_count": 0,

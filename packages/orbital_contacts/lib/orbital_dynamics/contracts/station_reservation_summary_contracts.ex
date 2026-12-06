@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Contracts.StationReservationSummaryContracts do
       path,
       summary,
       "schema_contract",
-      "station_reservation_review_summary.v1"
+      "station_reservation_review_summary.v2"
     )
     |> expect_equal(
       path,
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.Contracts.StationReservationSummaryContracts do
       "must match station calendar report model limits"
     )
     |> expect_one_of(path, summary, "source_artifact_type", [
-      "station_reservation_report.v1"
+      "station_reservation_report.v2"
     ])
     |> expect_type(path, summary, "source", :binary)
     |> expect_non_negative_integer(path, summary, "reservation_count")
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.Contracts.StationReservationSummaryContracts do
       path,
       summary,
       "schema_contract",
-      "station_reservation_hold_summary.v1"
+      "station_reservation_hold_summary.v2"
     )
     |> expect_equal(
       path,
@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.Contracts.StationReservationSummaryContracts do
       "must match station calendar report model limits"
     )
     |> expect_one_of(path, summary, "source_artifact_type", [
-      "station_reservation_report.v1"
+      "station_reservation_report.v2"
     ])
     |> expect_type(path, summary, "source", :binary)
     |> expect_non_negative_integer(path, summary, "reservation_hold_count")
@@ -484,7 +484,7 @@ defmodule OrbitalDynamics.Contracts.StationReservationSummaryContracts do
       path,
       summary,
       "schema_contract",
-      "station_reservation_hold_import_readiness_summary.v1"
+      "station_reservation_hold_import_readiness_summary.v2"
     )
     |> expect_equal(
       path,
@@ -501,7 +501,7 @@ defmodule OrbitalDynamics.Contracts.StationReservationSummaryContracts do
       "must match station calendar report model limits"
     )
     |> expect_one_of(path, summary, "source_artifact_type", [
-      "station_reservation_report.v1"
+      "station_reservation_report.v2"
     ])
     |> expect_optional_type(path, summary, "source", :binary)
     |> expect_non_negative_integer(path, summary, "reservation_hold_count")

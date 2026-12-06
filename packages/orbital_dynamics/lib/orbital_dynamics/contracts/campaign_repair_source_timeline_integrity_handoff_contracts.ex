@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineIntegrityHandoff
 
     issues
     |> validate_operator_review_handoff(artifact, rows)
-    |> validate_cadence_handoff(artifact, rows)
+    |> validate_scheduler_handoff_fields(artifact, rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -53,29 +53,29 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineIntegrityHandoff
 
   defp validate_operator_review_handoff(issues, _artifact, _integrity_rows), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          integrity_rows
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_integrity_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_integrity_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(integrity_rows),
       "must contain one Repair source timeline-integrity import row per enclosing report row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       List.duplicate(@repair_source_integrity, length(integrity_rows)),
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source timeline-integrity family"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       integrity_rows,
       [["source_timeline_integrity"], ["source_review_row", "source_timeline_integrity"]],
@@ -83,14 +83,14 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineIntegrityHandoff
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _integrity_rows), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _integrity_rows), do: issues
 
   defp operator_integrity_row?(row) do
     Map.get(row, "review_type") == "timeline_integrity_review" and
       row_source(row) == @repair_source_integrity
   end
 
-  defp cadence_integrity_row?(row) do
+  defp scheduler_handoff_integrity_row?(row) do
     (Map.get(row, "source_review_type") == "timeline_integrity_review" or
        Map.get(row, "import_action") == "review_timeline_integrity") and
       row_source(row) == @repair_source_integrity

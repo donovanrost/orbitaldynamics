@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
              ]
            } = List.first(downlink_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              downlink_branch["assumptions"]["candidate_source"]
 
     assert Enum.any?(
@@ -102,7 +102,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
              ]
            } = List.first(downlink_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -214,10 +214,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
              ]
            } = List.first(downlink_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              downlink_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
       base_plan(%{
         "activities" => [downlink("dl_late", 500.0, 560.0)],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_candidate_result_artifact"},
           "candidate_activities" => [refreshed_downlink("dl_prior_from_result", 700.0, 760.0)]
         }
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
 
     refute "no prior candidates compared" in downlink_branch["repair_result"]["warnings"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -296,7 +296,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
     refute branch(artifact, "derived_downlink_constrained")
     refute branch(artifact, "derived_downlink_demand_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -332,7 +332,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyDownlinkRefreshTest do
     refute branch(artifact, "derived_downlink_constrained")
     refute branch(artifact, "derived_downlink_demand_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

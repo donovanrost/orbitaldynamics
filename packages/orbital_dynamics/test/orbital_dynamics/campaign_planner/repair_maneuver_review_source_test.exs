@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairManeuverReviewSourceTest do
 
   test "resolves source, collected, and canonical maneuver-review reports" do
     report = %{
-      "schema_contract" => "maneuver_review_report.v1",
+      "schema_contract" => "maneuver_review_report.v2",
       "maneuver_count" => 1
     }
 

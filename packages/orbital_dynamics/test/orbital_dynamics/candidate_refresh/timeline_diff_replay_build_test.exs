@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayBuildTest do
 
     assert %{
              "paths" => ["source_timeline_transition_application_report"],
-             "contract" => "timeline_transition_application_report.v1",
+             "contract" => "timeline_transition_application_report.v2",
              "count" => 1,
              "application_count" => 1,
              "selected_activity_count" => 0,
@@ -85,14 +85,14 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayBuildTest do
                "timeline_transition_application_report"
              ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "summarizes duplicate timeline identity replay from transition application rows" do
     report =
       %{
-        "schema_contract" => "timeline_transition_application_report.v1",
+        "schema_contract" => "timeline_transition_application_report.v2",
         "model" => "artifact_only_timeline_transition_application",
         "provenance" => %{"trust_boundary" => "ops_transition_application"},
         "applications" => [
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDiffReplayBuildTest do
                "timeline_transition_application_report"
              ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

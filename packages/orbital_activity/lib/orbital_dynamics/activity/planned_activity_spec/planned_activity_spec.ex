@@ -2,9 +2,9 @@ defmodule OrbitalDynamics.Activity.PlannedActivitySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "planned_activity.v1",
+    contract: "planned_activity.v2",
     family: "planned_activity",
-    version: 1,
+    version: 2,
     nested_contracts: [],
     schema_keywords: [{"anyOf", [%{"required" => ["type"]}, %{"required" => ["activity_type"]}]}]
 
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.Activity.PlannedActivitySpec do
     field(:timing_3sigma_s, :number)
   end
 
-  field :cadence_import, :object do
+  field :scheduler_handoff, :object do
     field(:external_id, :stable_id, required: true)
     field(:activity_type, :string, required: true)
     field(:schema_contract, :string)
@@ -205,27 +205,27 @@ defmodule OrbitalDynamics.Activity.PlannedActivitySpec do
         |> require_fields(path, activity, ["ground_station_id"])
         |> expect_one_of(path, activity, "direction", @contact_directions)
         |> expect_type(path, activity, "source_window", :map)
-        |> expect_type(path, activity, "cadence_import", :map)
+        |> expect_type(path, activity, "scheduler_handoff", :map)
         |> validate_stable_ids(path, activity, ["station_reservation_id"])
         |> expect_optional_type(path, activity, "station_contention_status", :binary)
         |> expect_optional_type(path, activity, "station_reserved_by", :binary)
         |> expect_optional_type(path, activity, "station_reservation_status", :binary)
-        |> validate_cadence_import(path, activity["cadence_import"])
+        |> validate_scheduler_handoff(path, activity["scheduler_handoff"])
 
       _type ->
         issues
     end
   end
 
-  defp validate_cadence_import(issues, path, %{} = cadence_import) do
-    path = path <> ".cadence_import"
+  defp validate_scheduler_handoff(issues, path, %{} = scheduler_handoff) do
+    path = path <> ".scheduler_handoff"
 
     issues
-    |> require_fields(path, cadence_import, ["external_id", "activity_type"])
-    |> validate_stable_ids(path, cadence_import, ["external_id"])
+    |> require_fields(path, scheduler_handoff, ["external_id", "activity_type"])
+    |> validate_stable_ids(path, scheduler_handoff, ["external_id"])
   end
 
-  defp validate_cadence_import(issues, _path, _cadence_import), do: issues
+  defp validate_scheduler_handoff(issues, _path, _scheduler_handoff), do: issues
 
   defp effective_activity_type(activity) do
     Enum.find_value(["type", "activity_type"], fn key ->

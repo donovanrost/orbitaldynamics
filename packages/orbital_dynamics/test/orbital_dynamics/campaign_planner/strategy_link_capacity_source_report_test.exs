@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
                               selected_mb,
                               unused_mb ->
       %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "source" => "campaign_planner_test.#{prefix}.link_capacity_report",
         "rows" => [
           %{
@@ -93,13 +93,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
       |> Map.put("source_link_capacity_report", direct_report)
       |> Map.put("link_capacity_report", canonical_direct_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "link_capacity_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_link_capacity_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_link_capacity_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_link_capacity_boundary"}
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -168,7 +168,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "link_capacity_report.v1",
+             "contract" => "link_capacity_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => replay_source_paths,
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
              "assumptions" => %{
                "contact_allocation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.link_capacity_replay_summary(candidate_source)
 
@@ -279,13 +279,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
                  &1["term_key"] == "link_capacity_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy carries mission-state link-capacity summaries into branch refresh requests" do
     link_capacity_report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "source" => "campaign_planner_test.link_capacity_summary",
       "rows" => [
         %{
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
       |> Map.delete("provenance")
       |> Map.put("provenance", %{"trust_boundary" => "result_wrapped_link_capacity_summary"})
 
-    assert {:ok, %{"schema_contract" => "link_capacity_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_summary.v2"}} =
              Schema.validate_artifact(direct_summary)
 
     mission_state =
@@ -338,13 +338,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
       |> Map.put("source_link_capacity_summary", direct_summary)
       |> Map.put("link_capacity_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "link_capacity_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "wrapped_link_capacity_artifact_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "link_capacity_summary" => result_wrapped_summary,
         "provenance" => %{"trust_boundary" => "result_wrapped_link_capacity_artifact_boundary"}
@@ -365,7 +365,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -415,7 +415,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "link_capacity_summary.v1",
+             "contract" => "link_capacity_summary.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => link_capacity_source_paths,
@@ -441,7 +441,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
       assert source_path in link_capacity_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -471,7 +471,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
     ]
 
     stale_summary =
-      %{"schema_contract" => "link_capacity_report.v1", "rows" => rows}
+      %{"schema_contract" => "link_capacity_report.v2", "rows" => rows}
       |> OrbitalDynamics.Communications.LinkCapacity.summary()
       |> Map.put("rows", rows)
       |> Map.put("provenance", %{"trust_boundary" => "stale_strategy_link_capacity_summary"})
@@ -527,7 +527,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     expected_direction_routing = %{
@@ -596,7 +596,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
 
     assert "downlink_completion_gap" in urgent_row["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -669,12 +669,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
       |> Map.put("source_relay_data_path_summary", direct_summary)
       |> Map.put("relay_data_path_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "relay_data_path_summary" => wrapped_summary,
         "provenance" => %{"trust_boundary" => "wrapped_result_artifact_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "source_relay_data_path_summary" => result_wrapped_summary,
         "provenance" => %{"trust_boundary" => "result_wrapped_artifact_boundary"}
       })
@@ -749,7 +749,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
     assert List.first(result_wrapped_branch["events"])["feedback_source"] ==
              "mission_state.result_artifact.source_relay_data_path_summary"
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = direct_branch["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -810,7 +810,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyLinkCapacitySourceReportTest d
 
     assert Enum.all?(relay_pressure_rows, &("relay_data_path_pressure" in &1["risk_types"]))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

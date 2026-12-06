@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationReportContracts do
     reduced_capacity_pack_groups = Map.get(report, "reduced_capacity_pack_groups", [])
 
     issues
-    |> expect_equal(path, report, "schema_contract", "contact_allocation_report.v1")
+    |> expect_equal(path, report, "schema_contract", "contact_allocation_report.v2")
     |> expect_equal(
       path,
       report,

@@ -1,0 +1,186 @@
+{
+  "contract": "contact_allocation_report.v2",
+  "observations": {
+    "allocated_contact_count": "allocated_contact_count",
+    "allocation_reason_counts": "allocation_reason_counts",
+    "allocation_status_counts": "allocation_status_counts",
+    "blocked_contact_count": "blocked_contact_count",
+    "calendar_entry_trust_boundary_status_counts": "calendar_entry_trust_boundary_status_counts",
+    "capacity_pack_status_counts": {
+      "count_rows_by_value": ["$rows","capacity_pack_status"]
+    },
+    "contact_ids_by_capacity_pack_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","capacity_pack_status","contact_id"]
+        }
+      ]
+    },
+    "contact_ids_by_effective_allocation_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","effective_allocation_status","contact_id"]
+        }
+      ]
+    },
+    "contact_ids_by_station_reservation_match_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","station_reservation_match_status","contact_id"]
+        }
+      ]
+    },
+    "deferred_contact_count": "deferred_contact_count",
+    "effective_allocation_status_counts": "effective_allocation_status_counts",
+    "input_contact_count": "input_contact_count",
+    "invalid_contact_input_count": "invalid_contact_input_count",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "policy_blocked_allocated_contact_count": "policy_blocked_allocated_contact_count",
+    "reduced_capacity_pack_capacity_fraction_total": {
+      "sum_numeric": ["$reduced_capacity_pack_groups","capacity_fraction"]
+    },
+    "reduced_capacity_pack_capacity_packed_contact_count": {
+      "sum_list_counts": ["$reduced_capacity_pack_groups","capacity_packed_contact_ids"]
+    },
+    "reduced_capacity_pack_deferred_contact_count": {
+      "sum_list_counts": ["$reduced_capacity_pack_groups","deferred_contact_ids"]
+    },
+    "reduced_capacity_pack_group_count": "reduced_capacity_pack_group_count",
+    "reduced_capacity_pack_selected_contact_count": {
+      "sum_list_counts": ["$reduced_capacity_pack_groups","selected_contact_ids"]
+    },
+    "reduced_capacity_pack_unused_fraction_total": {
+      "sum_numeric": ["$reduced_capacity_pack_groups","unused_capacity_fraction"]
+    },
+    "reduced_capacity_pack_used_fraction_total": {
+      "sum_numeric": ["$reduced_capacity_pack_groups","used_capacity_fraction"]
+    },
+    "reported_capacity_pack_contact_ids_by_status": "capacity_pack_contact_ids_by_status",
+    "reported_capacity_pack_status_counts": "capacity_pack_status_counts",
+    "reported_reduced_capacity_pack_status_counts": "reduced_capacity_pack_status_counts",
+    "reported_station_pressure_contact_ids_by_availability": "station_pressure_contact_ids_by_availability",
+    "reported_station_pressure_contact_ids_by_ground_station_id": "station_pressure_contact_ids_by_ground_station_id",
+    "reported_station_pressure_contact_ids_by_precedence_availability": "station_pressure_contact_ids_by_precedence_availability",
+    "reported_station_pressure_contact_ids_by_precedence_rank": "station_pressure_contact_ids_by_precedence_rank",
+    "required_capacity_fraction_total": {
+      "sum_numeric": ["$rows","required_capacity_fraction"]
+    },
+    "resource_blocked_contact_count": "resource_blocked_contact_count",
+    "resource_blocked_contact_ids_by_blocking_dimension": "resource_blocked_contact_ids_by_blocking_dimension",
+    "resource_blocked_contact_ids_by_spacecraft_id": "resource_blocked_contact_ids_by_spacecraft_id",
+    "resource_blocking_dimension_counts": "resource_blocking_dimension_counts",
+    "returned_allocated_contact_count": "returned_allocated_contact_count",
+    "review_row_count": {
+      "named_count": ["$rows","contact_allocation_review_row?"]
+    },
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_allocated_contact_count": {
+      "count_rows_matching": ["$rows","allocation_status","allocated"]
+    },
+    "row_derived_allocation_reason_counts": {
+      "count_rows_by_value": ["$rows","allocation_reason"]
+    },
+    "row_derived_allocation_status_counts": {
+      "count_rows_by_value": ["$rows","allocation_status"]
+    },
+    "row_derived_blocked_contact_count": {
+      "count_rows_matching": ["$rows","allocation_status","blocked"]
+    },
+    "row_derived_deferred_contact_count": {
+      "count_rows_matching": ["$rows","allocation_status","deferred"]
+    },
+    "row_derived_effective_allocation_status_counts": {
+      "count_rows_by_value": ["$rows","effective_allocation_status"]
+    },
+    "row_derived_input_contact_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_invalid_contact_input_count": {
+      "count_rows_matching": ["$rows","invalid_contact_input",true]
+    },
+    "row_derived_policy_blocked_allocated_contact_count": {
+      "count_rows_matching": ["$rows","effective_allocation_status","policy_blocked"]
+    },
+    "row_derived_resource_blocked_contact_count": {
+      "count_rows_with_key": ["$rows","source_resource_suppression"]
+    },
+    "row_derived_resource_blocked_contact_ids_by_blocking_dimension": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$resource_blocked_rows","resource_blocking_dimension","contact_id"]
+        }
+      ]
+    },
+    "row_derived_resource_blocked_contact_ids_by_spacecraft_id": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$resource_blocked_rows","spacecraft_id","contact_id"]
+        }
+      ]
+    },
+    "row_derived_resource_blocking_dimension_counts": {
+      "count_rows_by_value": ["$resource_blocked_rows","resource_blocking_dimension"]
+    },
+    "row_derived_returned_allocated_contact_count": {
+      "count_rows_matching": ["$rows","effective_allocation_status","allocated"]
+    },
+    "row_derived_station_reservation_id_counts": {
+      "row_value_counts": ["$rows","station_reservation_id"]
+    },
+    "row_derived_station_reservation_status_counts": {
+      "row_value_counts": ["$rows","station_reservation_status"]
+    },
+    "row_derived_station_reserved_by_counts": {
+      "row_value_counts": ["$rows","station_reserved_by"]
+    },
+    "row_derived_status_blocked_contact_count": {
+      "named_count": ["$rows","contact_allocation_status_blocked_row?"]
+    },
+    "schema_contract": "schema_contract",
+    "selected_contact_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["selected",true]
+          }
+        }
+      ]
+    },
+    "station_calendar_trust_boundary_status_counts": "station_calendar_trust_boundary_status_counts",
+    "station_reservation_match_status_counts": "station_reservation_match_status_counts",
+    "status_blocked_contact_count": "status_blocked_contact_count"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    },
+    {
+      "expr": {
+        "map_rows": ["$.","reduced_capacity_pack_groups"]
+      },
+      "name": "reduced_capacity_pack_groups"
+    },
+    {
+      "expr": {
+        "pred_filter": [
+          "$rows",
+          {
+            "lit": {
+              "has_key": "source_resource_suppression"
+            }
+          }
+        ]
+      },
+      "name": "resource_blocked_rows"
+    }
+  ]
+}

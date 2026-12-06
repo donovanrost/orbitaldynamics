@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceOperational
 
   field :locked, :boolean, required: true
   field :has_source_window, :boolean, required: true
-  field :has_cadence_import, :boolean, required: true
+  field :has_scheduler_handoff, :boolean, required: true
 
   field :timeline_identity, :object, required: true do
     field :activity_id, :stable_id
@@ -72,8 +72,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceOperational
   field :attitude_target_id, :stable_id
   field :blocked_precondition_count, :integer, min: 0
   field :blocked_precondition_types, list_of(:string)
-  field :cadence_import_status, enum(["invalid", "missing", "not_applicable", "present"])
-  field :cadence_import_type, :string
+  field :scheduler_handoff_status, enum(["invalid", "missing", "not_applicable", "present"])
+  field :scheduler_handoff_type, :string
   field :command_authority_status, :string
   field :command_authorized, :boolean
   field :command_safety_checked, :boolean
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceOperational
           "monitor_activity",
           "none_locked_activity",
           "none_terminal_activity",
-          "prepare_cadence_import",
+          "prepare_scheduler_handoff",
           "resolve_blocked_activity",
           "resolve_contact_conflict",
           "resolve_rejected_activity",
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceOperational
           "review_command_contact",
           "review_duplicate_timeline_identity",
           "review_invalid_activity_input",
-          "review_invalid_cadence_import",
+          "review_invalid_scheduler_handoff",
           "review_terminal_activity_exception",
           "review_timeline_integrity"
         ])

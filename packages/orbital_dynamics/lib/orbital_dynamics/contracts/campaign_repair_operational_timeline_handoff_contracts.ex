@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalTimelineHandoffCont
 
     issues
     |> validate_operator_review_handoff(artifact, source_rows)
-    |> validate_cadence_handoff(artifact, source_rows)
+    |> validate_scheduler_handoff_fields(artifact, source_rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -55,29 +55,29 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalTimelineHandoffCont
 
   defp validate_operator_review_handoff(issues, _artifact, _timeline_rows), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          timeline_rows
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_timeline_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_timeline_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(timeline_rows),
       "must contain one Repair operational-timeline import row per enclosing reviewable timeline row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       List.duplicate(@repair_operational_timeline_source, length(timeline_rows)),
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair operational-timeline family"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       timeline_rows,
       [
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalTimelineHandoffCont
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _timeline_rows), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _timeline_rows), do: issues
 
   defp reviewable_timeline_row?(%{} = row),
     do: Map.get(row, "required_operator_action") not in @no_review_actions
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairOperationalTimelineHandoffCont
       Map.get(row, "source") == @repair_operational_timeline_source
   end
 
-  defp cadence_timeline_row?(row) do
+  defp scheduler_handoff_timeline_row?(row) do
     (Map.get(row, "source_review_type") == "operational_timeline_review" or
        Map.get(row, "import_action") == "review_operational_timeline") and
       row_source(row) == @repair_operational_timeline_source

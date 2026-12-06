@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFilterTest do
     repair = branch(artifact, "degraded")["repair_result"]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count
            } = repair["source_resource_filter_report"]
 
@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFilterTest do
     assert degraded_row["antenna_availability"] == 0.0
     assert "spacecraft_availability_low" in degraded_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -137,7 +137,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFilterTest do
            ] = repair["source_resource_summaries"]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "resource_source_quality_counts" => %{"operator_supplied" => 1},
              "suppressed_candidate_count" => suppressed_count
            } = repair["source_resource_filter_report"]
@@ -209,7 +209,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchResourceFilterTest do
            ] = repair["source_resource_summaries"]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "resource_source_quality_counts" => %{"operator_supplied" => 2},
              "suppressed_candidate_count" => suppressed_count
            } = repair["source_resource_filter_report"]

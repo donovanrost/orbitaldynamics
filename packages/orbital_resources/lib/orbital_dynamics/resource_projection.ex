@@ -12,8 +12,8 @@ defmodule OrbitalDynamics.ResourceProjection do
   alias Orbital.Foundation.ContactDirection
   alias OrbitalDynamics.ResourceSummary
 
-  @schema_contract "resource_projection_report.v1"
-  @flow_summary_schema_contract "resource_projection_flow_summary.v1"
+  @schema_contract "resource_projection_report.v2"
+  @flow_summary_schema_contract "resource_projection_flow_summary.v2"
   @activity_stable_identity_fields ~w(
     scenario_id
     spacecraft_id
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.ResourceProjection do
       roll_forward_helpers: [:roll_forward],
       roll_forward_contract: %{
         input_contracts: ["resource_summary.v1", "selected_activity_rows"],
-        output_contract: "resource_projection_flow_summary.v1",
+        output_contract: "resource_projection_flow_summary.v2",
         validation_level: :schema_validated_artifact,
         boundary: :thin_selected_activity_projection,
         model: :resource_projection_flow_report,
@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   `flow_report/3` roll-forward model. It normalizes the
   summary through `resource_summary.v1`, then returns compact
   storage/downlink/battery flow evidence without mutating schedules,
-  reconciling realized state, or claiming Cadence import authority.
+  reconciling realized state, or claiming scheduler handoff authority.
   """
   def roll_forward(summary, selected_activities, opts \\ [])
 
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.ResourceProjection do
   end
 
   @doc """
-  Builds a `resource_projection_report.v1`.
+  Builds a `resource_projection_report.v2`.
 
   Returns `nil` when no summaries are supplied, matching the existing optional
   campaign and repair artifact behavior.
@@ -485,8 +485,8 @@ defmodule OrbitalDynamics.ResourceProjection do
   @doc """
   Builds a compact artifact-only flow summary for selected activity projection.
 
-  This helper accepts an existing `resource_projection_flow_summary.v1`,
-  an existing `resource_projection_report.v1`, or the source activities and
+  This helper accepts an existing `resource_projection_flow_summary.v2`,
+  an existing `resource_projection_report.v2`, or the source activities and
   resource summaries used to build one. It exposes
   row-derived storage/downlink/battery flow evidence without the full
   operator-review handoff payload. It preserves the planning-grade model
@@ -525,13 +525,13 @@ defmodule OrbitalDynamics.ResourceProjection do
   end
 
   @doc """
-  Summarizes an existing `resource_projection_report.v1` into compact flow evidence.
+  Summarizes an existing `resource_projection_report.v2` into compact flow evidence.
 
   Use `flow_report/3` when the selected activities and resource summaries still
   need to be projected. Use this helper when the projection artifact already
   exists and callers need the deterministic storage/downlink/battery flow
   summary advertised by `capabilities/0`. Existing
-  `resource_projection_flow_summary.v1` artifacts are accepted as idempotent
+  `resource_projection_flow_summary.v2` artifacts are accepted as idempotent
   inputs for handoff pipelines that already hold the compact artifact.
   """
   def flow_summary(resource_projection_report)

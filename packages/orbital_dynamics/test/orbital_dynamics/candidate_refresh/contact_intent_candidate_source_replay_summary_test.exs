@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
 
   test "contact intent replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "contact_intent" => %{
-              "contract" => "contact_intent.v1",
+              "contract" => "contact_intent.v2",
               "count" => 2,
               "row_count" => 2,
               "paths" => [
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
               ],
               "station_feedback_count" => 1,
               "station_calendar_status_counts" => %{"reserved" => 1},
-              "cadence_import_status_counts" => %{"ready_for_import" => 1},
+              "scheduler_handoff_status_counts" => %{"ready_for_import" => 1},
               "policy_classification_counts" => %{"review_only" => 1},
               "capacity_pack_required_contact_count" => 1,
               "capacity_pack_required_capacity_fraction" => 0.35,
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.contact_intent"
 
-    assert summary["contract"] == "contact_intent.v1"
+    assert summary["contract"] == "contact_intent.v2"
     assert summary["source_report_count"] == 2
     assert summary["source_report_row_count"] == 2
 
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
 
     assert summary["station_feedback_count"] == 1
     assert summary["station_calendar_status_counts"] == %{"reserved" => 1}
-    assert summary["cadence_import_status_counts"] == %{"ready_for_import" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"ready_for_import" => 1}
     assert summary["policy_classification_counts"] == %{"review_only" => 1}
     assert summary["capacity_pack_required_contact_count"] == 1
     assert summary["capacity_pack_required_capacity_fraction"] == 0.35
@@ -157,11 +157,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
 
   test "contact intent replay derives branch candidate-source routing from raw intents" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "source_contact_intents" => [
           %{
-            "schema_contract" => "contact_intent.v1",
+            "schema_contract" => "contact_intent.v2",
             "id" => "raw_branch_downlink_intent",
             "activity_id" => "raw_branch_downlink_intent",
             "scenario_id" => "leo_1",
@@ -170,7 +170,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
             "starts_at_s" => 10.0,
             "ends_at_s" => 70.0,
             "station_calendar_status" => "reserved",
-            "cadence_import_status" => "ready_for_import",
+            "scheduler_handoff_status" => "ready_for_import",
             "policy_classification" => "review_only",
             "required_capacity_fraction" => 0.35,
             "direction_counts" => %{"stale_direction" => 99},
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
             "provenance" => %{"trust_boundary" => "branch_raw_contact_intent"}
           },
           %{
-            "schema_contract" => "contact_intent.v1",
+            "schema_contract" => "contact_intent.v2",
             "id" => "raw_branch_command_intent",
             "activity_id" => "raw_branch_command_intent",
             "scenario_id" => "leo_1",
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_contact_intent"],
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.contact_intent"
 
-    assert summary["contract"] == "contact_intent.v1"
+    assert summary["contract"] == "contact_intent.v2"
     assert summary["source_report_count"] == 2
     assert summary["source_report_row_count"] == 2
 
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
 
     assert summary["station_feedback_count"] == 1
     assert summary["station_calendar_status_counts"] == %{"reserved" => 1}
-    assert summary["cadence_import_status_counts"] == %{"ready_for_import" => 1}
+    assert summary["scheduler_handoff_status_counts"] == %{"ready_for_import" => 1}
     assert summary["policy_classification_counts"] == %{"review_only" => 1}
     assert summary["capacity_pack_required_contact_count"] == 1
     assert summary["capacity_pack_required_capacity_fraction"] == 0.35
@@ -305,7 +305,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -358,13 +358,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
 
   test "contact intent replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "contact_intent" => %{},
             "command_window_report" => %{
-              "contract" => "command_window_report.v1",
+              "contract" => "command_window_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_command_window_report"
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_contact_intent"],
@@ -422,7 +422,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
 
   test "contact intent replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -440,7 +440,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentCandidateSourceReplaySum
       "provenance" => %{
         "source_reports" => %{
           "contact_intent" => %{
-            "contract" => "contact_intent.v1",
+            "contract" => "contact_intent.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_contact_intent"],

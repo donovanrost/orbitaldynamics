@@ -111,9 +111,9 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
     |> validate_container_propagation(artifact, strategy_rows, @propagation_fields)
   end
 
-  def validate_cadence_import_manifest_boundary(issues, path, manifest) do
-    branch_targets = cadence_branch_targets(manifest, path)
-    other_targets = cadence_authority_targets(manifest, path)
+  def validate_scheduler_handoff_manifest_boundary(issues, path, manifest) do
+    branch_targets = scheduler_handoff_branch_targets(manifest, path)
+    other_targets = scheduler_handoff_authority_targets(manifest, path)
     classification = first_selected_approval_status(branch_targets)
 
     issues
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
     |> validate_import_manifest_ready_count(path, manifest)
   end
 
-  def validate_cadence_import_row_boundary(issues, path, row) do
+  def validate_scheduler_handoff_row_boundary(issues, path, row) do
     classification = retained_classification(row) || Map.get(row, "approval_status")
 
     issues
@@ -133,7 +133,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
     |> validate_retained_source_shapes(path, row)
     |> validate_nested_authority_root(path, row)
     |> validate_overall_eligibility(path, row, classification)
-    |> validate_required_cadence_strategy_sources(path, row)
+    |> validate_required_scheduler_handoff_strategy_sources(path, row)
     |> validate_retained_recommendation(path, row)
     |> validate_retained_branch_decision(path, row)
     |> validate_import_row_readiness(path, row)
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
         [
           {"$.recommendation", Map.get(artifact, "recommendation")},
           {"$.operator_review_package", Map.get(artifact, "operator_review_package")},
-          {"$.cadence_import_manifest", Map.get(artifact, "cadence_import_manifest")}
+          {"$.scheduler_handoff_manifest", Map.get(artifact, "scheduler_handoff_manifest")}
         ] ++ review_targets(artifact) ++ manifest_authority_targets(artifact)
 
       targets
@@ -376,8 +376,8 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
     end
   end
 
-  defp validate_required_cadence_strategy_sources(issues, path, row) do
-    if authority_bearing_strategy_row?(row) and cadence_strategy_row?(row) do
+  defp validate_required_scheduler_handoff_strategy_sources(issues, path, row) do
+    if authority_bearing_strategy_row?(row) and scheduler_handoff_strategy_row?(row) do
       issues
       |> require_authoritative_recommendation(path, row)
       |> require_branch_comparison_source(path, row)
@@ -418,7 +418,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
 
   defp authoritative_recommendation?(recommendation) do
     complete_source_fields?(recommendation, @strategy_recommendation_source_required_fields) and
-      recommendation["schema_contract"] == "strategy_recommendation.v1" and
+      recommendation["schema_contract"] == "strategy_recommendation.v2" and
       is_binary(recommendation["approval_status"]) and
       is_binary(recommendation["eligibility_status"]) and
       is_map(recommendation["authority_context_evaluation"])
@@ -440,7 +440,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
       Map.has_key?(row, "authority_context_evaluation")
   end
 
-  defp cadence_strategy_row?(row) do
+  defp scheduler_handoff_strategy_row?(row) do
     row["source_review_type"] == "strategy_branch_comparison" or
       row["import_action"] in [
         "import_strategy_recommendation",
@@ -671,7 +671,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
       Orbital.Artifact.Catalog.validate_embedded(
         issues,
         path <> ".source_recommendation",
-        "strategy_recommendation.v1",
+        "strategy_recommendation.v2",
         recommendation
       )
     else
@@ -680,7 +680,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
   end
 
   defp validate_complete_branch_comparison_source(issues, path, row, source) do
-    if authority_bearing_strategy_row?(row) and cadence_strategy_row?(row) do
+    if authority_bearing_strategy_row?(row) and scheduler_handoff_strategy_row?(row) do
       OrbitalDynamics.Contracts.BranchComparisonRowContracts.validate_row(
         issues,
         path <> ".source_branch_comparison",
@@ -693,7 +693,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
 
   defp authority_strategy_source_row?(row) do
     authority_bearing_strategy_row?(row) and
-      (row["review_type"] == "strategy_recommendation" or cadence_strategy_row?(row))
+      (row["review_type"] == "strategy_recommendation" or scheduler_handoff_strategy_row?(row))
   end
 
   defp validate_retained_source_boundary(issues, path, source, classification) do
@@ -841,11 +841,11 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
 
   defp manifest_branch_targets(artifact) do
     artifact
-    |> nested_rows("cadence_import_manifest")
+    |> nested_rows("scheduler_handoff_manifest")
     |> Enum.with_index()
     |> Enum.flat_map(fn
       {%{"source_review_type" => "strategy_branch_comparison"} = row, index} ->
-        [{"$.cadence_import_manifest.rows[#{index}]", row}]
+        [{"$.scheduler_handoff_manifest.rows[#{index}]", row}]
 
       {_row, _index} ->
         []
@@ -854,7 +854,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
 
   defp manifest_authority_targets(artifact) do
     artifact
-    |> nested_rows("cadence_import_manifest")
+    |> nested_rows("scheduler_handoff_manifest")
     |> Enum.with_index()
     |> Enum.flat_map(fn
       {%{"source_review_type" => "strategy_branch_comparison"}, _index} ->
@@ -862,7 +862,7 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
 
       {%{} = row, index} ->
         if contains_authority_evidence?(row),
-          do: [{"$.cadence_import_manifest.rows[#{index}]", row}],
+          do: [{"$.scheduler_handoff_manifest.rows[#{index}]", row}],
           else: []
 
       {_row, _index} ->
@@ -876,15 +876,16 @@ defmodule OrbitalDynamics.AuthorityContext.ContextSpec.Checks do
     |> indexed_rows(path <> ".rows", "review_type", "strategy_recommendation")
   end
 
-  defp cadence_branch_targets(manifest, path) do
+  defp scheduler_handoff_branch_targets(manifest, path) do
     manifest
     |> Map.get("rows", [])
     |> indexed_rows(path <> ".rows", "source_review_type", "strategy_branch_comparison")
   end
 
-  defp cadence_authority_targets(manifest, path) do
+  defp scheduler_handoff_authority_targets(manifest, path) do
     branch_paths =
-      cadence_branch_targets(manifest, path) |> MapSet.new(fn {row_path, _row} -> row_path end)
+      scheduler_handoff_branch_targets(manifest, path)
+      |> MapSet.new(fn {row_path, _row} -> row_path end)
 
     manifest
     |> Map.get("rows", [])

@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationRoutingR
   test "source report summary derives timeline transition application routing maps from rows" do
     refresh = %{
       "source_timeline_transition_application_report" => %{
-        "schema_contract" => "timeline_transition_application_report.v1",
+        "schema_contract" => "timeline_transition_application_report.v2",
         "application_count" => 99,
         "selected_activity_count" => 99,
         "selected_timeline_integrity_review_count" => 99,
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationRoutingR
     assert %{
              "source_report_family_count" => 1,
              "source_report_timeline_transition_application_contract" =>
-               "timeline_transition_application_report.v1",
+               "timeline_transition_application_report.v2",
              "source_report_timeline_transition_application_count" => 1,
              "source_report_timeline_transition_application_row_count" => 3,
              "source_report_timeline_transition_application_paths" => [
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationRoutingR
                true,
              "source_reports" => %{
                "timeline_transition_application_report" => %{
-                 "contract" => "timeline_transition_application_report.v1",
+                 "contract" => "timeline_transition_application_report.v2",
                  "count" => 1,
                  "row_count" => 3,
                  "paths" => ["source_timeline_transition_application_report"],
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationRoutingR
       "model" => "artifact_only_candidate_refresh_timeline_transition_application_replay_summary",
       "source" =>
         "candidate_refresh.source_report_provenance.timeline_transition_application_report",
-      "contract" => "timeline_transition_application_report.v1",
+      "contract" => "timeline_transition_application_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 3,
       "source_application_count" => 3,
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationRoutingR
         "timeline_mutation" => "not_performed_by_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_timeline_transition_application_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -221,13 +221,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationRoutingR
            ) == replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
     assert %{
              "source_report_timeline_transition_application_contract" =>
-               "timeline_transition_application_report.v1",
+               "timeline_transition_application_report.v2",
              "source_report_timeline_transition_application_count" => 1,
              "source_report_timeline_transition_application_row_count" => 3,
              "source_report_timeline_transition_application_paths" => [

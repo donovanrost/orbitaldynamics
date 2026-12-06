@@ -192,8 +192,8 @@ defmodule OrbitalDynamics.Propagators.TwoBodyDragTest do
       |> IO.iodata_to_binary()
       |> :json.decode()
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1", "status" => "pass"}} =
-             Schema.validate_artifact(json_artifact, contract: "result_artifact.v1")
+    assert {:ok, %{"schema_contract" => "result_artifact.v2", "status" => "pass"}} =
+             Schema.validate_artifact(json_artifact, contract: "result_artifact.v2")
   end
 
   test "rejects invalid integration and ballistic inputs without raising" do

@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
 
   test "builds review package from standalone contact contention resolution report" do
     report = %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "model" => "deterministic_contact_contention_recommendation",
       "policy" => %{
         "selection_rule" => "highest_score_earliest_start",
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "contact_command_review_v1",
             "rule_matches" => [
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "contact_contention_resolution_report.v1",
+             "source_artifact_type" => "contact_contention_resolution_report.v2",
              "source_artifact_id" => "contact_contention_resolution_report",
              "review_count" => 1,
              "contention_recommendation_count" => 1
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactContentionResolutionTest do
              "source_recommendation" => %{"selected_contact_id" => "dl_1"}
            } = List.first(package["rows"])
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =

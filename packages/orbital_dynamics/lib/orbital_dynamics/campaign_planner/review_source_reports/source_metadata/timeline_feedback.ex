@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata.Tim
 
       _reports ->
         %{
-          "source_report_contract" => "timeline_feedback_report.v1",
+          "source_report_contract" => "timeline_feedback_report.v2",
           "source_report_count" => length(reports),
           "source_report_paths" => source_paths,
           "source_report_row_count" =>
@@ -41,8 +41,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata.Tim
             merge_report_count_maps(reports, "feedback_kind_counts"),
           "source_match_strategy_counts" =>
             merge_report_count_maps(reports, "match_strategy_counts"),
-          "source_cadence_import_status_counts" =>
-            merge_report_count_maps(reports, "cadence_import_status_counts"),
+          "source_scheduler_handoff_status_counts" =>
+            merge_report_count_maps(reports, "scheduler_handoff_status_counts"),
           "source_planned_protection_decision_counts" =>
             merge_report_count_maps(reports, "planned_protection_decision_counts"),
           "trust_boundary_status" => report_trust_boundary_status(reports),
@@ -96,7 +96,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ReviewSourceReports.SourceMetadata.Tim
       "source_report_status_counts" => Map.get(report, "status_counts"),
       "source_feedback_kind_counts" => Map.get(report, "feedback_kind_counts"),
       "source_match_strategy_counts" => Map.get(report, "match_strategy_counts"),
-      "source_cadence_import_status_counts" => Map.get(report, "cadence_import_status_counts"),
+      "source_scheduler_handoff_status_counts" =>
+        Map.get(report, "scheduler_handoff_status_counts"),
       "source_planned_protection_decision_counts" =>
         Map.get(report, "planned_protection_decision_counts"),
       "source_operational_feedback_provenance" =>

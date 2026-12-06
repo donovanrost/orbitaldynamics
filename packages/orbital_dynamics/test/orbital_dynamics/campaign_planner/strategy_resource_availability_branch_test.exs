@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
            ] = repair["source_resource_summaries"]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => [
                %{"suppressed_reason" => "payload_unavailable"} | _
@@ -91,7 +91,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
     assert payload_row["payload_availability"] == 0.0
     assert "payload_availability_low" in payload_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
              &(&1["type"] == "payload_unavailable" and &1["value"] == false)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
            ] = repair["source_resource_summaries"]
 
     assert %{
-             "schema_contract" => "resource_filter_report.v1",
+             "schema_contract" => "resource_filter_report.v2",
              "suppressed_candidate_count" => suppressed_count,
              "suppressed_candidates" => [
                %{"suppressed_reason" => "antenna_unavailable"} | _
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
     assert antenna_row["antenna_availability"] == 0.0
     assert "antenna_availability_low" in antenna_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -258,7 +258,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
              &(&1["type"] == "antenna_unavailable" and &1["value"] == false)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyResourceAvailabilityBranchTest
     assert branch(artifact, "derived_payload_constrained_leo_1")
     assert branch(artifact, "derived_antenna_constrained_leo_1")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

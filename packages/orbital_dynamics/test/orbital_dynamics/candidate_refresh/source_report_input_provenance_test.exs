@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
         "source_schema_validation_report" => %{
           "schema_contract" => "schema_validation_report.v1",
           "validation_mode" => "artifact",
-          "validated_contract" => "candidate_refresh.v1",
+          "validated_contract" => "candidate_refresh.v2",
           "status" => "fail",
           "error_count" => 2,
           "warning_count" => 1,
@@ -177,11 +177,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           "provenance" => %{"trust_boundary" => "mission_state_budget_report"}
         },
         "source_operational_readiness_report" => %{
-          "schema_contract" => "operational_readiness_report.v1",
-          "schema_version" => 1,
+          "schema_contract" => "operational_readiness_report.v2",
+          "schema_version" => 2,
           "model" => "operational_readiness.v1",
-          "report_id" => "operational_readiness:planned_activity.v1:activity_1",
-          "source_artifact_type" => "planned_activity.v1",
+          "report_id" => "operational_readiness:planned_activity.v2:activity_1",
+          "source_artifact_type" => "planned_activity.v2",
           "source_artifact_id" => "activity_1",
           "readiness_level" => "operator_review",
           "import_classification" => "review_only",
@@ -210,7 +210,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
             "manifest_review_required_count" => 1,
             "blocked_import_count" => 0,
             "missing_import_count" => 1,
-            "invalid_cadence_import_count" => 0,
+            "invalid_scheduler_handoff_count" => 0,
             "review_required_count" => 1,
             "current_freshness_count" => 0,
             "schema_validation_fail_count" => 1,
@@ -222,7 +222,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
             "freshness_status_counts" => %{"stale" => 2},
             "schema_validation_status_counts" => %{"fail" => 1},
             "import_status_counts" => %{"review_required_before_import" => 1},
-            "cadence_import_status_counts" => %{"missing" => 1},
+            "scheduler_handoff_status_counts" => %{"missing" => 1},
             "source_model_limit_count" => 1,
             "adapter_context_count" => 1,
             "adapter_trust_boundary_declared_count" => 0,
@@ -246,9 +246,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           }
         },
         "source_quality_gate_report" => %{
-          "schema_contract" => "quality_gate_report.v1",
+          "schema_contract" => "quality_gate_report.v2",
           "model" => "artifact_only_operational_quality_gate_report",
-          "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+          "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
           "readiness_level" => "operator_review",
           "import_classification" => "review_only",
           "status" => "review_required",
@@ -291,9 +291,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
               "resource_blocking_dimension_counts" => %{"communications" => 1}
             },
             %{
-              "id" => "quality_gate:activity_1:cadence_import:3",
+              "id" => "quality_gate:activity_1:scheduler_handoff:3",
               "rank" => 3,
-              "gate_id" => "cadence_import",
+              "gate_id" => "scheduler_handoff",
               "status" => "review_required",
               "classification" => "review_only",
               "reason" => "source freshness evidence is stale or unknown",
@@ -307,13 +307,13 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
               "schema_validation_remediation_count" => 1,
               "schema_validation_status_counts" => %{"fail" => 1},
               "import_status_counts" => %{"review_required_before_import" => 1},
-              "cadence_import_status_counts" => %{"missing" => 1}
+              "scheduler_handoff_status_counts" => %{"missing" => 1}
             }
           ],
           "provenance" => %{"trust_boundary" => "mission_state_quality_gate_report"}
         },
         "source_timeline_diff_report" => %{
-          "schema_contract" => "timeline_diff_report.v1",
+          "schema_contract" => "timeline_diff_report.v2",
           "rows" => [
             %{
               "diff_status" => "removed",
@@ -342,7 +342,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           "provenance" => %{"trust_boundary" => "mission_state_timeline_diff_report"}
         },
         "source_station_calendar_report" => %{
-          "schema_contract" => "station_calendar_report.v1",
+          "schema_contract" => "station_calendar_report.v2",
           "affected_contacts" => [
             %{
               "id" => "prior_reserved_station",
@@ -356,9 +356,9 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           "provenance" => %{"trust_boundary" => "mission_state_station_calendar_report"}
         },
         "source_provider_counteroffer_report" => %{
-          "schema_contract" => "provider_counteroffer_report.v1",
+          "schema_contract" => "provider_counteroffer_report.v2",
           "source" => "station_calendar_report.affected_contacts",
-          "source_artifact_type" => "station_calendar_report.v1",
+          "source_artifact_type" => "station_calendar_report.v2",
           "source_artifact_id" => "station_calendar_report",
           "counteroffer_count" => 1,
           "reviewable_count" => 1,
@@ -397,14 +397,14 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
             "trust_boundary" => "mission_state_model_acceptance_report"
           }),
         "source_contact_intent" => %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "prior_contact_intent_missing_import",
           "activity_id" => "prior_contact_intent_missing_import",
           "ground_station_id" => "unused_station",
           "starts_at_s" => 15.0,
           "ends_at_s" => 25.0,
           "station_calendar_status" => "reserved",
-          "cadence_import_status" => "missing",
+          "scheduler_handoff_status" => "missing",
           "policy_classification" => "blocked_by_policy",
           "provenance" => %{"trust_boundary" => "mission_state_contact_intent"}
         },
@@ -509,7 +509,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           "provenance" => %{"trust_boundary" => "mission_state_score_report"}
         },
         "source_link_capacity_report" => %{
-          "schema_contract" => "link_capacity_report.v1",
+          "schema_contract" => "link_capacity_report.v2",
           "rows" => [
             %{
               "ground_station_id" => "unused_station",
@@ -528,7 +528,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           "provenance" => %{"trust_boundary" => "mission_state_link_capacity_report"}
         },
         "source_contact_allocation_report" => %{
-          "schema_contract" => "contact_allocation_report.v1",
+          "schema_contract" => "contact_allocation_report.v2",
           "rows" => [
             %{
               "contact_id" => "prior_deferred_contact",
@@ -555,7 +555,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           "provenance" => %{"trust_boundary" => "mission_state_allocation_report"}
         },
         "source_contact_contention_resolution_report" => %{
-          "schema_contract" => "contact_contention_resolution_report.v1",
+          "schema_contract" => "contact_contention_resolution_report.v2",
           "recommendations" => [
             %{
               "group_id" => "unused_station:prior_contention",
@@ -602,7 +602,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_timeline_feedback_report"],
-             "contract" => "timeline_feedback_report.v1",
+             "contract" => "timeline_feedback_report.v2",
              "count" => 1,
              "row_count" => 1,
              "input_keys" => ["contact_success_rate", "station_throughput_factor"],
@@ -620,7 +620,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_operational_timeline_report"],
-             "contract" => "operational_timeline_report.v1",
+             "contract" => "operational_timeline_report.v2",
              "count" => 1,
              "row_count" => 1,
              "contact_feedback_count" => 1,
@@ -681,7 +681,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_candidate_rejection_report"],
-             "contract" => "candidate_rejection_report.v1",
+             "contract" => "candidate_rejection_report.v2",
              "count" => 1,
              "row_count" => 1,
              "rejected_count" => 1,
@@ -704,7 +704,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              "count" => 1,
              "row_count" => 1,
              "status_counts" => %{"fail" => 1},
-             "validated_contract_counts" => %{"candidate_refresh.v1" => 1},
+             "validated_contract_counts" => %{"candidate_refresh.v2" => 1},
              "validation_mode_counts" => %{"artifact" => 1},
              "error_count" => 2,
              "warning_count" => 1,
@@ -740,7 +740,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_operational_readiness_report"],
-             "contract" => "operational_readiness_report.v1",
+             "contract" => "operational_readiness_report.v2",
              "count" => 1,
              "row_count" => 1,
              "readiness_level_counts" => %{"operator_review" => 1},
@@ -755,7 +755,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              "manifest_review_required_count" => 1,
              "blocked_import_count" => 0,
              "missing_import_count" => 1,
-             "invalid_cadence_import_count" => 0,
+             "invalid_scheduler_handoff_count" => 0,
              "review_required_count" => 1,
              "current_freshness_count" => 0,
              "schema_validation_fail_count" => 1,
@@ -767,7 +767,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              "freshness_status_counts" => %{"stale" => 2},
              "schema_validation_status_counts" => %{"fail" => 1},
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "source_model_limit_count" => 1,
              "adapter_context_count" => 1,
              "adapter_trust_boundary_declared_count" => 0,
@@ -802,7 +802,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_quality_gate_report"],
-             "contract" => "quality_gate_report.v1",
+             "contract" => "quality_gate_report.v2",
              "count" => 1,
              "row_count" => 3,
              "readiness_level_counts" => %{"operator_review" => 1},
@@ -825,7 +825,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
              "schema_validation_remediation_count" => 1,
              "schema_validation_status_counts" => %{"fail" => 1},
              "import_status_counts" => %{"review_required_before_import" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "resource_availability_pressure_count" => 2,
              "resource_availability_reason_counts" => %{
                "antenna_unavailable" => 1,
@@ -847,7 +847,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_timeline_diff_report"],
-             "contract" => "timeline_diff_report.v1",
+             "contract" => "timeline_diff_report.v2",
              "count" => 1,
              "row_count" => 3,
              "removed_downlink_count" => 1,
@@ -867,7 +867,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_command_window_report"],
-             "contract" => "command_window_report.v1",
+             "contract" => "command_window_report.v2",
              "count" => 1,
              "row_count" => 1,
              "command_feedback_count" => 1,
@@ -881,7 +881,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_maneuver_review_report"],
-             "contract" => "maneuver_review_report.v1",
+             "contract" => "maneuver_review_report.v2",
              "count" => 1,
              "row_count" => 1,
              "maneuver_success_feedback_count" => 1,
@@ -894,7 +894,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_station_calendar_report"],
-             "contract" => "station_calendar_report.v1",
+             "contract" => "station_calendar_report.v2",
              "count" => 1,
              "row_count" => 1,
              "affected_contact_count" => 1,
@@ -911,7 +911,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_provider_counteroffer_report"],
-             "contract" => "provider_counteroffer_report.v1",
+             "contract" => "provider_counteroffer_report.v2",
              "count" => 1,
              "row_count" => 1,
              "reviewable_count" => 1,
@@ -986,12 +986,12 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_contact_intent"],
-             "contract" => "contact_intent.v1",
+             "contract" => "contact_intent.v2",
              "count" => 1,
              "row_count" => 1,
              "station_feedback_count" => 1,
              "station_calendar_status_counts" => %{"reserved" => 1},
-             "cadence_import_status_counts" => %{"missing" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1},
              "policy_classification_counts" => %{"blocked_by_policy" => 1},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["mission_state_contact_intent"]
@@ -1097,7 +1097,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_link_capacity_report"],
-             "contract" => "link_capacity_report.v1",
+             "contract" => "link_capacity_report.v2",
              "count" => 1,
              "row_count" => 1,
              "selected_shortfall_row_count" => 1,
@@ -1129,7 +1129,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_contact_allocation_report"],
-             "contract" => "contact_allocation_report.v1",
+             "contract" => "contact_allocation_report.v2",
              "count" => 1,
              "row_count" => 1,
              "blocked_row_count" => 0,
@@ -1162,7 +1162,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
 
     assert %{
              "paths" => ["mission_state.source_contact_contention_resolution_report"],
-             "contract" => "contact_contention_resolution_report.v1",
+             "contract" => "contact_contention_resolution_report.v2",
              "count" => 1,
              "row_count" => 1,
              "recommendation_count" => 1,
@@ -1193,7 +1193,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
                "contact_contention_resolution_report"
              ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     invalid_model_acceptance_model_ids =
@@ -1228,7 +1228,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportInputProvenanceTest do
           "validation_safety_case_summary"
         ],
         %{
-          "contract" => "validation_safety_case_summary.v1",
+          "contract" => "validation_safety_case_summary.v2",
           "paths" => ["mission_state.source_validation_safety_case_summary"],
           "count" => 1,
           "row_count" => 2,

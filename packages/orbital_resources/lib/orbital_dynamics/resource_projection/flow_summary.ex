@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.ResourceProjection.FlowSummary do
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.ResourceProjection.PressureClassification
 
-  @flow_summary_schema_contract "resource_projection_flow_summary.v1"
+  @flow_summary_schema_contract "resource_projection_flow_summary.v2"
 
   def build(report, model_limits, subsystem_model_capability_assumptions) do
     report = Encoding.stringify_keys(report)
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.ResourceProjection.FlowSummary do
 
     %{
       "schema_contract" => @flow_summary_schema_contract,
-      "schema_version" => 1,
+      "schema_version" => 2,
       "model" => "artifact_only_selected_activity_resource_flow_summary",
       "source" => get_in(report, ["assumptions", "source"]),
       "activity_count" =>

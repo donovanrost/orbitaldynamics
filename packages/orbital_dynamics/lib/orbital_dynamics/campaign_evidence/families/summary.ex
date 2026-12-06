@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.Summary do
   defp branch_local?(%{} = report) do
     report = Encoding.encode_value(report)
 
-    report["schema_contract"] in ["candidate_diff_report.v1", "candidate_rejection_report.v1"] or
+    report["schema_contract"] in ["candidate_diff_report.v1", "candidate_rejection_report.v2"] or
       Enum.any?(
         [
           report["trust_boundary"],

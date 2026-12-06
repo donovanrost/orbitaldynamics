@@ -4,13 +4,13 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
   alias OrbitalDynamics.Schema
 
   test "validates checked-in operator review package example" do
-    package = read_json!("study_results/operator_review_package_v1.json")
+    package = read_json!("study_results/operator_review_package_v2.json")
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     assert %{
-             "source_artifact_type" => "timeline_feedback_report.v1",
+             "source_artifact_type" => "timeline_feedback_report.v2",
              "review_count" => 8,
              "approval_requirement_count" => 1,
              "contention_review_count" => 0,
@@ -330,14 +330,14 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
            )
 
     command_window_row =
-      read_json!("study_results/command_window_report_v1.json")
+      read_json!("study_results/command_window_report_v2.json")
       |> Map.fetch!("rows")
       |> List.first()
 
     package_with_command_window_source =
       put_in(package, ["rows", Access.at(0), "source_command_window"], command_window_row)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package_with_command_window_source)
 
     invalid_source_command_window =
@@ -356,14 +356,14 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
            )
 
     maneuver_review_row =
-      read_json!("study_results/maneuver_review_report_v1.json")
+      read_json!("study_results/maneuver_review_report_v2.json")
       |> Map.fetch!("rows")
       |> List.first()
 
     package_with_maneuver_review_source =
       put_in(package, ["rows", Access.at(0), "source_maneuver_review"], maneuver_review_row)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package_with_maneuver_review_source)
 
     invalid_source_maneuver_review =
@@ -393,7 +393,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
         ranking_comparison_row
       )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package_with_ranking_comparison_source)
 
     invalid_source_ranking_comparison =
@@ -412,14 +412,14 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
            )
 
     contention_group =
-      read_json!("study_results/contact_contention_report_v1.json")
+      read_json!("study_results/contact_contention_report_v2.json")
       |> Map.fetch!("conflict_groups")
       |> List.first()
 
     package_with_contention_group_source =
       put_in(package, ["rows", Access.at(0), "source_contention_group"], contention_group)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package_with_contention_group_source)
 
     invalid_source_contention_group =
@@ -438,7 +438,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
            )
 
     station_calendar_contact =
-      read_json!("study_results/station_calendar_report_v1.json")
+      read_json!("study_results/station_calendar_report_v2.json")
       |> Map.fetch!("affected_contacts")
       |> List.first()
 
@@ -449,7 +449,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
         station_calendar_contact
       )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package_with_station_calendar_source)
 
     invalid_source_station_calendar_review =
@@ -1117,7 +1117,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
   end
 
   test "correlates provider-reservation contact and reservation match-status routes" do
-    package = read_json!("study_results/operator_review_package_v1.json")
+    package = read_json!("study_results/operator_review_package_v2.json")
 
     contact_only =
       Map.put(package, "provider_reservation_request_contact_ids_by_match_status", %{
@@ -1204,7 +1204,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
   end
 
   test "correlates provider-reservation status observations with contact evidence" do
-    package = read_json!("study_results/operator_review_package_v1.json")
+    package = read_json!("study_results/operator_review_package_v2.json")
 
     for {status, contact_count_field} <- [
           {"request_ready", "provider_reservation_request_contact_count"},
@@ -1236,7 +1236,7 @@ defmodule OrbitalDynamics.Schema.OperatorReviewContractsTest do
   end
 
   test "preserves multi-window bounds on strategy comparison handoffs" do
-    package = read_json!("study_results/operator_review_package_v1.json")
+    package = read_json!("study_results/operator_review_package_v2.json")
 
     source_window_bounds = [
       %{"source_window_id" => "window_a", "earliest_starts_at_s" => 100.0},

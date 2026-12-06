@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationCalendarPrecedenceSumma
 
     issues
     |> validate_operator_handoff(artifact, expected_sources, source_summaries)
-    |> validate_cadence_handoff(artifact, expected_sources, source_summaries)
+    |> validate_scheduler_handoff_fields(artifact, expected_sources, source_summaries)
   end
 
   def validate(issues, _artifact), do: issues
@@ -67,30 +67,30 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationCalendarPrecedenceSumma
        ),
        do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          expected_sources,
          source_summaries
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_summary_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_summary_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(expected_sources),
       "must contain the exact review-eligible source station-calendar precedence import row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing source station-calendar precedence identity"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       source_summaries,
       [
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationCalendarPrecedenceSumma
     )
   end
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
          _artifact,
          _expected_sources,
@@ -112,7 +112,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationCalendarPrecedenceSumma
   defp source_rows(%{
          "source_station_calendar_precedence_summary" =>
            %{
-             "schema_contract" => "station_calendar_precedence_summary.v1"
+             "schema_contract" => "station_calendar_precedence_summary.v2"
            } = summary
        }) do
     StationCalendar.source_report_rows(summary, @source)
@@ -125,7 +125,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairStationCalendarPrecedenceSumma
       precedence_source?(row_source(row))
   end
 
-  defp cadence_summary_row?(row) do
+  defp scheduler_handoff_summary_row?(row) do
     (Map.get(row, "source_review_type") == "station_calendar_review" or
        Map.get(row, "import_action") == "review_station_calendar") and
       precedence_source?(row_source(row))

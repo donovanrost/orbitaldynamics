@@ -216,8 +216,8 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
                                               "approval_rule_matches",
                                               "source_policy_decision",
                                               "source_policy_escalation",
-                                              "cadence_import_status",
-                                              "has_cadence_import"
+                                              "scheduler_handoff_status",
+                                              "has_scheduler_handoff"
                                             ],
                                             &{&1, &1}
                                           )
@@ -1493,7 +1493,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
 
   def validate_capacity_pack_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_capacity_pack_matches(
+  def validate_scheduler_handoff_source_review_capacity_pack_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -1507,7 +1507,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
           [
             error(
               "#{path}.source_review_row.#{field}",
-              "must match #{field} on Cadence import row"
+              "must match #{field} on scheduler handoff row"
             )
             | acc
           ]
@@ -1520,7 +1520,8 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_capacity_pack_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_capacity_pack_matches(issues, _path, _row),
+    do: issues
 
   def capacity_pack_handoff_row?(row) do
     Map.get(row, "review_type") == "contact_allocation_capacity_pack_review" or
@@ -1528,7 +1529,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
       Map.get(row, "import_action") == "review_contact_allocation_capacity_pack"
   end
 
-  def validate_cadence_source_review_allocation_matches(
+  def validate_scheduler_handoff_source_review_allocation_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -1543,7 +1544,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
           [
             error(
               "#{path}.source_review_row.#{source_field}",
-              "must match #{row_field} on Cadence import row"
+              "must match #{row_field} on scheduler handoff row"
             )
             | acc
           ]
@@ -1556,7 +1557,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_allocation_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_allocation_matches(issues, _path, _row), do: issues
 
   def validate_provider_calendar_contention_matches_source(issues, path, row) do
     source_row =
@@ -1587,7 +1588,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_provider_calendar_contention_matches(
+  def validate_scheduler_handoff_source_review_provider_calendar_contention_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -1604,7 +1605,7 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
             [
               error(
                 "#{path}.source_review_row.#{source_field}",
-                "must match #{row_field} on Cadence import row"
+                "must match #{row_field} on scheduler handoff row"
               )
               | acc
             ]
@@ -1618,8 +1619,12 @@ defmodule OrbitalDynamics.Contracts.ContactAllocationHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_provider_calendar_contention_matches(issues, _path, _row),
-    do: issues
+  def validate_scheduler_handoff_source_review_provider_calendar_contention_matches(
+        issues,
+        _path,
+        _row
+      ),
+      do: issues
 
   def provider_calendar_contention_handoff_row?(row) do
     station_calendar_source_handoff_row?(row) and

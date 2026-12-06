@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
       schema_validation_report.(
         "direct",
         "fail",
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "artifact",
         2,
         1,
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
       schema_validation_report.(
         "canonical",
         "warning",
-        "operator_review_package.v1",
+        "operator_review_package.v2",
         "artifact",
         0,
         1,
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
       schema_validation_report.(
         "source_wrapped",
         "warning",
-        "campaign_plan.v1",
+        "campaign_plan.v2",
         "artifact_file",
         0,
         1,
@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
       schema_validation_report.(
         "result_wrapped",
         "pass",
-        "campaign_strategy.v3",
+        "campaign_strategy.v4",
         "artifact",
         0,
         0,
@@ -101,13 +101,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
       |> Map.put("source_schema_validation_report", direct_report)
       |> Map.put("schema_validation_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "schema_validation_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_schema_validation_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_schema_validation_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_schema_validation_boundary"}
@@ -128,7 +128,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -153,10 +153,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
                "warning" => 2
              },
              "source_report_schema_validation_validated_contract_counts" => %{
-               "campaign_plan.v1" => 1,
-               "campaign_strategy.v3" => 1,
-               "candidate_refresh.v1" => 1,
-               "operator_review_package.v1" => 1
+               "campaign_plan.v2" => 1,
+               "campaign_strategy.v4" => 1,
+               "candidate_refresh.v2" => 1,
+               "operator_review_package.v2" => 1
              },
              "source_report_schema_validation_mode_counts" => %{
                "artifact" => 3,
@@ -191,10 +191,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
              "source_report_paths" => replay_source_paths,
              "status_counts" => %{"fail" => 1, "pass" => 1, "warning" => 2},
              "validated_contract_counts" => %{
-               "campaign_plan.v1" => 1,
-               "campaign_strategy.v3" => 1,
-               "candidate_refresh.v1" => 1,
-               "operator_review_package.v1" => 1
+               "campaign_plan.v2" => 1,
+               "campaign_strategy.v4" => 1,
+               "candidate_refresh.v2" => 1,
+               "operator_review_package.v2" => 1
              },
              "validation_mode_counts" => %{"artifact" => 3, "artifact_file" => 1},
              "error_count" => 2,
@@ -250,10 +250,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
                  &1["source_report_paths"] == replay_source_paths and
                  &1["status_counts"] == %{"fail" => 1, "pass" => 1, "warning" => 2} and
                  &1["validated_contract_counts"] == %{
-                   "campaign_plan.v1" => 1,
-                   "campaign_strategy.v3" => 1,
-                   "candidate_refresh.v1" => 1,
-                   "operator_review_package.v1" => 1
+                   "campaign_plan.v2" => 1,
+                   "campaign_strategy.v4" => 1,
+                   "candidate_refresh.v2" => 1,
+                   "operator_review_package.v2" => 1
                  } and
                  &1["validation_mode_counts"] == %{"artifact" => 3, "artifact_file" => 1} and
                  &1["error_count"] == 2 and
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "schema_validation")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
     stale_report = %{
       "schema_contract" => "schema_validation_report.v1",
       "validation_mode" => "artifact",
-      "validated_contract" => "candidate_refresh.v1",
+      "validated_contract" => "candidate_refresh.v2",
       "status" => "pass",
       "error_count" => 2,
       "warning_count" => 1,
@@ -349,12 +349,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     assert %{
              "status_counts" => %{"pass" => 1},
-             "validated_contract_counts" => %{"candidate_refresh.v1" => 1},
+             "validated_contract_counts" => %{"candidate_refresh.v2" => 1},
              "validation_mode_counts" => %{"artifact" => 1},
              "error_count" => 2,
              "warning_count" => 1,
@@ -383,7 +383,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
                  &1["validation_status"] == "fail" and
                  &1["validation_statuses"] == ["fail", "pass", "warning"] and
                  &1["status_counts"] == %{"pass" => 1} and
-                 &1["validated_contract"] == "candidate_refresh.v1" and
+                 &1["validated_contract"] == "candidate_refresh.v2" and
                  &1["validation_mode"] == "artifact" and
                  &1["issue_severity"] == "error" and
                  &1["error_count"] == 2 and
@@ -399,7 +399,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "schema_validation")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -411,7 +411,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
         %{
           "schema_contract" => "schema_validation_report.v1",
           "validation_mode" => "artifact_file",
-          "validated_contract" => "candidate_refresh.v1",
+          "validated_contract" => "candidate_refresh.v2",
           "validated_artifact_family" => "candidate_refresh",
           "status" => status,
           "error_count" => if(issue_severity == "error", do: 1, else: 0),
@@ -476,7 +476,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
       |> Map.put("source_schema_validation_batch_report", direct_batch)
       |> Map.put("schema_validation_batch_report", canonical_batch)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "schema_validation_batch_report" => Map.delete(wrapped_batch, "provenance"),
         "provenance" => %{"trust_boundary" => "wrapped_schema_batch_boundary"}
@@ -497,7 +497,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     source_report_input_paths = candidate_source["source_report_input_paths"]
@@ -535,7 +535,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
                "warning" => 2
              },
              "source_report_schema_validation_validated_contract_counts" => %{
-               "candidate_refresh.v1" => 3
+               "candidate_refresh.v2" => 3
              },
              "source_report_schema_validation_error_count" => 1,
              "source_report_schema_validation_warning_count" => 2,
@@ -545,7 +545,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
                  "count" => 3,
                  "row_count" => 3,
                  "status_counts" => %{"fail" => 1, "warning" => 2},
-                 "validated_contract_counts" => %{"candidate_refresh.v1" => 3},
+                 "validated_contract_counts" => %{"candidate_refresh.v2" => 3},
                  "validation_mode_counts" => %{"artifact_file" => 3},
                  "error_count" => 1,
                  "warning_count" => 2,
@@ -575,7 +575,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
              "source_report_row_count" => 3,
              "source_report_paths" => schema_validation_source_paths,
              "status_counts" => %{"fail" => 1, "warning" => 2},
-             "validated_contract_counts" => %{"candidate_refresh.v1" => 3},
+             "validated_contract_counts" => %{"candidate_refresh.v2" => 3},
              "validation_mode_counts" => %{"artifact_file" => 3},
              "error_count" => 1,
              "warning_count" => 2,
@@ -616,7 +616,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategySchemaValidationSourceReportTe
              "wrapped_schema_batch_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

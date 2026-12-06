@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionTest d
 
   test "candidate refresh source contact contention reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:source_contact_contention_review:001",
       "source_contact_contention_report" => [
         %{
-          "schema_contract" => "contact_contention_report.v1",
+          "schema_contract" => "contact_contention_report.v2",
           "source" => "mission_state.source_contact_contention_report",
           "invalid_contact_inputs" => [
             %{
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionTest d
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:source_contact_contention_review:001",
              "review_count" => 2,
              "contention_review_count" => 2
@@ -98,20 +98,20 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionTest d
 
     assert group_row["starts_at_s"] == 100.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact contact contention reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_contact_contention_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "contact_allocation_report" => %{
-          "schema_contract" => "contact_allocation_report.v1",
+          "schema_contract" => "contact_allocation_report.v2",
           "contact_contention_report" => %{
-            "schema_contract" => "contact_contention_report.v1",
+            "schema_contract" => "contact_contention_report.v2",
             "invalid_contact_inputs" => [
               %{
                 "id" => "invalid_contact:wrapped_malformed_contact",
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionTest d
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_contact_contention_review:001",
              "review_count" => 2,
              "contention_review_count" => 2
@@ -199,7 +199,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshContactContentionTest d
 
     assert group_row["starts_at_s"] == 100.0
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

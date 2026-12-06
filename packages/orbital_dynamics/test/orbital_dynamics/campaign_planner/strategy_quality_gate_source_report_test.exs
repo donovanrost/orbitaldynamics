@@ -17,12 +17,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
       gate_id = "#{prefix}_quality_gate"
 
       %{
-        "schema_contract" => "quality_gate_report.v1",
+        "schema_contract" => "quality_gate_report.v2",
         "model" => "artifact_only_operational_quality_gate_report",
-        "report_id" => "quality_gate:planned_activity.v1:#{prefix}",
-        "source_artifact_type" => "planned_activity.v1",
+        "report_id" => "quality_gate:planned_activity.v2:#{prefix}",
+        "source_artifact_type" => "planned_activity.v2",
         "source_artifact_id" => "#{prefix}_activity",
-        "source_readiness_report_id" => "operational_readiness:planned_activity.v1:#{prefix}",
+        "source_readiness_report_id" => "operational_readiness:planned_activity.v2:#{prefix}",
         "readiness_level" => readiness_level,
         "import_classification" => import_classification,
         "status" => status,
@@ -43,11 +43,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
             "manifest_review_required_count" => 1,
             "blocked_import_count" => if(gate_classification == "blocked", do: 1, else: 0),
             "missing_import_count" => 1,
-            "invalid_cadence_import_count" => 1,
+            "invalid_scheduler_handoff_count" => 1,
             "freshness_status_counts" => %{"stale" => 1},
             "schema_validation_status_counts" => %{"fail" => 1},
             "import_status_counts" => %{"review_required_before_import" => 1},
-            "cadence_import_status_counts" => %{"missing" => 1},
+            "scheduler_handoff_status_counts" => %{"missing" => 1},
             "resource_availability_pressure_count" => 2,
             "resource_availability_reason_counts" => %{
               "ground_station_reserved" => 1,
@@ -99,13 +99,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
       |> Map.put("source_quality_gate_report", direct_report)
       |> Map.put("quality_gate_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "quality_gate_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_quality_gate_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_quality_gate_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_quality_gate_boundary"}
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
            } = candidate_source["candidate_refresh_request_source_report_summary"]
 
     assert %{
-             "contract" => "quality_gate_report.v1",
+             "contract" => "quality_gate_report.v2",
              "source_report_count" => 4,
              "source_report_row_count" => 4,
              "source_report_paths" => replay_source_paths,
@@ -297,7 +297,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
            ]
 
     quality_gate_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == "urgent")
@@ -316,7 +316,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyQualityGateSourceReportTest do
              "mission_state.source_result_artifact.quality_gate_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

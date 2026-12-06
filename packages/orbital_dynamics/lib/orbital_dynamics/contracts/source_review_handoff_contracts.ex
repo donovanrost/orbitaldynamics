@@ -283,7 +283,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
     {"manifest_review_required_count", "manifest_review_required_count"},
     {"blocked_import_count", "blocked_import_count"},
     {"missing_import_count", "missing_import_count"},
-    {"invalid_cadence_import_count", "invalid_cadence_import_count"},
+    {"invalid_scheduler_handoff_count", "invalid_scheduler_handoff_count"},
     {"current_freshness_count", "current_freshness_count"},
     {"stale_freshness_count", "stale_freshness_count"},
     {"unknown_freshness_count", "unknown_freshness_count"},
@@ -295,7 +295,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
     {"schema_validation_remediation_count", "schema_validation_remediation_count"},
     {"schema_validation_status_counts", "schema_validation_status_counts"},
     {"import_status_counts", "import_status_counts"},
-    {"cadence_import_status_counts", "cadence_import_status_counts"},
+    {"scheduler_handoff_status_counts", "scheduler_handoff_status_counts"},
     {"gates", "gates"},
     {"evidence", "evidence"},
     {"source_operational_readiness_gate", "source_operational_readiness_gate"},
@@ -308,7 +308,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if policy_escalation_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if freshness_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -348,7 +348,13 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if warning_handoff_row?(row) do
-      validate_cadence_source_review_pairs(issues, path, row, source_review_row, @warning_fields)
+      validate_scheduler_handoff_source_review_pairs(
+        issues,
+        path,
+        row,
+        source_review_row,
+        @warning_fields
+      )
     else
       issues
     end
@@ -362,7 +368,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if timeline_protection_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -403,7 +409,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if refresh_budget_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -423,7 +429,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if schema_validation_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -443,7 +449,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if execution_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -463,7 +469,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if quality_gate_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -483,7 +489,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if operational_readiness_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -551,7 +557,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
       Map.get(row, "import_action") == "review_operational_readiness"
   end
 
-  defp validate_cadence_source_review_pairs(
+  defp validate_scheduler_handoff_source_review_pairs(
          issues,
          path,
          row,
@@ -566,7 +572,7 @@ defmodule OrbitalDynamics.Contracts.SourceReviewHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{source_field}",
-            "must match #{row_field} on Cadence import row"
+            "must match #{row_field} on scheduler handoff row"
           )
           | acc
         ]

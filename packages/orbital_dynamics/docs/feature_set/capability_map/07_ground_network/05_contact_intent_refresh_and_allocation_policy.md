@@ -6,11 +6,11 @@
 
 - Supported directions.
 - Source activity types, including provider `contact` rows and typed health-check rows.
-- An optional `policy_decision.v1` approval boundary.
+- An optional `policy_decision.v2` approval boundary.
 - Artifact-only limits.
 - Public generation and summary facades for adapter discovery.
 
-Executable validation checks standalone `contact_intent.v1` `model_limits` against those capabilities.
+Executable validation checks standalone `contact_intent.v2` `model_limits` against those capabilities.
 
 ## Intent generation from activities
 
@@ -23,23 +23,23 @@ Executable validation checks standalone `contact_intent.v1` `model_limits` again
   - Provider-shaped `planned_contact` rows with `direction: health_check`.
 
 `ContactIntent.summary/1`/`2` and `OrbitalDynamics.contact_intent_summary/1`/`2`
-publish the validated `contact_intent_summary.v1` capacity-demand summary. The
+publish the validated `contact_intent_summary.v2` capacity-demand summary. The
 summary derives required-capacity totals, source counts, station and direction
 capacity maps, all-contact station/direction contact-ID routing, capacity-pack
 station/direction contact-ID maps, ground-station IDs, and direction sets from
-`contact_intent.v1` rows without provider reservation, schedule mutation, or
+`contact_intent.v2` rows without provider reservation, schedule mutation, or
 allocation authority. Generated summaries also carry the exact station-capacity
 and required-capacity alias path assumptions from `ContactIntent.capabilities/0`,
 so adapters can verify which declared capacity fields fed the demand evidence
 without reopening the capability catalog. Existing
-`contact_intent_summary.v1` artifacts are accepted as idempotent compact
+`contact_intent_summary.v2` artifacts are accepted as idempotent compact
 handoff inputs when adapters already hold the summary.
 Candidate-refresh contact-intent replay preserves the all-contact station map
 and those direction maps as compact branch-local routing evidence, grouping
 direction contact count, contact IDs, capacity-pack contact IDs, and
 required-capacity fraction without reopening raw contact-intent rows. Candidate
 refresh accepts direct and result-artifact-wrapped raw contact-intent rows plus
-`contact_intent_summary.v1` inputs as the same artifact-only replay family,
+`contact_intent_summary.v2` inputs as the same artifact-only replay family,
 preserving source paths, row counts, capacity-demand maps, all-contact station
 and direction routing, and trust-boundary evidence without generating contacts
 or allocating station time. When a compact contact-intent summary carries
@@ -65,25 +65,25 @@ Issue counts are exported and validated as non-negative integers.
 ## Downlink intent inference
 
 - Infers downlink contact intents from provider-shaped station/time rows that omit explicit type and direction, including rows that carry nested `station` or `ground_station` identity objects instead of flat station IDs.
-- Preserves nested `spacecraft` / `satellite` identity as top-level `spacecraft_id` through approval context, operator-review rows, and Cadence-import rows.
+- Preserves nested `spacecraft` / `satellite` identity as top-level `spacecraft_id` through approval context, operator-review rows, and scheduler-handoff rows.
 
 ## Parsing and malformed-input handling
 
 - **Parsed values** — Parses clean numeric-string timing aliases, estimated throughput, station calendar overlap counts, reservation-overlap counts, and command/contact confidence factors before contact-intent inference and schema validation.
-- **Malformed activity inputs** — Preserves malformed contact/command/uplink/tracking activity inputs that have usable station and timing evidence as `review_invalid_activity_input` contact-intent gates with invalid-input reason and source activity evidence, including row-level contact-command review policy evidence through operator-review and Cadence-import handoffs when a policy bundle is supplied.
+- **Malformed activity inputs** — Preserves malformed contact/command/uplink/tracking activity inputs that have usable station and timing evidence as `review_invalid_activity_input` contact-intent gates with invalid-input reason and source activity evidence, including row-level contact-command review policy evidence through operator-review and scheduler-handoff handoffs when a policy bundle is supplied.
 - **Malformed stable IDs** — Keeps malformed activity/station/scenario/source-window stable-ID values out of schema-facing contact-intent fields while preserving the raw source activity.
 - **Single-row facade** — Runs the single-row `contact_intent_from_activity!` facade through the same validating timeline path as batch generation.
 
 ## Station availability and reservation evidence
 
-- Preserves station availability, contention, reservation identity, owner/status, reservation expiration seconds, and `station_reservation_match_status` through the intent row, approval-requirement context, operator-review rows, and Cadence-import rows.
+- Preserves station availability, contention, reservation identity, owner/status, reservation expiration seconds, and `station_reservation_match_status` through the intent row, approval-requirement context, operator-review rows, and scheduler-handoff rows.
 - `ContactIntent.capabilities/0` advertises the unavailable station aliases and station-availability precedence used to choose that emitted state, plus station-calendar overlap/reservation counts, reservation ID/status sets, reservation-match status row semantics, and station-reservation expiration aliases (`station_reservation_expires_at_s`, `reservation_expires_at_s`, `reservation_hold_expires_at_s`, `hold_expires_at_s`, `expires_at_s`, `expires_at`, and plural `station_calendar_reservation_expires_at_s` overlap context).
 
 ### Station-calendar trust boundary
 
 - Preserves station-calendar trust-boundary status, trust boundary, provenance, and source calendar entry/overlap evidence through those same contact-intent handoff surfaces, flattening stable provider entry identity from nested source evidence when needed.
 - Derives canonical `station_availability` from direct `availability` / `station_calendar_status` outage or maintenance aliases and nested source-calendar status evidence before contact-intent policy classification.
-- Preserves the same contact/command success evidence through contact-allocation policy context, operator-review rows, and Cadence-import rows.
+- Preserves the same contact/command success evidence through contact-allocation policy context, operator-review rows, and scheduler-handoff rows.
 - Normalizes `station_id` provider rows into the exported `ground_station_id` contract.
 
 ## Approval policies and contact-intent review handoff
@@ -94,13 +94,13 @@ Issue counts are exported and validated as non-negative integers.
 Standalone candidate-refresh, V1 campaign, V2 repair, and V3 branch-repair contact-intent approval evidence is lifted into:
 
 - Typed `contact_intent_review` operator-review rows.
-- `review_contact_intent` Cadence import rows.
+- `review_contact_intent` scheduler handoff rows.
 
 So contact-review handoff rows carry policy evidence plus schema-constrained contact-intent policy gate status at both initial planning and refresh boundaries.
 
 V2 repair also makes exact selected downlink intent pressure visible in scoring.
 Its optional `source_contact_intents` array is declared with the direct
-`contact_intent.v1` item contract in the V2 schema export, while the existing
+`contact_intent.v2` item contract in the V2 schema export, while the existing
 runtime row validator rejects malformed intent evidence before scoring.
 It reuses the V3 contact-intent identity classifier and emits one
 `contact_intent_pressure_penalty` risk-weight unit per unique pressured contact
@@ -118,13 +118,13 @@ unrelated, and review-only alternatives remain neutral.
 Standalone candidate-refresh candidate-diff invalidations are lifted into:
 
 - Typed `candidate_diff_review` operator-review rows.
-- `review_candidate_diff` Cadence import rows.
+- `review_candidate_diff` scheduler handoff rows.
 
 These preserve replacement IDs, semantic-change reasons, source-window lineage, source diff evidence, and adapter-facing `candidate_diff` gate status/count fields for refresh handoff queues.
 
 ### Paired replacement rows
 
-- Paired replacement rows also carry the replacement `source_window_lineage.v1` row and compact nested `replacement_source_window` evidence through operator-review and Cadence-import surfaces.
+- Paired replacement rows also carry the replacement `source_window_lineage.v1` row and compact nested `replacement_source_window` evidence through operator-review and scheduler-handoff surfaces.
 - Exported row schemas and executable validators check source/replacement source-window stable IDs, nested source-window identity, and lineage candidate/window matches.
 - Paired replacement `new_candidates` are not duplicated.
 - Unpaired semantic or ambiguous new-candidate rows and retained semantic-change rows are normalized into those same gates.
@@ -138,7 +138,7 @@ These preserve replacement IDs, semantic-change reasons, source-window lineage, 
 ### Scoped context retention
 
 - Source-window lineage and candidate-diff rows retain scoped collection/product/payload/instrument identity, source activity IDs, latency objective evidence, downlink demand quantities, and feedback trust-boundary context from refreshed downlink candidates.
-- Operator-review rows, Cadence import rows, V3 replayed candidate-diff branch events, and staged replacement metadata preserve that same scoped context instead of requiring downstream queues to reopen nested diff evidence.
+- Operator-review rows, scheduler handoff rows, V3 replayed candidate-diff branch events, and staged replacement metadata preserve that same scoped context instead of requiring downstream queues to reopen nested diff evidence.
 - Standalone `invalidated_candidate.v1` rows can be normalized directly into those same candidate-diff review/import gates.
 
 ### Candidate-diff model limits
@@ -150,7 +150,7 @@ These preserve replacement IDs, semantic-change reasons, source-window lineage, 
 ## V2 repair and V3 branch repair: candidate-diff replay
 
 - V2 repair and V3 branch repair lift source candidate-diff reports into those same `candidate_diff_review` / `review_candidate_diff` gates, with V3 rows flattening `branch_id` for adapter routing.
-- V3 branch derivation can replay operator-review or Cadence-import candidate-diff rows that name a concrete `replacement_candidate_id` into a branch-local validated replacement insertion.
+- V3 branch derivation can replay operator-review or scheduler-handoff candidate-diff rows that name a concrete `replacement_candidate_id` into a branch-local validated replacement insertion.
 - Mission-state `source_candidate_diff_report` rows feed the same branch-local path directly when they carry a concrete replacement, using the prior or refresh candidate set as the candidate source while keeping candidate-diff rows without a concrete replacement review-only.
 
 ### Replayed metadata
@@ -163,7 +163,7 @@ These preserve replacement IDs, semantic-change reasons, source-window lineage, 
 Stale or unknown candidate-refresh freshness produces:
 
 - Typed `freshness_review` operator-review rows.
-- `review_refresh_freshness` Cadence import gates.
+- `review_refresh_freshness` scheduler handoff gates.
 
 These preserve snapshot age, horizon alignment, state-quality status, stale/unknown reasons, and adapter-facing `accepted_state_freshness` gate status/count fields separately from generic warnings.
 
@@ -175,7 +175,7 @@ These preserve snapshot age, horizon alignment, state-quality status, stale/unkn
 Refresh-budget drops produce:
 
 - Typed `refresh_budget_review` operator-review rows.
-- `review_refresh_budget` Cadence import gates.
+- `review_refresh_budget` scheduler handoff gates.
 
 These preserve a `candidate_budget` gate status, overflow count, kept/dropped counts, candidate IDs, selection order, and the max-candidate policy evidence.
 
@@ -205,7 +205,7 @@ These preserve a `candidate_budget` gate status, overflow count, kept/dropped co
 ## Reduced-capacity station packing
 
 - Reduced-capacity station packing emits a group-level ledger with capacity, used/unused fractions, selected IDs, capacity-packed IDs, deferred IDs, pack status, and per-contact capacity requirement rows.
-- Rows touched by the pack carry `capacity_pack_*` evidence through returned allocated contacts, operator-review, and Cadence-import handoffs.
+- Rows touched by the pack carry `capacity_pack_*` evidence through returned allocated contacts, operator-review, and scheduler-handoff handoffs.
 - Reduced-capacity allocation normalizes explicit capacity demand from direct contact fields, nested `throughput_model`, `capacity_model`, or `activity_context` fields while preserving `required_capacity_fraction_source` for nested provider evidence.
 - Packing can use a declared default required-capacity fraction for contacts without explicit demand while preserving `required_capacity_fraction_source`.
 - Executable validation checks each pack group's used/unused capacity fractions and selected/packed/deferred contact ID sets against nested capacity requirement rows so stale reduced-capacity summaries fail before adapter routing.
@@ -218,8 +218,8 @@ These preserve a `candidate_budget` gate status, overflow count, kept/dropped co
 ## Source-derived station-pressure and reservation routing
 
 - Contact-allocation summaries derive station-pressure routing from preserved `source_station_calendar_entry` and `source_station_calendar_overlaps` availability evidence, so source-only outage/reservation provenance remains visible even when flattened station availability fields are absent.
-- Contact-intent rows consume numeric `availability` and source station-calendar `capacity_pack_capacity_fraction` evidence as station-capacity context, preserving canonical capacity fractions through operator-review and Cadence-import handoffs.
-- Contact-intent rows preserve declared `required_capacity_fraction` demand from direct, throughput-model, capacity-model, and activity-context fields through operator-review and Cadence-import handoffs, and the public summary helper derives compact required-capacity totals plus per-station maps from rows instead of trusting stale aggregate fields.
+- Contact-intent rows consume numeric `availability` and source station-calendar `capacity_pack_capacity_fraction` evidence as station-capacity context, preserving canonical capacity fractions through operator-review and scheduler-handoff handoffs.
+- Contact-intent rows preserve declared `required_capacity_fraction` demand from direct, throughput-model, capacity-model, and activity-context fields through operator-review and scheduler-handoff handoffs, and the public summary helper derives compact required-capacity totals plus per-station maps from rows instead of trusting stale aggregate fields.
 - CandidateRefresh contact-intent replay preserves row-derived direction counts,
   capacity demand by direction, and contact IDs by direction alongside
   station-scoped capacity and station-feedback maps, so branch-local review

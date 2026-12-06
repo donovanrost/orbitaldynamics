@@ -256,13 +256,13 @@ review-required precondition counts, precondition type routing, row-derived
 status/type maps, timeline identity, and the artifact-only/no-authority
 assumptions. Fixture verification rejects stale precondition aggregates before
 they can be treated as executable scheduling, operator, or resource authority.
-The `timeline_activity_state.v1` fixture observes review-required activity
+The `timeline_activity_state.v2` fixture observes review-required activity
 state rows, planned/realized activity identity, status/match/protection count
 maps, row-derived transition categories, review activity IDs, and the
 artifact-only/no-schedule-mutation/no-command-execution assumptions. Fixture
 verification rejects stale row counts and stale row-derived match-strategy maps
 before compact activity-state handoffs can steer review/import adapters.
-The `timeline_dependency_impact_summary.v1` fixture observes changed-source,
+The `timeline_dependency_impact_summary.v2` fixture observes changed-source,
 dependent-activity, impacted-ID, row-scope, required-action, and
 operator-action-reason routing plus the no-schedule-mutation/no-authority
 assumptions. Fixture verification rejects stale dependency-impact aggregates
@@ -273,19 +273,19 @@ review-timeline ID maps, row-derived transition categories, and
 no-schedule-mutation/no-authority assumptions. Fixture verification rejects
 stale review counts and row-derived transition maps before compact diff
 summaries can steer review/import routing.
-The `timeline_integrity_report.v1` fixture observes dependency/exclusivity
+The `timeline_integrity_report.v2` fixture observes dependency/exclusivity
 review rows, issue-type counts, required-action and operator-reason maps,
 review activity/timeline routing, flattened dependency/exclusivity evidence
 IDs, and no-schedule-mutation assumptions. Fixture verification rejects stale
 issue counts and stale row-derived issue-type maps before integrity summaries
 can steer review/import routing.
-The `timeline_transition_application_summary.v1` fixture observes selected and
+The `timeline_transition_application_summary.v2` fixture observes selected and
 review-gated application counts, status/decision/action maps, review timeline
 IDs, row-derived review application maps, withheld-review routing, and
 no-schedule-mutation/no-authority assumptions. Fixture verification rejects
 stale review counts and row-derived required-action maps before compact
 transition summaries can steer review/import routing.
-The `timeline_publication_summary.v1` fixture observes publication identity,
+The `timeline_publication_summary.v2` fixture observes publication identity,
 publication status, supersession, downstream invalidation routing,
 dependency-impact review routing, nested timeline-diff counts, changed-field
 maps, review timeline IDs, and no-notification/no-schedule-mutation/no-authority
@@ -293,8 +293,8 @@ assumptions. Focused fixture coverage exact-regenerates the checked-in
 publication summary through the public facade from deterministic
 source/replacement activities before schema validation, so checked-in
 publication handoff evidence cannot drift from the public adapter contract.
-The `operational_timeline_report.v1` fixture observes row-derived operational
-kind, activity status, approval status, Cadence import status, required action,
+The `operational_timeline_report.v2` fixture observes row-derived operational
+kind, activity status, approval status, scheduler handoff status, required action,
 timeline-integrity issue, and row-ID routing maps. Focused fixture coverage
 refreshes and exact-regenerates the checked-in report through the public facade
 from deterministic mission-plan activities, pinning current precondition,
@@ -305,12 +305,12 @@ boundary fields before schema validation.
 
 Status: **implemented**.
 
-The validation-reference fixture set includes checked-in `contact_intent.v1`
-and `contact_intent_summary.v1` artifact-contract cases. The contact-intent
+The validation-reference fixture set includes checked-in `contact_intent.v2`
+and `contact_intent_summary.v2` artifact-contract cases. The contact-intent
 fixture observes:
 
 - Contact identity, timing, direction, and station routing.
-- Cadence import identity fields.
+- scheduler handoff identity fields.
 - Approval status and policy-decision classification.
 - Artifact-only model limits for no provider reservation, no schedule mutation,
   and no command execution.
@@ -396,24 +396,24 @@ The following top-level facades expose the same model-evidence and reference-che
 
 - Backend-acceptance policy validation rejects implementation tiers that do not map to declared acceptance tiers, and rejects reference backend implementations not mapped to the reference tier.
 - Study-run backend-selection metadata carries backend-acceptance evidence, including reference-match and benchmark-artifact requirements.
-- `result_artifact.v1` JSON Schema exposes those nested backend-selection evidence fields under `assumptions`.
+- `result_artifact.v2` JSON Schema exposes those nested backend-selection evidence fields under `assumptions`.
 - Result and execution-report validation rejects artifacts whose top-level backend-selection flags disagree with nested acceptance evidence, or whose acceptance-tier booleans disagree with the evidence row.
 
 ## Schema lint wrapper inference
 
-- Schema lint now distinguishes plain result wrappers from nested execution reports, so top-level result artifacts validate as `result_artifact.v1` unless an embedded campaign or candidate-refresh product artifact is selected by the existing wrapper inference.
+- Schema lint now distinguishes plain result wrappers from nested execution reports, so top-level result artifacts validate as `result_artifact.v2` unless an embedded campaign or candidate-refresh product artifact is selected by the existing wrapper inference.
 - `study_benchmark.v1` now covers persisted benchmark histories, so performance-evidence files are linted in `--all` runs instead of skipped.
 
 ## Model-limit validation on embedded rows
 
 - `EventTiming` records detector-wide sample-cadence timing policy on event artifacts.
-- `result_artifact.v1` trajectory summary rows now validate row-level `model_limits` against `StudyResultArtifact.trajectory_model_limits/1`, so persisted propagation summaries cannot drift from their declared summary-only/non-flight-certified boundary while still passing schema lint.
+- `result_artifact.v2` trajectory summary rows now validate row-level `model_limits` against `StudyResultArtifact.trajectory_model_limits/1`, so persisted propagation summaries cannot drift from their declared summary-only/non-flight-certified boundary while still passing schema lint.
 - Event rows validate `model_limits` against `StudyResultArtifact.event_detector_model_limits/1` for access, eclipse, target-visibility, and ground-track products.
-- Declared `scenario_rankings` now expose `ResultSet.Report` model, source, validation-level, assumptions, and model-limit metadata, and `result_artifact.v1` validation checks those limits against `ResultSet.Report.model_limits/0`.
+- Declared `scenario_rankings` now expose `ResultSet.Report` model, source, validation-level, assumptions, and model-limit metadata, and `result_artifact.v2` validation checks those limits against `ResultSet.Report.model_limits/0`.
 - Embedded `constraint_results` now reuse the same typed constraint-row schema and executable validation as `constraint_report.v1` rows, with report-level constraint and row counts bounded as non-negative integers.
 - Embedded `maneuver_recommendations` now export the same typed delta-v vector and recommendation model-limit shape as standalone `maneuver_recommendation.v1`.
 - Execution-report scenario/event counts and Monte Carlo reproducibility requested/generated counts export and validate as non-negative integers.
-- Embedded result-artifact `constraint_report.v1`, `maneuver_review_report.v1`, and `monte_carlo_reproducibility_report.v1` sections now export their nested row/vector/limit schemas and validate stale report-level model limits at the embedded report path.
+- Embedded result-artifact `constraint_report.v1`, `maneuver_review_report.v2`, and `monte_carlo_reproducibility_report.v1` sections now export their nested row/vector/limit schemas and validate stale report-level model limits at the embedded report path.
 
 ## Model-acceptance report
 
@@ -432,7 +432,7 @@ The validation-reference fixture set now includes an operational-import model-ac
 
 Status: **implemented**.
 
-`Validation.safety_case_summary/2` and `OrbitalDynamics.validation_safety_case_summary/2` emit lintable `validation_safety_case_summary.v1` summaries: compact artifact-only safety-case rollups over model-acceptance, operational-readiness, quality-gate, single-artifact schema-validation, schema-validation batch, and validation-fixture reports. They preserve:
+`Validation.safety_case_summary/2` and `OrbitalDynamics.validation_safety_case_summary/2` emit lintable `validation_safety_case_summary.v2` summaries: compact artifact-only safety-case rollups over model-acceptance, operational-readiness, quality-gate, single-artifact schema-validation, schema-validation batch, and validation-fixture reports. They preserve:
 
 - Blocked/review-required evidence counts.
 - Model-acceptance status and model-ID routing maps.
@@ -447,14 +447,14 @@ Status: **implemented**.
 
 **Capability metadata** now advertises those safety-case model, readiness, quality-gate, schema-validation, fixture, and evidence-ref rollup semantics for catalog consumers, including review/import handoff evidence discovery.
 
-**Fixture coverage.** The validation-reference fixture set now includes the checked-in `validation_safety_case_summary.v1` example and verifies its:
+**Fixture coverage.** The validation-reference fixture set now includes the checked-in `validation_safety_case_summary.v2` example and verifies its:
 
 - Evidence counts.
 - Status counts.
 - Evidence-reference routing maps.
 - Model-acceptance evidence status, validation-level, and intended-use model-ID routing maps.
 - Model-limit count.
-- No-authority assumptions, including blocked schema-validation evidence preserved through operator-review and Cadence-import containers.
+- No-authority assumptions, including blocked schema-validation evidence preserved through operator-review and scheduler-handoff containers.
 
 **Blocking and discovery behavior.**
 
@@ -474,8 +474,8 @@ Status: **implemented**.
 - Safety-case validation-fixture evidence now treats failed nested fixture
   reports as blocking, even when stale top-level fixture-rollup status/count
   fields claim pass.
-- Safety-case inputs also discover schema-validation reports preserved in operator-review packages and Cadence-import manifests, lifting those review/import rows as evidence while keeping certification and operator authority out of the summary.
-- CandidateRefresh now accepts direct or result-artifact-wrapped `validation_safety_case_summary.v1` inputs as passive source-report provenance, preserving evidence status/count and evidence-reference routing maps without changing candidate selection. When evidence rows are present, CandidateRefresh derives source-report evidence counts, pressure counts, input-contract maps, and evidence-reference maps from those rows instead of trusting stale top-level safety-case aggregates.
+- Safety-case inputs also discover schema-validation reports preserved in operator-review packages and scheduler-handoff manifests, lifting those review/import rows as evidence while keeping certification and operator authority out of the summary.
+- CandidateRefresh now accepts direct or result-artifact-wrapped `validation_safety_case_summary.v2` inputs as passive source-report provenance, preserving evidence status/count and evidence-reference routing maps without changing candidate selection. When evidence rows are present, CandidateRefresh derives source-report evidence counts, pressure counts, input-contract maps, and evidence-reference maps from those rows instead of trusting stale top-level safety-case aggregates.
 - Compact no-row CandidateRefresh safety-case replay derives evidence row counts
   and accepted/review/blocked evidence counts from present evidence-status and
   evidence-reference maps before falling back to duplicated scalar counters.
@@ -485,13 +485,13 @@ Status: **implemented**.
 Status: **implemented**.
 
 The validation-reference fixture set includes a curated
-`operational_readiness_report.v1` artifact-contract case, with observation
+`operational_readiness_report.v2` artifact-contract case, with observation
 support for:
 
 - Source artifact identity and top-level readiness/import/status
   classification.
 - Row-derived gate counts, status/classification maps, and gate-ID routing.
-- Import-readiness row counts, import-status maps, and Cadence-import status
+- Import-readiness row counts, import-status maps, and scheduler-handoff status
   maps.
 - Evidence maps for freshness, schema-validation, resource availability, and
   unavailable-resource reason routing.
@@ -506,7 +506,7 @@ operational-readiness reports can steer review or import queues.
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a curated `quality_gate_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a curated `quality_gate_report.v2` artifact-contract case, with observation support for:
 
 - Source readiness identity.
 - Row-derived gate counts.
@@ -521,14 +521,14 @@ The validation-reference fixture set now includes a curated `quality_gate_report
 Status: **implemented**.
 
 The validation-reference fixture set now includes a checked-in
-`operational_quality_gate_import_readiness_summary.v1` artifact-contract case,
+`operational_quality_gate_import_readiness_summary.v2` artifact-contract case,
 with observation support for:
 
 - Import-readiness row counts and ready-for-import counts.
-- Freshness, import-status, and Cadence-import status maps.
+- Freshness, import-status, and scheduler-handoff status maps.
 - Review-required, stale/unknown freshness, import-preparation, blocked-import,
   analysis-only, and gate-ID routing keys.
-- Row-derived freshness and Cadence-import status counts from the compact
+- Row-derived freshness and scheduler-handoff status counts from the compact
   summary maps.
 - No-Cadence-write, no-command-execution, and no-operator-authority
   assumptions.
@@ -542,7 +542,7 @@ adapter queues.
 Status: **implemented**.
 
 The validation-reference fixture set now includes a generated
-`operational_quality_gate_unavailable_resource_summary.v1` artifact-contract
+`operational_quality_gate_unavailable_resource_summary.v2` artifact-contract
 case, with observation support for:
 
 - Resource-availability and unavailable-resource row/pressure counts.
@@ -564,7 +564,7 @@ summaries can steer adapter queues.
 Status: **implemented**.
 
 The validation-reference fixture set now includes a checked-in
-`operational_quality_gate_schema_validation_summary.v1` artifact-contract case,
+`operational_quality_gate_schema_validation_summary.v2` artifact-contract case,
 with observation support for:
 
 - Schema-validation row counts and pass/fail/error/warning/remediation counts.
@@ -584,7 +584,7 @@ steer adapter queues.
 Status: **implemented**.
 
 The validation-reference fixture set now includes a checked-in
-`operational_quality_gate_operator_training_summary.v1` artifact-contract case,
+`operational_quality_gate_operator_training_summary.v2` artifact-contract case,
 with observation support for:
 
 - Operator-training row counts and requirement counts.
@@ -606,7 +606,7 @@ summaries can steer adapter queues.
 Status: **implemented**.
 
 The validation-reference fixture set now includes checked-in and generated
-`candidate_refresh.v1` artifact-contract cases, with observation support for
+`candidate_refresh.v2` artifact-contract cases, with observation support for
 candidate/contact/window counts, warning count, and source-report provenance
 family/row counts. Curated candidate-scoped operational-readiness and
 quality-gate challenges also pin the exact rejected/remaining candidate
@@ -631,7 +631,7 @@ The validation-reference fixture set now includes checked-in `backend_acceptance
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes checked-in `capability_catalog.v1`, `optimizer_contract.v1`, `strategy_branch.v1`, and `strategy_recommendation.v1` artifact-contract cases, with observation support for:
+The validation-reference fixture set now includes checked-in `capability_catalog.v1`, `optimizer_contract.v1`, `strategy_branch.v2`, and `strategy_recommendation.v2` artifact-contract cases, with observation support for:
 
 - Public capability catalog counts.
 - Optimizer contract selection/order metadata.
@@ -669,7 +669,7 @@ The validation-reference fixture set now includes checked-in `campaign_request_l
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes the checked-in `result_artifact.v1` LEO constellation campaign, LEO access, manifest-driven LEO access, ground-track crossing, raise-apogee maneuver-search, candidate-refresh, orbit-data candidate-refresh, LEO dispersion Monte Carlo, and mission-plan checkout wrappers, with observation support for:
+The validation-reference fixture set now includes the checked-in `result_artifact.v2` LEO constellation campaign, LEO access, manifest-driven LEO access, ground-track crossing, raise-apogee maneuver-search, candidate-refresh, orbit-data candidate-refresh, LEO dispersion Monte Carlo, and mission-plan checkout wrappers, with observation support for:
 
 - Top-level product counts.
 - Embedded campaign and candidate-refresh counts.
@@ -683,7 +683,7 @@ The validation-reference fixture set now includes the checked-in `result_artifac
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes checked-in `accepted_planning_state.v1`, `proposed_contact.v1`, and `invalidated_candidate.v1` artifact-contract cases, with observation support for:
+The validation-reference fixture set now includes checked-in `accepted_planning_state.v1`, `proposed_contact.v2`, and `invalidated_candidate.v1` artifact-contract cases, with observation support for:
 
 - Simple JSON and CCSDS OPM/OEM accepted-state provenance/quality/vector dimensions.
 - Proposed contact timing/source-window/import boundaries.
@@ -693,14 +693,14 @@ The validation-reference fixture set now includes checked-in `accepted_planning_
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes checked-in mission-ops, ground-network, operator-review queue, command/contact, maneuver, resource-projection, timeline-protection, conservative-ops, contact-command-review, degraded-payload-guard, default, and organization adapter `policy_bundle.v1` artifact-contract cases, with observation support for:
+The validation-reference fixture set now includes checked-in mission-ops, ground-network, operator-review queue, command/contact, maneuver, resource-projection, timeline-protection, conservative-ops, contact-command-review, degraded-payload-guard, default, and organization adapter `policy_bundle.v2` artifact-contract cases, with observation support for:
 
 - Classification and authority maps.
 - Station availability/reduced-capacity rule counts.
 - Contention and contact-allocation review triggers.
 - Missing trust-boundary rules.
 - Operator-review queue authority routing.
-- Command/contact/Cadence-import authority routing.
+- Command/contact/scheduler-handoff authority routing.
 - Domain authority rule IDs.
 - Fallback and organization-adapter provenance boundaries.
 - Artifact-only no-authority/no-command assumptions.
@@ -737,7 +737,7 @@ The validation-reference fixture set now includes a checked-in `candidate_diff_r
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `candidate_rejection_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `candidate_rejection_report.v2` artifact-contract case, with observation support for:
 
 - Rejected/not-rejected/reviewable counts.
 - Rejection-reason routing.
@@ -766,7 +766,7 @@ The validation-reference fixture set now includes checked-in `refresh_budget_rep
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes checked-in `timeline_diff_report.v1` and `timeline_transition_application_report.v1` artifact-contract cases, with observation support for:
+The validation-reference fixture set now includes checked-in `timeline_diff_report.v2` and `timeline_transition_application_report.v2` artifact-contract cases, with observation support for:
 
 - Timeline source/replacement counts.
 - Diff status and changed-field maps.
@@ -790,18 +790,18 @@ The validation-reference fixture set now includes checked-in `timeline_diff_repo
 
 Status: **implemented**.
 
-The checked-in `operational_timeline_report.v1` validation-reference fixture now observes row-derived operational-kind, activity-status, approval-status, Cadence-import-status, required-action, and timeline-integrity issue maps, plus row-ID routing maps. Candidate-refresh replay summaries derive those routing maps and integrity counts from rows when source operational-timeline reports carry stale top-level aggregate fields.
+The checked-in `operational_timeline_report.v2` validation-reference fixture now observes row-derived operational-kind, activity-status, approval-status, scheduler-handoff-status, required-action, and timeline-integrity issue maps, plus row-ID routing maps. Candidate-refresh replay summaries derive those routing maps and integrity counts from rows when source operational-timeline reports carry stale top-level aggregate fields.
 
 ## Timeline-feedback fixture
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `timeline_feedback_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `timeline_feedback_report.v2` artifact-contract case, with observation support for:
 
 - Planned/realized reconciliation counts.
 - Feedback kind and match strategy maps.
 - Execution-uncertainty counts.
-- Nested operator-review and Cadence import handoff counts.
+- Nested operator-review and scheduler handoff handoff counts.
 - Operational-feedback key counts.
 - Row-derived status/kind/match/import/transition maps.
 - Candidate-refresh replay summaries derive status/kind/match maps from rows
@@ -824,14 +824,14 @@ The validation-reference fixture set now includes a checked-in `station_calendar
 - Trust boundary.
 - No-provider-reservation assumptions.
 
-## Cadence-import manifest fixture
+## scheduler-handoff manifest fixture
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `cadence_import_manifest.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `scheduler_handoff_manifest.v2` artifact-contract case, with observation support for:
 
 - Import readiness/blocking counts.
-- Reported and row-derived Cadence import status maps.
+- Reported and row-derived scheduler handoff status maps.
 - Source review queue/type maps.
 - Import action/side maps.
 - Import-status row routing.
@@ -844,10 +844,10 @@ The validation-reference fixture set now includes a checked-in `cadence_import_m
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes checked-in `command_window_report.v1` and `constraint_report.v1` artifact-contract cases, with observation support for:
+The validation-reference fixture set now includes checked-in `command_window_report.v2` and `constraint_report.v1` artifact-contract cases, with observation support for:
 
 - Command-window row-derived operator-action routing.
-- Cadence-import and approval status maps.
+- scheduler-handoff and approval status maps.
 - Window-type maps.
 - Required-action row IDs.
 - Artifact-only execution boundary evidence.
@@ -902,7 +902,7 @@ The validation-reference fixture set now includes a checked-in `resource_summary
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `resource_projection_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `resource_projection_report.v2` artifact-contract case, with observation support for:
 
 - Projection counts.
 - Flow-row counts.
@@ -917,7 +917,7 @@ The validation-reference fixture set now includes a checked-in `resource_project
 Status: **implemented**.
 
 The validation-reference fixture set now includes a checked-in
-`resource_projection_flow_summary.v1` artifact-contract case, with observation
+`resource_projection_flow_summary.v2` artifact-contract case, with observation
 support for:
 
 - Compact flow row counts.
@@ -932,19 +932,19 @@ support for:
 
 Status: **implemented**.
 
-A resource-projection battery handoff challenge fixture now spans `resource_projection_report.v1`, `operator_review_package.v1`, and `cadence_import_manifest.v1`, checking flow-derived consumed/generated/net battery energy plus peak overuse on the source artifact, review row, import row, and nested source-review evidence.
+A resource-projection battery handoff challenge fixture now spans `resource_projection_report.v2`, `operator_review_package.v2`, and `scheduler_handoff_manifest.v2`, checking flow-derived consumed/generated/net battery energy plus peak overuse on the source artifact, review row, import row, and nested source-review evidence.
 
 ## Operator-review package fixture (row-derived maps)
 
 Status: **implemented**.
 
-The checked-in `operator_review_package.v1` validation-reference fixture now observes row-derived review counts, review-type maps, required-operator-action maps, queue maps, and review row IDs by type, with stale row-derived review-routing checks.
+The checked-in `operator_review_package.v2` validation-reference fixture now observes row-derived review counts, review-type maps, required-operator-action maps, queue maps, and review row IDs by type, with stale row-derived review-routing checks.
 
 ## Resource-filter fixture
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `resource_filter_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `resource_filter_report.v2` artifact-contract case, with observation support for:
 
 - Kept/suppressed candidate counts.
 - Invalid and duplicate candidate counts.
@@ -993,7 +993,7 @@ resource-filter suppressions.
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes checked-in `maneuver_review_report.v1` and `pareto_frontier_report.v1` artifact-contract cases, with observation support for:
+The validation-reference fixture set now includes checked-in `maneuver_review_report.v2` and `pareto_frontier_report.v1` artifact-contract cases, with observation support for:
 
 - Maneuver review counts.
 - Execution-uncertainty status maps.
@@ -1009,7 +1009,7 @@ The validation-reference fixture set now includes checked-in `maneuver_review_re
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `operational_timeline_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `operational_timeline_report.v2` artifact-contract case, with observation support for:
 
 - Operational activity/contact/command counts.
 - Timeline-integrity issue and review counts.
@@ -1019,7 +1019,7 @@ The validation-reference fixture set now includes a checked-in `operational_time
 - Planned-not-commanded assumptions.
 - Model-limit boundaries.
 
-The exported `operational_timeline_report.v1` schema also exposes the
+The exported `operational_timeline_report.v2` schema also exposes the
 top-level duplicate dependency/exclusivity activity and timeline ID rollups
 emitted by the checked-in fixture, so schema-visibility checks cover both row
 and report-level integrity evidence.
@@ -1028,7 +1028,7 @@ and report-level integrity evidence.
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `contact_allocation_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `contact_allocation_report.v2` artifact-contract case, with observation support for:
 
 - Contact allocation counts.
 - Review-row counts.
@@ -1045,7 +1045,7 @@ A second reduced-capacity pack fixture verifies capacity-pack group counts, capa
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `contact_filter_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `contact_filter_report.v2` artifact-contract case, with observation support for:
 
 - Kept/suppressed candidate counts.
 - Row-derived suppressed-candidate counters.
@@ -1059,7 +1059,7 @@ The validation-reference fixture set now includes a checked-in `contact_filter_r
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes checked-in `contact_contention_report.v1` and `contact_contention_resolution_report.v1` artifact-contract cases, with observation support for:
+The validation-reference fixture set now includes checked-in `contact_contention_report.v2` and `contact_contention_resolution_report.v2` artifact-contract cases, with observation support for:
 
 - Conflict/recommendation counts.
 - Row-derived scalar conflict-group/conflicted-contact/recommendation counters.
@@ -1079,7 +1079,7 @@ candidate suppression.
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes a checked-in `link_capacity_report.v1` artifact-contract case, with observation support for:
+The validation-reference fixture set now includes a checked-in `link_capacity_report.v2` artifact-contract case, with observation support for:
 
 - Fixed-rate contact and selection counts.
 - Row-derived scalar contact/selected/evidence counters.
@@ -1087,7 +1087,7 @@ The validation-reference fixture set now includes a checked-in `link_capacity_re
 - Station-selection routing maps.
 - Model-limit boundaries.
 
-It also includes checked-in `link_capacity_summary.v1` and
+It also includes checked-in `link_capacity_summary.v2` and
 `relay_data_path_summary.v1` cases. These summary fixtures verify:
 
 - Effective, selected, and actual-throughput contact counts.
@@ -1100,7 +1100,7 @@ It also includes checked-in `link_capacity_summary.v1` and
 
 Fixture verification rejects stale summary counts, stale station routing, stale
 relay-path routing, and stale execution-boundary observations before compact
-link-capacity handoffs can steer candidate refresh or Cadence import review.
+link-capacity handoffs can steer candidate refresh or scheduler handoff review.
 
 ## Global artifact fixture coverage guard
 
@@ -1125,8 +1125,8 @@ The validation test surface derives resource/contact artifact families from the
 public schema registry and compares them with curated `artifact.*` validation
 reference model IDs. The scope includes contact, resource, station,
 link-capacity, relay-data-path, and provider-counteroffer contract prefixes plus
-the explicit `proposed_contact.v1` and
-`operational_quality_gate_unavailable_resource_summary.v1` contracts.
+the explicit `proposed_contact.v2` and
+`operational_quality_gate_unavailable_resource_summary.v2` contracts.
 
 The current registry contains 33 contracts in that scope and all 33 have at
 least one curated reference fixture. A future matching schema contract fails the
@@ -1184,7 +1184,7 @@ Status: **partial**.
   - The operator-review import surface.
   - Generated operational-readiness and quality-gate report surfaces.
   - A declared station-calendar provider-hold surface that preserves stale-but-plausible reservation evidence without provider calls.
-- Executable operator-review and Cadence-import validation now rejects negative lifted station-calendar and reservation-match count maps.
+- Executable operator-review and scheduler-handoff validation now rejects negative lifted station-calendar and reservation-match count maps.
 - Executable contact-contention validation now derives conflicted, duplicate, invalid-contact, group, and recommendation counts from emitted rows.
 - Product-level V1 campaign plus candidate-refresh tests now cover generated same-scenario cross-station contact contention through embedded contact allocation, and validation now includes an internal cross-station contact-contention fixture baseline. External campaign reference baselines remain missing.
 - Most event timing tolerances remain artifact metadata rather than a refined

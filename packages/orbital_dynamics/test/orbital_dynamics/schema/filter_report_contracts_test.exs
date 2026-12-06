@@ -4,11 +4,11 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
   alias OrbitalDynamics.{Communications.ContactFilter, ResourceFilter, Schema}
 
   test "validates standalone contact and resource filter report fixtures" do
-    contact_filter_report = read_json!("study_results/contact_filter_report_v1.json")
+    contact_filter_report = read_json!("study_results/contact_filter_report_v2.json")
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(contact_filter_report,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     invalid_contact_filter_model =
@@ -16,12 +16,12 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, contact_filter_model_report} =
              Schema.validate_artifact(invalid_contact_filter_model,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(contact_filter_model_report["errors"], &(&1["path"] == "$.model"))
 
-    assert {:ok, contact_filter_schema} = Schema.json_schema("contact_filter_report.v1")
+    assert {:ok, contact_filter_schema} = Schema.json_schema("contact_filter_report.v2")
 
     assert get_in(contact_filter_schema, ["properties", "model", "const"]) ==
              "thin_ground_network_availability_filter"
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, contact_filter_limits_report} =
              Schema.validate_artifact(invalid_contact_filter_limits,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(contact_filter_limits_report["errors"], &(&1["path"] == "$.model_limits"))
@@ -103,7 +103,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, contact_filter_input_count_report} =
              Schema.validate_artifact(invalid_contact_filter_input_count,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, contact_filter_optional_count_report} =
              Schema.validate_artifact(invalid_contact_filter_optional_count,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, contact_filter_match_count_report} =
              Schema.validate_artifact(invalid_contact_filter_match_count,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, contact_filter_duplicate_count_report} =
              Schema.validate_artifact(invalid_contact_filter_duplicate_count,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, contact_capacity_fraction_report} =
              Schema.validate_artifact(invalid_contact_capacity_fraction,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, contact_match_status_report} =
              Schema.validate_artifact(invalid_contact_match_status,
-               schema_contract: "contact_filter_report.v1"
+               schema_contract: "contact_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -184,14 +184,14 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
              &(&1["path"] == "$.suppressed_candidates[1].station_reservation_match_status")
            )
 
-    resource_filter_report = read_json!("study_results/resource_filter_report_v1.json")
+    resource_filter_report = read_json!("study_results/resource_filter_report_v2.json")
 
-    assert {:ok, %{"schema_contract" => "resource_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
              Schema.validate_artifact(resource_filter_report,
-               schema_contract: "resource_filter_report.v1"
+               schema_contract: "resource_filter_report.v2"
              )
 
-    assert {:ok, resource_filter_schema} = Schema.json_schema("resource_filter_report.v1")
+    assert {:ok, resource_filter_schema} = Schema.json_schema("resource_filter_report.v2")
 
     expected_resource_filter_assumptions = resource_filter_report_capability_assumptions()
 
@@ -229,7 +229,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, resource_blocking_dimension_report} =
              Schema.validate_artifact(invalid_resource_blocking_dimension,
-               schema_contract: "resource_filter_report.v1"
+               schema_contract: "resource_filter_report.v2"
              )
 
     assert Enum.any?(
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.Schema.FilterReportContractsTest do
 
     assert {:error, resource_trust_boundary_status_report} =
              Schema.validate_artifact(invalid_resource_trust_boundary_status,
-               schema_contract: "resource_filter_report.v1"
+               schema_contract: "resource_filter_report.v2"
              )
 
     assert Enum.any?(

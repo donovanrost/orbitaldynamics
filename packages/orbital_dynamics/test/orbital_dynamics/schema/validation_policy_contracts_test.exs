@@ -89,7 +89,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
           %{
             "schema_contract" => "schema_validation_report.v1",
             "status" => "pass",
-            "validated_contract" => "candidate_refresh.v1",
+            "validated_contract" => "candidate_refresh.v2",
             "error_count" => 0,
             "warning_count" => 0
           }
@@ -97,26 +97,26 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
         case_id: "case:schema-export"
       )
 
-    assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
              Schema.validate_artifact(safety_case_summary,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     invalid_summary = Map.put(safety_case_summary, "evidence_count", 99)
 
     assert {:error, validation_report} =
              Schema.validate_artifact(invalid_summary,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert Enum.any?(validation_report["errors"], &(&1["path"] == "$.evidence_count"))
 
-    checked_in_summary = read_json!("study_results/validation_safety_case_summary_v1.json")
+    checked_in_summary = read_json!("study_results/validation_safety_case_summary_v2.json")
 
     schema_validation_pass = %{
       "schema_contract" => "schema_validation_report.v1",
       "status" => "pass",
-      "validated_contract" => "candidate_refresh.v1",
+      "validated_contract" => "candidate_refresh.v2",
       "error_count" => 0,
       "warning_count" => 0
     }
@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
     schema_validation_fail = %{
       "schema_contract" => "schema_validation_report.v1",
       "status" => "fail",
-      "validated_contract" => "candidate_refresh.v1",
+      "validated_contract" => "candidate_refresh.v2",
       "error_count" => 1,
       "warning_count" => 0
     }
@@ -145,14 +145,14 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
 
     assert generated_checked_in_summary == checked_in_summary
 
-    assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "validation_safety_case_summary.v2"}} =
              Schema.validate_artifact(checked_in_summary,
-               schema_contract: "validation_safety_case_summary.v1"
+               schema_contract: "validation_safety_case_summary.v2"
              )
 
     assert %{
-             "schema_contract" => "validation_safety_case_summary.v1",
-             "schema_version" => 1,
+             "schema_contract" => "validation_safety_case_summary.v2",
+             "schema_version" => 2,
              "model" => "artifact_only_validation_safety_case_summary",
              "source" => "validation.safety_case_evidence",
              "summary_id" => "validation_safety_case:case:compatibility-example",
@@ -180,17 +180,17 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
              "schema_validation_report_count" => 0,
              "schema_validation_failed_report_count" => 0,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_cadence_write",
+               "execution_boundary" => "artifact_only_no_scheduler_write",
                "certification_authority" => "not_granted_by_summary",
                "operator_authority" => "not_granted_by_summary"
              }
            } = checked_in_summary
 
     assert checked_in_summary["evidence_refs_by_status"] == %{
-             "accepted_for_use" => ["schema_validation_report.v1:candidate_refresh.v1"],
+             "accepted_for_use" => ["schema_validation_report.v1:candidate_refresh.v2"],
              "blocked" => [
-               "schema_validation_report.v1:candidate_refresh.v1",
-               "schema_validation_report.v1:candidate_refresh.v1"
+               "schema_validation_report.v1:candidate_refresh.v2",
+               "schema_validation_report.v1:candidate_refresh.v2"
              ],
              "review_required" => [
                "model_acceptance_report.v1:model_acceptance:operational_import:orbit_data.simple_json__event.access_windows"
@@ -202,9 +202,9 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
                "model_acceptance_report.v1:model_acceptance:operational_import:orbit_data.simple_json__event.access_windows"
              ],
              "schema_validation_report.v1" => [
-               "schema_validation_report.v1:candidate_refresh.v1",
-               "schema_validation_report.v1:candidate_refresh.v1",
-               "schema_validation_report.v1:candidate_refresh.v1"
+               "schema_validation_report.v1:candidate_refresh.v2",
+               "schema_validation_report.v1:candidate_refresh.v2",
+               "schema_validation_report.v1:candidate_refresh.v2"
              ]
            }
 
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
              "operational import acceptance remains artifact-only and requires downstream operator policy"
            ]
 
-    assert {:ok, safety_case_schema} = Schema.json_schema("validation_safety_case_summary.v1")
+    assert {:ok, safety_case_schema} = Schema.json_schema("validation_safety_case_summary.v2")
 
     assert safety_case_schema["required"] == [
              "schema_contract",
@@ -235,8 +235,8 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
 
     assert safety_case_schema["x-orbital-dynamics"]["nested_contracts"] == [
              "model_acceptance_report.v1",
-             "operational_readiness_report.v1",
-             "quality_gate_report.v1",
+             "operational_readiness_report.v2",
+             "quality_gate_report.v2",
              "schema_validation_report.v1",
              "schema_validation_batch_report.v1",
              "validation_reference_fixture_report.v1"
@@ -244,7 +244,7 @@ defmodule OrbitalDynamics.Schema.ValidationPolicyContractsTest do
 
     migration_report =
       Validation.schema_migration_report(
-        deprecated_contracts: %{"campaign_plan.v1" => "campaign_strategy.v3"}
+        deprecated_contracts: %{"campaign_plan.v2" => "campaign_strategy.v4"}
       )
 
     assert {:ok, %{"schema_contract" => "schema_migration_report.v1"}} =

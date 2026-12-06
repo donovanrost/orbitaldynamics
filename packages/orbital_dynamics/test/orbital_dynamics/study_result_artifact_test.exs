@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
 
     artifact = StudyResultArtifact.build(result_set, generated_at: generated_at)
 
-    assert artifact.schema_version == 1
+    assert artifact.schema_version == 2
     assert artifact.generated_at == "2023-11-14T22:13:20Z"
     assert artifact.study_id == "artifact_study"
     assert artifact.assumptions["outputs"] == ["trajectories", "access_windows", "eclipses"]
@@ -207,10 +207,10 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
 
     assert artifact.errors == []
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
+    assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> json_round_trip()
-             |> Schema.validate_artifact(schema_contract: "result_artifact.v1")
+             |> Schema.validate_artifact(schema_contract: "result_artifact.v2")
 
     assert :json.encode(artifact) |> IO.iodata_to_binary() =~ ~s("access_windows")
     assert :json.encode(artifact) |> IO.iodata_to_binary() =~ ~s("eclipse_intervals")
@@ -235,10 +235,10 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert Enum.sum(Map.values(artifact.execution_report.node_distribution)) ==
              artifact.execution_report.scenario_count
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
+    assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> json_round_trip()
-             |> Schema.validate_artifact(contract: "result_artifact.v1")
+             |> Schema.validate_artifact(contract: "result_artifact.v2")
   end
 
   test "node distribution preserves atom and string nodes across results and errors" do
@@ -325,10 +325,10 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert Enum.sum(Map.values(artifact.execution_report.node_distribution)) ==
              artifact.execution_report.scenario_count
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
+    assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> json_round_trip()
-             |> Schema.validate_artifact(contract: "result_artifact.v1")
+             |> Schema.validate_artifact(contract: "result_artifact.v2")
   end
 
   test "node distribution uses unknown for malformed results without a builder node" do
@@ -355,10 +355,10 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
     assert [%{"scenario_id" => "artifact_1", "node" => "unknown"}] =
              artifact |> json_round_trip() |> Map.fetch!("trajectories")
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
+    assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
              artifact
              |> json_round_trip()
-             |> Schema.validate_artifact(contract: "result_artifact.v1")
+             |> Schema.validate_artifact(contract: "result_artifact.v2")
   end
 
   test "exports mode-specific access refinement evidence" do
@@ -698,7 +698,7 @@ defmodule OrbitalDynamics.StudyResultArtifactTest do
              OrbitalDynamics.ManeuverReview.recommendation_model_limits()
 
     assert %{
-             "schema_contract" => "maneuver_review_report.v1",
+             "schema_contract" => "maneuver_review_report.v2",
              "maneuver_count" => 1,
              "review_required_count" => 1,
              "total_delta_v_km_s" => 0.01,

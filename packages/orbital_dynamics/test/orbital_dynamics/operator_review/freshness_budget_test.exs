@@ -108,10 +108,10 @@ defmodule OrbitalDynamics.OperatorReview.FreshnessBudgetTest do
     assert %{"review_count" => 0, "rows" => []} =
              OperatorReview.from_refresh_budget_report(empty_budget)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(freshness_package)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(budget_package)
 
     invalid_freshness_source_status_value =

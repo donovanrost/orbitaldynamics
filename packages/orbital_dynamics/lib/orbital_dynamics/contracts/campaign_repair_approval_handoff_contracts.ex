@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairApprovalHandoffContracts do
       when is_list(requirements) do
     issues
     |> validate_operator_review_handoff(artifact, requirements)
-    |> validate_cadence_handoff(artifact, requirements)
+    |> validate_scheduler_handoff_fields(artifact, requirements)
   end
 
   def validate(issues, _artifact), do: issues
@@ -46,22 +46,22 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairApprovalHandoffContracts do
 
   defp validate_operator_review_handoff(issues, _artifact, _requirements), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          requirements
        ) do
-    approval_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_approval_row?/1)
+    approval_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_approval_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(approval_rows),
       length(requirements),
       "must contain one approval-import row per enclosing Repair requirement"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       approval_rows,
       requirements,
       [["source_requirement"], ["source_review_row", "source_requirement"]],
@@ -69,20 +69,20 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairApprovalHandoffContracts do
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _requirements), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _requirements), do: issues
 
   defp operator_approval_row?(row) do
     Map.get(row, "review_type") == "approval_requirement" and
       Map.get(row, "source") == @repair_approval_source
   end
 
-  defp cadence_approval_row?(row) do
+  defp scheduler_handoff_approval_row?(row) do
     (Map.get(row, "source_review_type") == "approval_requirement" or
        Map.get(row, "import_action") == "review_approval_requirement") and
-      cadence_approval_source?(row)
+      scheduler_handoff_approval_source?(row)
   end
 
-  defp cadence_approval_source?(row) do
+  defp scheduler_handoff_approval_source?(row) do
     source = Map.get(row, "source") || get_in(row, ["source_review_row", "source"])
     source in [nil, @repair_approval_source]
   end

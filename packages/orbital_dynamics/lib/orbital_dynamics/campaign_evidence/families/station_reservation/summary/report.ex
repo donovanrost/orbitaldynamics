@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Summary.R
   @moduledoc false
 
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.Direction
-  # Values read from one `station_reservation_report.v1`: its affected-contact and
+  # Values read from one `station_reservation_report.v2`: its affected-contact and
   # provider-contention rows, the reservations, owners, expirations and directions
   # they carry, and the reservation hold import readiness the report records.
   # Explicit report fields are used when rows do not provide a value.

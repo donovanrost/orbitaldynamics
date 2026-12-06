@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summary do
   @moduledoc """
-  The summary declaration of the `quality_gate_report.v1` reports of a candidate refresh (see
+  The summary declaration of the `quality_gate_report.v2` reports of a candidate refresh (see
   `Orbital.Lineage.Summary`). `__MODULE__.Report` reads the values of one report: from its rows
   when it has any, else from its own aggregate fields.
   """
@@ -34,16 +34,16 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summary do
     count: "manifest_review_required_count",
     count: "blocked_import_count",
     count: "missing_import_count",
-    count: "invalid_cadence_import_count",
+    count: "invalid_scheduler_handoff_count",
     count: "current_freshness_count",
     count: "stale_freshness_count",
     count: "unknown_freshness_count",
     count_map: "freshness_status_counts",
     count_map: "import_status_counts",
-    count_map: "cadence_import_status_counts",
+    count_map: "scheduler_handoff_status_counts",
     ids: "freshness_status_ids",
     ids: "import_status_ids",
-    ids: "cadence_import_status_ids",
+    ids: "scheduler_handoff_status_ids",
     ids: "stale_or_unknown_freshness_quality_gate_row_ids",
     ids: "import_preparation_quality_gate_row_ids",
     ids: "blocked_import_quality_gate_row_ids",
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.QualityGate.Summary do
   @doc "The summary declaration."
   def declaration do
     %{
-      header: %{contract: {:constant, "quality_gate_report.v1"}, trust: :report, counts: false},
+      header: %{contract: {:constant, "quality_gate_report.v2"}, trust: :report, counts: false},
       steps: [
         {:fields,
          [

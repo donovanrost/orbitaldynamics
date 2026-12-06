@@ -13,9 +13,9 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.ContactDirection
 
-  @contention_contract "contact_contention_report.v1"
-  @resolution_contract "contact_contention_resolution_report.v1"
-  @resolution_summary_contract "contact_contention_resolution_summary.v1"
+  @contention_contract "contact_contention_report.v2"
+  @resolution_contract "contact_contention_resolution_report.v2"
+  @resolution_summary_contract "contact_contention_resolution_summary.v2"
   @contact_types ~w(downlink planned_contact tracking command health_check)
   @contact_directions ~w(downlink uplink command tracking health_check)
   @command_contact_directions ~w(command uplink)
@@ -254,7 +254,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     do: raise(ArgumentError, "contacts must be a list")
 
   @doc """
-  Builds a standalone `contact_contention_report.v1`.
+  Builds a standalone `contact_contention_report.v2`.
   """
   def report(contact_contention_report)
 
@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     do:
       raise(
         ArgumentError,
-        "contact contention report must be a contact_contention_report.v1 map or contacts must be a list"
+        "contact contention report must be a contact_contention_report.v2 map or contacts must be a list"
       )
 
   def report(contacts, opts) when is_list(contacts) do
@@ -301,7 +301,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
     do:
       raise(
         ArgumentError,
-        "contact contention resolution report must be a contact_contention_resolution_report.v1 map"
+        "contact contention resolution report must be a contact_contention_resolution_report.v2 map"
       )
 
   def resolution_report(contacts, contention_report, opts \\ [])
@@ -361,7 +361,7 @@ defmodule OrbitalDynamics.Communications.ContactContention do
   The summary preserves recommendation counts, policy/action counts, and the
   selected/deferred/review contact identities needed by review and import queues
   without suppressing candidates, reserving provider time, or mutating schedules.
-  Existing `contact_contention_resolution_summary.v1` artifacts are accepted as
+  Existing `contact_contention_resolution_summary.v2` artifacts are accepted as
   idempotent handoff inputs.
   """
   def resolution_summary(contact_contention_resolution_report)

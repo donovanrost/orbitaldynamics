@@ -90,8 +90,8 @@ defmodule OrbitalDynamics.CapabilitiesTest do
 
     assert catalog.operations.contact_allocation ==
              Map.put(ContactAllocation.capabilities(), :handoff_artifacts, [
-               "operator_review_package.v1",
-               "cadence_import_manifest.v1"
+               "operator_review_package.v2",
+               "scheduler_handoff_manifest.v2"
              ])
 
     assert :contact_intents_from_activities in catalog.operations.contact_intent.public_facades
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert :contact_intent_summary in catalog.operations.contact_intent.public_facades
     assert :resource_filter_policy in catalog.operations.resource_filter.public_facades
     assert catalog.operations.policy == OrbitalDynamics.Policy.capabilities()
-    assert catalog.operations.cadence_import == OrbitalDynamics.CadenceImport.capabilities()
+    assert catalog.operations.scheduler_handoff == OrbitalDynamics.HandoffManifest.capabilities()
 
     assert catalog.constraints.artifact_metric ==
              OrbitalDynamics.Constraints.ArtifactMetric.capabilities()
@@ -116,9 +116,9 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert catalog.reporting.study_benchmark.public_facades == [:study_benchmark_summary]
 
     assert "total_delta_v_km_s" in catalog.reporting.result_set.supported_objectives
-    assert "campaign_plan.v1" in catalog.validation.schema.artifact_contracts
-    assert "cadence_import_manifest.v1" in catalog.validation.schema.artifact_contracts
-    assert "operator_review_package.v1" in catalog.validation.schema.artifact_contracts
+    assert "campaign_plan.v2" in catalog.validation.schema.artifact_contracts
+    assert "scheduler_handoff_manifest.v2" in catalog.validation.schema.artifact_contracts
+    assert "operator_review_package.v2" in catalog.validation.schema.artifact_contracts
     assert "schema_validation_report.v1" in catalog.validation.schema.validation_report_contracts
     assert catalog.validation.schema.artifact_contract_count == map_size(Schema.contracts())
     assert catalog.validation.schema.compatibility_policy_version == 1
@@ -355,7 +355,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              observe["subsystem_state_hints"]
 
     assert %{
-             "schema_contract" => "timeline_integrity_report.v1",
+             "schema_contract" => "timeline_integrity_report.v2",
              "timeline_integrity_status" => "review_required",
              "missing_dependency_activity_ids" => ["health_gate"],
              "dependency_review_activity_ids" => ["obs_template_transition"],
@@ -381,7 +381,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              }
            } = integrity_report = OrbitalDynamics.timeline_integrity_report([replacement])
 
-    assert {:ok, %{"schema_contract" => "timeline_integrity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
              Schema.validate_artifact(integrity_report)
 
     assert get_in(integrity_report, [
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert "telemetry_confirmation_status" in changed_fields
 
     assert %{
-             "schema_contract" => "timeline_transition_application_report.v1",
+             "schema_contract" => "timeline_transition_application_report.v2",
              "transition_decision_counts" => %{"review" => 1},
              "selected_activity_count" => 0,
              "assumptions" => %{
@@ -430,7 +430,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
              report =
              OrbitalDynamics.timeline_transition_application_report([source], [replacement])
 
-    assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert {:ok,
@@ -506,7 +506,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
       |> Enum.uniq()
       |> Enum.sort()
 
-    for contract <- ["contact_filter_report.v1", "resource_filter_report.v1"] do
+    for contract <- ["contact_filter_report.v2", "resource_filter_report.v2"] do
       assert {:ok, schema} = Schema.json_schema(contract)
 
       schema_reasons =

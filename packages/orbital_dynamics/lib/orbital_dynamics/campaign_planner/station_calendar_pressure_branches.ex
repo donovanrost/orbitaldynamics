@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StationCalendarPressureBranches do
           "station_reservation_hold_required_import_action_counts",
           "station_reservation_hold_import_execution_boundary",
           "station_reservation_hold_provider_write",
-          "station_reservation_hold_cadence_write",
+          "station_reservation_hold_scheduler_write",
           "station_reservation_hold_reservation_acceptance",
           "source_station_reservation_hold_summary",
           "source_station_reservation_hold_import_readiness_summary",
@@ -314,7 +314,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StationCalendarPressureBranches do
         group["station_reservation_hold_import_execution_boundary"],
       "station_reservation_hold_provider_write" =>
         group["station_reservation_hold_provider_write"],
-      "station_reservation_hold_cadence_write" => group["station_reservation_hold_cadence_write"],
+      "station_reservation_hold_scheduler_write" =>
+        group["station_reservation_hold_scheduler_write"],
       "station_reservation_hold_reservation_acceptance" =>
         group["station_reservation_hold_reservation_acceptance"],
       "source_station_reservation_hold_summary" =>

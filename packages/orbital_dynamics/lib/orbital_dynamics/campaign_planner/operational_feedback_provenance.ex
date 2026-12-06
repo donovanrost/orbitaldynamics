@@ -17,8 +17,8 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackProvenance do
     "prior_plan.operational_timeline_report.rows",
     "prior_plan.command_window_report.rows",
     "prior_plan.maneuver_review_report.rows",
-    "prior_plan.cadence_import_manifest.rows.source_operational_feedback",
-    "prior_plan.cadence_import_manifest.rows.source_review_row",
+    "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback",
+    "prior_plan.scheduler_handoff_manifest.rows.source_review_row",
     "prior_plan.operator_review_package.rows.source_operational_feedback",
     "prior_plan.operator_review_package.rows",
     "prior_plan.operational_feedback",
@@ -29,8 +29,8 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackProvenance do
     "mission_state.operational_timeline_report.rows",
     "mission_state.command_window_report.rows",
     "mission_state.maneuver_review_report.rows",
-    "mission_state.cadence_import_manifest.rows.source_operational_feedback",
-    "mission_state.cadence_import_manifest.rows.source_review_row",
+    "mission_state.scheduler_handoff_manifest.rows.source_operational_feedback",
+    "mission_state.scheduler_handoff_manifest.rows.source_review_row",
     "mission_state.operator_review_package.rows.source_operational_feedback",
     "mission_state.operator_review_package.rows",
     "mission_state.timeline_feedback_report.operational_feedback",
@@ -68,11 +68,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackProvenance do
     prior_maneuver_review_feedback =
       OperationalFeedbackSources.prior_plan_maneuver_review_operational_feedback(prior_plan)
 
-    prior_cadence_import_source_feedback =
-      OperationalFeedbackSources.prior_plan_cadence_import_source_operational_feedback(prior_plan)
+    prior_scheduler_handoff_source_feedback =
+      OperationalFeedbackSources.prior_plan_scheduler_handoff_source_operational_feedback(
+        prior_plan
+      )
 
-    prior_cadence_import_feedback =
-      OperationalFeedbackSources.prior_plan_cadence_import_operational_feedback(prior_plan)
+    prior_scheduler_handoff_feedback =
+      OperationalFeedbackSources.prior_plan_scheduler_handoff_operational_feedback(prior_plan)
 
     prior_operator_review_source_feedback =
       OperationalFeedbackSources.prior_plan_operator_review_source_operational_feedback(
@@ -114,13 +116,15 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackProvenance do
     mission_maneuver_review_feedback =
       OperationalFeedbackSources.mission_state_maneuver_review_operational_feedback(mission_state)
 
-    mission_cadence_import_source_feedback =
-      OperationalFeedbackSources.mission_state_cadence_import_source_operational_feedback(
+    mission_scheduler_handoff_source_feedback =
+      OperationalFeedbackSources.mission_state_scheduler_handoff_source_operational_feedback(
         mission_state
       )
 
-    mission_cadence_import_feedback =
-      OperationalFeedbackSources.mission_state_cadence_import_operational_feedback(mission_state)
+    mission_scheduler_handoff_feedback =
+      OperationalFeedbackSources.mission_state_scheduler_handoff_operational_feedback(
+        mission_state
+      )
 
     mission_operator_review_source_feedback =
       OperationalFeedbackSources.mission_state_operator_review_source_operational_feedback(
@@ -178,19 +182,21 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackProvenance do
           OperationalFeedbackSources.prior_plan_maneuver_review_source_metadata(prior_plan)
         ),
         replay_source(
-          "prior_plan.cadence_import_manifest.rows.source_operational_feedback",
-          prior_cadence_import_source_feedback,
-          OperationalFeedbackSources.prior_plan_cadence_import_source_operational_feedback_metadata(
+          "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback",
+          prior_scheduler_handoff_source_feedback,
+          OperationalFeedbackSources.prior_plan_scheduler_handoff_source_operational_feedback_metadata(
             prior_plan
           ),
-          OperationalFeedbackSources.prior_plan_cadence_import_all_operational_feedback_rows(
+          OperationalFeedbackSources.prior_plan_scheduler_handoff_all_operational_feedback_rows(
             prior_plan
           )
         ),
         source(
-          "prior_plan.cadence_import_manifest.rows.source_review_row",
-          prior_cadence_import_feedback,
-          OperationalFeedbackSources.prior_plan_cadence_import_source_review_metadata(prior_plan)
+          "prior_plan.scheduler_handoff_manifest.rows.source_review_row",
+          prior_scheduler_handoff_feedback,
+          OperationalFeedbackSources.prior_plan_scheduler_handoff_source_review_metadata(
+            prior_plan
+          )
         ),
         replay_source(
           "prior_plan.operator_review_package.rows.source_operational_feedback",
@@ -253,19 +259,19 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackProvenance do
           OperationalFeedbackSources.mission_state_maneuver_review_source_metadata(mission_state)
         ),
         replay_source(
-          "mission_state.cadence_import_manifest.rows.source_operational_feedback",
-          mission_cadence_import_source_feedback,
-          OperationalFeedbackSources.mission_state_cadence_import_source_operational_feedback_metadata(
+          "mission_state.scheduler_handoff_manifest.rows.source_operational_feedback",
+          mission_scheduler_handoff_source_feedback,
+          OperationalFeedbackSources.mission_state_scheduler_handoff_source_operational_feedback_metadata(
             mission_state
           ),
-          OperationalFeedbackSources.mission_state_cadence_import_all_operational_feedback_rows(
+          OperationalFeedbackSources.mission_state_scheduler_handoff_all_operational_feedback_rows(
             mission_state
           )
         ),
         source(
-          "mission_state.cadence_import_manifest.rows.source_review_row",
-          mission_cadence_import_feedback,
-          OperationalFeedbackSources.mission_state_cadence_import_source_review_metadata(
+          "mission_state.scheduler_handoff_manifest.rows.source_review_row",
+          mission_scheduler_handoff_feedback,
+          OperationalFeedbackSources.mission_state_scheduler_handoff_source_review_metadata(
             mission_state
           )
         ),

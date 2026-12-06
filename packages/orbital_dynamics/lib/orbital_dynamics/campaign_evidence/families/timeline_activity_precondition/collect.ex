@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineActivityPrecondition
   @review %{type: "timeline_activity_precondition_review", action: "review_timeline_precondition"}
   @row_paths %{
     "operator_review_package" => "rows.source_timeline_activity_precondition_summary",
-    "cadence_import_manifest" =>
+    "scheduler_handoff_manifest" =>
       "rows.source_review_row.source_timeline_activity_precondition_summary"
   }
   @row_defaults ~w(activity_id timeline_id activity_type precondition_status

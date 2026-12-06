@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
   @repair_source "campaign_repair.source_validation_safety_case_summary.evidence"
 
   setup_all do
-    source_summary = read_json!("study_results/validation_safety_case_summary_v1.json")
+    source_summary = read_json!("study_results/validation_safety_case_summary_v2.json")
 
     candidate_refresh =
       "study_results/candidate_refresh_v1.json"
@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
     repair: repair,
     source_summary: source_summary
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {@repair_source, 1, "review_required"},
@@ -73,15 +73,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
            )
 
     refute Enum.any?(
-             get_in(repair, ["cadence_import_manifest", "rows"]),
+             get_in(repair, ["scheduler_handoff_manifest", "rows"]),
              &(&1["source_review_type"] == "validation_safety_case_review")
            )
   end
 
   test "keeps additive source validation-safety-case handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source validation-safety-case handoff drift", %{repair: repair} do
@@ -150,7 +150,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceValidationSafetyCaseHandoff
             %{
               "schema_contract" => "schema_validation_report.v1",
               "status" => "pass",
-              "validated_contract" => "candidate_refresh.v1",
+              "validated_contract" => "candidate_refresh.v2",
               "error_count" => 0,
               "warning_count" => 0
             }

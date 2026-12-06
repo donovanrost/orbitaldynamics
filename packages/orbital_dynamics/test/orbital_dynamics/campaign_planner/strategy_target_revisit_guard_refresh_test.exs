@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTargetRevisitGuardRefreshTest 
 
     refute branch(artifact, "derived_target_revisit_target_a")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -5,17 +5,17 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelinePublicationSummariesSour
 
   test "preserves every source and canonical publication summary in source order" do
     source_a = %{
-      schema_contract: "timeline_publication_summary.v1",
+      schema_contract: "timeline_publication_summary.v2",
       publication_id: "publication:source_a"
     }
 
     source_b = %{
-      "schema_contract" => "timeline_publication_summary.v1",
+      "schema_contract" => "timeline_publication_summary.v2",
       "publication_id" => "publication:source_b"
     }
 
     canonical = %{
-      "schema_contract" => "timeline_publication_summary.v1",
+      "schema_contract" => "timeline_publication_summary.v2",
       "publication_id" => "publication:canonical"
     }
 
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelinePublicationSummariesSour
              timeline_publication_summary: canonical
            }) == [
              %{
-               "schema_contract" => "timeline_publication_summary.v1",
+               "schema_contract" => "timeline_publication_summary.v2",
                "publication_id" => "publication:source_a"
              },
              source_b,

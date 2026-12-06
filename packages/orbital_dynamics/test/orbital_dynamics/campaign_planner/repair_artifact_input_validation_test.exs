@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairArtifactInputValidationTest do
   end
 
   test "repair rejects invalid candidate refresh artifacts" do
-    assert_raise ArgumentError, ~r/invalid candidate_refresh.v1 artifact/, fn ->
+    assert_raise ArgumentError, ~r/invalid candidate_refresh.v2 artifact/, fn ->
       repair(
         %{"activities" => [downlink("dl_1", 100.0, 160.0)]},
         realized_state: %{activities: [%{id: "dl_1", status: "missed"}]},

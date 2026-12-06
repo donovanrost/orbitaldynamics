@@ -76,7 +76,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.candidate_activity.v1": {
+  "fixture.artifact.candidate_activity.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -97,7 +97,7 @@
       "required_downlink_mb": 180,
       "required_observations": 1,
       "scenario_id": "leo_1",
-      "schema_contract": "candidate_activity.v1",
+      "schema_contract": "candidate_activity.v2",
       "score": 3469.6746834110986,
       "score_term_count": 4,
       "source_window_id": "window:leo_1:target_visibility:target_a:1",
@@ -110,16 +110,16 @@
       "type": "observe"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.candidate_activity.v1",
+    "id": "fixture.artifact.candidate_activity.v2",
     "inputs": {
-      "artifact_path": "study_results/candidate_activity_v1.json",
-      "contract": "candidate_activity.v1"
+      "artifact_path": "study_results/candidate_activity_v2.json",
+      "contract": "candidate_activity.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external opportunity validation",
       "checks candidate activity identity, score/objective counts, sampled-window provenance, and lighting tags only"
     ],
-    "model_id": "artifact.candidate_activity.v1",
+    "model_id": "artifact.candidate_activity.v2",
     "reference_case": "checked-in candidate activity artifact",
     "tolerances": {
       "collection_latency_objective_count": 0,
@@ -140,7 +140,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.plan_delta.v1": {
+  "fixture.artifact.plan_delta.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -158,7 +158,7 @@
       "reason": "failed_observation_no_viable_replacement_window",
       "repair_action": "canceled",
       "requires_approval": true,
-      "schema_contract": "plan_delta.v1",
+      "schema_contract": "plan_delta.v2",
       "source_context_window_id": "window:leo_1:target_visibility:target_a:1",
       "source_timeline_id": "timeline:leo_1:observe:target_a:window:leo_1:target_visibility:target_a:1",
       "status": "failed",
@@ -166,16 +166,16 @@
       "timeline_identity_field_count": 6
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.plan_delta.v1",
+    "id": "fixture.artifact.plan_delta.v2",
     "inputs": {
-      "artifact_path": "study_results/plan_delta_v1.json",
-      "contract": "plan_delta.v1"
+      "artifact_path": "study_results/plan_delta_v2.json",
+      "contract": "plan_delta.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external repair validation",
       "checks plan-delta identity, failed realized status, repair action, approval requirement, and source timeline identity only"
     ],
-    "model_id": "artifact.plan_delta.v1",
+    "model_id": "artifact.plan_delta.v2",
     "reference_case": "checked-in plan delta artifact",
     "tolerances": {
       "planned_ends_at_s": 1.0e-12,
@@ -184,13 +184,13 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.planned_activity.v1": {
+  "fixture.artifact.planned_activity.v2": {
     "evidence": [
       "checked by OrbitalDynamics.Validation.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "cadence_import_external_id": "cadence_cmd_repoint",
+      "scheduler_handoff_external_id": "cadence_cmd_repoint",
       "command_success_factor": 0.92,
       "degraded": false,
       "delta_v_3sigma_component_count": 3,
@@ -209,7 +209,7 @@
       "resource_trust_boundary": "operator_supplied_resource_summary",
       "resource_trust_boundary_status": "declared",
       "scenario_id": "leo_1",
-      "schema_contract": "planned_activity.v1",
+      "schema_contract": "planned_activity.v2",
       "source_window_id": "window:leo_1:command:equator_prime:1",
       "spacecraft_available": true,
       "spacecraft_id": "leo_1",
@@ -221,16 +221,16 @@
       "type": "command"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.planned_activity.v1",
+    "id": "fixture.artifact.planned_activity.v2",
     "inputs": {
-      "artifact_path": "study_results/planned_activity_v1.json",
-      "contract": "planned_activity.v1"
+      "artifact_path": "study_results/planned_activity_v2.json",
+      "contract": "planned_activity.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external timeline validation",
       "checks planned activity identity, timing, dependency/exclusivity counts, resource trust, and execution-uncertainty metadata only"
     ],
-    "model_id": "artifact.planned_activity.v1",
+    "model_id": "artifact.planned_activity.v2",
     "reference_case": "checked-in planned activity artifact",
     "tolerances": {
       "command_success_factor": 0.0,

@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            "if" => %{"properties" => %{"type" => %{"const" => "observe"}}, "required" => ["type"]},
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
+               "scheduler_handoff" => %{
                  "properties" => %{"activity_type" => %{"const" => "observation"}}
                }
              }
@@ -60,7 +60,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            },
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
+               "scheduler_handoff" => %{
                  "properties" => %{"activity_type" => %{"const" => "contact"}}
                }
              }
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            "if" => %{"properties" => %{"type" => %{"const" => "command"}}, "required" => ["type"]},
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
+               "scheduler_handoff" => %{
                  "properties" => %{"activity_type" => %{"const" => "command"}}
                }
              }
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            },
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
+               "scheduler_handoff" => %{
                  "properties" => %{"activity_type" => %{"const" => "contact"}}
                }
              }
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            },
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
+               "scheduler_handoff" => %{
                  "properties" => %{"activity_type" => %{"const" => "contact"}}
                }
              }
@@ -173,8 +173,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            },
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
-                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v1"}},
+               "scheduler_handoff" => %{
+                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v2"}},
                  "required" => ["schema_contract"]
                }
              }
@@ -184,8 +184,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            "if" => %{"properties" => %{"type" => %{"const" => "command"}}, "required" => ["type"]},
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
-                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v1"}},
+               "scheduler_handoff" => %{
+                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v2"}},
                  "required" => ["schema_contract"]
                }
              }
@@ -198,8 +198,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            },
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
-                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v1"}},
+               "scheduler_handoff" => %{
+                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v2"}},
                  "required" => ["schema_contract"]
                }
              }
@@ -212,8 +212,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
            },
            "then" => %{
              "properties" => %{
-               "cadence_import" => %{
-                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v1"}},
+               "scheduler_handoff" => %{
+                 "properties" => %{"schema_contract" => %{"const" => "proposed_contact.v2"}},
                  "required" => ["schema_contract"]
                }
              }
@@ -235,7 +235,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
   field :source_window, nested(OrbitalDynamics.Contracts.CampaignPlanSpec.SourceWindow),
     required: true
 
-  field :cadence_import, :object, required: true do
+  field :scheduler_handoff, :object, required: true do
     field :external_id, :stable_id, required: true
     field :activity_type, :string, required: true, pattern: "\\S", min: 1
   end
@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanSpec.Activities do
   field :required_downlink_mb, :number, min: 0
   field :required_observations, :number, min: 0
   field :schedule_conflict_status, :string
-  field :schema_contract, :string, const: "candidate_activity.v1"
+  field :schema_contract, :string, const: "candidate_activity.v2"
   field :source_target, :map, schema: %{"additionalProperties" => true}
   field :source_target_id, :stable_id
   field :spacecraft_id, :stable_id

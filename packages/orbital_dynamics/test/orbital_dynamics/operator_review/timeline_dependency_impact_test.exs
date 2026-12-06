@@ -45,8 +45,8 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDependencyImpactTest do
       summary |> Enum.map(fn {key, value} -> {String.to_atom(key), value} end) |> Map.new()
 
     assert %{
-             "source_artifact_type" => "timeline_dependency_impact_summary.v1",
-             "source_artifact_id" => "timeline_diff_report.v1",
+             "source_artifact_type" => "timeline_dependency_impact_summary.v2",
+             "source_artifact_id" => "timeline_diff_report.v2",
              "review_count" => 2,
              "timeline_dependency_impact_review_count" => 2,
              "required_operator_action_counts" => %{"review_timeline_integrity" => 2}
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineDependencyImpactTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     assert OrbitalDynamics.operator_review_package(summary) == package

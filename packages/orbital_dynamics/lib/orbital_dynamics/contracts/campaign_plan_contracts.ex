@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanContracts do
     CampaignPlanActivityContracts,
     CampaignPlanActivitySnapshotContracts,
     CampaignPlanAssumptionContracts,
-    CampaignPlanCadenceImportContracts,
+    CampaignPlanSchedulerHandoffContracts,
     CampaignPlanCommandWindowContracts,
     CampaignPlanConstraintContracts,
     CampaignPlanContactAllocationContracts,
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanContracts do
     |> call(callbacks, :require_fields, ["$", artifact, required_fields])
     |> call(callbacks, :validate_stable_ids, ["$", artifact, ["plan_id", "study_id"]])
     |> CampaignPlanIdentityContracts.validate(artifact)
-    |> call(callbacks, :expect_equal, ["$", artifact, "schema_version", 1])
+    |> call(callbacks, :expect_equal, ["$", artifact, "schema_version", 2])
     |> call(callbacks, :expect_equal, [
       "$",
       artifact,
@@ -80,8 +80,8 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanContracts do
     |> call(callbacks, :validate_optional_contact_allocation_report, [
       Map.get(artifact, "contact_allocation_report")
     ])
-    |> call(callbacks, :validate_optional_cadence_import_manifest, [
-      Map.get(artifact, "cadence_import_manifest")
+    |> call(callbacks, :validate_optional_scheduler_handoff_manifest, [
+      Map.get(artifact, "scheduler_handoff_manifest")
     ])
     |> call(callbacks, :validate_optional_command_window_report, [
       Map.get(artifact, "command_window_report")
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.Contracts.CampaignPlanContracts do
     |> CampaignPlanOptimizerContracts.validate(artifact)
     |> CampaignPlanConstraintContracts.validate(artifact)
     |> CampaignPlanContactAllocationContracts.validate(artifact)
-    |> CampaignPlanCadenceImportContracts.validate(artifact)
+    |> CampaignPlanSchedulerHandoffContracts.validate(artifact)
     |> CampaignPlanCommandWindowContracts.validate(artifact)
     |> CampaignPlanTargetCommitmentContracts.validate(artifact)
     |> CampaignPlanActivityContracts.validate(artifact)

@@ -22,11 +22,11 @@ defmodule OrbitalDynamics.GovernanceArtifactSpecsTest do
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs %{
-    "approval_requirement.v1" => OrbitalDynamics.Policy.ApprovalRequirementSpec,
+    "approval_requirement.v2" => OrbitalDynamics.Policy.ApprovalRequirementSpec,
     "authority_context.v1" => OrbitalDynamics.AuthorityContext.ContextSpec,
     "maneuver_recommendation.v1" => OrbitalDynamics.ManeuverReview.RecommendationSpec,
-    "maneuver_review_report.v1" => OrbitalDynamics.ManeuverReview.ReportSpec,
-    "policy_decision.v1" => OrbitalDynamics.Policy.PolicyDecisionSpec
+    "maneuver_review_report.v2" => OrbitalDynamics.ManeuverReview.ReportSpec,
+    "policy_decision.v2" => OrbitalDynamics.Policy.PolicyDecisionSpec
   }
 
   defp base_artifacts(name),

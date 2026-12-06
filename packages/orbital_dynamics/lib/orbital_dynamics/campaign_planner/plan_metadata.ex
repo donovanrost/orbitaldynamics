@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CampaignPlanner.PlanMetadata do
       "timeline_selector" => "per_spacecraft_greedy_non_overlapping",
       "resource_filter" => "resource_summary_availability_and_margin_filter",
       "contact_filter" => "ground_network_availability_filter_before_ranking",
-      "cadence_integration" => "artifact_only_no_api_or_database_writes",
+      "scheduler_handoff_integration" => "artifact_only_no_api_or_database_writes",
       "constraints" => Map.get(campaign, "constraints", %{}),
       "scoring_policy" => Map.get(campaign, "scoring_policy", %{})
     }

@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
 
     assert observe["score"] == 320.0
 
-    assert {:ok, schema} = Schema.json_schema("candidate_activity.v1")
+    assert {:ok, schema} = Schema.json_schema("candidate_activity.v2")
 
     assert get_in(schema, [
              "properties",
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
              "minimum"
            ]) == 0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
       assert observe["required_observations"] == 2.0
       assert observe["score_terms"]["observation_objective_value"] == 50.0
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end)
   end
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
              }
            } = observe
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -235,7 +235,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
              }
            } = observe
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
 
     assert observe_id == observe["id"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

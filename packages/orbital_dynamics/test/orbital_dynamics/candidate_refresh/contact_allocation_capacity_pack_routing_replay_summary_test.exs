@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackRoutingR
   test "source report summary replays contact allocation capacity-pack summaries from result artifact wrappers" do
     refresh = %{
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "source_contact_allocation_capacity_pack_summary" =>
           contact_allocation_capacity_pack_summary_fixture()
           |> Map.delete("provenance"),
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackRoutingR
                    "source_result_artifact.source_contact_allocation_capacity_pack_summary"
                  ],
                  "capacity_pack_summary_schema_contract" =>
-                   "contact_allocation_capacity_pack_summary.v1",
+                   "contact_allocation_capacity_pack_summary.v2",
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ground_partner_api"]
                }
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackRoutingR
                "source_result_artifact.source_contact_allocation_capacity_pack_summary"
              ],
              "capacity_pack_summary_schema_contract" =>
-               "contact_allocation_capacity_pack_summary.v1",
+               "contact_allocation_capacity_pack_summary.v2",
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["ground_partner_api"],
              "branch_local_capacity_pack_pressure" => true,
@@ -48,11 +48,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackRoutingR
 
   test "contact allocation replay treats capacity-pack routing maps as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_contact_allocation_report"],
@@ -158,9 +158,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackRoutingR
     }
 
     %{
-      "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+      "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
       "model" => "artifact_only_contact_allocation_capacity_pack_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.contact_allocation_capacity_pack_summary",
       "input_contact_count" => 3,
       "capacity_pack_contact_count" => 3,
@@ -250,7 +250,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationCapacityPackRoutingR
       "review_rows" => [primary_row, secondary_row, overflow_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_capacity_pack_summary"
       },
       "provenance" => %{"trust_boundary" => "capacity_pack_fixture"}

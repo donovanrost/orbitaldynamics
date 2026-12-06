@@ -13,14 +13,14 @@ defmodule OrbitalDynamics.Schema.CampaignPlanCommandWindowContractsTest do
   end
 
   test "validates the checked-in V1 command-window report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps the command-window report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "command_window_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -100,7 +100,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanCommandWindowContractsTest do
   end
 
   defp campaign_report_fixture do
-    report = read_json!("study_results/command_window_report_v1.json")
+    report = read_json!("study_results/command_window_report_v2.json")
 
     report
     |> Map.put("source", "campaign_plan.activities")

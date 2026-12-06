@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Activity do
     :source_window_id,
     :source_window_type,
     :source_window,
-    :cadence_import,
+    :scheduler_handoff,
     :execution_uncertainty,
     :provenance,
     :metadata
@@ -140,7 +140,7 @@ defmodule OrbitalDynamics.Activity do
               :source_window_id,
               :source_window_type,
               :source_window,
-              :cadence_import,
+              :scheduler_handoff,
               :execution_uncertainty,
               :provenance,
               metadata: %{},
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Activity do
           source_window_id: id() | nil,
           source_window_type: id() | nil,
           source_window: map() | nil,
-          cadence_import: map() | nil,
+          scheduler_handoff: map() | nil,
           execution_uncertainty: map() | nil,
           provenance: map(),
           metadata: map(),
@@ -737,7 +737,7 @@ defmodule OrbitalDynamics.Activity do
     :source_window_id,
     :source_window_type,
     :source_window,
-    :cadence_import,
+    :scheduler_handoff,
     :execution_uncertainty,
     :provenance,
     :metadata,
@@ -875,7 +875,7 @@ defmodule OrbitalDynamics.Activity do
         Keyword.get(opts, :source_window_id, nested_source_window_id(source_window)),
       source_window_type:
         Keyword.get(opts, :source_window_type, nested_source_window_type(source_window)),
-      cadence_import: opts |> Keyword.get(:cadence_import) |> normalize_cadence_import(),
+      scheduler_handoff: opts |> Keyword.get(:scheduler_handoff) |> normalize_scheduler_handoff(),
       execution_uncertainty: Keyword.get(opts, :execution_uncertainty),
       provenance: Keyword.get(opts, :provenance, %{})
     }
@@ -904,7 +904,7 @@ defmodule OrbitalDynamics.Activity do
 
       field =
           Enum.find(
-            [:source_window, :cadence_import, :execution_uncertainty],
+            [:source_window, :scheduler_handoff, :execution_uncertainty],
             &(not (is_nil(Map.fetch!(core, &1)) or is_map(Map.fetch!(core, &1))))
           ) ->
         raise ArgumentError, "#{field} must be nil or a map"
@@ -974,7 +974,10 @@ defmodule OrbitalDynamics.Activity do
         )
       )
       |> maybe_put_opt(:source_window, optional_map!(field(source, :source_window)))
-      |> maybe_put_opt(:cadence_import, optional_cadence_import!(field(source, :cadence_import)))
+      |> maybe_put_opt(
+        :scheduler_handoff,
+        optional_scheduler_handoff!(field(source, :scheduler_handoff))
+      )
       |> maybe_put_opt(
         :execution_uncertainty,
         optional_execution_uncertainty!(field(source, :execution_uncertainty))
@@ -1193,11 +1196,12 @@ defmodule OrbitalDynamics.Activity do
 
   defp optional_map!(value), do: CollectionInput.optional_map!(value)
 
-  defp optional_cadence_import!(nil), do: nil
+  defp optional_scheduler_handoff!(nil), do: nil
 
-  defp optional_cadence_import!(value) when is_map(value), do: normalize_cadence_import(value)
+  defp optional_scheduler_handoff!(value) when is_map(value),
+    do: normalize_scheduler_handoff(value)
 
-  defp optional_cadence_import!(_value), do: raise(ArgumentError, "map fields must be maps")
+  defp optional_scheduler_handoff!(_value), do: raise(ArgumentError, "map fields must be maps")
 
   defp optional_execution_uncertainty!(value), do: ExecutionUncertaintyInput.optional!(value)
   defp delta_v!(value), do: ExecutionUncertaintyInput.delta_v!(value)
@@ -1318,61 +1322,61 @@ defmodule OrbitalDynamics.Activity do
 
   defp nested_source_window_type(_source_window), do: nil
 
-  defp normalize_cadence_import(nil), do: nil
+  defp normalize_scheduler_handoff(nil), do: nil
 
-  defp normalize_cadence_import(%{} = cadence_import) do
-    key_style = map_key_style(cadence_import)
+  defp normalize_scheduler_handoff(%{} = scheduler_handoff) do
+    key_style = map_key_style(scheduler_handoff)
 
-    cadence_import
-    |> Map.drop(cadence_import_alias_keys())
-    |> put_cadence_import_value(
+    scheduler_handoff
+    |> Map.drop(scheduler_handoff_alias_keys())
+    |> put_scheduler_handoff_value(
       key_style,
       :external_id,
-      first_present_field(cadence_import, [
+      first_present_field(scheduler_handoff, [
         :external_id,
         :id,
-        :cadence_id,
+        :scheduler_handoff_id,
         :external_ref,
         :external_reference
       ])
     )
-    |> put_cadence_import_value(
+    |> put_scheduler_handoff_value(
       key_style,
       :activity_type,
-      first_present_field(cadence_import, [
+      first_present_field(scheduler_handoff, [
         :activity_type,
         :type,
         :import_type,
-        :cadence_import_type
+        :scheduler_handoff_type
       ])
     )
-    |> put_cadence_import_value(
+    |> put_scheduler_handoff_value(
       key_style,
       :schema_contract,
-      first_present_field(cadence_import, [
+      first_present_field(scheduler_handoff, [
         :schema_contract,
         :contract,
         :schema,
         :artifact_contract
       ])
     )
-    |> put_cadence_import_value(
+    |> put_scheduler_handoff_value(
       key_style,
       :trust_boundary,
-      first_present_field(cadence_import, [:trust_boundary])
+      first_present_field(scheduler_handoff, [:trust_boundary])
     )
   end
 
-  defp normalize_cadence_import(value), do: value
+  defp normalize_scheduler_handoff(value), do: value
 
-  defp cadence_import_alias_keys do
+  defp scheduler_handoff_alias_keys do
     [
       :external_id,
       "external_id",
       :id,
       "id",
-      :cadence_id,
-      "cadence_id",
+      :scheduler_handoff_id,
+      "scheduler_handoff_id",
       :external_ref,
       "external_ref",
       :external_reference,
@@ -1383,8 +1387,8 @@ defmodule OrbitalDynamics.Activity do
       "type",
       :import_type,
       "import_type",
-      :cadence_import_type,
-      "cadence_import_type",
+      :scheduler_handoff_type,
+      "scheduler_handoff_type",
       :schema_contract,
       "schema_contract",
       :contract,
@@ -1402,9 +1406,9 @@ defmodule OrbitalDynamics.Activity do
     if Enum.any?(Map.keys(map), &is_atom/1), do: :atom, else: :string
   end
 
-  defp put_cadence_import_value(map, _key_style, _key, value) when value in [nil, ""], do: map
+  defp put_scheduler_handoff_value(map, _key_style, _key, value) when value in [nil, ""], do: map
 
-  defp put_cadence_import_value(map, key_style, key, value) do
+  defp put_scheduler_handoff_value(map, key_style, key, value) do
     Map.put(map, styled_key(key, key_style), value)
   end
 

@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.MissionAnalysis.Scheduling.CommandDeliveryTest do
              a.report["contact_allocation"]["rows"]
 
     windows = OrbitalDynamics.Communications.CommandWindow.report(a.contacts, source: "commands")
-    assert windows["schema_contract"] == "command_window_report.v1"
+    assert windows["schema_contract"] == "command_window_report.v2"
     assert windows["invalid_activity_input_count"] == 0
     refute Map.has_key?(a.report, "command_windows")
     {m, s} = inputs()

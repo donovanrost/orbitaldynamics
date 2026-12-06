@@ -11,7 +11,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 - `StudyRun` metadata.
 - Result-set artifacts.
 - Campaign, repair, and strategy artifacts.
-- Executable campaign and Cadence-facing row contracts through
+- Executable campaign and scheduler-facing row contracts through
   `OrbitalDynamics.Schema`.
 - `mix orbital_dynamics.schema.lint`.
 - Benchmark artifacts.
@@ -25,10 +25,10 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   each contract's direct declared nested contracts under `$defs`, per-contract
   bulk directory output, and bundle output through
   `mix orbital_dynamics.schema.export`. This includes an explicit
-  `result_artifact.v1` wrapper contract for run metadata, payload metrics, and
+  `result_artifact.v2` wrapper contract for run metadata, payload metrics, and
   promoted event rows, plus embedded constraint, maneuver-review, and Monte Carlo
   reproducibility report contracts.
-- Structural `study_manifest.v1` JSON Schema export through
+- Structural `study_manifest.v2` JSON Schema export through
   `mix orbital_dynamics.manifest.schema.export`.
 
 ### Compatibility policy
@@ -41,7 +41,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 ### Identity policy
 
 - A stable public-ID policy in `OrbitalDynamics.Schema.identity_policy/0`,
-  embedded in standalone contract schemas and the structural `study_manifest.v1`
+  embedded in standalone contract schemas and the structural `study_manifest.v2`
   manifest schema.
 - It names generated-ID semantic invariants for campaign/candidate-refresh
   source ordering, sequence suffix assignment, and timeline-publication
@@ -68,7 +68,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ### Operational readiness reports
 
-- `operational_readiness_report.v1` for machine-readable importable, review-only,
+- `operational_readiness_report.v2` for machine-readable importable, review-only,
   analysis-only, and blocked readiness classification over existing review/import
   evidence. Runtime validation reconciles the report ID to its source artifact
   type and ID rather than accepting merely well-formed stale lineage.
@@ -86,7 +86,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ### Quality gates
 
-- Standalone `quality_gate_report.v1` artifacts from
+- Standalone `quality_gate_report.v2` artifacts from
   `OperationalReadiness.quality_gate_report/2` for row-oriented gate routing with
   explicit **handoff-only execution-boundary** fields. Runtime validation pins
   both report identity and source-readiness lineage to the declared source
@@ -99,12 +99,12 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   specialized quality-gate summaries. CampaignPlanner checks that exact lineage
   before deriving summary-backed pressure branches and risk terms, while
   preserving row-derived recovery from stale redundant aggregate arrays.
-- Derived operator-review packages and Cadence import manifests preserve
+- Derived operator-review packages and scheduler handoff manifests preserve
   quality-gate gate counts, status/classification count maps, gate-ID maps,
   quality-gate row-ID maps, and gate ID sets at their top-level adapter
   boundary.
 - Resource-availability quality gates preserve resource-blocked contact-ID maps
-  by blocking dimension and spacecraft, so Cadence-facing gate queues can route
+  by blocking dimension and spacecraft, so scheduler-facing gate queues can route
   unavailable-resource pressure without reopening contact-allocation rows.
 - `operational_quality_gate_unavailable_resource_summary` provides the compact
   row-derived unavailable-resource routing view over quality-gate rows,
@@ -113,19 +113,19 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   invalid or stale summary in replay provenance, but requires the original
   summary to pass standalone validation before its contact maps affect
   candidate selection.
-- `operational_quality_gate_schema_validation_summary.v1` provides the
-  validated row-derived schema-validation routing view over Cadence-import
+- `operational_quality_gate_schema_validation_summary.v2` provides the
+  validated row-derived schema-validation routing view over scheduler-handoff
   quality-gate rows, preserving pass/fail and issue counts, blocked row IDs,
   failed schema-validation row IDs, and no-authority artifact-only assumptions.
-- `operational_quality_gate_import_readiness_summary.v1` preserves the
+- `operational_quality_gate_import_readiness_summary.v2` preserves the
   validated row-derived freshness/import-status routing view, including
   stale/unknown freshness row IDs, import-preparation row IDs, blocked import
-  row IDs, and Cadence-import status maps.
+  row IDs, and scheduler-handoff status maps.
 - `operational_quality_gate_operator_training_summary` preserves the matching
   row-derived operator-training routing view, including required roles,
   training, certification, qualification IDs, status/classification row IDs,
   and artifact-only no-authority assumptions.
-- An optional mission-policy gate that treats preserved `policy_decision.v1`
+- An optional mission-policy gate that treats preserved `policy_decision.v2`
   operator-review classifications as review-only and blocked-by-policy
   classifications as import-blocking evidence.
 
@@ -135,7 +135,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   checked-in result artifacts can be regenerated **without changing stable run
   identity**, `--format json` for machine-readable generation summaries, and a
   guarded `--resume` mode that reuses an existing result artifact only after
-  executable `result_artifact.v1` validation, manifest-SHA matching, and optional
+  executable `result_artifact.v2` validation, manifest-SHA matching, and optional
   requested run-ID matching.
 - The same preflight is available through
   `Orbital.Studies.ResultArtifact.resume_check/2`.
@@ -174,14 +174,14 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Policy artifacts (implemented)
 
-- `policy_bundle.v1` JSON Schema exports the nested approval-policy and
+- `policy_bundle.v2` JSON Schema exports the nested approval-policy and
   action-rule fields that executable validation supports, including contact
   authority, escalation metadata, and the scalar/plural policy-context selectors
   used by built-in authority rules.
-- `policy_decision.v1` exports nested rule-match and escalation row shapes,
+- `policy_decision.v2` exports nested rule-match and escalation row shapes,
   including list-valued station, allocation, timeline-protection, resource,
   provenance, review-queue, and provider-result evidence fields.
-- `policy_bundle.v1` and `policy_decision.v1` have checked-in standalone fixtures
+- `policy_bundle.v2` and `policy_decision.v2` have checked-in standalone fixtures
   covering mission-operations escalation, contact-schedule authority,
   ground-network allocation, and maneuver-authority metadata.
 
@@ -195,7 +195,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Campaign, repair, and feedback artifacts (implemented)
 
-- `campaign_plan.v1` exports nested activity, candidate-activity, ranked-timeline,
+- `campaign_plan.v2` exports nested activity, candidate-activity, ranked-timeline,
   proposed-contact, and contact-intent rows with stable source-window
   identifiers, including generated contact-success feedback factor/source fields
   on refreshed contact candidates.
@@ -241,7 +241,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   source-window type to target visibility or ground-station access respectively.
 - Their activity-type tokens are required nonblank strings in runtime and export
   while retaining an open vocabulary for compatible future activity kinds.
-- Each activity's required Cadence-import envelope carries a stable external ID
+- Each activity's required scheduler-handoff envelope carries a stable external ID
   reconciled to activity identity plus a nonblank import type, while retaining
   the artifact-only no-write boundary.
 - Current V1 activity kinds conditionally pin that import type to `observation`,
@@ -249,7 +249,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 - Contact-family activities conditionally require stable ground-station identity
   and exact activity-type direction routing on every V1 activity surface.
 - Their nested Cadence envelope also conditionally pins the contact adapter
-  contract to `proposed_contact.v1` without granting import or execution authority.
+  contract to `proposed_contact.v2` without granting import or execution authority.
 - It also exports typed target-commitment rows reconciled with candidate and
   selected observation counts, durations, selected IDs, statuses, unique target
   identity, and matching objective-satisfaction target rows.
@@ -281,31 +281,31 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   selected counts, and activity identities while validating each nested ranked
   activity through the existing planned-activity contract; the report is also a
   direct nested contract.
-- `campaign_plan.v1` declares its optional `constraint_report.v1` handoff as a
+- `campaign_plan.v2` declares its optional `constraint_report.v1` handoff as a
   direct nested contract, runs the standalone row/count/status/model-limit
   validator, and pins the V1 campaign constraint model and source assumption.
-- It also declares optional `contact_allocation_report.v1` evidence directly,
+- It also declares optional `contact_allocation_report.v2` evidence directly,
   runs the standalone allocation/nested-report validator, and pins the campaign
   candidate-activity source.
-- Its optional `cadence_import_manifest.v1` handoff is declared directly, runs
+- Its optional `scheduler_handoff_manifest.v2` handoff is declared directly, runs
   the standalone manifest/row/count/no-write validator, and must identify the
-  containing `campaign_plan.v1` and plan ID as its source.
-- Optional `command_window_report.v1` evidence is declared directly, runs its
+  containing `campaign_plan.v2` and plan ID as its source.
+- Optional `command_window_report.v2` evidence is declared directly, runs its
   standalone row/count/model-limit validator, and pins selected-activity source
   plus the artifact-only command boundary.
-- Optional `contact_filter_report.v1` and `station_calendar_report.v1` evidence
+- Optional `contact_filter_report.v2` and `station_calendar_report.v2` evidence
   is declared directly, exposing the same reports already checked by their
   standalone campaign validators.
-- `campaign_repair.v2` exports nested repaired-activity, source-candidate, source
+- `campaign_repair.v3` exports nested repaired-activity, source-candidate, source
   contact-allocation, source timeline-feedback handoff rows, plan-delta, and
   approval-requirement rows.
-- Its optional `cadence_import_manifest.v1` handoff is also declared directly
+- Its optional `scheduler_handoff_manifest.v2` handoff is also declared directly
   and runs the standalone manifest/row/count/no-write validator. Repair-specific
   validation pins the source to the containing repair ID and requires its row
   count, provenance count, and ordered source-review row IDs to match the
-  enclosing `operator_review_package.v1`.
-- Optional V2 source `operational_readiness_report.v1` and
-  `quality_gate_report.v1` evidence is declared as direct nested contracts and
+  enclosing `operator_review_package.v2`.
+- Optional V2 source `operational_readiness_report.v2` and
+  `quality_gate_report.v2` evidence is declared as direct nested contracts and
   runs both standalone validators. Executable repair validation also requires
   the quality-gate report's readiness-report ID and source artifact identity to
   match the paired readiness report when both are present.
@@ -314,28 +314,28 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   three run their standalone row/count/model-limit validators at the repair
   boundary while remaining optional for repairs that did not consume refresh
   evidence.
-- Source `contact_allocation_report.v1` and `station_calendar_report.v1`
+- Source `contact_allocation_report.v2` and `station_calendar_report.v2`
   evidence is likewise declared directly and validated before V2 uses its
   station availability, allocation, reservation, and capacity context in
   replacement ranking and pressure scoring.
-- Source `contact_filter_report.v1`, `resource_filter_report.v1`, and
-  `resource_projection_report.v1` evidence is also declared directly. Existing
+- Source `contact_filter_report.v2`, `resource_filter_report.v2`, and
+  `resource_projection_report.v2` evidence is also declared directly. Existing
   runtime validators enforce suppression rows/counts, trust and resource
   context, projected-resource evidence, and exact model limits before V2
   derives filter or projection pressure.
-- V2 source `timeline_feedback_report.v1` evidence is declared directly and
+- V2 source `timeline_feedback_report.v2` evidence is declared directly and
   runs its complete standalone validator at the embedded source path, including
   row-derived counts, exact model limits, operational feedback, and nested
   operator-review validation.
 - V2 `source_contact_intents` and `source_resource_summaries` are declared as
-  optional arrays with direct `contact_intent.v1` and `resource_summary.v1`
+  optional arrays with direct `contact_intent.v2` and `resource_summary.v1`
   definitions. Existing runtime row validators enforce each populated item
   before repair scoring, ranking, or strategy handoff.
 - The remaining produced V2 metadata surface is declared and executable:
   stable study/source identity, non-negative row-derived change counts, exact
   preserved-activity subsets, and shared policy validation for top-level
   approval rule matches. Older repairs may omit these additive fields.
-- `realized_state_snapshot.v1` and `timeline_feedback_report.v1` export nested
+- `realized_state_snapshot.v2` and `timeline_feedback_report.v2` export nested
   operational-feedback rows plus command/contact feedback, throughput-delta,
   success fields, and source planned/realized activity context.
 
@@ -359,7 +359,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 - Timeline-feedback rows and nested activity context apply the same non-negative
   actual-throughput/data-volume checks plus unit-interval
   completion/success-factor checks.
-- Downstream operator-review/Cadence-import rows preserve those checks when
+- Downstream operator-review/scheduler-handoff rows preserve those checks when
   validated directly.
 
 ### Realized-state snapshot spacecraft-state rows
@@ -381,12 +381,12 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Checked-in standalone fixtures (implemented)
 
-- `operator_review_package.v1` has a checked-in standalone approval plus
+- `operator_review_package.v2` has a checked-in standalone approval plus
   realized-feedback package fixture for import-gate compatibility checks.
-- `strategy_recommendation.v1` has a checked-in standalone recommendation fixture
+- `strategy_recommendation.v2` has a checked-in standalone recommendation fixture
   covering ranked branches, tradeoffs, risks, explanation rows, schema-visible
   branch-event transition summaries, and approval requirements.
-- `strategy_branch.v1` has a checked-in standalone fixture covering branch
+- `strategy_branch.v2` has a checked-in standalone fixture covering branch
   probability, numeric score terms, risk indicators, policy decision evidence,
   approval requirements, typed branch-event downlink source lineage, bounded
   feedback factors, latency/data identity, and resource/provenance context.
@@ -406,13 +406,13 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   export for preflight validation of V2/V3 request files.
 - `validation_reference_report.v1` and `validation_check.v1` have checked-in
   standalone fixtures for linting individual reference reports and check rows.
-- `station_calendar_provider.v1`, `contact_contention_report.v1`, and
-  `contact_contention_resolution_report.v1` have checked-in standalone fixtures
+- `station_calendar_provider.v1`, `contact_contention_report.v2`, and
+  `contact_contention_resolution_report.v2` have checked-in standalone fixtures
   covering declared station availability/reservation inputs and advisory
   same-station plus same-spacecraft cross-station contention recommendations,
   including per-recommendation normalized resolution-policy diagnostics.
-- Checked-in standalone `link_capacity_report.v1`, `contact_allocation_report.v1`,
-  and `resource_filter_report.v1` plus `resource_projection_report.v1` fixtures
+- Checked-in standalone `link_capacity_report.v2`, `contact_allocation_report.v2`,
+  and `resource_filter_report.v2` plus `resource_projection_report.v2` fixtures
   now lint the communications and resource report contracts outside their
   campaign wrapper.
 - Checked-in standalone optimizer, ranking comparison, Pareto frontier,
@@ -421,7 +421,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Candidate refresh (implemented)
 
-- `candidate_refresh.v1` exports nested candidate-activity, source-window lineage,
+- `candidate_refresh.v2` exports nested candidate-activity, source-window lineage,
   invalidated-candidate, refreshed contact-intent, contact-allocation, and
   resource-summary rows with resource source-quality fields.
 - Its `refresh_id` now hashes material refresh inputs such as accepted planning
@@ -431,7 +431,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   identity.
 - Candidate-refresh provenance now also records supplied source
   `candidate_diff_report.v1`, `freshness_report.v1`, `refresh_budget_report.v1`,
-  and `operational_readiness_report.v1` paths, counts, row/status totals,
+  and `operational_readiness_report.v2` paths, counts, row/status totals,
   gate/evidence counters, and trust boundaries when they arrive through
   top-level, accepted-state, or mission-state refresh inputs, keeping
   branch-generated refresh artifacts auditable **without changing candidate
@@ -439,14 +439,14 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 - Candidate-refresh review/import handoffs now lift operational-readiness
   source-report summaries into `operational_readiness_review` and
   `review_operational_readiness` rows.
-- Operator-review packages and Cadence-import manifests built directly from
-  `operational_readiness_report.v1` preserve the source readiness report ID,
+- Operator-review packages and scheduler-handoff manifests built directly from
+  `operational_readiness_report.v2` preserve the source readiness report ID,
   readiness/import/status classification, and gate counts at the top level, so
   import-readiness routing does not need to reopen row-level evidence.
 
 ## Maneuver recommendation and review (implemented)
 
-- `maneuver_recommendation.v1` and `maneuver_review_report.v1` export
+- `maneuver_recommendation.v1` and `maneuver_review_report.v2` export
   three-number delta-v vector shapes.
 - Executable validation checks recommendation `model_limits` against
   `ManeuverReview.recommendation_model_limits/0`.
@@ -484,13 +484,13 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Resource projection and filtering (implemented)
 
-- `resource_projection_report.v1` exports nested per-spacecraft projection row
+- `resource_projection_report.v2` exports nested per-spacecraft projection row
   fields including explicit projected overflow/shortfall, per-activity
   resource-flow roll-forward rows, first resource-pressure activity fields,
   resource source quality, declared-vs-missing trust-boundary status, boolean
   payload/antenna availability flags, and optional resource-pressure approval
   requirements, plus invalid external resource-summary rows.
-- `resource_filter_report.v1` exports nested suppressed-candidate row fields plus
+- `resource_filter_report.v2` exports nested suppressed-candidate row fields plus
   deterministic resource blocking dimensions, source-quality counts,
   trust-boundary status counts, bounded contact/command confidence factors, and
   duplicate suppressed-candidate ID disambiguation fields.
@@ -520,9 +520,9 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Link capacity and contact contention (implemented)
 
-- `link_capacity_report.v1` exports nested ground-station throughput row fields
+- `link_capacity_report.v2` exports nested ground-station throughput row fields
   including effective/ignored contact counts.
-- `contact_contention_report.v1` and `contact_contention_resolution_report.v1`
+- `contact_contention_report.v2` and `contact_contention_resolution_report.v2`
   export nested station- and spacecraft-scoped contention group and
   recommendation rows with typed count fields, source-window lineage, resource
   scope, station/spacecraft identity, direction, required operator action,
@@ -535,7 +535,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Contact allocation (implemented)
 
-- `contact_allocation_report.v1` now exports formal nested schemas for its
+- `contact_allocation_report.v2` now exports formal nested schemas for its
   embedded station-calendar, contact-filter, contact-contention, and
   contention-resolution reports instead of leaving those nested artifacts as
   generic objects, including their checked-in `model_limits` arrays and
@@ -571,7 +571,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Planned activity (implemented)
 
-- `planned_activity.v1` exports command, contact, observation, and maneuver
+- `planned_activity.v2` exports command, contact, observation, and maneuver
   success-confidence fields with unit-interval bounds, first-class resource
   source/trust/provenance, margin, battery, availability/degraded, product,
   latency, throughput, link profile/quality, observation-quality, pointing,
@@ -590,7 +590,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Operational timeline (implemented)
 
-- `operational_timeline_report.v1` exports its row, execution-uncertainty counts
+- `operational_timeline_report.v2` exports its row, execution-uncertainty counts
   and row fields, dependency/exclusivity stable-ID arrays, timeline-identity field
   shape, and timeline-integrity review fields for missing dependencies,
   out-of-order dependencies, explicit exclusivity overlaps, and shared
@@ -606,19 +606,19 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   context numbers plus trimmed case-insensitive JSON-style resource
   availability/degraded booleans before schema validation, dropping malformed
   optional numeric strings and booleans as missing typed evidence.
-- `operational_timeline_report.v1` now has a checked-in fixture for import-gate
+- `operational_timeline_report.v2` now has a checked-in fixture for import-gate
   compatibility checks with executable `model_limits` validation against
   `OrbitalDynamics.Timeline.model_limits/0`.
 
-## Operator-review / Cadence-import row families (implemented)
+## Operator-review / scheduler-handoff row families (implemented)
 
-- Operator-review/Cadence-import schemas export the corresponding
+- Operator-review/scheduler-handoff schemas export the corresponding
   operational-timeline, score-term, objective-tradeoff, and branch-comparison
   feedback factor source-label row families.
 
 ## Strategy V3 and branch exports (implemented)
 
-- `campaign_strategy.v3` and standalone `strategy_branch.v1` export nested
+- `campaign_strategy.v4` and standalone `strategy_branch.v2` export nested
   branch-event and `operational_feedback` map shapes for
   score/risk/approval/resource context, maneuver execution uncertainty feedback
   events, branch repair command-window report references, strategy
@@ -627,7 +627,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Candidate-refresh top-level operational feedback (implemented)
 
-- `candidate_refresh.v1` now emits valid non-empty normalized
+- `candidate_refresh.v2` now emits valid non-empty normalized
   `operational_feedback` maps at the top level as well as in provenance, so
   branch-local refresh handoffs can preserve command, maneuver, resource, and
   maneuver-execution uncertainty inputs without requiring consumers to reconstruct
@@ -643,18 +643,18 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 Schemas are now executable for the following artifacts and rows:
 
 - Campaign V1/V2/V3 and candidate-refresh artifacts.
-- `planned_activity.v1`, `proposed_contact.v1`, `contact_intent.v1`,
-  `resource_summary.v1`, `resource_projection_report.v1`, `realized_activity.v1`,
-  and `realized_state_snapshot.v1`.
-- `plan_delta.v1`, `approval_requirement.v1`, `policy_decision.v1`,
-  `strategy_recommendation.v1`, `maneuver_recommendation.v1`,
+- `planned_activity.v2`, `proposed_contact.v2`, `contact_intent.v2`,
+  `resource_summary.v1`, `resource_projection_report.v2`, `realized_activity.v1`,
+  and `realized_state_snapshot.v2`.
+- `plan_delta.v2`, `approval_requirement.v2`, `policy_decision.v2`,
+  `strategy_recommendation.v2`, `maneuver_recommendation.v1`,
   `execution_report.v1`.
 - `objective_tradeoff_report.v1`, `ranking_comparison_report.v1`,
   `branch_comparison_report.v1`, and `optimizer_contract.v1`.
-- `link_capacity_report.v1`, `contact_contention_report.v1`,
-  `contact_contention_resolution_report.v1`, `station_calendar_report.v1`, and
+- `link_capacity_report.v2`, `contact_contention_report.v2`,
+  `contact_contention_resolution_report.v2`, `station_calendar_report.v2`, and
   `objective_satisfaction_report.v1`.
-- `operational_timeline_report.v1`, `timeline_diff_report.v1`, and
+- `operational_timeline_report.v2`, `timeline_diff_report.v2`, and
   `monte_carlo_reproducibility_report.v1`.
 - `schema_validation_report.v1` rows.
 
@@ -691,7 +691,7 @@ First nested coverage exists for:
 ### Shared nested activity-context schemas
 
 - Shared nested activity-context schemas exist for approval requirements, repair
-  deltas, operator-review rows, and Cadence import rows.
+  deltas, operator-review rows, and scheduler handoff rows.
 - They carry matching executable stable-ID validation and explicit
   score/throughput/feedback plus dependency/exclusivity, timeline-integrity, link
   profile/quality, pointing/attitude, thermal, resource availability, and
@@ -712,16 +712,16 @@ First nested coverage exists for:
 - V3 strategy branch rows, standalone strategy-branch event rows, V3
   operational-feedback maps.
 - Checked standalone `spacecraft_state_estimate.v1`,
-  `maneuver_execution_delta.v1`, `planned_activity.v1`, `proposed_contact.v1`,
-  `contact_intent.v1`, nested
+  `maneuver_execution_delta.v1`, `planned_activity.v2`, `proposed_contact.v2`,
+  `contact_intent.v2`, nested
   planned-activity/candidate-activity/proposed-contact/contact-intent Cadence
   import adapter trust rules, and plan-delta nested planned-snapshot
   identity/timing plus realized-activity validation with nested planned-activity
-  Cadence import adapter trust rules.
-- `approval_requirement.v1`, `refreshed_window.v1`, `source_window_lineage.v1`,
-  `validation_record.v1`, `remaining_horizon.v1`, `candidate_activity.v1`,
+  scheduler handoff adapter trust rules.
+- `approval_requirement.v2`, `refreshed_window.v1`, `source_window_lineage.v1`,
+  `validation_record.v1`, `remaining_horizon.v1`, `candidate_activity.v2`,
   `invalidated_candidate.v1`, `candidate_diff_report.v1`, `candidate_diff_row.v1`,
-  `plan_delta.v1`, `strategy_recommendation.v1`, `strategy_branch.v1`,
+  `plan_delta.v2`, `strategy_recommendation.v2`, `strategy_branch.v2`,
   `branch_comparison_report.v1`.
 - Standalone candidate-activity duration, eclipse-overlap, schema-enumerated
   lighting-condition/detail/model/confidence exports matching embedded refresh
@@ -754,12 +754,12 @@ First nested coverage exists for:
 
 ### Schema-visible `model_limits` arrays
 
-- New scoring/comparison reports, `candidate_refresh.v1`, operational-timeline,
+- New scoring/comparison reports, `candidate_refresh.v2`, operational-timeline,
   timeline-diff, timeline-feedback, command-window, maneuver-review,
   station-calendar, station-contention, contention-resolution, link-capacity,
   contact-allocation, resource-projection,
-  candidate-diff/freshness/refresh-budget, `operator_review_package.v1`,
-  `contact_intent.v1`, and `cadence_import_manifest.v1` artifacts emit
+  candidate-diff/freshness/refresh-budget, `operator_review_package.v2`,
+  `contact_intent.v2`, and `scheduler_handoff_manifest.v2` artifacts emit
   schema-visible `model_limits` arrays copied from their **artifact-only**
   capability declarations.
 
@@ -782,7 +782,7 @@ First nested coverage exists for:
   opaque object schemas.
 - Branch-comparison, command-window, objective-satisfaction, and score-term report
   exports now also type their top-level source path as a string, matching
-  checked-in Cadence-facing fixture shape instead of treating source provenance
+  checked-in scheduler-facing fixture shape instead of treating source provenance
   labels as opaque objects.
 - Contact-intent station availability and schedule-conflict status, plus
   standalone freshness timing and state-quality status fields, now export with the
@@ -813,11 +813,11 @@ First nested coverage exists for:
   planned-activity, and realized-activity fields remain covered by exported JSON
   Schema properties, with explicit compatibility assertions for provider
   `contact_result` fields on operator-review, command-window, operational-context,
-  and Cadence-import row schemas.
+  and scheduler-handoff row schemas.
 
 ### Permissive typed nested source schemas
 
-- Operator-review and Cadence-import handoff row schemas now also expose
+- Operator-review and scheduler-handoff handoff row schemas now also expose
   permissive typed nested schemas for `source_contact_intent`,
   `source_operational_timeline`, `source_timeline_diff`,
   `source_timeline_application`, `source_timeline_transition_application`, and
@@ -838,7 +838,7 @@ First nested coverage exists for:
 - Operator-review packages now advertise capability-backed supported
   `source_artifact_type` contracts, and exported schema plus executable validation
   reject unsupported review package source artifact types before those packages
-  are handed to Cadence import manifests.
+  are handed to scheduler handoff manifests.
 
 ### Generated-ID ordering invariants (partial)
 

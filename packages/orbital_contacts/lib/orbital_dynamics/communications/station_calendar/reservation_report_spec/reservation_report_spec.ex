@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReportSpec d
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "station_reservation_report.v1",
+    contract: "station_reservation_report.v2",
     family: "station_reservation_report",
-    version: 1,
-    nested_contracts: ["station_calendar_report.v1"]
+    version: 2,
+    nested_contracts: ["station_calendar_report.v2"]
 
   schema_contract_field(description: nil)
   schema_version_field()
@@ -67,6 +67,6 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ReservationReportSpec d
         [],
         path,
         artifact,
-        "station_reservation_report.v1"
+        "station_reservation_report.v2"
       )
 end

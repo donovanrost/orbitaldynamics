@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
   alias OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.OperationalSummaries.Common
 
   def pressure_rows_for_report(
-        %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v1"} = summary
+        %{"schema_contract" => "operational_quality_gate_schema_validation_summary.v2"} = summary
       ) do
     summary = Encoding.stringify_keys(summary)
 
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows.O
     do: "schema validation summary requires review"
 
   defp single_schema_validation_gate_id([id | _rest]) when id not in [nil, ""], do: id
-  defp single_schema_validation_gate_id(_ids), do: "cadence_import"
+  defp single_schema_validation_gate_id(_ids), do: "scheduler_handoff"
 
   defp schema_validation_summary_source_row(summary) do
     %{

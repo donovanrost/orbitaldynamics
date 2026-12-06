@@ -10,11 +10,11 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
   alias OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.Report,
     as: ContactAllocationReport
 
-  @quality_summary_contract "operational_quality_gate_unavailable_resource_summary.v1"
+  @quality_summary_contract "operational_quality_gate_unavailable_resource_summary.v2"
   @quality_summary_model "artifact_only_quality_gate_unavailable_resource_summary"
-  @quality_gate_contract "quality_gate_report.v1"
-  @planned_activity_contract "planned_activity.v1"
-  @readiness_contract "operational_readiness_report.v1"
+  @quality_gate_contract "quality_gate_report.v2"
+  @planned_activity_contract "planned_activity.v2"
+  @readiness_contract "operational_readiness_report.v2"
 
   def apply(candidates, refresh) when is_list(candidates) and is_map(refresh) do
     sources = unavailable_resource_sources(refresh)
@@ -258,7 +258,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
     refresh
     |> then(&Collect.refresh_reports(:contact_allocation, &1))
     |> Enum.flat_map(fn {path, report} ->
-      if report["schema_contract"] == "contact_allocation_report.v1" do
+      if report["schema_contract"] == "contact_allocation_report.v2" do
         report
         |> ContactAllocationReport.resource_blocked_rows()
         |> Enum.flat_map(&contact_allocation_row_source(path, report, &1))
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.CandidateRefresh.UnavailableResourceCandidateFilter do
           "source_family" => "contact_allocation",
           "selection_scope" => "unavailable_resource",
           "source_report_path" => path,
-          "source_schema_contract" => "contact_allocation_report.v1",
+          "source_schema_contract" => "contact_allocation_report.v2",
           "source_artifact_id" => report["source_artifact_id"],
           "source_contact_allocation_report_id" => report["report_id"] || report["id"],
           "source_report_source" => report["source"],

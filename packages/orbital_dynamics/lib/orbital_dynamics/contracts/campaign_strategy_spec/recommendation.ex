@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.Recommendation do
   field :schema_contract, :string,
     required: true,
     description: "Stable executable contract identifier",
-    const: "strategy_recommendation.v1"
+    const: "strategy_recommendation.v2"
 
   field :recommended_branch_id, :stable_id, required: true, nullable: true
 

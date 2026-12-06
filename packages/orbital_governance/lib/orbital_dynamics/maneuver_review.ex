@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   maneuver feasibility beyond the source recommendation assumptions.
   """
 
-  @schema_contract "maneuver_review_report.v1"
+  @schema_contract "maneuver_review_report.v2"
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.Policy
   alias Orbital.Artifact.{JsonSafety, StableIdValidation}
@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.ManeuverReview do
   end
 
   @doc """
-  Builds a `maneuver_review_report.v1` from maneuver recommendations.
+  Builds a `maneuver_review_report.v2` from maneuver recommendations.
   """
   def report(recommendations, opts \\ [])
 
@@ -696,7 +696,7 @@ defmodule OrbitalDynamics.ManeuverReview do
     Enum.count(rows, &(Map.get(&1, "execution_uncertainty_status") == status))
   end
 
-  @doc "Known model limits of `maneuver_review_report.v1` as strings."
+  @doc "Known model limits of `maneuver_review_report.v2` as strings."
   def report_model_limits,
     do: capabilities() |> Map.fetch!(:known_limits) |> Enum.map(&Atom.to_string/1)
 end

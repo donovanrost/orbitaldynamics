@@ -14,12 +14,12 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityDurationContractsTest do
   end
 
   test "validates checked-in V1 activity durations", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "exports non-negative duration constraints on every V1 activity surface" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     assert get_in(schema, [
              "properties",
@@ -124,7 +124,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivityDurationContractsTest do
       |> put_in(["contact_intents", Access.at(0), "activity_context", "ends_at_s"], 0.0)
       |> put_in(["contact_intents", Access.at(0), "activity_context", "duration_s"], 0.0)
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 

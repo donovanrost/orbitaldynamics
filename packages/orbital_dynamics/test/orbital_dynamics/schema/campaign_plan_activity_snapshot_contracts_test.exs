@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
   end
 
   test "accepts producer-selected activity snapshots", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -249,7 +249,7 @@ defmodule OrbitalDynamics.Schema.CampaignPlanActivitySnapshotContractsTest do
         &Map.put(&1, "review_note", "shared")
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(enriched)
   end
 

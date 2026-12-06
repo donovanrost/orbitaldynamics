@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationContractsTest do
     older_artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     for checked <- [artifact, older_artifact] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(checked)
     end
   end
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationContractsTest do
   test "keeps the repair allocation report optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "contact_allocation_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -42,14 +42,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairContactAllocationContractsTest do
   end
 
   test "exports the nested repair allocation contract" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "contact_allocation_report", "type"]) == "object"
-    assert get_in(schema, ["$defs", "contact_allocation_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "contact_allocation_report.v2", "type"]) == "object"
 
     assert get_in(schema, [
              "$defs",
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "model",
              "const"

@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Timeline}
 
   test "timeline publication replay summary preserves publication provenance without publishing" do
     source = [
@@ -31,14 +31,14 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
 
     publication_summary =
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:v2"
       }
       |> Timeline.publication_summary(
         publication_sequence: 7,
         publication_authority: :mission_operations,
         supersedes_artifact_ids: ["timeline:published_plan:v1"],
-        downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+        downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
         dependency_impact_summary: dependency_impact,
         timeline_diff_summary: timeline_diff_summary
       )
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
     source_report_summary = CandidateRefresh.source_report_summary(refresh)
 
     assert %{
-             "source_report_timeline_publication_contract" => "timeline_publication_summary.v1",
+             "source_report_timeline_publication_contract" => "timeline_publication_summary.v2",
              "source_report_timeline_publication_count" => 1,
              "source_report_timeline_publication_row_count" => 1,
              "source_report_timeline_publication_paths" => [
@@ -71,8 +71,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
                "timeline:published_plan:v2"
              ],
              "source_report_timeline_publication_invalidated_downstream_product_ids" => [
-               "cadence_import:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "source_report_timeline_publication_dependency_impact_row_count" => 2,
              "source_report_timeline_publication_impacted_source_activity_ids" => ["health_gate"],
@@ -89,8 +89,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "source_report_timeline_publication_invalidated_downstream_product_ids_by_reason" =>
                %{
                  "dependency_impact_review_required" => [
-                   "cadence_import:plan:v1",
-                   "operator_review:plan:v1"
+                   "operator_review:plan:v1",
+                   "scheduler_handoff:plan:v1"
                  ]
                },
              "source_report_timeline_publication_source_dependent_activity_ids" => ["cmd_main"],
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "model" => "artifact_only_candidate_refresh_timeline_publication_replay_summary",
              "source" =>
                "candidate_refresh.source_report_provenance.timeline_publication_summary",
-             "contract" => "timeline_publication_summary.v1",
+             "contract" => "timeline_publication_summary.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => ["source_timeline_publication_summary"],
@@ -139,24 +139,24 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              },
              "dependency_impact_status_counts" => %{"review_required" => 1},
              "publication_authority_counts" => %{"mission_operations" => 1},
-             "source_artifact_type_counts" => %{"operational_timeline_report.v1" => 1},
+             "source_artifact_type_counts" => %{"operational_timeline_report.v2" => 1},
              "publication_ids" => [
                "timeline_publication:7:timeline:published_plan:v2:timeline:published_plan:v1"
              ],
              "source_artifact_ids" => ["timeline:published_plan:v2"],
              "supersedes_artifact_ids" => ["timeline:published_plan:v1"],
              "downstream_product_ids" => [
-               "cadence_import:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:plan:v1",
-               "operator_review:plan:v1"
+               "operator_review:plan:v1",
+               "scheduler_handoff:plan:v1"
              ],
              "invalidated_downstream_product_ids_by_reason" => %{
                "dependency_impact_review_required" => [
-                 "cadence_import:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ]
              },
              "dependency_impact_row_count" => 2,
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
 
   test "timeline publication replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -256,14 +256,14 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
 
     publication_summary =
       %{
-        "schema_contract" => "operational_timeline_report.v1",
+        "schema_contract" => "operational_timeline_report.v2",
         "id" => "timeline:published_plan:v2"
       }
       |> Timeline.publication_summary(
         publication_sequence: 7,
         publication_authority: :mission_operations,
         supersedes_artifact_ids: ["timeline:published_plan:v1"],
-        downstream_product_ids: ["operator_review:plan:v1", "cadence_import:plan:v1"],
+        downstream_product_ids: ["operator_review:plan:v1", "scheduler_handoff:plan:v1"],
         dependency_impact_summary: Timeline.dependency_impact_summary(source, replacement),
         timeline_diff_summary: Timeline.diff_summary(source, replacement)
       )
@@ -289,9 +289,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
         publication_summary
         |> OperatorReview.from_timeline_publication_summary()
         |> strip_embedded_publication_summary.(),
-      "source_cadence_import_manifest" =>
+      "source_scheduler_handoff_manifest" =>
         publication_summary
-        |> CadenceImport.from_timeline_publication_summary()
+        |> HandoffManifest.from_timeline_publication_summary()
         |> strip_embedded_publication_summary.()
     }
 
@@ -314,8 +314,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "source_report_timeline_publication_invalidated_downstream_product_ids_by_reason" =>
                %{
                  "dependency_impact_review_required" => [
-                   "cadence_import:plan:v1",
-                   "operator_review:plan:v1"
+                   "operator_review:plan:v1",
+                   "scheduler_handoff:plan:v1"
                  ]
                },
              "source_report_timeline_publication_source_dependent_activity_ids" => ["cmd_main"],
@@ -339,8 +339,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              },
              "invalidated_downstream_product_ids_by_reason" => %{
                "dependency_impact_review_required" => [
-                 "cadence_import:plan:v1",
-                 "operator_review:plan:v1"
+                 "operator_review:plan:v1",
+                 "scheduler_handoff:plan:v1"
                ]
              },
              "source_dependent_activity_ids" => ["cmd_main"],
@@ -374,8 +374,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
       "source_operator_review_package" =>
         refresh["source_operator_review_package"]
         |> strip_invalidation_reasons.(),
-      "source_cadence_import_manifest" =>
-        refresh["source_cadence_import_manifest"]
+      "source_scheduler_handoff_manifest" =>
+        refresh["source_scheduler_handoff_manifest"]
         |> strip_invalidation_reasons.()
     }
 
@@ -412,7 +412,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
     summary =
       Timeline.publication_summary(
         %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "id" => "timeline:handoff_plan:v1"
         },
         publication_sequence: 3,
@@ -420,17 +420,17 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
         supersedes_artifact_ids: ["timeline:handoff_plan:v0"],
         downstream_product_ids: [
           "operator_review:handoff_plan:v1",
-          "cadence_import:handoff_plan:v1"
+          "scheduler_handoff:handoff_plan:v1"
         ],
         dependency_impact_summary: Timeline.dependency_impact_summary(source, replacement),
         timeline_diff_summary: Timeline.diff_summary(source, replacement)
       )
 
     package = OperatorReview.from_timeline_publication_summary(summary)
-    manifest = CadenceImport.from_timeline_publication_summary(summary)
+    manifest = HandoffManifest.from_timeline_publication_summary(summary)
 
     stale_embedded_summary = %{
-      "schema_contract" => "timeline_publication_summary.v1",
+      "schema_contract" => "timeline_publication_summary.v2",
       "model" => "artifact_only_timeline_publication_summary",
       "publication_id" => "timeline_publication:stale_embedded",
       "publication_status" => "review_required",
@@ -460,7 +460,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
           |> Map.merge(%{
             "publication_id" => "timeline_publication:sparse_row",
             "source_artifact_id" => "timeline:sparse_row",
-            "source_artifact_type" => "operational_timeline_report.v1",
+            "source_artifact_type" => "operational_timeline_report.v2",
             "source_timeline_publication_summary" => summary
           })
         end)
@@ -475,8 +475,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              ],
              "publication_ids" => [publication_id],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:handoff_plan:v1",
-               "operator_review:handoff_plan:v1"
+               "operator_review:handoff_plan:v1",
+               "scheduler_handoff:handoff_plan:v1"
              ],
              "dependency_impact_row_count" => 2,
              "impacted_dependency_activity_ids" => ["health_gate"],
@@ -500,12 +500,12 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => [
-               "source_cadence_import_manifest.rows.source_timeline_publication_summary"
+               "source_scheduler_handoff_manifest.rows.source_timeline_publication_summary"
              ],
              "publication_ids" => [^publication_id],
              "invalidated_downstream_product_ids" => [
-               "cadence_import:handoff_plan:v1",
-               "operator_review:handoff_plan:v1"
+               "operator_review:handoff_plan:v1",
+               "scheduler_handoff:handoff_plan:v1"
              ],
              "dependency_impact_row_count" => 2,
              "impacted_dependency_activity_ids" => ["health_gate"],
@@ -520,7 +520,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
              "branch_local_timeline_publication_invalidation_pressure" => true
            } =
              CandidateRefresh.timeline_publication_replay_summary(%{
-               "source_cadence_import_manifest" => manifest
+               "source_scheduler_handoff_manifest" => manifest
              })
 
     for {source_key, artifact, source_path} <- [
@@ -530,9 +530,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
             "source_operator_review_package.rows.source_timeline_publication_summary"
           },
           {
-            "source_cadence_import_manifest",
+            "source_scheduler_handoff_manifest",
             stale_embedded_handoff.(manifest),
-            "source_cadence_import_manifest.rows.source_timeline_publication_summary"
+            "source_scheduler_handoff_manifest.rows.source_timeline_publication_summary"
           }
         ] do
       assert %{
@@ -542,8 +542,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
                "publication_ids" => [^publication_id],
                "source_artifact_ids" => ["timeline:handoff_plan:v1"],
                "invalidated_downstream_product_ids" => [
-                 "cadence_import:handoff_plan:v1",
-                 "operator_review:handoff_plan:v1"
+                 "operator_review:handoff_plan:v1",
+                 "scheduler_handoff:handoff_plan:v1"
                ],
                "dependency_impact_row_count" => 2,
                "timeline_diff_row_count" => 3,
@@ -568,9 +568,9 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
             "source_operator_review_package.rows.source_timeline_publication_summary"
           },
           {
-            "source_cadence_import_manifest",
+            "source_scheduler_handoff_manifest",
             sparse_embedded_handoff.(manifest),
-            "source_cadence_import_manifest.rows.source_timeline_publication_summary"
+            "source_scheduler_handoff_manifest.rows.source_timeline_publication_summary"
           }
         ] do
       assert %{
@@ -578,8 +578,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelinePublicationReplaySummaryTest 
                "publication_ids" => [^publication_id],
                "source_artifact_ids" => ["timeline:handoff_plan:v1"],
                "invalidated_downstream_product_ids" => [
-                 "cadence_import:handoff_plan:v1",
-                 "operator_review:handoff_plan:v1"
+                 "operator_review:handoff_plan:v1",
+                 "scheduler_handoff:handoff_plan:v1"
                ],
                "dependency_impact_row_count" => 2,
                "timeline_diff_row_count" => 3,

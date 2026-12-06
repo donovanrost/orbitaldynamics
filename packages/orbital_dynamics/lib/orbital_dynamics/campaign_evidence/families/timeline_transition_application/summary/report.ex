@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplication.Summary.Report do
   @moduledoc false
-  # Values read from one `timeline_transition_application_report.v1` input. A report
-  # that is itself a `timeline_transition_application_summary.v1` is read from its
+  # Values read from one `timeline_transition_application_report.v2` input. A report
+  # that is itself a `timeline_transition_application_summary.v2` is read from its
   # top-level fields; otherwise its `applications` rows are counted, falling back to
   # the top-level fields when it has none.
 
@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineTransitionApplicatio
       source_report_trust_boundaries: 1
     ]
 
-  @summary_contract "timeline_transition_application_summary.v1"
+  @summary_contract "timeline_transition_application_summary.v2"
 
   def schema_contract(report) do
     Map.get(report, "source_summary_schema_contract") || Map.get(report, "schema_contract")

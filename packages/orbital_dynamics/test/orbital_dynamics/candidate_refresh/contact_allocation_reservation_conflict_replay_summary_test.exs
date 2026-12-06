@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
                "contact_allocation_report" => %{
                  "paths" => ["source_contact_allocation_reservation_conflict_summary"],
                  "reservation_conflict_summary_schema_contract" =>
-                   "contact_allocation_reservation_conflict_summary.v1"
+                   "contact_allocation_reservation_conflict_summary.v2"
                }
              }
            } = CandidateRefresh.source_report_summary(refresh)
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
              "station_reservation_match_status_counts" => %{"matched" => 1, "overlap" => 1},
              "station_reservation_expiration_status_counts" => %{"expired" => 2},
              "reservation_conflict_summary_schema_contract" =>
-               "contact_allocation_reservation_conflict_summary.v1",
+               "contact_allocation_reservation_conflict_summary.v2",
              "branch_local_contact_allocation_pressure" => true,
              "branch_local_reservation_conflict_pressure" => true,
              "assumptions" => %{
@@ -118,7 +118,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
            } = CandidateRefresh.contact_allocation_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
   test "source report summary rederives direct no-row reservation-conflict counts from maps" do
     refresh = %{
       "source_contact_allocation_report" => %{
-        "schema_contract" => "contact_allocation_report.v1",
+        "schema_contract" => "contact_allocation_report.v2",
         "rows" => [],
         "reservation_conflict_contact_count" => 99,
         "reservation_conflict_contact_ids" => [],
@@ -255,7 +255,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
            } = CandidateRefresh.contact_allocation_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -265,11 +265,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
 
   test "contact allocation replay preserves raw provenance reservation-conflict station-id aliases" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "reservation_conflict_contact_count" => 0,
@@ -319,11 +319,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
 
   test "reservation-conflict local counts cannot suppress stronger routed identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 1,
             "row_count" => 0,
             "reservation_conflict_contact_count" => 99,
@@ -402,7 +402,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
   test "source report summary replays contact allocation reservation-conflict summaries from result artifact wrappers" do
     refresh = %{
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "source_contact_allocation_reservation_conflict_summary" =>
           contact_allocation_reservation_conflict_summary_fixture()
           |> Map.delete("provenance"),
@@ -419,7 +419,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
                    "source_result_artifact.source_contact_allocation_reservation_conflict_summary"
                  ],
                  "reservation_conflict_summary_schema_contract" =>
-                   "contact_allocation_reservation_conflict_summary.v1",
+                   "contact_allocation_reservation_conflict_summary.v2",
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ground_partner_api"]
                }
@@ -431,7 +431,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
                "source_result_artifact.source_contact_allocation_reservation_conflict_summary"
              ],
              "reservation_conflict_summary_schema_contract" =>
-               "contact_allocation_reservation_conflict_summary.v1",
+               "contact_allocation_reservation_conflict_summary.v2",
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["ground_partner_api"],
              "branch_local_reservation_conflict_pressure" => true,
@@ -472,9 +472,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
     }
 
     %{
-      "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+      "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
       "model" => "artifact_only_contact_allocation_reservation_conflict_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "unit_test.contact_allocation_reservation_conflict_summary",
       "input_contact_count" => 2,
       "station_reservation_contact_count" => 2,
@@ -528,7 +528,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactAllocationReservationConflictR
       "reservation_review_rows" => [conflict_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_reservation_conflict_summary"
       },
       "provenance" => %{"trust_boundary" => "reservation_conflict_fixture"}

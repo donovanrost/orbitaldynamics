@@ -93,10 +93,10 @@ defmodule OrbitalDynamics.Contracts.ReconciliationRowContracts do
     |> expect_optional_one_of(
       path,
       row,
-      "cadence_import_status",
-      Timeline.capabilities().cadence_import_statuses
+      "scheduler_handoff_status",
+      Timeline.capabilities().scheduler_handoff_statuses
     )
-    |> expect_optional_type(path, row, "cadence_import_type", :binary)
+    |> expect_optional_type(path, row, "scheduler_handoff_type", :binary)
     |> expect_optional_probability(path, row, "capacity_fraction")
     |> expect_optional_probability(path, row, "capacity_fraction_min")
     |> expect_optional_probability(path, row, "capacity_fraction_max")
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.Contracts.ReconciliationRowContracts do
     |> expect_optional_type(path, row, "planned_delta_v_km_s", :list)
     |> expect_optional_number(path, row, "planned_delta_v_magnitude_km_s")
     |> expect_optional_type(path, row, "reason", :binary)
-    |> expect_optional_type(path, row, "has_cadence_import", :boolean)
+    |> expect_optional_type(path, row, "has_scheduler_handoff", :boolean)
     |> expect_optional_type(path, row, "realized_type", :binary)
     |> expect_optional_type(path, row, "realized_provider", :binary)
     |> expect_optional_type(path, row, "realized_adapter", :binary)

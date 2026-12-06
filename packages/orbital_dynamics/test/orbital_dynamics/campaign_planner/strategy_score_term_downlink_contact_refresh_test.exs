@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
              ]
            } = List.first(score_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              score_branch["assumptions"]["candidate_source"]
 
     downlink =
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
              "score_term:score_gap:downlink:downlink_shortfall_mb"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
              "score_term:score_gap:downlink:downlink_shortfall_mb"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -162,7 +162,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
         "planning_horizon" => %{"duration_s" => 600.0, "output_step_s" => 60.0},
         "activities" => [downlink("dl_result_artifact_score", 100.0, 160.0)],
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "score_term_result_artifact",
           "metadata" => %{"trust_boundary" => "ops_result_artifact"},
           "score_term_report" => %{
@@ -213,10 +213,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
              "trust_boundary" => "ops_result_artifact"
            } = List.first(score_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              score_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -299,7 +299,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
              )
            ) == MapSet.new([["dl_score_a"], ["dl_score_b"]])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
              "feedback_source" => "prior_plan.source_score_term_report"
            } = List.first(score_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -408,7 +408,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
                  get_in(&1, ["feasibility", "required_contacts"]) == 2.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -511,12 +511,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyScoreTermDownlinkContactRefres
              ]
            } = List.first(score_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

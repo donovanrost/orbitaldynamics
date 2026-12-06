@@ -13,9 +13,9 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairArtifact do
     StrategyPolicyNormalization
   }
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Timeline}
 
-  @schema_version 2
+  @schema_version 3
 
   def build(request, attrs) when is_map(request) and is_map(attrs) do
     prior_plan = Map.fetch!(attrs, :prior_plan)
@@ -454,7 +454,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairArtifact do
       RepairSourceReports.station_calendar_precedence_summary(request.candidate_refresh)
     )
     |> attach_operator_review()
-    |> attach_cadence_import()
+    |> attach_scheduler_handoff()
   end
 
   defp candidate_diff_report(nil), do: nil
@@ -479,7 +479,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairArtifact do
     Map.put(artifact, "operator_review_package", OperatorReview.from_repair_artifact(artifact))
   end
 
-  defp attach_cadence_import(artifact) do
-    Map.put(artifact, "cadence_import_manifest", CadenceImport.from_repair_artifact(artifact))
+  defp attach_scheduler_handoff(artifact) do
+    Map.put(
+      artifact,
+      "scheduler_handoff_manifest",
+      HandoffManifest.from_repair_artifact(artifact)
+    )
   end
 end

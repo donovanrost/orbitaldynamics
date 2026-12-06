@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
 
     assert downlink["score_terms"]["downlink_completion_value"] == 25.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -99,7 +99,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "branch_local_collection_latency_gap_pressure" => true
            } = CandidateRefresh.objective_gap_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "objective_satisfaction:target_coverage:target_a:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -189,7 +189,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "objective_satisfaction:target_commitment:target_a:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
 
     assert downlink["score_terms"]["downlink_completion_value"] == 42.857142857142854
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -276,11 +276,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "score_term:target_revisit:target_a:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "replays score term collection latency gaps from Cadence import manifests" do
+  test "replays score term collection latency gaps from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "score_term_report.v1",
       "rows" => [
@@ -297,14 +297,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
       ]
     }
 
-    manifest = CadenceImport.from_score_term_report(report)
+    manifest = HandoffManifest.from_score_term_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "score_term:collection_latency:score:collection_latency_gap:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "ground_station_counts" => %{"equator_prime" => 1}
            } = get_in(artifact, ["provenance", "source_reports", "objective_tradeoff_report"])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -434,11 +434,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "objective_tradeoff:target_revisit:target_a:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "replays objective tradeoff collection latency gaps from Cadence import manifests" do
+  test "replays objective tradeoff collection latency gaps from scheduler handoff manifests" do
     report = %{
       "schema_contract" => "objective_tradeoff_report.v1",
       "tradeoffs" => [
@@ -459,14 +459,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
       ]
     }
 
-    manifest = CadenceImport.from_objective_tradeoff_report(report)
+    manifest = HandoffManifest.from_objective_tradeoff_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -488,7 +488,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObjectiveReplayBuildTest do
              "objective_tradeoff:collection_latency:tradeoff:collection_latency_gap:"
            )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairConstraintHandoffContracts do
 
     issues
     |> validate_operator_review_handoff(artifact, source_rows)
-    |> validate_cadence_handoff(artifact, source_rows)
+    |> validate_scheduler_handoff_fields(artifact, source_rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -53,29 +53,29 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairConstraintHandoffContracts do
 
   defp validate_operator_review_handoff(issues, _artifact, _constraint_rows), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          constraint_rows
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_constraint_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_constraint_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(constraint_rows),
       "must contain one Repair source constraint import row per enclosing non-passing report row"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       List.duplicate(@repair_source_constraint, length(constraint_rows)),
       [["source"], ["source_review_row", "source"]],
       "must match the enclosing Repair source constraint family"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       constraint_rows,
       [
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairConstraintHandoffContracts do
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _constraint_rows), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _constraint_rows), do: issues
 
   defp reviewable_constraint?(%{} = row), do: Map.get(row, "status") != "pass"
   defp reviewable_constraint?(_row), do: false
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairConstraintHandoffContracts do
       row_source(row) == @repair_source_constraint
   end
 
-  defp cadence_constraint_row?(row) do
+  defp scheduler_handoff_constraint_row?(row) do
     (Map.get(row, "source_review_type") == "constraint_review" or
        Map.get(row, "import_action") == "review_constraint") and
       row_source(row) == @repair_source_constraint

@@ -16,8 +16,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
 
       %{
         "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-        "schema_contract" => "station_reservation_hold_import_readiness_summary.v1",
-        "source_artifact_type" => "station_reservation_report.v1",
+        "schema_contract" => "station_reservation_hold_import_readiness_summary.v2",
+        "source_artifact_type" => "station_reservation_report.v2",
         "source" => "station_calendar_report.reservation_evidence",
         "reservation_hold_count" => 2,
         "import_readiness_status" => "review_required",
@@ -73,9 +73,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
           }
         ],
         "assumptions" => %{
-          "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+          "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
           "provider_write" => "not_performed_by_summary",
-          "cadence_write" => "not_performed_by_summary",
+          "scheduler_write" => "not_performed_by_summary",
           "reservation_acceptance" => "not_performed_by_summary"
         },
         "provenance" => %{
@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
       |> Map.put("source_station_reservation_hold_import_readiness_summary", direct_summary)
       |> Map.put("station_reservation_hold_import_readiness_summary", canonical_summary)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_station_reservation_hold_import_readiness_summary" =>
           Map.delete(wrapped_summary, "provenance"),
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -159,9 +159,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
                "artifact_only_station_reservation_hold_import_readiness_summary" => 4
              },
              "source_summary_schema_contract_counts" => %{
-               "station_reservation_hold_import_readiness_summary.v1" => 4
+               "station_reservation_hold_import_readiness_summary.v2" => 4
              },
-             "source_artifact_type_counts" => %{"station_reservation_report.v1" => 4},
+             "source_artifact_type_counts" => %{"station_reservation_report.v2" => 4},
              "reservation_hold_count" => 8,
              "reservation_hold_import_readiness_status_counts" => %{
                "review_required" => 4
@@ -196,7 +196,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
              "branch_local_reservation_hold_import_readiness_pressure" => true,
              "assumptions" => %{
                "provider_reservation" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary"
+               "scheduler_write" => "not_performed_by_summary"
              }
            } = CandidateRefresh.station_reservation_replay_summary(candidate_source)
 
@@ -232,9 +232,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
              "station_reservation_hold_import_readiness_status" => "review_required",
              "station_reservation_hold_import_classification" => "review_only",
              "station_reservation_hold_import_execution_boundary" =>
-               "artifact_only_no_provider_or_cadence_writes",
+               "artifact_only_no_provider_or_scheduler_writes",
              "station_reservation_hold_provider_write" => "not_performed_by_summary",
-             "station_reservation_hold_cadence_write" => "not_performed_by_summary",
+             "station_reservation_hold_scheduler_write" => "not_performed_by_summary",
              "station_reservation_hold_reservation_acceptance" => "not_performed_by_summary",
              "required_operator_action" => "review_station_reservation_overlap",
              "feedback_source" =>
@@ -290,15 +290,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationHoldImportRe
     assert "ground_station_reserved" in comparison_row["risk_types"]
     assert comparison_row["branch_station_reservation_ids"] == ["direct_reservation_expired"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy ignores shadow review rows on hold import-readiness summaries" do
     summary = %{
-      "schema_contract" => "station_reservation_hold_import_readiness_summary.v1",
+      "schema_contract" => "station_reservation_hold_import_readiness_summary.v2",
       "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "review_rows" => [
         %{

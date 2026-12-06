@@ -78,7 +78,7 @@ consume the artifacts.
 
 Feature areas:
 
-- Cadence import compatibility
+- scheduler handoff compatibility
 - provider calendar compatibility
 - simulator adapter compatibility
 - command dictionary compatibility
@@ -150,12 +150,12 @@ accepted, review-required, blocked, and unknown-model rows.
 
 Current implementation note: `Validation.safety_case_summary/2` and
 `OrbitalDynamics.validation_safety_case_summary/2` now emit
-`validation_safety_case_summary.v1`, a lintable artifact-only rollup for
+`validation_safety_case_summary.v2`, a lintable artifact-only rollup for
 model-acceptance, operational-readiness, quality-gate, schema-validation, and
 validation-fixture evidence. The summary preserves blocked and review-required
 counts plus deterministic evidence references by status and input contract for
 handoff routing, but explicitly does not grant certification, operator
-authority, or Cadence import authority.
+authority, or scheduler handoff authority.
 Wrapped handoff inputs can carry both `schema_validation_batch_report` and
 `source_schema_validation_batch_report` evidence without caller-side unpacking.
 

@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
     assert {:ok, contract} = Schema.contract("candidate_refresh_execution.v1")
     assert contract["artifact_family"] == "candidate_refresh_execution"
 
-    assert {:ok, refresh_schema} = Schema.json_schema("candidate_refresh.v1")
+    assert {:ok, refresh_schema} = Schema.json_schema("candidate_refresh.v2")
     report = refresh_schema["properties"]["candidate_refresh_execution"]
 
     assert report["additionalProperties"] == false
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Schema.CandidateRefreshExecutionContractsTest do
   test "validates all execution report bindings on a runner artifact" do
     artifact = run!()
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     policy = execution_policy(artifact)

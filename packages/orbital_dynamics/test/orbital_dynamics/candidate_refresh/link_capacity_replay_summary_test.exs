@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
 
   test "derives downlink completion objectives from source link capacity reports" do
     report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "rows" => [
         %{
           "ground_station_id" => "equator_prime",
@@ -52,13 +52,13 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     assert downlink["downlink_completion_source"] ==
              "candidate_refresh.objectives.downlink_completion"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "derives station throughput feedback from source link capacity reports" do
     report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "rows" => [
         %{
           "ground_station_id" => "equator_prime",
@@ -105,13 +105,13 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     assert get_in(downlink, ["throughput_model", "station_throughput_factor_source"]) ==
              "operational_feedback.station_throughput_factor.station"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays link capacity shortfall from result artifact wrappers" do
     report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "rows" => [
         %{
           "ground_station_id" => "equator_prime",
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     }
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "link_capacity_report" => report,
       "provenance" => %{"trust_boundary" => "mission_planning"}
     }
@@ -140,13 +140,13 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays link capacity shortfall from operator review packages" do
     report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "rows" => [
         %{
           "ground_station_id" => "equator_prime",
@@ -171,13 +171,13 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
     assert downlink["required_downlink_mb"] == 420.0
     assert downlink["selected_downlink_shortfall_mb"] == 60.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
-  test "replays link capacity shortfall from Cadence import manifests" do
+  test "replays link capacity shortfall from scheduler handoff manifests" do
     report = %{
-      "schema_contract" => "link_capacity_report.v1",
+      "schema_contract" => "link_capacity_report.v2",
       "rows" => [
         %{
           "spacecraft_id" => "leo_1",
@@ -190,14 +190,14 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
       ]
     }
 
-    manifest = CadenceImport.from_link_capacity_report(report)
+    manifest = HandoffManifest.from_link_capacity_report(report)
 
     artifact =
       result_set()
       |> CandidateRefresh.build(
         candidate_refresh:
           refresh_request()
-          |> Map.put("source_cadence_import_manifest", manifest),
+          |> Map.put("source_scheduler_handoff_manifest", manifest),
         generated_at: ~U[2026-05-14 00:00:00Z]
       )
 
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
 
     assert %{
              "source_report_link_capacity_paths" => [
-               "source_cadence_import_manifest.rows.source_link_capacity"
+               "source_scheduler_handoff_manifest.rows.source_link_capacity"
              ],
              "source_report_link_capacity_source_window_ids_by_direction" => %{
                "downlink" => ["window_actual"]
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
              }
            } = CandidateRefresh.source_report_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -402,7 +402,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
   test "operator review and import lift link capacity summaries from candidate refresh artifacts" do
     link_capacity_summary = fn source, station_id, contact_id ->
       %{
-        "schema_contract" => "link_capacity_report.v1",
+        "schema_contract" => "link_capacity_report.v2",
         "source" => source,
         "rows" => [
           %{
@@ -458,28 +458,28 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
       )
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:link_capacity_summary_handoff",
       "source_link_capacity_summary" => [direct_summary],
       "link_capacity_summary" => canonical_summary,
       "source_result_artifact" => [
         wrapped_summary,
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "link_capacity_summary" => nested_summary
         }
       ]
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     link_rows = Enum.filter(review["rows"], &(&1["review_type"] == "link_capacity_review"))
 
     assert length(link_rows) == 4
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:link_capacity_summary_handoff",
              "link_capacity_review_count" => 4,
              "review_type_counts" => %{"link_capacity_review" => 4}
@@ -506,9 +506,9 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
                  "selected_contact_ids" => ["canonical_downlink"],
                  "actual_throughput_contact_ids" => ["canonical_downlink"],
                  "source_link_capacity" => %{
-                   "schema_contract" => "link_capacity_summary.v1",
+                   "schema_contract" => "link_capacity_summary.v2",
                    "source_link_capacity_summary" => %{
-                     "schema_contract" => "link_capacity_summary.v1",
+                     "schema_contract" => "link_capacity_summary.v2",
                      "source" => "unit_test.link_capacity.canonical",
                      "station_count" => 1
                    }
@@ -534,10 +534,10 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityReplaySummaryTest do
                  &1["source_review_row"]["source_link_capacity"]["source_link_capacity_summary"])
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 end

@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairRealizedState do
       |> normalize_string_list(model_limits)
 
     %{
-      "schema_contract" => "realized_state_snapshot.v1",
+      "schema_contract" => "realized_state_snapshot.v2",
       "activities" => activities,
       "spacecraft_states" => spacecraft_states,
       "metadata" => metadata,

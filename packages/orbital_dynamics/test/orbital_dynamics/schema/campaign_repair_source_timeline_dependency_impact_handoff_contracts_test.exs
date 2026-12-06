@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHandoffContractsTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.OperatorReview
   alias OrbitalDynamics.OperatorReview.TimelinePublication
   alias OrbitalDynamics.Schema
@@ -10,19 +10,19 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
   @row_source @source <> ".dependency_impact_rows"
 
   setup_all do
-    summary = read_json!("study_results/timeline_dependency_impact_summary_v1.json")
+    summary = read_json!("study_results/timeline_dependency_impact_summary_v2.json")
 
     repair =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_timeline_dependency_impact_summary", summary)
 
     repair =
       Map.put(repair, "operator_review_package", OperatorReview.from_repair_artifact(repair))
 
     repair =
-      Map.put(repair, "cadence_import_manifest", CadenceImport.from_repair_artifact(repair))
+      Map.put(repair, "scheduler_handoff_manifest", HandoffManifest.from_repair_artifact(repair))
 
     expected_rows = TimelinePublication.source_dependency_impact_rows(summary, @source)
 
@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     review_rows = source_review_rows(repair)
     import_rows = source_import_rows(repair)
@@ -62,9 +62,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
   test "keeps additive packages and dependency-impact evidence copies optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_impact_copy/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_impact_row?(row) do
             row
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source dependency-impact identity drift at every produced path", %{
@@ -101,17 +101,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source",
        put_in(
          repair,
-         ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+         ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -134,10 +134,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_timeline_dependency_impact",
        put_impact_approval(repair, "operator_review_package", review_index, false)},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_timeline_dependency_impact",
-       put_impact_approval(repair, "cadence_import_manifest", import_index, false)},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_timeline_dependency_impact",
-       put_impact_approval(repair, "cadence_import_manifest", import_index, true)}
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_timeline_dependency_impact",
+       put_impact_approval(repair, "scheduler_handoff_manifest", import_index, false)},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_timeline_dependency_impact",
+       put_impact_approval(repair, "scheduler_handoff_manifest", import_index, true)}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &put_impact_approval(&1, false))
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, &put_impact_approval(&1, true))
       end)
 
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -176,12 +176,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_timeline_dependency_impact",
        coordinated_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_timeline_dependency_impact",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_timeline_dependency_impact",
        coordinated_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_impact_row?/1)
+    Enum.filter(get_in(repair, ["scheduler_handoff_manifest", "rows"]), &source_impact_row?/1)
   end
 
   defp source_review_index(repair) do
@@ -242,7 +242,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDependencyImpactHan
 
   defp source_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &source_impact_row?/1
     )
   end

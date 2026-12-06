@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.Contracts.ContactFilterReportContracts do
       "suppressed_candidate_count",
       "suppressed_candidates"
     ])
-    |> expect_equal(path, report, "schema_contract", "contact_filter_report.v1")
+    |> expect_equal(path, report, "schema_contract", "contact_filter_report.v2")
     |> expect_equal(path, report, "model", "thin_ground_network_availability_filter")
     |> expect_non_negative_integer(path, report, "input_candidate_count")
     |> expect_non_negative_integer(path, report, "kept_candidate_count")

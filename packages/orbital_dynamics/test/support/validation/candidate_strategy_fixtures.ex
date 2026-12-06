@@ -2,12 +2,12 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtures do
   alias Orbital.Evidence
 
   def proposed_contact_fixture_observations do
-    "proposed_contact.v1"
+    "proposed_contact.v2"
     |> Evidence.artifact_observations(proposed_contact_fixture())
   end
 
   def proposed_contact_fixture do
-    read_json!("study_results/proposed_contact_v1.json")
+    read_json!("study_results/proposed_contact_v2.json")
   end
 
   def branch_comparison_report_fixture_observations do
@@ -38,21 +38,21 @@ defmodule OrbitalDynamics.Validation.CandidateStrategyFixtures do
   end
 
   def strategy_branch_fixture_observations do
-    "strategy_branch.v1"
+    "strategy_branch.v2"
     |> Evidence.artifact_observations(strategy_branch_fixture())
   end
 
   def strategy_branch_fixture do
-    read_json!("study_results/strategy_branch_v1.json")
+    read_json!("study_results/strategy_branch_v2.json")
   end
 
   def strategy_recommendation_fixture_observations do
-    "strategy_recommendation.v1"
+    "strategy_recommendation.v2"
     |> Evidence.artifact_observations(strategy_recommendation_fixture())
   end
 
   def strategy_recommendation_fixture do
-    read_json!("study_results/strategy_recommendation_v1.json")
+    read_json!("study_results/strategy_recommendation_v2.json")
   end
 
   defp read_json!(path) do

@@ -4,19 +4,19 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
   alias OrbitalDynamics.Schema
 
   test "exports top-level JSON Schema documents for executable contracts" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
 
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
-    assert schema["$id"] =~ "campaign_plan.v1.schema.json"
+    assert schema["$id"] =~ "campaign_plan.v2.schema.json"
     assert schema["type"] == "object"
     assert schema["additionalProperties"] == true
     assert "plan_id" in schema["required"]
     assert schema["properties"]["schema_version"]["type"] == "integer"
-    assert schema["properties"]["schema_version"]["const"] == 1
+    assert schema["properties"]["schema_version"]["const"] == 2
     assert schema["properties"]["activities"]["type"] == "array"
 
     assert %{
-             "schema_contract" => "campaign_plan.v1",
+             "schema_contract" => "campaign_plan.v2",
              "artifact_family" => "campaign_plan",
              "compatibility_policy_version" => 1,
              "executable_contract" => true
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
   end
 
   test "exports selected recommendation reservation expiration context" do
-    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v3")
+    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
 
     assert get_in(schema, [
              "properties",
@@ -40,9 +40,9 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
   end
 
   test "exports recommendation risk context" do
-    assert {:ok, strategy_schema} = Schema.json_schema("campaign_strategy.v3")
-    assert {:ok, review_schema} = Schema.json_schema("operator_review_package.v1")
-    assert {:ok, import_schema} = Schema.json_schema("cadence_import_manifest.v1")
+    assert {:ok, strategy_schema} = Schema.json_schema("campaign_strategy.v4")
+    assert {:ok, review_schema} = Schema.json_schema("operator_review_package.v2")
+    assert {:ok, import_schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
 
     scalar_field = "station_reservation_expiration_status"
     stable_id_pattern = Schema.identity_policy()["stable_id_pattern"]
@@ -337,7 +337,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
       {"station_reservation_hold_required_import_action_count_maps", "object", nil},
       {"station_reservation_hold_import_execution_boundaries", "string", nil},
       {"station_reservation_hold_provider_write_values", "string", nil},
-      {"station_reservation_hold_cadence_write_values", "string", nil},
+      {"station_reservation_hold_scheduler_write_values", "string", nil},
       {"station_reservation_hold_reservation_acceptance_values", "string", nil},
       {"station_reservation_hold_feedback_sources", "string", nil},
       {"station_reservation_hold_feedback_scopes", "string", nil},
@@ -393,12 +393,12 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
       {"contact_intent_pressure_timeline_ids", "string", stable_id_pattern},
       {"contact_intent_pressure_approval_statuses", "string", nil},
       {"contact_intent_pressure_required_operator_actions", "string", nil},
-      {"contact_intent_pressure_cadence_import_statuses", "string", nil},
+      {"contact_intent_pressure_scheduler_handoff_statuses", "string", nil},
       {"contact_intent_pressure_gate_statuses", "string", nil},
       {"contact_intent_pressure_policy_classifications", "string", nil},
       {"contact_intent_pressure_policy_bundle_ids", "string", stable_id_pattern},
-      {"contact_intent_pressure_invalid_cadence_import_values", "boolean", nil},
-      {"contact_intent_pressure_invalid_cadence_import_reasons", "string", nil},
+      {"contact_intent_pressure_invalid_scheduler_handoff_values", "boolean", nil},
+      {"contact_intent_pressure_invalid_scheduler_handoff_reasons", "string", nil},
       {"contact_intent_pressure_invalid_activity_input_values", "boolean", nil},
       {"contact_intent_pressure_invalid_activity_input_reasons", "string", nil},
       {"contact_intent_pressure_station_availabilities", "string", nil},
@@ -705,7 +705,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
                "artifact_only_station_reservation_hold_import_readiness_summary"
 
       assert get_in(summary_schema, ["properties", "source_artifact_type", "enum"]) ==
-               ["station_reservation_report.v1"]
+               ["station_reservation_report.v2"]
 
       assert get_in(summary_schema, ["properties", "source", "type"]) == "string"
 
@@ -1171,7 +1171,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
   end
 
   test "exports nested link capacity report row schema" do
-    assert {:ok, schema} = Schema.json_schema("link_capacity_report.v1")
+    assert {:ok, schema} = Schema.json_schema("link_capacity_report.v2")
 
     row_schema = get_in(schema, ["properties", "rows", "items"])
 
@@ -1420,7 +1420,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
   end
 
   test "exports nested timeline diff report row schema" do
-    assert {:ok, schema} = Schema.json_schema("timeline_diff_report.v1")
+    assert {:ok, schema} = Schema.json_schema("timeline_diff_report.v2")
 
     row_schema = get_in(schema, ["properties", "rows", "items"])
 
@@ -1780,11 +1780,11 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
 
     for {path, field} <- [
           {"study_results/candidate_diff_report_v1.json", "prior_candidate_count"},
-          {"study_results/contact_allocation_report_v1.json", "deferred_contact_count"},
-          {"study_results/contact_contention_report_v1.json", "conflict_group_count"},
-          {"study_results/contact_contention_resolution_report_v1.json", "conflict_group_count"},
-          {"study_results/cadence_import_manifest_v1.json", "ready_count"},
-          {"study_results/timeline_transition_application_report_v1.json", "application_count"},
+          {"study_results/contact_allocation_report_v2.json", "deferred_contact_count"},
+          {"study_results/contact_contention_report_v2.json", "conflict_group_count"},
+          {"study_results/contact_contention_resolution_report_v2.json", "conflict_group_count"},
+          {"study_results/scheduler_handoff_manifest_v2.json", "ready_count"},
+          {"study_results/timeline_transition_application_report_v2.json", "application_count"},
           {"study_results/manifest_field_reference.json", "field_count"},
           {"study_results/refreshed_window_v1.json", "sample_count"},
           {"study_results/study_manifest_lint_v1.json", "error_count"}

@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummarySpec.Checks do
       path,
       summary,
       "schema_contract",
-      "timeline_dependency_impact_summary.v1"
+      "timeline_dependency_impact_summary.v2"
     )
     |> expect_equal(
       path,
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Timeline.DependencyImpactSummarySpec.Checks do
       "artifact_only_timeline_dependency_impact_summary"
     )
     |> expect_equal(path, summary, "validation_level", "artifact_contract")
-    |> expect_equal(path, summary, "source", "timeline_diff_report.v1")
+    |> expect_equal(path, summary, "source", "timeline_diff_report.v2")
     |> validate_count_fields(path, summary)
     |> validate_id_fields(path, summary)
     |> expect_one_of(path, summary, "dependency_impact_status", [

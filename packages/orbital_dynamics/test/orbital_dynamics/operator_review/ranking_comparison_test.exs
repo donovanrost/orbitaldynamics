@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.OperatorReview.RankingComparisonTest do
     assert row["reason"] ==
              "review ranking comparison for burn_b: matched, rank delta 1, value delta 15.0"
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_evidence =

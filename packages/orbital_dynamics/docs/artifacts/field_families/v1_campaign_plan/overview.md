@@ -1,6 +1,6 @@
 # Overview
 
-`campaign_plan.v1` is the current operator-review plan surface. The checked-in
+`campaign_plan.v2` is the current operator-review plan surface. The checked-in
 campaign artifact demonstrates. `OrbitalDynamics.campaign_plan/2`,
 `OrbitalDynamics.campaign_repair/1`, and
 `OrbitalDynamics.campaign_strategy/1` expose the same in-memory V1/V2/V3
@@ -8,7 +8,7 @@ planner entry points as the underlying `CampaignPlanner` module, while the
 file-backed helpers remain available for JSON request artifacts:
 
 - selected `activities`, source `candidate_activities`, and `ranked_timelines`
-- `contact_intents` and `proposed_contacts` for artifact-only Cadence import,
+- `contact_intents` and `proposed_contacts` for artifact-only scheduler handoff,
   with contact intents preserving campaign approval-policy evidence when
   supplied
 - `optimizer_contract`, `constraint_report`, `score_term_report`, and
@@ -23,7 +23,7 @@ file-backed helpers remain available for JSON request artifacts:
 - `operator_review_package` with station-contention recommendation,
   contact-allocation, contact-intent approval, command-window, and warning rows
   for artifact-only operator import/review workflows
-- `cadence_import_manifest` with proposed-contact import rows for
+- `scheduler_handoff_manifest` with proposed-contact import rows for
   artifact-only schedule adapter handoff plus station-contention
   recommendation, embedded operational-timeline, command-window, and
   contact-allocation review rows; campaign, repair, and strategy branch

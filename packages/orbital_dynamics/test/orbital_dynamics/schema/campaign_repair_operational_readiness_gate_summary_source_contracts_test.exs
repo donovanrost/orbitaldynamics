@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessGateSummarySo
 
   setup do
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
-    source_summary = read_json!("study_results/operational_readiness_gate_summary_v1.json")
+    source_summary = read_json!("study_results/operational_readiness_gate_summary_v2.json")
 
     artifact =
       artifact
       |> Map.put("source_operational_readiness_gate_summary", source_summary)
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     %{artifact: artifact}
   end
@@ -18,15 +18,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessGateSummarySo
   test "validates the optional V2 source operational-readiness gate summary", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_readiness_gate_summary.v2"}} =
              artifact
              |> Map.fetch!("source_operational_readiness_gate_summary")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_operational_readiness_gate_summary")
              |> Schema.validate_artifact()
@@ -60,14 +60,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalReadinessGateSummarySo
   end
 
   test "exports the source operational-readiness gate-summary property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(
              schema,
              ["properties", "source_operational_readiness_gate_summary", "type"]
            ) == "object"
 
-    assert get_in(schema, ["$defs", "operational_readiness_gate_summary.v1", "type"]) ==
+    assert get_in(schema, ["$defs", "operational_readiness_gate_summary.v2", "type"]) ==
              "object"
   end
 

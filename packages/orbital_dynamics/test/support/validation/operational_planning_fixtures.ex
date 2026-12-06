@@ -4,12 +4,12 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtures do
   alias Orbital.Evidence
 
   def command_window_report_fixture_observations do
-    "command_window_report.v1"
+    "command_window_report.v2"
     |> Evidence.artifact_observations(command_window_report_fixture())
   end
 
   def command_window_report_fixture do
-    read_json!("study_results/command_window_report_v1.json")
+    read_json!("study_results/command_window_report_v2.json")
   end
 
   def constraint_report_fixture_observations do
@@ -22,12 +22,12 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtures do
   end
 
   def operational_timeline_report_fixture_observations do
-    "operational_timeline_report.v1"
+    "operational_timeline_report.v2"
     |> Evidence.artifact_observations(operational_timeline_report_fixture())
   end
 
   def operational_timeline_report_fixture do
-    read_json!("study_results/operational_timeline_report_v1.json")
+    read_json!("study_results/operational_timeline_report_v2.json")
   end
 
   def generated_operational_timeline_report_fixture do
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Validation.OperationalPlanningFixtures do
         exclusive_with_activity_ids: [:dl_1],
         exclusivity_group: :station_dss_14_ops,
         approval_status: :pending,
-        cadence_import: %{activity_type: :command_window},
+        scheduler_handoff: %{activity_type: :command_window},
         direction: :command,
         source_window_id: :cmd_window_1
       },

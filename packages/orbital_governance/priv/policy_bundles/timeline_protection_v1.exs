@@ -120,5 +120,5 @@
   },
   "description" => "Protect locked, approved, and executed timeline items from silent replanning changes.",
   "id" => "timeline_protection_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

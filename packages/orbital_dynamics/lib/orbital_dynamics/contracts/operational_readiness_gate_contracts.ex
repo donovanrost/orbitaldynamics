@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Contracts.OperationalReadinessGateContracts do
     |> OperationalReadinessContextContracts.validate_resource_context(path, gate)
     |> OperationalReadinessContextContracts.validate_operator_training_context(path, gate)
     |> OperationalReadinessContextContracts.validate_adapter_boundary_context(path, gate)
-    |> OperationalReadinessContextContracts.validate_cadence_import_context(path, gate)
+    |> OperationalReadinessContextContracts.validate_scheduler_handoff_context(path, gate)
     |> timeline_publication_validator.(path, gate)
   end
 end

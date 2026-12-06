@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
   test "source report summary derives candidate rejection routing maps from rows" do
     refresh = %{
       "source_candidate_rejection_report" => %{
-        "schema_contract" => "candidate_rejection_report.v1",
+        "schema_contract" => "candidate_rejection_report.v2",
         "row_count" => 2,
         "rejected_count" => 2,
         "reviewable_count" => 1,
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
     assert %{
              "source_report_family_count" => 1,
-             "source_report_candidate_rejection_contract" => "candidate_rejection_report.v1",
+             "source_report_candidate_rejection_contract" => "candidate_rejection_report.v2",
              "source_report_candidate_rejection_count" => 1,
              "source_report_candidate_rejection_row_count" => 2,
              "source_report_candidate_rejection_paths" => [
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
     replay_summary = %{
       "model" => "artifact_only_candidate_refresh_candidate_rejection_replay_summary",
       "source" => "candidate_refresh.source_report_provenance.candidate_rejection_report",
-      "contract" => "candidate_rejection_report.v1",
+      "contract" => "candidate_rejection_report.v2",
       "source_report_count" => 1,
       "source_report_row_count" => 2,
       "source_report_paths" => ["source_candidate_rejection_report"],
@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
         "operator_authority" => "not_granted_by_candidate_rejection_replay_summary",
         "candidate_selection" => "not_performed_by_summary",
         "import_approval" => "not_granted_by_candidate_rejection_replay_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "candidate_generation" => "not_performed_by_summary"
       }
     }
@@ -133,11 +133,11 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" =>
           Map.put(summary["source_reports"], "quality_gate_report", %{
-            "contract" => "quality_gate_report.v1",
+            "contract" => "quality_gate_report.v2",
             "count" => 1,
             "row_count" => 1,
             "rejection_reason_counts" => %{"unrelated" => 99},
@@ -148,7 +148,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
     assert %{
              "source_report_family_count" => 2,
-             "source_report_candidate_rejection_contract" => "candidate_rejection_report.v1",
+             "source_report_candidate_rejection_contract" => "candidate_rejection_report.v2",
              "source_report_candidate_rejection_count" => 1,
              "source_report_candidate_rejection_row_count" => 2,
              "source_report_candidate_rejection_paths" => [
@@ -215,10 +215,10 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
       )
       |> Map.put("provenance", %{"trust_boundary" => "exact_result_rejection_report"})
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(source_report)
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(result_report)
 
     refresh = %{
@@ -227,7 +227,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
     }
 
     assert %{
-             "source_report_candidate_rejection_contract" => "candidate_rejection_report.v1",
+             "source_report_candidate_rejection_contract" => "candidate_rejection_report.v2",
              "source_report_candidate_rejection_count" => 2,
              "source_report_candidate_rejection_row_count" => 2,
              "source_report_candidate_rejection_paths" => [
@@ -257,7 +257,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
              "source_reports" => %{
                "candidate_rejection_report" => %{
                  "paths" => ["source_result_artifact", "result_artifact"],
-                 "contract" => "candidate_rejection_report.v1",
+                 "contract" => "candidate_rejection_report.v2",
                  "count" => 2,
                  "row_count" => 2,
                  "rejected_count" => 2,
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
            } = CandidateRefresh.source_report_summary(refresh)
 
     assert %{
-             "contract" => "candidate_rejection_report.v1",
+             "contract" => "candidate_rejection_report.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => ["source_result_artifact", "result_artifact"],
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
   test "candidate rejection replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -350,7 +350,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
   test "candidate rejection source summary omits missing identity counts for partial family placeholder" do
     partial_summaries = [
-      %{"contract" => "candidate_rejection_report.v1"},
+      %{"contract" => "candidate_rejection_report.v2"},
       %{"count" => 1},
       %{"row_count" => 2},
       %{"paths" => ["provenance.source_reports.candidate_rejection_report"]},
@@ -364,7 +364,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
     for partial_summary <- partial_summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "candidate_rejection_report" => partial_summary
@@ -376,7 +376,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
       if Map.has_key?(partial_summary, "contract") do
         assert source_summary["source_report_candidate_rejection_contract"] ==
-                 "candidate_rejection_report.v1"
+                 "candidate_rejection_report.v2"
       else
         refute Map.has_key?(source_summary, "source_report_candidate_rejection_contract")
       end
@@ -389,11 +389,11 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
   test "candidate rejection source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "candidate_rejection_report" => %{
-            "contract" => "candidate_rejection_report.v1",
+            "contract" => "candidate_rejection_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.candidate_rejection_report"]
@@ -405,7 +405,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_candidate_rejection_contract"] ==
-             "candidate_rejection_report.v1"
+             "candidate_rejection_report.v2"
 
     assert source_summary["source_report_candidate_rejection_count"] == 0
     assert source_summary["source_report_candidate_rejection_row_count"] == 0
@@ -419,13 +419,13 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
     summaries = [
       {"missing paths",
        %{
-         "contract" => "candidate_rejection_report.v1",
+         "contract" => "candidate_rejection_report.v2",
          "count" => 1,
          "row_count" => 2
        }},
       {"nil paths",
        %{
-         "contract" => "candidate_rejection_report.v1",
+         "contract" => "candidate_rejection_report.v2",
          "count" => 1,
          "row_count" => 2,
          "paths" => nil
@@ -434,7 +434,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
     for {label, candidate_rejection_summary} <- summaries do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "candidate_rejection_report" => candidate_rejection_summary
@@ -445,7 +445,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
       source_summary = CandidateRefresh.source_report_summary(artifact)
 
       assert source_summary["source_report_candidate_rejection_contract"] ==
-               "candidate_rejection_report.v1",
+               "candidate_rejection_report.v2",
              label
 
       assert source_summary["source_report_candidate_rejection_count"] == 1, label
@@ -456,11 +456,11 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
   test "candidate rejection source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "candidate_rejection_report" => %{
-            "contract" => "candidate_rejection_report.v1",
+            "contract" => "candidate_rejection_report.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -472,7 +472,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_candidate_rejection_contract"] ==
-             "candidate_rejection_report.v1"
+             "candidate_rejection_report.v2"
 
     assert source_summary["source_report_candidate_rejection_count"] == 1
     assert source_summary["source_report_candidate_rejection_row_count"] == 2
@@ -481,11 +481,11 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
   test "candidate rejection replay preserves pressure maps with partial identity" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "candidate_rejection_report" => %{
-            "contract" => "candidate_rejection_report.v1",
+            "contract" => "candidate_rejection_report.v2",
             "count" => 1,
             "rejection_reason_counts" => %{"invalid_candidate_input" => 1},
             "required_operator_action_counts" => %{"review_candidate_rejection" => 1},
@@ -527,11 +527,11 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateRejectionReplaySummaryTest d
 
   test "candidate rejection replay treats preserved maps as branch-local pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "candidate_rejection_report" => %{
-            "contract" => "candidate_rejection_report.v1",
+            "contract" => "candidate_rejection_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.candidate_rejection_report"],

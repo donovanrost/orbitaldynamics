@@ -40,7 +40,7 @@ The exit-review record must link versioned evidence for all of these conditions:
 6. **Operational truth:** the operational-model and truth-data authorities
    approve sources, revisions, coverage, tolerances, and update policy.
 7. **Compatibility:** an approved migration and backward-compatibility plan
-   covers V1/V2/V3 callers, artifacts, schemas, Cadence consumers, deprecation,
+   covers V1/V2/V3 callers, artifacts, schemas, scheduler consumers, deprecation,
    rollback, and support windows.
 8. **Resources:** the program/resource owner approves staffing, compute, data,
    verification, and operations budgets without removing resources needed for
@@ -59,7 +59,7 @@ A rejection or conditional approval leaves V4 gated.
 | OrbitalDynamics product/architecture owner | Exit-review decision, V4 scope, public-surface proposal, and compatibility/migration plan |
 | Level 5 domain owners and named V4 delivery owner | 22-domain closeout or adjudicated exceptions; accepted V4 lifecycle ownership |
 | Verification and operational-model/truth-data authorities | Authoritative integrated report and model/truth-data approval |
-| Cadence consumer owner | Consumer-side conformance report |
+| scheduler consumer owner | Consumer-side conformance report |
 | Mission operations/authority owner | Operational-use, authority, and support-model approval |
 | Program/resource owner | Approved delivery and sustaining budget |
 

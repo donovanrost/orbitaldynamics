@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.OperationalReadiness.TimelinePublicationContext do
   defp timeline_publication_sources(_row), do: []
 
   defp direct_timeline_publication_sources(
-         %{"schema_contract" => "timeline_publication_summary.v1"} = summary
+         %{"schema_contract" => "timeline_publication_summary.v2"} = summary
        ),
        do: [summary]
 

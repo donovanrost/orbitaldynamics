@@ -38,10 +38,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendat
     unavailable_report = contact_filter_report(:unavailable, :unavailable_contact_filter)
     reserved_report = contact_filter_report(:reserved, :reserved_contact_filter)
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(unavailable_report)
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(reserved_report)
 
     blocked_artifact =
@@ -72,7 +72,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendat
     assert blocked_branch["approval_status"] == "blocked_by_policy"
 
     assert %{
-             "schema_contract" => "policy_decision.v1",
+             "schema_contract" => "policy_decision.v2",
              "classification" => "blocked_by_policy",
              "fallback_policy" => %{"blocked_risk_types" => blocked_risk_types}
            } = blocked_branch["policy_decision"]
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendat
                  &1["station_suppression_availability_counts"] == %{"unavailable" => 1})
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -123,7 +123,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactFilterReplayRecommendat
                  &1["station_suppression_availability_counts"] == %{"reserved" => 1})
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 

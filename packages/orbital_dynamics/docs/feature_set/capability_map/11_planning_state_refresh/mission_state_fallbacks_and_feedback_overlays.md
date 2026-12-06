@@ -19,13 +19,13 @@
 
 ## Run-input provenance and source maps
 
-- Manifest metadata and emitted `candidate_refresh.v1` provenance now record
+- Manifest metadata and emitted `candidate_refresh.v2` provenance now record
   `run_input_sources` for accepted planning state, target geometry, and
-  ground-station geometry. This lets Cadence-facing review/import tooling
+  ground-station geometry. This lets scheduler-facing review/import tooling
   distinguish explicit refresh inputs from orbit-data adapters and
   mission-state fallback catalogs before acting on refreshed windows.
-- Operator-review rows and Cadence-import rows now preserve the same source
-  map, and Cadence import manifests lift it into provenance for queue-level
+- Operator-review rows and scheduler-handoff rows now preserve the same source
+  map, and scheduler handoff manifests lift it into provenance for queue-level
   routing.
 
 ## Objective normalization and branch derivation
@@ -55,7 +55,7 @@
   until a selector is truly singular, while retaining full normalized plural
   sets such as `collection_ids`, `product_ids`, `payload_ids`, and
   `instrument_ids`.
-- `strategy_branch.v1` / nested `campaign_strategy.v3` event validation and
+- `strategy_branch.v2` / nested `campaign_strategy.v4` event validation and
   exported JSON Schema provide coverage for those plural stable-ID arrays.
 
 ### Window cardinality evidence
@@ -67,7 +67,7 @@
 ## V3 branch refresh overrides
 
 - V3 branches can override the shared refresh input with schema-valid
-  branch-specific `candidate_refresh.v1` artifacts, or run branch-local
+  branch-specific `candidate_refresh.v2` artifacts, or run branch-local
   `candidate_refresh_request` manifests.
 - The checked-in V3 strategy request is regression-tested as JSON input, so
   embedded branch refresh windows cannot drift behind the current
@@ -104,7 +104,7 @@ catalogs, V3 can:
   `source_activity_id` as a stable primary ID.
 - Standalone `maneuver_execution_delta.v1` rows can flow directly through
   `OrbitalDynamics.operator_review_package/1` and
-  `OrbitalDynamics.cadence_import_manifest/2` as `realized_only` maneuver
+  `OrbitalDynamics.scheduler_handoff_manifest/2` as `realized_only` maneuver
   feedback until planned maneuver context is supplied.
 
 ## Operational feedback overlays
@@ -132,7 +132,7 @@ catalogs, V3 can:
 
 - Refresh now consumes `source_operational_timeline_report` /
   `operational_timeline_report` rows from top-level, mission-state,
-  accepted-planning-state, result-artifact, operator-review, and Cadence-import
+  accepted-planning-state, result-artifact, operator-review, and scheduler-handoff
   handoffs. These act as lower-priority contact, station-throughput,
   observation, command, and maneuver success feedback before explicit request
   feedback takes final precedence.
@@ -148,7 +148,7 @@ catalogs, V3 can:
 - V3 branch-generated refreshes now carry mission-state
   `source_timeline_feedback_report` / `timeline_feedback_report` and
   `source_operational_timeline_report` / `operational_timeline_report` payloads
-  into generated `candidate_refresh.v1` requests as typed top-level source
+  into generated `candidate_refresh.v2` requests as typed top-level source
   reports. Refresh provenance therefore records report paths, row counts, and
   trust evidence instead of only flattened `operational_feedback`.
 - Low branch-local feedback events for station throughput, contact success,
@@ -290,7 +290,7 @@ uncovered requested target. These:
   exists.
 - Priority-commitment branch scoring now counts required, planned, and missing
   observations rather than only target presence, with the resulting ratio
-  flattened through branch-comparison, operator-review, and Cadence-import rows.
+  flattened through branch-comparison, operator-review, and scheduler-handoff rows.
 
 ### Target-revisit and target-observation objectives
 
@@ -304,7 +304,7 @@ uncovered requested target. These:
 - Multiple scoped target objectives for the same target now keep distinct
   branch IDs with base-branch lineage instead of collapsing into one refresh,
   with that lineage flattened through branch-comparison, operator-review, and
-  Cadence-import rows for adapter routing.
+  scheduler-handoff rows for adapter routing.
 - Target-revisit staging can consume multiple non-overlapping validated
   observation candidates before using an approval-required placeholder for any
   unmet observation count.
@@ -336,4 +336,4 @@ uncovered requested target. These:
   to branch-generated source candidates for refresh-only feedback branches
   before a candidate is selected into the repaired activity list, and surface
   that activity-source distinction through branch-comparison, review, and
-  Cadence-import rows.
+  scheduler-handoff rows.

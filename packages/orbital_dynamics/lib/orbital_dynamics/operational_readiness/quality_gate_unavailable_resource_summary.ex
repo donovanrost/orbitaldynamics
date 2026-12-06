@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateUnavailableResourceSum
   alias OrbitalDynamics.OperationalReadiness.EvidenceNormalization
   alias OrbitalDynamics.OperationalReadiness.ResourceAvailabilityEvidence
 
-  @schema_contract "operational_quality_gate_unavailable_resource_summary.v1"
+  @schema_contract "operational_quality_gate_unavailable_resource_summary.v2"
 
   @unavailable_resource_reasons AvailabilityReasons.unavailable_resource()
 
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateUnavailableResourceSum
     %{
       "schema_contract" => @schema_contract,
       "model" => "artifact_only_quality_gate_unavailable_resource_summary",
-      "source" => "quality_gate_report.v1",
+      "source" => "quality_gate_report.v2",
       "source_artifact_type" => quality_gate_report["source_artifact_type"],
       "source_artifact_id" => quality_gate_report["source_artifact_id"],
       "source_quality_gate_report_id" => quality_gate_report["report_id"],
@@ -59,10 +59,10 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateUnavailableResourceSum
         |> Enum.map(& &1["gate_id"])
         |> stable_sorted_ids(),
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
-        "source" => "quality_gate_report.v1",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_unavailable_resource_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [

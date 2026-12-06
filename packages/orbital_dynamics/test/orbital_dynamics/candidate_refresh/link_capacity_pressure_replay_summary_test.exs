@@ -5,11 +5,11 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityPressureReplaySummaryTest
 
   test "link capacity replay treats contact routing and count maps as family pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 1,
             "row_count" => 0,
             "paths" => ["source_link_capacity_report"],
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityPressureReplaySummaryTest
 
   test "link capacity replay treats capacity-adjusted throughput maps as family pressure" do
     base_summary = %{
-      "contract" => "link_capacity_report.v1",
+      "contract" => "link_capacity_report.v2",
       "count" => 1,
       "row_count" => 0,
       "paths" => ["source_link_capacity_report"],
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityPressureReplaySummaryTest
 
     for {label, evidence} <- cases do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "link_capacity_report" => Map.merge(base_summary, evidence)

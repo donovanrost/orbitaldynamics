@@ -171,7 +171,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationCandidate do
           "minimum_elevation_deg" => event.metadata.minimum_elevation_deg
         }
         |> Map.merge(CandidateActivityFields.event_timing_metadata(event.metadata)),
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "observation",
         "external_id" => id
       }

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ValidationSafetyCase.Collect do
   @moduledoc """
-  Validation safety case summaries (`validation_safety_case_summary.v1`).
+  Validation safety case summaries (`validation_safety_case_summary.v2`).
   """
 
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
@@ -22,7 +22,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ValidationSafetyCase.Collect
            [
              {:all,
               [
-                {:contract, [nil, "validation_safety_case_summary.v1"]},
+                {:contract, [nil, "validation_safety_case_summary.v2"]},
                 [{:present, ["status"]}, {:keys, counts}]
               ]}
            ]}

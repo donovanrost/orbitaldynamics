@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairManeuverReviewHandoffContracts
 
     issues
     |> validate_operator_review_handoff(artifact, source_rows)
-    |> validate_cadence_handoff(artifact, source_rows)
+    |> validate_scheduler_handoff_fields(artifact, source_rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -48,22 +48,22 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairManeuverReviewHandoffContracts
 
   defp validate_operator_review_handoff(issues, _artifact, _maneuver_rows), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          maneuver_rows
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_maneuver_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_maneuver_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(maneuver_rows),
       "must contain one Repair source maneuver-review import row per enclosing report row"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       maneuver_rows,
       [
@@ -74,14 +74,14 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairManeuverReviewHandoffContracts
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _maneuver_rows), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _maneuver_rows), do: issues
 
   defp operator_maneuver_row?(row) do
     Map.get(row, "review_type") == "maneuver_review" and
       row_source(row) == @repair_source_maneuver_review
   end
 
-  defp cadence_maneuver_row?(row) do
+  defp scheduler_handoff_maneuver_row?(row) do
     (Map.get(row, "source_review_type") == "maneuver_review" or
        Map.get(row, "import_action") == "review_maneuver") and
       row_source(row) == @repair_source_maneuver_review

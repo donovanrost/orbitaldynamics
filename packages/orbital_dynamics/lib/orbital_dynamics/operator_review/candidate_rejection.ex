@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejection do
   def report_package(report) do
     {rows, source_artifact_id, provenance} = report_package_input(report)
 
-    build_package(rows, "candidate_rejection_report.v1", source_artifact_id, provenance)
+    build_package(rows, "candidate_rejection_report.v2", source_artifact_id, provenance)
   end
 
   def report_package_input(report) do
@@ -79,7 +79,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejection do
   @walk %{
     stringify: false,
     direct: [["source_candidate_rejection_report"], ["candidate_rejection_report"]],
-    result_contract: "candidate_rejection_report.v1",
+    result_contract: "candidate_rejection_report.v2",
     result_keys: [["source_candidate_rejection_report"], ["candidate_rejection_report"]]
   }
 

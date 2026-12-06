@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
 
   test "builds review package from maneuver review rows" do
     report = %{
-      "schema_contract" => "maneuver_review_report.v1",
+      "schema_contract" => "maneuver_review_report.v2",
       "model" => "artifact_only_maneuver_review_report",
       "source" => "maneuver_recommendations",
       "source_artifact_id" => "result:leo_1",
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
             }
           ],
           "policy_decision" => %{
-            "schema_contract" => "policy_decision.v1",
+            "schema_contract" => "policy_decision.v2",
             "classification" => "operator_review_required",
             "policy_bundle_id" => "maneuver_authority_v1",
             "escalations" => [
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "maneuver_review_report.v1",
+             "source_artifact_type" => "maneuver_review_report.v2",
              "source_artifact_id" => "result:leo_1",
              "review_count" => 1,
              "maneuver_review_count" => 1
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
 
     assert List.first(package["rows"])["delta_v_km_s"] == [0.0, 0.01, 0.0]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -186,7 +186,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
              ]
            } = package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -274,7 +274,7 @@ defmodule OrbitalDynamics.OperatorReview.ManeuverTest do
              0.0
            ]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

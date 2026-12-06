@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
 
   setup do
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
-    eligible_candidate = read_json!("study_results/candidate_activity_v1.json")
+    eligible_candidate = read_json!("study_results/candidate_activity_v2.json")
     refresh_budget_report = read_json!("study_results/refresh_budget_report_v1.json")
 
     suppressed_window_id = "window:leo_1:target_visibility:target_a:2"
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
       |> Map.put("source_refresh_budget_report", refresh_budget_report)
       |> put_in(["repair_metadata", "candidate_window_count"], 1)
       |> put_candidate_source_count(2)
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     %{
       artifact: artifact,
@@ -38,10 +38,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
   end
 
   test "validates the eligible and suppressed CandidateRefresh partition", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@suppressed_field)
              |> Schema.validate_artifact()
@@ -116,12 +116,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
       |> put_in(["source_refresh_budget_report", "dropped_candidate_count"], 2)
       |> put_in(["source_refresh_budget_report", "input_candidate_count"], 3)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "reuses the CandidateActivity schema for both repair candidate collections" do
-    assert {:ok, repair_schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, repair_schema} = Schema.json_schema("campaign_repair.v3")
 
     assert repair_schema["properties"][@suppressed_field] ==
              repair_schema["properties"][@eligible_field]
@@ -163,12 +163,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSuppressedCandidateContractsTest 
     |> put_in(["repair_metadata", "repair_id"], repair_id)
     |> put_in(["operator_review_package", "provenance", "candidate_source"], candidate_source)
     |> put_in(["operator_review_package", "source_artifact_id"], repair_id)
-    |> put_in(["cadence_import_manifest", "source_artifact_id"], repair_id)
+    |> put_in(["scheduler_handoff_manifest", "source_artifact_id"], repair_id)
     |> put_in(
-      ["cadence_import_manifest", "provenance", "source_artifact_id"],
+      ["scheduler_handoff_manifest", "provenance", "source_artifact_id"],
       repair_id
     )
-    |> put_in(["cadence_import_manifest", "provenance", "source_repair_id"], repair_id)
+    |> put_in(["scheduler_handoff_manifest", "provenance", "source_repair_id"], repair_id)
   end
 
   defp read_json!(path) do

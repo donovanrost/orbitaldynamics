@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Planning.ArtifactFragments.OperationalTimelineRows do
 
   field(:locked, :boolean, required: true)
   field(:has_source_window, :boolean, required: true)
-  field(:has_cadence_import, :boolean, required: true)
+  field(:has_scheduler_handoff, :boolean, required: true)
 
   field :timeline_identity, :object, required: true do
     field(:activity_id, :stable_id)
@@ -42,11 +42,11 @@ defmodule OrbitalDynamics.Planning.ArtifactFragments.OperationalTimelineRows do
   field(:blocked_precondition_types, list_of(:string))
 
   field(
-    :cadence_import_status,
-    enum({OrbitalDynamics.Timeline, :capabilities, [], :cadence_import_statuses})
+    :scheduler_handoff_status,
+    enum({OrbitalDynamics.Timeline, :capabilities, [], :scheduler_handoff_statuses})
   )
 
-  field(:cadence_import_type, :string)
+  field(:scheduler_handoff_type, :string)
   field(:command_authority_status, :string)
   field(:command_authorized, :boolean)
   field(:command_safety_checked, :boolean)

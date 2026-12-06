@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
     challenge_contact = "challenge_dl_reserved_intruder"
 
     station_calendar_report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "model" => "artifact_only_station_calendar_report",
       "source" => "campaign_planner_test.contradictory_station_calendar",
       "affected_contacts" => [
@@ -117,7 +117,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
     }
 
     station_reservation_report = %{
-      "schema_contract" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "affected_contacts" => [
         %{
@@ -139,8 +139,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
 
     reservation_hold_summary = %{
       "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-      "schema_contract" => "station_reservation_hold_import_readiness_summary.v1",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_hold_import_readiness_summary.v2",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "reservation_hold_count" => 2,
       "import_readiness_status" => "review_required",
@@ -189,9 +189,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
         }
       ],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+        "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
         "provider_write" => "not_performed_by_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "reservation_acceptance" => "not_performed_by_summary"
       },
       "provenance" => %{
@@ -396,7 +396,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
 
     assert "expired" in challenge_row["branch_station_reservation_expiration_statuses"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -420,9 +420,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
     }
 
     %{
-      "schema_contract" => "contact_allocation_summary.v1",
+      "schema_contract" => "contact_allocation_summary.v2",
       "model" => "artifact_only_contact_allocation_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "campaign_planner_test.#{prefix}.contact_allocation_summary",
       "input_contact_count" => 2,
       "allocated_contact_count" => 1,
@@ -482,9 +482,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
     }
 
     %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "model" => "artifact_only_contact_allocation_station_pressure_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" => "campaign_planner_test.#{prefix}.contact_allocation_station_pressure_summary",
       "input_contact_count" => 2,
       "station_pressure_contact_count" => 1,
@@ -511,7 +511,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
       "review_rows" => [station_pressure_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_station_pressure_summary"
       },
       "provenance" => %{"trust_boundary" => "#{prefix}_station_pressure_fixture"}
@@ -548,9 +548,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
     }
 
     %{
-      "schema_contract" => "contact_allocation_reservation_conflict_summary.v1",
+      "schema_contract" => "contact_allocation_reservation_conflict_summary.v2",
       "model" => "artifact_only_contact_allocation_reservation_conflict_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" =>
         "campaign_planner_test.#{prefix}.contact_allocation_reservation_conflict_summary",
       "input_contact_count" => 2,
@@ -610,7 +610,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
       "reservation_review_rows" => [conflict_row],
       "assumptions" => %{
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
-        "source" => "contact_allocation_report.v1",
+        "source" => "contact_allocation_report.v2",
         "operator_authority" => "not_granted_by_reservation_conflict_summary"
       },
       "provenance" => %{"trust_boundary" => "#{prefix}_reservation_conflict_fixture"}
@@ -643,9 +643,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyStationReservationAllocationCh
     }
 
     %{
-      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v1",
+      "schema_contract" => "contact_allocation_provider_reservation_request_summary.v2",
       "model" => "artifact_only_contact_allocation_provider_reservation_request_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source" =>
         "campaign_planner_test.#{prefix}.contact_allocation_provider_reservation_request_summary",
       "provider_reservation_candidate_contact_count" => 2,

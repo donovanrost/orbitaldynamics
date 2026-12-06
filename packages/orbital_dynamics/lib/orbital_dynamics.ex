@@ -23,7 +23,7 @@ defmodule OrbitalDynamics do
 
   alias OrbitalDynamics.ActivityTemplateCatalog
   alias OrbitalDynamics.CandidateRefresh
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CampaignPlanner
   alias OrbitalDynamics.Communications.CommandWindow
   alias OrbitalDynamics.Communications.ContactAllocation
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics do
         policy: Policy.capabilities(),
         operator_review: OperatorReview.capabilities(),
         maneuver_review: ManeuverReview.capabilities(),
-        cadence_import: CadenceImport.capabilities(),
+        scheduler_handoff: HandoffManifest.capabilities(),
         operational_readiness: OperationalReadiness.capabilities()
       },
       environment: %{
@@ -1395,7 +1395,7 @@ defmodule OrbitalDynamics do
   Builds a `constraint_report.v1` artifact from artifact-level metric constraints.
 
   The report can be passed to `operator_review_package/1` or
-  `cadence_import_manifest/2` for review-gated constraint handoff.
+  `scheduler_handoff_manifest/2` for review-gated constraint handoff.
   """
   def artifact_metric_constraint_report(artifact, constraints) do
     ArtifactMetric.report(artifact, constraints)
@@ -1865,7 +1865,7 @@ defmodule OrbitalDynamics do
   end
 
   @doc """
-  Converts contact-like activities into artifact-only `contact_intent.v1` rows.
+  Converts contact-like activities into artifact-only `contact_intent.v2` rows.
   """
   def contact_intents_from_activities(activities, opts \\ []) do
     ContactIntent.from_activities(activities, opts)
@@ -1886,7 +1886,7 @@ defmodule OrbitalDynamics do
   end
 
   @doc """
-  Converts one contact-like activity into a `contact_intent.v1` row.
+  Converts one contact-like activity into a `contact_intent.v2` row.
   """
   def contact_intent_from_activity!(activity) do
     ContactIntent.from_activity!(activity)
@@ -1993,7 +1993,7 @@ defmodule OrbitalDynamics do
   `station_calendar_provider.v1` object. Provider inputs are normalized locally;
   this does not reserve provider time or mutate schedules.
 
-  Pass `resource_summaries: [...]` to embed a `resource_filter_report.v1` and
+  Pass `resource_summaries: [...]` to embed a `resource_filter_report.v2` and
   preserve resource-suppressed contacts as blocked allocation rows.
   """
   def contact_allocation_report(contact_allocation_report) do
@@ -2284,10 +2284,10 @@ defmodule OrbitalDynamics do
   def operator_review_package(artifact, opts), do: OperatorReview.from_artifact(artifact, opts)
 
   @doc """
-  Builds an artifact-only Cadence import manifest from a repair or review artifact.
+  Builds an artifact-only scheduler handoff manifest from a repair or review artifact.
   """
-  def cadence_import_manifest(artifact, opts \\ []) do
-    CadenceImport.manifest(artifact, opts)
+  def scheduler_handoff_manifest(artifact, opts \\ []) do
+    HandoffManifest.manifest(artifact, opts)
   end
 
   @doc """
@@ -2455,7 +2455,7 @@ defmodule OrbitalDynamics do
   # Lower-layer modules do not name the artifacts that consume them. The review package
   # and import manifest are top-package artifacts, so the catalogue declares here that
   # these capabilities hand off through them.
-  @review_handoff_artifacts ["operator_review_package.v1", "cadence_import_manifest.v1"]
+  @review_handoff_artifacts ["operator_review_package.v2", "scheduler_handoff_manifest.v2"]
 
   defp with_handoff_artifacts(capabilities),
     do: Map.put(capabilities, :handoff_artifacts, @review_handoff_artifacts)

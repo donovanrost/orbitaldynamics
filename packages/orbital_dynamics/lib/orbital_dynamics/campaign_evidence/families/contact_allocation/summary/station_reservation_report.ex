@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.ContactAllocation.Summary.StationReservationReport do
   @moduledoc false
-  # Values read from one `contact_allocation_report.v1` about the station reservations
+  # Values read from one `contact_allocation_report.v2` about the station reservations
   # its rows carry: match status, reservation status and owner, reservation ids, and
   # when each reservation expires relative to the report's expiration time. Explicit
   # report fields are used when the report has no reservation rows.

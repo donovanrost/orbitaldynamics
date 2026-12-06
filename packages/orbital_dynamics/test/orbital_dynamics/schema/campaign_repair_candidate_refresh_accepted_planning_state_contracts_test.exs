@@ -16,10 +16,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshAcceptedPlanningS
   end
 
   test "validates a typed source reference and keeps the field optional", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairCandidateRefreshAcceptedPlanningS
   end
 
   test "exports the optional source reference with typed fleet counts" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     accepted_state = get_in(schema, ["properties", @source_field])
 
     assert accepted_state["required"] == ["snapshot_id", "spacecraft_state_count"]

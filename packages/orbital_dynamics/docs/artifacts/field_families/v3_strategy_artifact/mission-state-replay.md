@@ -2,14 +2,14 @@
 
 - `strategy_policy`, `approval_policy`, `operational_feedback`,
   `operational_feedback_provenance`, assumptions, and provenance. V3 accepts
-  operational feedback and `timeline_feedback_report.v1` artifacts embedded in
-  the mission-state snapshot, replays `timeline_feedback_report.v1` artifacts
+  operational feedback and `timeline_feedback_report.v2` artifacts embedded in
+  the mission-state snapshot, replays `timeline_feedback_report.v2` artifacts
   embedded in single or list-valued prior `source_result_artifact` /
   `result_artifact` wrappers with indexed source paths plus report or wrapper
   trust-boundary provenance, replays prior
-  result-artifact-embedded `operator_review_package.v1` rows through the same
+  result-artifact-embedded `operator_review_package.v2` rows through the same
   review-pressure and operational-feedback paths as top-level review packages,
-  replays prior result-artifact-embedded `cadence_import_manifest.v1` review
+  replays prior result-artifact-embedded `scheduler_handoff_manifest.v2` review
   rows through the same review-pressure and operational-feedback paths as
   top-level import manifests, recovers V2 repair
   `source_candidate_activities` / `candidate_activities` from prior
@@ -24,16 +24,16 @@
   station-throughput feedback context, and wrapper `operational_feedback` maps
   replay through the same prior-plan feedback source
   with source-path and trust-boundary provenance, consumes valid top-level
-  `candidate_refresh.v1.operational_feedback` from supplied refresh artifacts,
+  `candidate_refresh.v2.operational_feedback` from supplied refresh artifacts,
   and lets top-level request feedback override all derived sources.
-  Mission-state `operational_timeline_report.v1` rows replay through the same
+  Mission-state `operational_timeline_report.v2` rows replay through the same
   strategy feedback and branch-pressure path as prior-plan operational timeline
   rows, with `mission_state.operational_timeline_report.rows` source labels,
   weighted-row counts, feedback-weight source labels, and report trust-boundary
   provenance preserved before explicit mission-state or request feedback
   overrides. When those mission-state timeline-feedback or operational-timeline
   reports drive branch-generated refreshes, V3 also copies them into the
-  generated `candidate_refresh.v1` request as typed top-level source reports so
+  generated `candidate_refresh.v2` request as typed top-level source reports so
   the branch candidate source exposes `CandidateRefresh` report paths, row
   counts, and trust-boundary provenance instead of only aggregate feedback keys.
   Mission-state `source_result_artifact` / `result_artifact` wrappers can carry
@@ -44,7 +44,7 @@
   Mission-state `source_command_window_report` and
   `source_maneuver_review_report` inputs likewise replay into V3 command and
   maneuver operational feedback, derived branches, and branch-generated
-  `candidate_refresh.v1` provenance through
+  `candidate_refresh.v2` provenance through
   `candidate_refresh.mission_state.source_*` report paths, preserving weighted
   row counts and maneuver execution-uncertainty evidence; the same report
   classes can be embedded in mission-state result-artifact wrappers and inherit
@@ -86,7 +86,7 @@
   refresh objectives. These objective and score report classes can also replay
   from mission-state `source_result_artifact` / `result_artifact` wrappers while
   preserving wrapper trust boundaries and indexed paths for list-valued embedded
-  report keys. Repair-generated `candidate_refresh.v1` sources also
+  report keys. Repair-generated `candidate_refresh.v2` sources also
   enumerate supplied `candidate_refresh.mission_state` report inputs for the
   same objective, resource, contact, station-calendar, freshness, budget,
   candidate-diff, and timeline-diff report classes in
@@ -102,7 +102,7 @@
   objective and constraint reports as duplicate raw refresh objectives.
   Candidate-source audit paths are also populated from CandidateRefresh's
   normalized source-report summary, so mission-state operator-review packages
-  and Cadence-import manifests that preserve schema-validation rows surface
+  and scheduler-handoff manifests that preserve schema-validation rows surface
   their replay paths in both `source_report_input_paths` and
   `candidate_refresh_request_source_report_input_paths`.
   Mission-state `source_link_capacity_report`
@@ -170,8 +170,8 @@
   `mission_state.source_timeline_transition_application_report`
   candidate-source audit paths from the `.applications` report subpath.
   Mission-state `source_operator_review_package`,
-  `operator_review_package`, `source_cadence_import_manifest`, and
-  `cadence_import_manifest` inputs now survive V3 request normalization and
+  `operator_review_package`, `source_scheduler_handoff_manifest`, and
+  `scheduler_handoff_manifest` inputs now survive V3 request normalization and
   replay through the same branch-local review/import pressure and
   operational-feedback provenance paths as prior-plan handoff artifacts,
   including timeline-diff handoff rows that derive downlink recovery pressure,
@@ -187,7 +187,7 @@
   observation-quality, command, and maneuver feedback fields. Those rows also
   merge into strategy-level `operational_feedback` and appear as
   `mission_state.realized_activity` in operational-feedback provenance with
-  source paths, activity-type, direction, Cadence import status, realized-status,
+  source paths, activity-type, direction, scheduler handoff status, realized-status,
   feedback-weight, and trust-boundary evidence.
   Mission-state `source_result_artifact` / `result_artifact` wrappers can carry
   those same realized rows as `source_realized_activity`, `realized_activity`,
@@ -200,16 +200,16 @@
   with V3 preserving the nested wrapper path and inherited trust boundary for
   contact, throughput, observation-quality, command, and maneuver feedback
   branches. Prior-plan and mission-state `operator_review_package` and
-  `cadence_import_manifest` fields, plus wrapper-carried
+  `scheduler_handoff_manifest` fields, plus wrapper-carried
   `source_operator_review_package`,
-  `operator_review_package`, `source_cadence_import_manifest`, or
-  `cadence_import_manifest` bundles, can be single maps or lists, with indexed
+  `operator_review_package`, `source_scheduler_handoff_manifest`, or
+  `scheduler_handoff_manifest` bundles, can be single maps or lists, with indexed
   source paths and any direct or inherited wrapper trust boundaries preserved
   when their command-window review/import rows become branch-local command
   feedback. Strategy-level `operational_feedback_provenance.sources` keeps the
   stable aggregate merge-order source label while also exposing those indexed
   `source_report_paths`; replayed `rows.source_operational_feedback` sources use
-  the same pattern for direct review rows and nested Cadence import
+  the same pattern for direct review rows and nested scheduler handoff
   `source_review_row` feedback.
   When V3 derives operational feedback directly from
   `mission_state.realized_activities`, provider `feedback_weight`,
@@ -218,7 +218,7 @@
   observation success, observation-quality score/status/source, cloud-cover,
   blur, command success, maneuver success, and target-priority averages before
   branch-local candidate refresh consumes those factors; reviewed
-  operator-review and Cadence-import realized-feedback rows replay the same
+  operator-review and scheduler-handoff realized-feedback rows replay the same
   target-keyed observation-quality maps without requiring the original feedback
   report; the source provenance records the
   weighted row count, any declared feedback-weight source labels, and
@@ -242,7 +242,7 @@
   derived branch events use when a single default trust boundary would be
   ambiguous.
   It also records `effective_sources` per final feedback key plus
-  `overridden_sources` for lower-precedence sources, so Cadence review adapters
+  `overridden_sources` for lower-precedence sources, so the scheduler review adapters
   can audit when explicit operator/request feedback superseded a supplied
   candidate-refresh feedback map without replaying the merge.
   When a timeline-feedback report or candidate-refresh artifact is used as a
@@ -253,7 +253,7 @@
   maps, so replayed downlink-demand and resource-pressure branch events keep
   the same operational trust boundary as the source row that produced the
   feedback. Strategy recommendation review rows
-  and selected strategy-recommendation Cadence import rows also carry the same
+  and selected strategy-recommendation scheduler handoff rows also carry the same
   feedback context as `operational_feedback_*` fields plus
   schema-typed `source_operational_feedback_provenance`, so routing tools can
   inspect declared/missing trust-boundary status, flattened
@@ -271,7 +271,7 @@
   activity, scenario, station, spacecraft, target, and numeric-or-boolean risk
   values exposed by the selected branch risk indicators, so command-feedback
   risks keep their command activity and scenario context. Strategy
-  recommendation review rows and Cadence import gates also flatten the
+  recommendation review rows and scheduler handoff gates also flatten the
   selected recommendation's `risk_types`, `activity_ids`, `scenario_ids`,
   `ground_station_ids`, `spacecraft_ids`, and `target_ids`, so adapter queues can
   route risk-bearing recommendations without reopening nested branch artifacts.
@@ -281,7 +281,7 @@
   counts, and combined source branch IDs. Branch event lineage fields are normalized to
   canonical string `source_branch_id` values and sorted unique
   `source_branch_ids` arrays, dropping malformed non-string lineage entries,
-  before branch comparison, operator review, and Cadence import consume them.
+  before branch comparison, operator review, and scheduler handoff consume them.
   Branch-comparison event aggregation applies the same string-only filtering to
   event types and lineage IDs before sorting report fields. Branch event
   trust-boundary normalization now promotes a valid top-level or provenance

@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineActivityStateHan
 
     issues
     |> validate_operator_review_handoff(artifact, states, expected_sources)
-    |> validate_cadence_handoff(artifact, states, expected_sources)
+    |> validate_scheduler_handoff_fields(artifact, states, expected_sources)
   end
 
   def validate(issues, _artifact), do: issues
@@ -65,41 +65,41 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineActivityStateHan
 
   defp validate_operator_review_handoff(issues, _artifact, _states, _sources), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          states,
          expected_sources
        ) do
     import_rows =
       indexed_rows(
         Map.get(manifest, "rows"),
-        &cadence_activity_state_row?/1
+        &scheduler_handoff_activity_state_row?/1
       )
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(states),
       "must contain one Repair source timeline activity-state import row per enclosing state"
     )
     |> validate_source_identities(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       expected_sources,
       [["source"], ["source_review_row", "source"]],
       "must match the corresponding enclosing Repair source timeline activity-state index"
     )
     |> validate_state_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       states,
       [[], ["source_review_row"]]
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _states, _sources), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _states, _sources), do: issues
 
   defp validate_state_copies(issues, base_path, indexed_rows, states, copy_prefixes) do
     indexed_rows
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineActivityStateHan
     end)
   end
 
-  defp source_copy_field(%{"schema_contract" => "timeline_activity_state.v1"}),
+  defp source_copy_field(%{"schema_contract" => "timeline_activity_state.v2"}),
     do: "source_timeline_activity_state"
 
   defp source_copy_field(%{"model" => "artifact_only_timeline_activity_state"}),
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineActivityStateHan
       repair_activity_state_source?(row_source(row))
   end
 
-  defp cadence_activity_state_row?(row) do
+  defp scheduler_handoff_activity_state_row?(row) do
     (Map.get(row, "source_review_type") == "timeline_lifecycle_state_review" or
        Map.get(row, "import_action") == "review_timeline_lifecycle_state") and
       repair_activity_state_source?(row_source(row))

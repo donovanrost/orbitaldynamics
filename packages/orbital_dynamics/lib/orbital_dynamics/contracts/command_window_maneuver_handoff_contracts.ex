@@ -41,8 +41,8 @@ defmodule OrbitalDynamics.Contracts.CommandWindowManeuverHandoffContracts do
     {"required_operator_action", "required_operator_action"},
     {"operator_action_reason", "operator_action_reason"},
     {"execution_boundary", "execution_boundary"},
-    {"cadence_import_status", "cadence_import_status"},
-    {"cadence_import_type", "cadence_import_type"},
+    {"scheduler_handoff_status", "scheduler_handoff_status"},
+    {"scheduler_handoff_type", "scheduler_handoff_type"},
     {"dependency_activity_ids", "dependency_activity_ids"},
     {"dependency_timeline_ids", "dependency_timeline_ids"},
     {"exclusive_with_activity_ids", "exclusive_with_activity_ids"},
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Contracts.CommandWindowManeuverHandoffContracts do
     {"source_window_id", "source_window_id"},
     {"source_window_type", "source_window_type"},
     {"has_source_window", "has_source_window"},
-    {"has_cadence_import", "has_cadence_import"},
+    {"has_scheduler_handoff", "has_scheduler_handoff"},
     {"timeline_identity", "timeline_identity"}
   ]
   @command_window_match_field_pairs Enum.map(
@@ -156,13 +156,13 @@ defmodule OrbitalDynamics.Contracts.CommandWindowManeuverHandoffContracts do
 
   def validate_command_window_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_command_window_matches(
+  def validate_scheduler_handoff_source_review_command_window_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if command_window_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Contracts.CommandWindowManeuverHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_command_window_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_command_window_matches(issues, _path, _row),
     do: issues
 
   def validate_maneuver_review_matches_source(
@@ -198,13 +198,13 @@ defmodule OrbitalDynamics.Contracts.CommandWindowManeuverHandoffContracts do
 
   def validate_maneuver_review_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_maneuver_review_matches(
+  def validate_scheduler_handoff_source_review_maneuver_review_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
       ) do
     if maneuver_review_handoff_row?(row) do
-      validate_cadence_source_review_pairs(
+      validate_scheduler_handoff_source_review_pairs(
         issues,
         path,
         row,
@@ -216,7 +216,7 @@ defmodule OrbitalDynamics.Contracts.CommandWindowManeuverHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_maneuver_review_matches(issues, _path, _row),
+  def validate_scheduler_handoff_source_review_maneuver_review_matches(issues, _path, _row),
     do: issues
 
   def command_window_handoff_row?(row) do
@@ -250,7 +250,7 @@ defmodule OrbitalDynamics.Contracts.CommandWindowManeuverHandoffContracts do
     end)
   end
 
-  defp validate_cadence_source_review_pairs(
+  defp validate_scheduler_handoff_source_review_pairs(
          issues,
          path,
          row,
@@ -265,7 +265,7 @@ defmodule OrbitalDynamics.Contracts.CommandWindowManeuverHandoffContracts do
         [
           error(
             "#{path}.source_review_row.#{source_field}",
-            "must match #{row_field} on Cadence import row"
+            "must match #{row_field} on scheduler handoff row"
           )
           | acc
         ]

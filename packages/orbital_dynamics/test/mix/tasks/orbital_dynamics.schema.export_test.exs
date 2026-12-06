@@ -35,23 +35,23 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     strategy_approval_status_values = classification_values ++ ["not_applicable"]
 
-    assert Map.has_key?(schemas, "candidate_refresh.v1")
+    assert Map.has_key?(schemas, "candidate_refresh.v2")
     assert Map.has_key?(schemas, "station_calendar_provider.v1")
-    assert Map.has_key?(schemas, "station_reservation_report.v1")
-    assert Map.has_key?(schemas, "policy_bundle.v1")
+    assert Map.has_key?(schemas, "station_reservation_report.v2")
+    assert Map.has_key?(schemas, "policy_bundle.v2")
     assert Map.has_key?(schemas, "environment_model_capability.v1")
     assert Map.has_key?(schemas, "environment_provider_capability.v1")
     assert Map.has_key?(schemas, "constraint_report.v1")
     assert Map.has_key?(schemas, "score_term_report.v1")
     assert Map.has_key?(schemas, "optimizer_contract.v1")
     assert Map.has_key?(schemas, "branch_comparison_report.v1")
-    assert Map.has_key?(schemas, "resource_projection_flow_summary.v1")
-    assert Map.has_key?(schemas, "resource_filter_summary.v1")
-    assert Map.has_key?(schemas, "link_capacity_report.v1")
-    assert Map.has_key?(schemas, "link_capacity_summary.v1")
+    assert Map.has_key?(schemas, "resource_projection_flow_summary.v2")
+    assert Map.has_key?(schemas, "resource_filter_summary.v2")
+    assert Map.has_key?(schemas, "link_capacity_report.v2")
+    assert Map.has_key?(schemas, "link_capacity_summary.v2")
     assert Map.has_key?(schemas, "relay_data_path_summary.v1")
-    assert Map.has_key?(schemas, "contact_contention_resolution_summary.v1")
-    assert Map.has_key?(schemas, "contact_intent_summary.v1")
+    assert Map.has_key?(schemas, "contact_contention_resolution_summary.v2")
+    assert Map.has_key?(schemas, "contact_intent_summary.v2")
 
     link_capacity_capabilities = OrbitalDynamics.Communications.LinkCapacity.capabilities()
 
@@ -62,7 +62,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       OrbitalDynamics.Communications.LinkCapacity.report_model_limits([:present])
 
     link_capacity_report_model_limits =
-      get_in(schemas, ["link_capacity_report.v1", "properties", "model_limits"])
+      get_in(schemas, ["link_capacity_report.v2", "properties", "model_limits"])
 
     assert link_capacity_report_model_limits["oneOf"] == [
              %{"const" => link_capacity_model_limits},
@@ -73,7 +73,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              Enum.uniq(link_capacity_model_limits ++ link_capacity_budget_model_limits)
 
     assert get_in(schemas, [
-             "link_capacity_summary.v1",
+             "link_capacity_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -86,46 +86,46 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "const"
            ]) == link_capacity_capabilities.relay_data_path_model_limits
 
-    assert get_in(schemas, ["resource_filter_summary.v1", "properties", "model", "const"]) ==
+    assert get_in(schemas, ["resource_filter_summary.v2", "properties", "model", "const"]) ==
              "artifact_only_resource_filter_summary"
 
     assert get_in(schemas, [
-             "resource_filter_summary.v1",
+             "resource_filter_summary.v2",
              "properties",
              "source_artifact_type",
              "const"
-           ]) == "resource_filter_report.v1"
+           ]) == "resource_filter_report.v2"
 
     resource_filter_model_limits =
       OrbitalDynamics.ResourceFilter.capabilities().known_limits
       |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
-             "resource_filter_report.v1",
+             "resource_filter_report.v2",
              "properties",
              "model_limits",
              "const"
            ]) == resource_filter_model_limits
 
     assert get_in(schemas, [
-             "resource_filter_summary.v1",
+             "resource_filter_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == resource_filter_model_limits
 
-    assert get_in(schemas, ["contact_intent_summary.v1", "properties", "model", "const"]) ==
+    assert get_in(schemas, ["contact_intent_summary.v2", "properties", "model", "const"]) ==
              "artifact_only_contact_intent_summary"
 
     assert get_in(schemas, [
-             "contact_intent_summary.v1",
+             "contact_intent_summary.v2",
              "properties",
              "source_artifact_type",
              "const"
-           ]) == "contact_intent.v1"
+           ]) == "contact_intent.v2"
 
     assert get_in(schemas, [
-             "contact_intent_summary.v1",
+             "contact_intent_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -135,7 +135,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              |> Enum.sort()
 
     assert get_in(schemas, [
-             "contact_intent_summary.v1",
+             "contact_intent_summary.v2",
              "properties",
              "contact_ids_by_direction",
              "additionalProperties",
@@ -145,7 +145,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_contact_intent_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -178,7 +178,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     Enum.each(
       [
         "station_calendar_status_counts",
-        "cadence_import_status_counts",
+        "scheduler_handoff_status_counts",
         "policy_classification_counts",
         "direction_counts"
       ],
@@ -235,7 +235,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_station_calendar_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -263,7 +263,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_station_reservation_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -317,7 +317,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_contact_allocation_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -383,7 +383,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_contact_contention_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -470,7 +470,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_contact_contention_resolution_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -581,7 +581,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_link_capacity_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -773,7 +773,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_resource_projection_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -882,7 +882,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_command_window_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -963,7 +963,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_maneuver_review_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1020,7 +1020,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_provider_counteroffer_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1087,7 +1087,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_model_acceptance_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1158,7 +1158,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_operational_readiness_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1210,7 +1210,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "resource_blocking_dimension_counts",
         "adapter_boundary_status_counts",
         "import_status_counts",
-        "cadence_import_status_counts"
+        "scheduler_handoff_status_counts"
       ],
       fn field ->
         assert get_in(candidate_refresh_operational_readiness_source_report, [
@@ -1251,7 +1251,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_freshness_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1291,7 +1291,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_objective_satisfaction_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1303,7 +1303,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_objective_tradeoff_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1315,7 +1315,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_score_term_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1380,7 +1380,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_refresh_budget_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1426,7 +1426,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_validation_safety_case_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1497,7 +1497,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_operational_timeline_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1546,7 +1546,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "activity_status_counts",
         "approval_status_counts",
         "required_operator_action_counts",
-        "cadence_import_status_counts",
+        "scheduler_handoff_status_counts",
         "timeline_integrity_issue_type_counts"
       ],
       fn field ->
@@ -1566,7 +1566,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_timeline_transition_application_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1627,7 +1627,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_quality_gate_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1648,7 +1648,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "manifest_review_required_count",
         "blocked_import_count",
         "missing_import_count",
-        "invalid_cadence_import_count",
+        "invalid_scheduler_handoff_count",
         "resource_availability_pressure_count",
         "source_readiness_report_count"
       ],
@@ -1675,7 +1675,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "freshness_status_counts",
         "schema_validation_status_counts",
         "import_status_counts",
-        "cadence_import_status_counts",
+        "scheduler_handoff_status_counts",
         "resource_availability_reason_counts",
         "station_availability_reason_counts",
         "resource_blocking_dimension_counts"
@@ -1735,7 +1735,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_schema_validation_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1790,7 +1790,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_timeline_diff_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1852,7 +1852,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_timeline_feedback_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1892,7 +1892,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "feedback_kind_counts",
         "match_strategy_counts",
         "activity_id_counts",
-        "cadence_import_status_counts"
+        "scheduler_handoff_status_counts"
       ],
       fn field ->
         assert get_in(candidate_refresh_timeline_feedback_source_report, [
@@ -1911,7 +1911,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_timeline_publication_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -1997,7 +1997,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_timeline_dependency_impact_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -2061,7 +2061,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_constraint_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -2116,7 +2116,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_candidate_diff_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -2171,7 +2171,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_candidate_rejection_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -2224,7 +2224,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_timeline_activity_precondition_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -2292,7 +2292,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_timeline_activity_state_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -2398,7 +2398,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_contact_filter_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -2541,7 +2541,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     candidate_refresh_resource_filter_source_report =
       get_in(schemas, [
-        "candidate_refresh.v1",
+        "candidate_refresh.v2",
         "properties",
         "provenance",
         "properties",
@@ -2628,14 +2628,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "minimum"
            ]) == 0
 
-    assert Map.has_key?(schemas, "contact_allocation_summary.v1")
-    assert Map.has_key?(schemas, "contact_allocation_reservation_conflict_summary.v1")
-    assert Map.has_key?(schemas, "contact_allocation_station_pressure_summary.v1")
-    assert Map.has_key?(schemas, "contact_allocation_capacity_pack_summary.v1")
-    assert Map.has_key?(schemas, "contact_allocation_provider_reservation_request_summary.v1")
+    assert Map.has_key?(schemas, "contact_allocation_summary.v2")
+    assert Map.has_key?(schemas, "contact_allocation_reservation_conflict_summary.v2")
+    assert Map.has_key?(schemas, "contact_allocation_station_pressure_summary.v2")
+    assert Map.has_key?(schemas, "contact_allocation_capacity_pack_summary.v2")
+    assert Map.has_key?(schemas, "contact_allocation_provider_reservation_request_summary.v2")
 
     assert get_in(schemas, [
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "model_limits",
              "const"
@@ -2644,14 +2644,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
-             "contact_allocation_summary.v1",
+             "contact_allocation_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_contact_allocation_summary"
 
     assert get_in(schemas, [
-             "contact_allocation_summary.v1",
+             "contact_allocation_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -2660,14 +2660,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
-             "contact_allocation_reservation_conflict_summary.v1",
+             "contact_allocation_reservation_conflict_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_contact_allocation_reservation_conflict_summary"
 
     assert get_in(schemas, [
-             "contact_allocation_reservation_conflict_summary.v1",
+             "contact_allocation_reservation_conflict_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -2676,14 +2676,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
-             "contact_allocation_station_pressure_summary.v1",
+             "contact_allocation_station_pressure_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_contact_allocation_station_pressure_summary"
 
     assert get_in(schemas, [
-             "contact_allocation_station_pressure_summary.v1",
+             "contact_allocation_station_pressure_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -2692,14 +2692,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
-             "contact_allocation_capacity_pack_summary.v1",
+             "contact_allocation_capacity_pack_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_contact_allocation_capacity_pack_summary"
 
     assert get_in(schemas, [
-             "contact_allocation_capacity_pack_summary.v1",
+             "contact_allocation_capacity_pack_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -2708,7 +2708,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              |> Enum.map(&Atom.to_string/1)
 
     provider_reservation_request_schema =
-      schemas["contact_allocation_provider_reservation_request_summary.v1"]
+      schemas["contact_allocation_provider_reservation_request_summary.v2"]
 
     assert get_in(provider_reservation_request_schema, [
              "properties",
@@ -2749,23 +2749,23 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       end
     )
 
-    assert Map.has_key?(schemas, "station_calendar_precedence_summary.v1")
+    assert Map.has_key?(schemas, "station_calendar_precedence_summary.v2")
 
     assert get_in(schemas, [
-             "station_calendar_precedence_summary.v1",
+             "station_calendar_precedence_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_station_calendar_precedence_summary"
 
     assert get_in(schemas, [
-             "station_calendar_precedence_summary.v1",
+             "station_calendar_precedence_summary.v2",
              "properties",
              "source"
            ]) == %{"type" => "string"}
 
     assert get_in(schemas, [
-             "station_calendar_precedence_summary.v1",
+             "station_calendar_precedence_summary.v2",
              "properties",
              "reserved_under_higher_precedence_reservation_ids",
              "items",
@@ -2773,21 +2773,21 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "station_calendar_precedence_summary.v1",
+             "station_calendar_precedence_summary.v2",
              "properties",
              "reserved_under_higher_precedence_reservation_ids_by_status",
              "type"
            ]) == "object"
 
     assert get_in(schemas, [
-             "station_calendar_precedence_summary.v1",
+             "station_calendar_precedence_summary.v2",
              "properties",
              "reserved_under_higher_precedence_contact_ids_by_reservation_status",
              "type"
            ]) == "object"
 
     assert get_in(schemas, [
-             "station_calendar_precedence_summary.v1",
+             "station_calendar_precedence_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -2795,59 +2795,59 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              OrbitalDynamics.Communications.StationCalendar.capabilities().known_limits
              |> Enum.map(&Atom.to_string/1)
 
-    assert Map.has_key?(schemas, "operational_readiness_report.v1")
-    assert Map.has_key?(schemas, "operational_import_eligibility_summary.v1")
-    assert Map.has_key?(schemas, "operational_readiness_gate_summary.v1")
-    assert Map.has_key?(schemas, "operational_execution_boundary_summary.v1")
-    assert Map.has_key?(schemas, "operational_quality_gate_summary.v1")
-    assert Map.has_key?(schemas, "operational_quality_gate_unavailable_resource_summary.v1")
-    assert Map.has_key?(schemas, "operational_quality_gate_operator_training_summary.v1")
-    assert Map.has_key?(schemas, "operational_quality_gate_schema_validation_summary.v1")
-    assert Map.has_key?(schemas, "operational_quality_gate_import_readiness_summary.v1")
+    assert Map.has_key?(schemas, "operational_readiness_report.v2")
+    assert Map.has_key?(schemas, "operational_import_eligibility_summary.v2")
+    assert Map.has_key?(schemas, "operational_readiness_gate_summary.v2")
+    assert Map.has_key?(schemas, "operational_execution_boundary_summary.v2")
+    assert Map.has_key?(schemas, "operational_quality_gate_summary.v2")
+    assert Map.has_key?(schemas, "operational_quality_gate_unavailable_resource_summary.v2")
+    assert Map.has_key?(schemas, "operational_quality_gate_operator_training_summary.v2")
+    assert Map.has_key?(schemas, "operational_quality_gate_schema_validation_summary.v2")
+    assert Map.has_key?(schemas, "operational_quality_gate_import_readiness_summary.v2")
 
-    readiness_report_schema = schemas["operational_readiness_report.v1"]
+    readiness_report_schema = schemas["operational_readiness_report.v2"]
 
     assert get_in(readiness_report_schema, ["properties", "model_limits", "const"]) ==
              operational_readiness_model_limits()
 
     readiness_gate_summary_schema =
-      schemas["operational_readiness_gate_summary.v1"]
+      schemas["operational_readiness_gate_summary.v2"]
 
     assert get_in(readiness_gate_summary_schema, ["properties", "model_limits", "const"]) ==
              operational_readiness_gate_summary_model_limits()
 
     execution_boundary_summary_schema =
-      schemas["operational_execution_boundary_summary.v1"]
+      schemas["operational_execution_boundary_summary.v2"]
 
     assert get_in(execution_boundary_summary_schema, ["properties", "model_limits", "const"]) ==
              operational_execution_boundary_summary_model_limits()
 
     import_eligibility_summary_schema =
-      schemas["operational_import_eligibility_summary.v1"]
+      schemas["operational_import_eligibility_summary.v2"]
 
     assert get_in(import_eligibility_summary_schema, ["properties", "model_limits", "const"]) ==
              operational_import_eligibility_summary_model_limits()
 
     quality_gate_summary_schema =
-      schemas["operational_quality_gate_summary.v1"]
+      schemas["operational_quality_gate_summary.v2"]
 
     assert get_in(quality_gate_summary_schema, ["properties", "model_limits", "const"]) ==
              quality_gate_summary_model_limits()
 
     schema_validation_summary_schema =
-      schemas["operational_quality_gate_schema_validation_summary.v1"]
+      schemas["operational_quality_gate_schema_validation_summary.v2"]
 
     assert get_in(schema_validation_summary_schema, ["properties", "model_limits", "const"]) ==
              quality_gate_schema_validation_summary_model_limits()
 
     operator_training_schema =
-      schemas["operational_quality_gate_operator_training_summary.v1"]
+      schemas["operational_quality_gate_operator_training_summary.v2"]
 
     assert get_in(operator_training_schema, ["properties", "model_limits", "const"]) ==
              quality_gate_operator_training_summary_model_limits()
 
     unavailable_resource_schema =
-      schemas["operational_quality_gate_unavailable_resource_summary.v1"]
+      schemas["operational_quality_gate_unavailable_resource_summary.v2"]
 
     assert get_in(unavailable_resource_schema, [
              "properties",
@@ -2870,7 +2870,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     refute "station_availability_reason_ids" in unavailable_resource_schema["required"]
 
     import_readiness_schema =
-      schemas["operational_quality_gate_import_readiness_summary.v1"]
+      schemas["operational_quality_gate_import_readiness_summary.v2"]
 
     assert get_in(import_readiness_schema, [
              "properties",
@@ -2888,9 +2888,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert Map.has_key?(schemas, "monte_carlo_reproducibility_report.v1")
     assert Map.has_key?(schemas, "timeline_diff_summary.v1")
 
-    assert Map.has_key?(schemas, "timeline_diff_report.v1")
+    assert Map.has_key?(schemas, "timeline_diff_report.v2")
 
-    timeline_diff_report_schema = schemas["timeline_diff_report.v1"]
+    timeline_diff_report_schema = schemas["timeline_diff_report.v2"]
 
     assert get_in(timeline_diff_report_schema, ["properties", "model", "const"]) ==
              "timeline_identity_activity_diff"
@@ -2898,9 +2898,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert get_in(timeline_diff_report_schema, ["properties", "model_limits", "const"]) ==
              OrbitalDynamics.Timeline.model_limits()
 
-    assert Map.has_key?(schemas, "command_window_report.v1")
+    assert Map.has_key?(schemas, "command_window_report.v2")
 
-    command_window_report_schema = schemas["command_window_report.v1"]
+    command_window_report_schema = schemas["command_window_report.v2"]
 
     assert get_in(command_window_report_schema, ["properties", "model", "const"]) ==
              "artifact_only_command_window_report"
@@ -2922,7 +2922,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "source_artifact_type",
              "const"
-           ]) == "timeline_diff_report.v1"
+           ]) == "timeline_diff_report.v2"
 
     assert get_in(timeline_diff_summary_schema, ["properties", "model_limits", "const"]) ==
              OrbitalDynamics.Timeline.model_limits()
@@ -2951,10 +2951,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "reason"
            ]
 
-    assert Map.has_key?(schemas, "timeline_transition_application_summary.v1")
+    assert Map.has_key?(schemas, "timeline_transition_application_summary.v2")
 
     transition_application_summary_schema =
-      schemas["timeline_transition_application_summary.v1"]
+      schemas["timeline_transition_application_summary.v2"]
 
     assert get_in(transition_application_summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_transition_application_summary"
@@ -2969,7 +2969,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "source_artifact_type",
              "const"
-           ]) == "timeline_transition_application_report.v1"
+           ]) == "timeline_transition_application_report.v2"
 
     assert get_in(transition_application_summary_schema, ["properties", "source", "type"]) ==
              "string"
@@ -3039,7 +3039,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "nested_contracts"
            ]) == [
              "timeline_revision.v1",
-             "timeline_transition_application_report.v1"
+             "timeline_transition_application_report.v2"
            ]
 
     assert Map.has_key?(schemas, "timeline_revision.v1")
@@ -3055,13 +3055,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert get_in(timeline_revision_schema, ["properties", "transition_batch_id", "pattern"]) =~
              "[0-9a-f]{64}"
 
-    assert Map.has_key?(schemas, "timeline_transition_application_report.v1")
+    assert Map.has_key?(schemas, "timeline_transition_application_report.v2")
 
     transition_application_report_schema =
-      schemas["timeline_transition_application_report.v1"]
+      schemas["timeline_transition_application_report.v2"]
 
     assert get_in(transition_application_report_schema, ["properties", "schema_contract", "const"]) ==
-             "timeline_transition_application_report.v1"
+             "timeline_transition_application_report.v2"
 
     assert get_in(transition_application_report_schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_transition_application"
@@ -3111,13 +3111,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "approval_status",
              "locked",
              "has_source_window",
-             "has_cadence_import",
+             "has_scheduler_handoff",
              "timeline_identity"
            ]
 
-    assert Map.has_key?(schemas, "timeline_integrity_report.v1")
+    assert Map.has_key?(schemas, "timeline_integrity_report.v2")
 
-    timeline_integrity_schema = schemas["timeline_integrity_report.v1"]
+    timeline_integrity_schema = schemas["timeline_integrity_report.v2"]
 
     assert get_in(timeline_integrity_schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_integrity_summary"
@@ -3157,13 +3157,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "approval_status",
              "locked",
              "has_source_window",
-             "has_cadence_import",
+             "has_scheduler_handoff",
              "timeline_identity"
            ]
 
-    assert Map.has_key?(schemas, "timeline_dependency_impact_summary.v1")
+    assert Map.has_key?(schemas, "timeline_dependency_impact_summary.v2")
 
-    dependency_impact_schema = schemas["timeline_dependency_impact_summary.v1"]
+    dependency_impact_schema = schemas["timeline_dependency_impact_summary.v2"]
 
     assert get_in(dependency_impact_schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_dependency_impact_summary"
@@ -3175,7 +3175,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "artifact_contract"
 
     assert get_in(dependency_impact_schema, ["properties", "source", "const"]) ==
-             "timeline_diff_report.v1"
+             "timeline_diff_report.v2"
 
     assert get_in(dependency_impact_schema, ["properties", "model_limits", "const"]) ==
              OrbitalDynamics.Timeline.model_limits()
@@ -3216,9 +3216,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "dependency_and_exclusivity_changed_or_removed_source_activity"
            ]
 
-    assert Map.has_key?(schemas, "timeline_publication_summary.v1")
+    assert Map.has_key?(schemas, "timeline_publication_summary.v2")
 
-    publication_schema = schemas["timeline_publication_summary.v1"]
+    publication_schema = schemas["timeline_publication_summary.v2"]
 
     assert get_in(publication_schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_publication_summary"
@@ -3234,9 +3234,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert get_in(publication_schema, ["properties", "model_limits", "const"]) ==
              OrbitalDynamics.Timeline.model_limits()
 
-    assert Map.has_key?(schemas, "timeline_activity_state.v1")
+    assert Map.has_key?(schemas, "timeline_activity_state.v2")
 
-    activity_state_schema = schemas["timeline_activity_state.v1"]
+    activity_state_schema = schemas["timeline_activity_state.v2"]
 
     assert get_in(activity_state_schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_activity_state"
@@ -3363,9 +3363,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert get_in(approval_state_schema, ["properties", "realized_approval_category", "type"]) ==
              "string"
 
-    assert Map.has_key?(schemas, "timeline_activity_lifecycle_state.v1")
+    assert Map.has_key?(schemas, "timeline_activity_lifecycle_state.v2")
 
-    lifecycle_state_schema = schemas["timeline_activity_lifecycle_state.v1"]
+    lifecycle_state_schema = schemas["timeline_activity_lifecycle_state.v2"]
 
     assert get_in(lifecycle_state_schema, ["properties", "model", "const"]) ==
              "artifact_only_timeline_activity_lifecycle_state"
@@ -3454,9 +3454,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert get_in(preservation_status_schema, ["properties", "model_limits", "const"]) ==
              OrbitalDynamics.Timeline.model_limits()
 
-    assert Map.has_key?(schemas, "candidate_rejection_report.v1")
+    assert Map.has_key?(schemas, "candidate_rejection_report.v2")
 
-    candidate_rejection_schema = schemas["candidate_rejection_report.v1"]
+    candidate_rejection_schema = schemas["candidate_rejection_report.v2"]
 
     assert get_in(candidate_rejection_schema, ["properties", "model", "const"]) ==
              "artifact_only_candidate_rejection_explanation"
@@ -3477,7 +3477,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "enum"
            ]) == OrbitalDynamics.Timeline.capabilities().candidate_rejection_actions
 
-    assert Map.has_key?(schemas, "result_artifact.v1")
+    assert Map.has_key?(schemas, "result_artifact.v2")
     assert Map.has_key?(schemas, "validation_tolerance_policy.v1")
     assert Map.has_key?(schemas, "backend_acceptance_policy.v1")
     assert Map.has_key?(schemas, "capability_catalog.v1")
@@ -3526,7 +3526,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert Map.has_key?(schemas, "source_window_lineage.v1")
     assert Map.has_key?(schemas, "campaign_request_lint.v1")
     assert Map.has_key?(schemas, "study_manifest_lint.v1")
-    assert Map.has_key?(schemas, "strategy_branch.v1")
+    assert Map.has_key?(schemas, "strategy_branch.v2")
 
     assert get_in(schemas, [
              "capability_catalog.v1",
@@ -3606,7 +3606,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "result_artifact.v1",
+             "result_artifact.v2",
              "properties",
              "ground_track_crossings",
              "items",
@@ -3648,7 +3648,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         "identity_policy",
         "generated_id_scopes"
       ])
-      |> Enum.find(&(&1["scope"] == "timeline_publication_summary.v1.publication_id"))
+      |> Enum.find(&(&1["scope"] == "timeline_publication_summary.v2.publication_id"))
 
     assert publication_id_scope["generated_id_field"] == "publication_id"
 
@@ -3693,9 +3693,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            )
 
     assert "contact_schedule_change" in get_in(schemas, [
-             "contact_intent.v1",
+             "contact_intent.v2",
              "$defs",
-             "approval_requirement.v1",
+             "approval_requirement.v2",
              "properties",
              "requirement_type",
              "enum"
@@ -3877,23 +3877,23 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "minimum" => 0
            }
 
-    assert get_in(schemas, ["contact_intent.v1", "properties", "cadence_import", "type"]) ==
+    assert get_in(schemas, ["contact_intent.v2", "properties", "scheduler_handoff", "type"]) ==
              "object"
 
-    refute "cadence_import" in get_in(schemas, ["contact_intent.v1", "required"])
+    refute "scheduler_handoff" in get_in(schemas, ["contact_intent.v2", "required"])
 
     assert get_in(schemas, [
-             "contact_intent.v1",
+             "contact_intent.v2",
              "properties",
              "approval_requirements",
              "items",
              "properties",
              "schema_contract",
              "const"
-           ]) == "approval_requirement.v1"
+           ]) == "approval_requirement.v2"
 
     assert get_in(schemas, [
-             "contact_intent.v1",
+             "contact_intent.v2",
              "properties",
              "approval_rule_matches",
              "items",
@@ -3971,28 +3971,28 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "station_calendar_report.v1",
+             "station_calendar_report.v2",
              "properties",
              "model",
              "const"
            ]) == "campaign_ground_network_interval_overlay"
 
     assert get_in(schemas, [
-             "station_calendar_report.v1",
+             "station_calendar_report.v2",
              "properties",
              "station_reservation_match_status_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "station_reservation_report.v1",
+             "station_reservation_report.v2",
              "properties",
              "schema_contract",
              "const"
-           ]) == "station_reservation_report.v1"
+           ]) == "station_reservation_report.v2"
 
     assert get_in(schemas, [
-             "station_reservation_review_summary.v1",
+             "station_reservation_review_summary.v2",
              "properties",
              "model",
              "const"
@@ -4003,35 +4003,35 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
-             "station_reservation_review_summary.v1",
+             "station_reservation_review_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == station_calendar_model_limits
 
     assert get_in(schemas, [
-             "station_reservation_hold_summary.v1",
+             "station_reservation_hold_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_station_reservation_hold_summary"
 
     assert get_in(schemas, [
-             "station_reservation_hold_summary.v1",
+             "station_reservation_hold_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == station_calendar_model_limits
 
     assert get_in(schemas, [
-             "station_reservation_hold_import_readiness_summary.v1",
+             "station_reservation_hold_import_readiness_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_station_reservation_hold_import_readiness_summary"
 
     assert get_in(schemas, [
-             "station_reservation_hold_import_readiness_summary.v1",
+             "station_reservation_hold_import_readiness_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -4059,7 +4059,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "artifact_only_provider_counteroffer_plan_impact_summary"
 
     assert get_in(schemas, [
-             "provider_counteroffer_report.v1",
+             "provider_counteroffer_report.v2",
              "properties",
              "model",
              "enum"
@@ -4071,7 +4071,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]
 
     assert get_in(schemas, [
-             "station_reservation_report.v1",
+             "station_reservation_report.v2",
              "properties",
              "model",
              "enum"
@@ -4087,7 +4087,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
           "reservation_review_count"
         ] do
       assert get_in(schemas, [
-               "station_reservation_report.v1",
+               "station_reservation_report.v2",
                "properties",
                field,
                "minimum"
@@ -4099,7 +4099,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
           "reservation_status_counts"
         ] do
       assert get_in(schemas, [
-               "station_reservation_report.v1",
+               "station_reservation_report.v2",
                "properties",
                field,
                "additionalProperties"
@@ -4107,14 +4107,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end
 
     assert get_in(schemas, [
-             "contact_filter_report.v1",
+             "contact_filter_report.v2",
              "properties",
              "model",
              "const"
            ]) == "thin_ground_network_availability_filter"
 
     assert get_in(schemas, [
-             "contact_filter_report.v1",
+             "contact_filter_report.v2",
              "properties",
              "station_calendar_trust_boundary_status_counts",
              "propertyNames",
@@ -4122,56 +4122,56 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["declared", "missing", "untrusted"]
 
     assert get_in(schemas, [
-             "contact_filter_report.v1",
+             "contact_filter_report.v2",
              "properties",
              "station_reservation_match_status_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "resource_filter_report.v1",
+             "resource_filter_report.v2",
              "properties",
              "model",
              "const"
            ]) == "resource_summary_availability_and_margin_filter"
 
     assert get_in(schemas, [
-             "resource_filter_report.v1",
+             "resource_filter_report.v2",
              "properties",
              "resource_source_quality_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "resource_filter_report.v1",
+             "resource_filter_report.v2",
              "properties",
              "suppressed_resource_trust_boundary_status_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "station_reservation_match_status_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "model",
              "const"
            ]) == "deterministic_station_contact_allocation"
 
     assert get_in(schemas, [
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "source",
              "type"
            ]) == "string"
 
     assert get_in(schemas, [
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "station_calendar_trust_boundary_status_counts",
              "propertyNames",
@@ -4179,13 +4179,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["declared", "missing", "untrusted"]
 
     assert get_in(schemas, [
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "calendar_entry_trust_boundary_status_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
-    for contract_name <- ["operator_review_package.v1", "cadence_import_manifest.v1"] do
+    for contract_name <- ["operator_review_package.v2", "scheduler_handoff_manifest.v2"] do
       assert get_in(schemas, [
                contract_name,
                "properties",
@@ -4217,11 +4217,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                &(&1["required"] == ["provenance"])
              )
 
-    assert get_in(schemas, ["policy_bundle.v1", "properties", "approval_policy", "type"]) ==
+    assert get_in(schemas, ["policy_bundle.v2", "properties", "approval_policy", "type"]) ==
              "object"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4233,7 +4233,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4245,7 +4245,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4257,7 +4257,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4269,7 +4269,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4281,7 +4281,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4293,7 +4293,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4305,7 +4305,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4317,7 +4317,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4329,7 +4329,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4341,7 +4341,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4353,7 +4353,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4365,7 +4365,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4377,7 +4377,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4389,7 +4389,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4401,7 +4401,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == classification_values
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4414,7 +4414,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == classification_values
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4426,7 +4426,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4438,7 +4438,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4450,7 +4450,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4462,7 +4462,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4474,7 +4474,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4486,7 +4486,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4498,7 +4498,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4510,7 +4510,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4522,7 +4522,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4534,7 +4534,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4546,7 +4546,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4558,7 +4558,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4570,7 +4570,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4582,7 +4582,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4594,7 +4594,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4606,7 +4606,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4618,7 +4618,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4630,7 +4630,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4642,7 +4642,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4654,32 +4654,32 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["auto_approvable", "operator_review_required", "blocked_by_policy"]
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
              "action_rules",
              "items",
              "properties",
-             "cadence_import_status",
+             "scheduler_handoff_status",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
              "action_rules",
              "items",
              "properties",
-             "cadence_import_statuses",
+             "scheduler_handoff_statuses",
              "items",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4692,7 +4692,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4705,7 +4705,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4718,7 +4718,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -4731,7 +4731,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4742,7 +4742,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4753,7 +4753,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4764,7 +4764,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4774,21 +4774,21 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "type"
            ]) == "string"
 
-    assert get_in(schemas, ["policy_decision.v1", "properties", "policy_bundle_id", "type"]) ==
+    assert get_in(schemas, ["policy_decision.v2", "properties", "policy_bundle_id", "type"]) ==
              "string"
 
-    assert get_in(schemas, ["policy_decision.v1", "properties", "escalations", "type"]) ==
+    assert get_in(schemas, ["policy_decision.v2", "properties", "escalations", "type"]) ==
              "array"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "classification",
              "enum"
            ]) == classification_values
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4798,17 +4798,17 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
              "properties",
-             "cadence_import_status",
+             "scheduler_handoff_status",
              "enum"
-           ]) == OrbitalDynamics.Policy.capabilities().cadence_import_statuses
+           ]) == OrbitalDynamics.Policy.capabilities().scheduler_handoff_statuses
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4818,7 +4818,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4828,7 +4828,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4838,7 +4838,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4848,7 +4848,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4858,7 +4858,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == classification_values
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4868,7 +4868,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4878,7 +4878,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4888,7 +4888,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4898,7 +4898,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4908,7 +4908,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4918,7 +4918,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4928,7 +4928,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4938,7 +4938,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4948,7 +4948,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4958,7 +4958,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4968,7 +4968,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4978,7 +4978,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4988,7 +4988,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -4998,7 +4998,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "rule_matches",
              "items",
@@ -5008,7 +5008,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "policy_decision.v1",
+             "policy_decision.v2",
              "properties",
              "escalations",
              "items",
@@ -5017,7 +5017,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "type"
            ]) == "string"
 
-    refute "policy_bundle_id" in get_in(schemas, ["policy_decision.v1", "required"])
+    refute "policy_bundle_id" in get_in(schemas, ["policy_decision.v2", "required"])
 
     assert get_in(schemas, [
              "environment_provider_capability.v1",
@@ -5389,18 +5389,18 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "type"
            ]) == "string"
 
-    assert get_in(schemas, ["link_capacity_report.v1", "properties", "rows", "type"]) ==
+    assert get_in(schemas, ["link_capacity_report.v2", "properties", "rows", "type"]) ==
              "array"
 
     assert get_in(schemas, [
-             "link_capacity_report.v1",
+             "link_capacity_report.v2",
              "properties",
              "model",
              "const"
            ]) == "fixed_rate_downlink_capacity_summary"
 
     assert get_in(schemas, [
-             "link_capacity_summary.v1",
+             "link_capacity_summary.v2",
              "properties",
              "model",
              "const"
@@ -5442,14 +5442,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "link_capacity_report.v1",
+             "link_capacity_report.v2",
              "properties",
              "source",
              "type"
            ]) == "string"
 
     assert get_in(schemas, [
-             "link_capacity_report.v1",
+             "link_capacity_report.v2",
              "properties",
              "rows",
              "items",
@@ -5459,7 +5459,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "link_capacity_report.v1",
+             "link_capacity_report.v2",
              "properties",
              "rows",
              "items",
@@ -5469,14 +5469,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "link_capacity_report.v1",
+             "link_capacity_report.v2",
              "properties",
              "ignored_contact_reason_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "link_capacity_report.v1",
+             "link_capacity_report.v2",
              "properties",
              "rows",
              "items",
@@ -5486,14 +5486,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "resource_projection_report",
              "type"
            ]) == "object"
 
     assert get_in(schemas, [
-             "resource_projection_report.v1",
+             "resource_projection_report.v2",
              "properties",
              "model",
              "enum"
@@ -5507,7 +5507,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]
 
     assert get_in(schemas, [
-             "resource_projection_report.v1",
+             "resource_projection_report.v2",
              "properties",
              "projected_resources",
              "items",
@@ -5517,7 +5517,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "resource_projection_report.v1",
+             "resource_projection_report.v2",
              "properties",
              "projected_resources",
              "items",
@@ -5527,21 +5527,21 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "resource_projection_report.v1",
+             "resource_projection_report.v2",
              "properties",
              "resource_source_quality_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "resource_projection_report.v1",
+             "resource_projection_report.v2",
              "properties",
              "resource_trust_boundary_status_counts",
              "additionalProperties"
            ]) == %{"type" => "integer", "minimum" => 0}
 
     assert get_in(schemas, [
-             "resource_projection_report.v1",
+             "resource_projection_report.v2",
              "properties",
              "model_limits",
              "const"
@@ -5550,28 +5550,28 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              |> Enum.map(&Atom.to_string/1)
 
     assert get_in(schemas, [
-             "resource_projection_flow_summary.v1",
+             "resource_projection_flow_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_selected_activity_resource_flow_summary"
 
     assert get_in(schemas, [
-             "resource_projection_flow_summary.v1",
+             "resource_projection_flow_summary.v2",
              "properties",
              "source"
            ]) == %{"type" => "string"}
 
     Enum.each(["resource_flow_status", "resource_pressure_status", "latency_status"], fn field ->
       assert get_in(schemas, [
-               "resource_projection_flow_summary.v1",
+               "resource_projection_flow_summary.v2",
                "properties",
                field
              ]) == %{"type" => "string", "enum" => ["clear", "review_required"]}
     end)
 
     assert get_in(schemas, [
-             "resource_projection_flow_summary.v1",
+             "resource_projection_flow_summary.v2",
              "properties",
              "activity_resource_flow",
              "items",
@@ -5582,7 +5582,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              OrbitalDynamics.ResourceProjection.summary_roll_forward_capabilities().roll_forward_resource_effect_statuses
 
     assert get_in(schemas, [
-             "resource_projection_flow_summary.v1",
+             "resource_projection_flow_summary.v2",
              "properties",
              "activity_resource_flow",
              "items",
@@ -5615,7 +5615,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 3
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "warnings",
              "items",
@@ -5642,14 +5642,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn field ->
         assert get_in(schemas, [
-                 "candidate_refresh.v1",
+                 "candidate_refresh.v2",
                  "properties",
                  field,
                  "type"
                ]) == "array"
 
         assert get_in(schemas, [
-                 "candidate_refresh.v1",
+                 "candidate_refresh.v2",
                  "properties",
                  field,
                  "items",
@@ -5666,7 +5666,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn field ->
         assert get_in(schemas, [
-                 "candidate_refresh.v1",
+                 "candidate_refresh.v2",
                  "properties",
                  field,
                  "additionalProperties",
@@ -5682,14 +5682,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn field ->
         assert get_in(schemas, [
-                 "candidate_refresh.v1",
+                 "candidate_refresh.v2",
                  "properties",
                  field,
                  "type"
                ]) == "integer"
 
         assert get_in(schemas, [
-                 "candidate_refresh.v1",
+                 "candidate_refresh.v2",
                  "properties",
                  field,
                  "minimum"
@@ -5708,7 +5708,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn field ->
         assert get_in(schemas, [
-                 "candidate_refresh.v1",
+                 "candidate_refresh.v2",
                  "properties",
                  field,
                  "additionalProperties",
@@ -5728,14 +5728,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn field ->
         assert get_in(schemas, [
-                 "candidate_refresh.v1",
+                 "candidate_refresh.v2",
                  "properties",
                  field,
                  "type"
                ]) == "array"
 
         assert get_in(schemas, [
-                 "candidate_refresh.v1",
+                 "candidate_refresh.v2",
                  "properties",
                  field,
                  "items",
@@ -5745,7 +5745,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     )
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "validation_records",
              "items",
@@ -5756,7 +5756,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "source_window_lineage",
              "items",
@@ -5766,7 +5766,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "source_window_lineage",
              "items",
@@ -5779,7 +5779,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "invalidated_candidates",
              "items",
@@ -5789,7 +5789,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "invalidated_candidates",
              "items",
@@ -5799,20 +5799,20 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "refresh_budget_report",
              "type"
            ]) == "object"
 
     assert "refresh_budget_report.v1" in get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "x-orbital-dynamics",
              "nested_contracts"
            ])
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "candidate_activities",
              "items",
@@ -5822,7 +5822,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert "source_window" in get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "candidate_activities",
              "items",
@@ -5830,7 +5830,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ])
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "candidate_activities",
              "items",
@@ -5840,7 +5840,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "object"
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "contact_intents",
              "items",
@@ -5850,33 +5850,33 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["downlink", "uplink", "command", "tracking", "health_check"]
 
     assert get_in(schemas, [
-             "planned_activity.v1",
+             "planned_activity.v2",
              "properties",
              "direction",
              "enum"
            ]) == ["downlink", "uplink", "command", "tracking", "health_check"]
 
-    assert get_in(schemas, ["planned_activity.v1", "required"]) == [
+    assert get_in(schemas, ["planned_activity.v2", "required"]) == [
              "id",
              "scenario_id",
              "starts_at_s",
              "ends_at_s"
            ]
 
-    assert get_in(schemas, ["planned_activity.v1", "anyOf"]) == [
+    assert get_in(schemas, ["planned_activity.v2", "anyOf"]) == [
              %{"required" => ["type"]},
              %{"required" => ["activity_type"]}
            ]
 
     assert get_in(schemas, [
-             "planned_activity.v1",
+             "planned_activity.v2",
              "properties",
              "activity_type",
              "type"
            ]) == "string"
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "candidate_activities",
              "items",
@@ -5887,7 +5887,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "candidate_refresh.v1",
+             "candidate_refresh.v2",
              "properties",
              "resource_summaries",
              "items",
@@ -5897,7 +5897,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "warnings",
              "items",
@@ -5905,7 +5905,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "activities",
              "items",
@@ -5915,7 +5915,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "candidate_activities",
              "items",
@@ -5925,7 +5925,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "object"
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "ranked_timelines",
              "items",
@@ -5940,19 +5940,19 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "proposed_contacts",
              "items",
              "properties",
-             "cadence_import",
+             "scheduler_handoff",
              "properties",
              "schema_contract",
              "const"
-           ]) == "proposed_contact.v1"
+           ]) == "proposed_contact.v2"
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "proposed_contacts",
              "items",
@@ -5962,7 +5962,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["downlink", "uplink", "command", "tracking"]
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "proposed_contacts",
              "items",
@@ -5973,24 +5973,24 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "campaign_plan.v1",
+             "campaign_plan.v2",
              "properties",
              "contact_intents",
              "items",
              "properties",
              "schema_contract",
              "const"
-           ]) == "contact_intent.v1"
+           ]) == "contact_intent.v2"
 
     assert get_in(schemas, [
-             "strategy_recommendation.v1",
+             "strategy_recommendation.v2",
              "properties",
              "approval_status",
              "enum"
            ]) == strategy_approval_status_values
 
     assert get_in(schemas, [
-             "strategy_recommendation.v1",
+             "strategy_recommendation.v2",
              "properties",
              "ranked_branch_ids",
              "items",
@@ -5998,7 +5998,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "campaign_strategy.v3",
+             "campaign_strategy.v4",
              "properties",
              "recommendation",
              "properties",
@@ -6008,7 +6008,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "campaign_strategy.v3",
+             "campaign_strategy.v4",
              "properties",
              "recommendation",
              "properties",
@@ -6017,7 +6017,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == strategy_approval_status_values
 
     assert get_in(schemas, [
-             "campaign_strategy.v3",
+             "campaign_strategy.v4",
              "properties",
              "strategy_policy",
              "properties",
@@ -6026,7 +6026,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "campaign_strategy.v3",
+             "campaign_strategy.v4",
              "properties",
              "strategy_policy",
              "properties",
@@ -6035,7 +6035,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "campaign_strategy.v3",
+             "campaign_strategy.v4",
              "properties",
              "approval_policy",
              "properties",
@@ -6048,7 +6048,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == classification_values
 
     assert get_in(schemas, [
-             "campaign_repair.v2",
+             "campaign_repair.v3",
              "properties",
              "approval_policy",
              "properties",
@@ -6061,7 +6061,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == classification_values
 
     assert get_in(schemas, [
-             "campaign_repair.v2",
+             "campaign_repair.v3",
              "properties",
              "policy_decision",
              "properties",
@@ -6070,7 +6070,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == classification_values
 
     assert get_in(schemas, [
-             "campaign_strategy.v3",
+             "campaign_strategy.v4",
              "properties",
              "branches",
              "items",
@@ -6082,52 +6082,52 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == classification_values
 
     row_policy_decision_paths = [
-      {"link_capacity_report.v1",
+      {"link_capacity_report.v2",
        ["properties", "rows", "items", "properties", "policy_decision"]},
-      {"contact_allocation_report.v1",
+      {"contact_allocation_report.v2",
        ["properties", "rows", "items", "properties", "policy_decision"]},
-      {"contact_contention_report.v1",
+      {"contact_contention_report.v2",
        ["properties", "conflict_groups", "items", "properties", "policy_decision"]},
-      {"contact_contention_resolution_report.v1",
+      {"contact_contention_resolution_report.v2",
        ["properties", "recommendations", "items", "properties", "policy_decision"]},
-      {"contact_filter_report.v1",
+      {"contact_filter_report.v2",
        ["properties", "suppressed_candidates", "items", "properties", "policy_decision"]},
-      {"resource_filter_report.v1",
+      {"resource_filter_report.v2",
        ["properties", "suppressed_candidates", "items", "properties", "policy_decision"]},
-      {"resource_projection_report.v1",
+      {"resource_projection_report.v2",
        ["properties", "projected_resources", "items", "properties", "policy_decision"]},
-      {"contact_intent.v1", ["properties", "policy_decision"]},
-      {"maneuver_review_report.v1",
+      {"contact_intent.v2", ["properties", "policy_decision"]},
+      {"maneuver_review_report.v2",
        ["properties", "rows", "items", "properties", "policy_decision"]},
-      {"command_window_report.v1",
+      {"command_window_report.v2",
        ["properties", "rows", "items", "properties", "policy_decision"]},
-      {"station_calendar_report.v1",
+      {"station_calendar_report.v2",
        ["properties", "affected_contacts", "items", "properties", "policy_decision"]}
     ]
 
     assert get_in(schemas, [
-             "contact_contention_report.v1",
+             "contact_contention_report.v2",
              "properties",
              "model",
              "const"
            ]) == "single_station_interval_overlap"
 
     assert get_in(schemas, [
-             "contact_contention_resolution_report.v1",
+             "contact_contention_resolution_report.v2",
              "properties",
              "model",
              "const"
            ]) == "deterministic_contact_contention_recommendation"
 
     assert get_in(schemas, [
-             "contact_contention_resolution_summary.v1",
+             "contact_contention_resolution_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_contact_contention_resolution_summary"
 
     assert get_in(schemas, [
-             "contact_contention_resolution_summary.v1",
+             "contact_contention_resolution_summary.v2",
              "properties",
              "model_limits",
              "const"
@@ -6154,7 +6154,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end)
 
     assert get_in(schemas, [
-             "contact_contention_resolution_report.v1",
+             "contact_contention_resolution_report.v2",
              "properties",
              "policy",
              "properties",
@@ -6164,7 +6164,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "contact_contention_resolution_report.v1",
+             "contact_contention_resolution_report.v2",
              "properties",
              "recommendations",
              "items",
@@ -6175,7 +6175,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "integer"
 
     assert get_in(schemas, [
-             "contact_contention_resolution_report.v1",
+             "contact_contention_resolution_report.v2",
              "properties",
              "recommendations",
              "items",
@@ -6185,7 +6185,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     assert get_in(schemas, [
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "rows",
              "items",
@@ -6196,7 +6196,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     assert get_in(schemas, [
-             "contact_allocation_report.v1",
+             "contact_allocation_report.v2",
              "properties",
              "rows",
              "items",
@@ -6206,21 +6206,21 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "integer"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "model",
              "const"
-           ]) == "artifact_only_cadence_import_manifest"
+           ]) == "artifact_only_scheduler_handoff_manifest"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "model_limits",
              "const"
-           ]) == cadence_import_manifest_model_limits()
+           ]) == scheduler_handoff_manifest_model_limits()
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -6231,7 +6231,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -6241,7 +6241,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -6254,7 +6254,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "policy_bundle.v1",
+             "policy_bundle.v2",
              "properties",
              "approval_policy",
              "properties",
@@ -6266,9 +6266,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     source_policy_decision_paths = [
-      {"operator_review_package.v1",
+      {"operator_review_package.v2",
        ["properties", "rows", "items", "properties", "source_policy_decision"]},
-      {"cadence_import_manifest.v1",
+      {"scheduler_handoff_manifest.v2",
        ["properties", "rows", "items", "properties", "source_policy_decision"]}
     ]
 
@@ -6277,13 +6277,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                classification_values
 
       assert get_in(schemas, [contract_name | path] ++ ["properties", "schema_contract", "const"]) ==
-               "policy_decision.v1"
+               "policy_decision.v2"
     end)
 
     source_policy_escalation_paths = [
-      {"operator_review_package.v1",
+      {"operator_review_package.v2",
        ["properties", "rows", "items", "properties", "source_policy_escalation"]},
-      {"cadence_import_manifest.v1",
+      {"scheduler_handoff_manifest.v2",
        ["properties", "rows", "items", "properties", "source_policy_escalation"]}
     ]
 
@@ -6296,159 +6296,159 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end)
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
              "properties",
              "import_action",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().import_actions
+           ]) == OrbitalDynamics.HandoffManifest.capability().import_actions
 
     operational_readiness_analysis_context_paths = [
-      {"operational_readiness_report.v1", ["properties", "gates", "items", "properties"]},
-      {"quality_gate_report.v1", ["properties", "rows", "items", "properties"]},
-      {"operator_review_package.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1",
+      {"operational_readiness_report.v2", ["properties", "gates", "items", "properties"]},
+      {"quality_gate_report.v2", ["properties", "rows", "items", "properties"]},
+      {"operator_review_package.v2", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v2", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v2",
        ["properties", "rows", "items", "properties", "source_review_row", "properties"]}
     ]
 
     assert get_in(schemas, [
-             "operational_readiness_report.v1",
+             "operational_readiness_report.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_operational_readiness_classifier"
 
     assert get_in(schemas, [
-             "operational_readiness_report.v1",
+             "operational_readiness_report.v2",
              "properties",
              "model_limits",
              "const"
            ]) == operational_readiness_model_limits()
 
     assert get_in(schemas, [
-             "operational_readiness_gate_summary.v1",
+             "operational_readiness_gate_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_operational_readiness_gate_summary"
 
     assert get_in(schemas, [
-             "operational_readiness_gate_summary.v1",
+             "operational_readiness_gate_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == operational_readiness_gate_summary_model_limits()
 
     assert get_in(schemas, [
-             "operational_import_eligibility_summary.v1",
+             "operational_import_eligibility_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_import_eligibility_summary"
 
     assert get_in(schemas, [
-             "operational_import_eligibility_summary.v1",
+             "operational_import_eligibility_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == operational_import_eligibility_summary_model_limits()
 
     assert get_in(schemas, [
-             "operational_execution_boundary_summary.v1",
+             "operational_execution_boundary_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_operational_execution_boundary_summary"
 
     assert get_in(schemas, [
-             "operational_execution_boundary_summary.v1",
+             "operational_execution_boundary_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == operational_execution_boundary_summary_model_limits()
 
     assert get_in(schemas, [
-             "operational_quality_gate_import_readiness_summary.v1",
+             "operational_quality_gate_import_readiness_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_quality_gate_import_readiness_summary"
 
     assert get_in(schemas, [
-             "operational_quality_gate_import_readiness_summary.v1",
+             "operational_quality_gate_import_readiness_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == quality_gate_import_readiness_summary_model_limits()
 
     assert get_in(schemas, [
-             "operational_quality_gate_operator_training_summary.v1",
+             "operational_quality_gate_operator_training_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_quality_gate_operator_training_summary"
 
     assert get_in(schemas, [
-             "operational_quality_gate_operator_training_summary.v1",
+             "operational_quality_gate_operator_training_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == quality_gate_operator_training_summary_model_limits()
 
     assert get_in(schemas, [
-             "operational_quality_gate_schema_validation_summary.v1",
+             "operational_quality_gate_schema_validation_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_quality_gate_schema_validation_summary"
 
     assert get_in(schemas, [
-             "operational_quality_gate_schema_validation_summary.v1",
+             "operational_quality_gate_schema_validation_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == quality_gate_schema_validation_summary_model_limits()
 
     assert get_in(schemas, [
-             "operational_quality_gate_summary.v1",
+             "operational_quality_gate_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_quality_gate_summary"
 
     assert get_in(schemas, [
-             "operational_quality_gate_summary.v1",
+             "operational_quality_gate_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == quality_gate_summary_model_limits()
 
     assert get_in(schemas, [
-             "operational_quality_gate_unavailable_resource_summary.v1",
+             "operational_quality_gate_unavailable_resource_summary.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_quality_gate_unavailable_resource_summary"
 
     assert get_in(schemas, [
-             "operational_quality_gate_unavailable_resource_summary.v1",
+             "operational_quality_gate_unavailable_resource_summary.v2",
              "properties",
              "model_limits",
              "const"
            ]) == quality_gate_unavailable_resource_summary_model_limits()
 
     assert get_in(schemas, [
-             "quality_gate_report.v1",
+             "quality_gate_report.v2",
              "properties",
              "model",
              "const"
            ]) == "artifact_only_operational_quality_gate_report"
 
     assert get_in(schemas, [
-             "quality_gate_report.v1",
+             "quality_gate_report.v2",
              "properties",
              "model_limits",
              "const"
@@ -6467,12 +6467,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end)
 
     operational_readiness_operator_training_context_paths = [
-      {"operational_readiness_report.v1", ["properties", "gates", "items", "properties"]},
-      {"operational_readiness_report.v1", ["properties", "evidence", "properties"]},
-      {"quality_gate_report.v1", ["properties", "rows", "items", "properties"]},
-      {"operator_review_package.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1",
+      {"operational_readiness_report.v2", ["properties", "gates", "items", "properties"]},
+      {"operational_readiness_report.v2", ["properties", "evidence", "properties"]},
+      {"quality_gate_report.v2", ["properties", "rows", "items", "properties"]},
+      {"operator_review_package.v2", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v2", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v2",
        ["properties", "rows", "items", "properties", "source_review_row", "properties"]}
     ]
 
@@ -6505,9 +6505,9 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end)
 
     operational_readiness_source_report_context_paths = [
-      {"operator_review_package.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1",
+      {"operator_review_package.v2", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v2", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v2",
        ["properties", "rows", "items", "properties", "source_review_row", "properties"]}
     ]
 
@@ -6624,11 +6624,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end)
 
     operational_readiness_resource_context_paths = [
-      {"operational_readiness_report.v1", ["properties", "gates", "items", "properties"]},
-      {"quality_gate_report.v1", ["properties", "rows", "items", "properties"]},
-      {"operator_review_package.v1", ["properties", "rows", "items", "properties"]},
-      {"cadence_import_manifest.v1", ["properties", "rows", "items", "properties"]},
-      {"candidate_refresh.v1",
+      {"operational_readiness_report.v2", ["properties", "gates", "items", "properties"]},
+      {"quality_gate_report.v2", ["properties", "rows", "items", "properties"]},
+      {"operator_review_package.v2", ["properties", "rows", "items", "properties"]},
+      {"scheduler_handoff_manifest.v2", ["properties", "rows", "items", "properties"]},
+      {"candidate_refresh.v2",
        [
          "properties",
          "provenance",
@@ -6731,25 +6731,25 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_lifecycle_state_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_lifecycle_state_source_report_summary_path] ++
                ["review_required_count", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_lifecycle_state_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_lifecycle_state_source_report_summary_path] ++
                ["transition_decision_counts", "additionalProperties", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_lifecycle_state_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_lifecycle_state_source_report_summary_path] ++
                ["review_timeline_ids", "items", "pattern"]
            ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_lifecycle_state_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_lifecycle_state_source_report_summary_path] ++
                [
                  "review_timeline_ids_by_required_operator_action",
                  "additionalProperties",
@@ -6760,7 +6760,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_lifecycle_state_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_lifecycle_state_source_report_summary_path] ++
                [
                  "review_routing",
                  "additionalProperties",
@@ -6773,25 +6773,25 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_activity_lifecycle_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_activity_lifecycle_source_report_summary_path] ++
                ["review_required_count", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_activity_lifecycle_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_activity_lifecycle_source_report_summary_path] ++
                ["transition_decision_counts", "additionalProperties", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_activity_lifecycle_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_activity_lifecycle_source_report_summary_path] ++
                ["review_activity_id_counts", "additionalProperties", "type"]
            ) == "integer"
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_activity_lifecycle_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_activity_lifecycle_source_report_summary_path] ++
                [
                  "action_routing",
                  "additionalProperties",
@@ -6804,7 +6804,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_activity_lifecycle_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_activity_lifecycle_source_report_summary_path] ++
                [
                  "action_routing",
                  "additionalProperties",
@@ -6817,49 +6817,49 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_integrity_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_integrity_source_report_summary_path] ++
                ["timeline_integrity_issue_count", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_integrity_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_integrity_source_report_summary_path] ++
                ["timeline_integrity_issue_type_counts", "additionalProperties", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_integrity_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_integrity_source_report_summary_path] ++
                ["required_operator_action_counts", "additionalProperties", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_integrity_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_integrity_source_report_summary_path] ++
                ["review_activity_id_counts", "additionalProperties", "type"]
            ) == "integer"
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | timeline_integrity_source_report_summary_path] ++
+             ["candidate_refresh.v2" | timeline_integrity_source_report_summary_path] ++
                ["exclusivity_violation_group_counts", "additionalProperties", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+             ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                ["station_pressure_contact_count", "minimum"]
            ) == 0
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+             ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                ["trust_boundary_status", "type"]
            ) == "string"
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+             ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                ["trust_boundaries", "items", "type"]
            ) == "string"
 
@@ -6872,13 +6872,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "type"]
                ) == "integer"
 
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "minimum"]
                ) == 0
       end
@@ -6886,7 +6886,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+             ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                ["invalid_activity_input_reasons", "items", "type"]
            ) == "string"
 
@@ -6936,13 +6936,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "type"]
                ) == "object"
 
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "additionalProperties", "minimum"]
                ) == 0
       end
@@ -6963,7 +6963,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "minimum"]
                ) == 0
       end
@@ -6979,7 +6979,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "items", "type"]
                ) == "string"
       end
@@ -6993,7 +6993,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "items", "pattern"]
                ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
       end
@@ -7001,7 +7001,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+             ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                ["resource_pressure_directions", "items", "type"]
            ) == "string"
 
@@ -7025,7 +7025,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [
                      field,
                      "additionalProperties",
@@ -7038,7 +7038,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+             ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                [
                  "resource_pressure_direction_routing",
                  "additionalProperties",
@@ -7050,7 +7050,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+             ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                [
                  "resource_pressure_direction_routing",
                  "additionalProperties",
@@ -7074,7 +7074,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         refute Map.has_key?(
                  get_in(schemas, [
-                   "candidate_refresh.v1" | candidate_refresh_source_report_summary_path
+                   "candidate_refresh.v2" | candidate_refresh_source_report_summary_path
                  ]),
                  field
                )
@@ -7083,7 +7083,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(
              schemas,
-             ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+             ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                ["station_suppression_count", "minimum"]
            ) == 0
 
@@ -7096,7 +7096,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "additionalProperties", "minimum"]
                ) == 0
       end
@@ -7112,53 +7112,53 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       fn field ->
         assert get_in(
                  schemas,
-                 ["candidate_refresh.v1" | candidate_refresh_source_report_summary_path] ++
+                 ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "additionalProperties", "minimum"]
                ) == 0
       end
     )
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
              "properties",
              "import_status",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().import_statuses
+           ]) == OrbitalDynamics.HandoffManifest.capability().import_statuses
 
     Enum.each(
       [
-        "cadence_import_status",
-        "source_cadence_import_status",
-        "replacement_cadence_import_status"
+        "scheduler_handoff_status",
+        "source_scheduler_handoff_status",
+        "replacement_scheduler_handoff_status"
       ],
       fn status_field ->
         assert get_in(schemas, [
-                 "cadence_import_manifest.v1",
+                 "scheduler_handoff_manifest.v2",
                  "properties",
                  "rows",
                  "items",
                  "properties",
                  status_field,
                  "enum"
-               ]) == OrbitalDynamics.CadenceImport.capability().cadence_import_statuses
+               ]) == OrbitalDynamics.HandoffManifest.capability().scheduler_handoff_statuses
       end
     )
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
              "properties",
              "source_review_type",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().source_review_types
+           ]) == OrbitalDynamics.HandoffManifest.capability().source_review_types
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -7167,11 +7167,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "review_type",
              "enum"
-           ]) == OrbitalDynamics.CadenceImport.capability().source_review_types
+           ]) == OrbitalDynamics.HandoffManifest.capability().source_review_types
 
     stable_id_pattern = OrbitalDynamics.Schema.identity_policy()["stable_id_pattern"]
 
-    for contract <- ["operator_review_package.v1", "cadence_import_manifest.v1"] do
+    for contract <- ["operator_review_package.v2", "scheduler_handoff_manifest.v2"] do
       row_properties_path = [
         contract,
         "properties",
@@ -7225,7 +7225,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end
 
     assert get_in(schemas, [
-             "campaign_strategy.v3",
+             "campaign_strategy.v4",
              "properties",
              "approval_policy",
              "properties",
@@ -7235,7 +7235,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "strategy_recommendation.v1",
+             "strategy_recommendation.v2",
              "properties",
              "tradeoffs",
              "items",
@@ -7245,14 +7245,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "strategy_recommendation.v1",
+             "strategy_recommendation.v2",
              "properties",
              "requires_approval",
              "items",
              "properties",
              "schema_contract",
              "const"
-           ]) == "approval_requirement.v1"
+           ]) == "approval_requirement.v2"
 
     assert get_in(schemas, [
              "maneuver_recommendation.v1",
@@ -7262,14 +7262,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 3
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "timeline_protection_count",
              "type"
            ]) == "integer"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7280,7 +7280,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            |> Enum.member?("timeline_protection")
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7290,7 +7290,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["preserved", "changed"]
 
     assert get_in(schemas, [
-             "campaign_repair.v2",
+             "campaign_repair.v3",
              "properties",
              "warnings",
              "items",
@@ -7298,7 +7298,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "campaign_repair.v2",
+             "campaign_repair.v3",
              "properties",
              "activities",
              "items",
@@ -7308,7 +7308,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
 
     assert get_in(schemas, [
-             "campaign_repair.v2",
+             "campaign_repair.v3",
              "properties",
              "source_candidate_activities",
              "items",
@@ -7318,7 +7318,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "object"
 
     assert get_in(schemas, [
-             "campaign_repair.v2",
+             "campaign_repair.v3",
              "properties",
              "deltas",
              "items",
@@ -7330,7 +7330,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "object"
 
     assert get_in(schemas, [
-             "campaign_repair.v2",
+             "campaign_repair.v3",
              "properties",
              "approval_requirements",
              "items",
@@ -7340,13 +7340,13 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["auto_approvable", "operator_review_required", "blocked_by_policy"]
 
     assert get_in(schemas, [
-             "campaign_repair.v2",
+             "campaign_repair.v3",
              "properties",
              "operational_timeline_report",
              "type"
            ]) == "object"
 
-    refute "operational_timeline_report" in get_in(schemas, ["campaign_repair.v2", "required"])
+    refute "operational_timeline_report" in get_in(schemas, ["campaign_repair.v3", "required"])
 
     assert get_in(schemas, ["objective_satisfaction_report.v1", "properties", "rows", "type"]) ==
              "array"
@@ -7418,7 +7418,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_state_snapshot.v1",
+             "realized_state_snapshot.v2",
              "properties",
              "activities",
              "items",
@@ -7438,7 +7438,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]
 
     assert get_in(schemas, [
-             "realized_state_snapshot.v1",
+             "realized_state_snapshot.v2",
              "properties",
              "spacecraft_states",
              "items",
@@ -7692,7 +7692,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "candidate_activity.v1",
+             "candidate_activity.v2",
              "properties",
              "activity_context",
              "properties",
@@ -7701,28 +7701,28 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "candidate_activity.v1",
+             "candidate_activity.v2",
              "properties",
              "source_target_id",
              "pattern"
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "candidate_activity.v1",
+             "candidate_activity.v2",
              "properties",
              "source_target",
              "type"
            ]) == "object"
 
     assert get_in(schemas, [
-             "candidate_activity.v1",
+             "candidate_activity.v2",
              "properties",
              "target_latitude_deg",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "candidate_activity.v1",
+             "candidate_activity.v2",
              "properties",
              "activity_context",
              "properties",
@@ -7731,7 +7731,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "candidate_activity.v1",
+             "candidate_activity.v2",
              "properties",
              "activity_context",
              "properties",
@@ -7836,7 +7836,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7846,7 +7846,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7856,7 +7856,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7866,7 +7866,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7877,7 +7877,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7887,7 +7887,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7897,7 +7897,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7907,7 +7907,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "operator_review_package.v1",
+             "operator_review_package.v2",
              "properties",
              "rows",
              "items",
@@ -7924,7 +7924,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
           {"command_safety_checked", "boolean"}
         ] do
       assert get_in(schemas, [
-               "operator_review_package.v1",
+               "operator_review_package.v2",
                "properties",
                "rows",
                "items",
@@ -7982,7 +7982,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end
 
     operator_review_row_properties_path = [
-      "operator_review_package.v1",
+      "operator_review_package.v2",
       "properties",
       "rows",
       "items",
@@ -8000,7 +8000,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     )
 
     assert get_in(schemas, [
-             "strategy_branch.v1",
+             "strategy_branch.v2",
              "properties",
              "events",
              "items",
@@ -8010,7 +8010,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "strategy_branch.v1",
+             "strategy_branch.v2",
              "properties",
              "events",
              "items",
@@ -8020,7 +8020,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "strategy_branch.v1",
+             "strategy_branch.v2",
              "properties",
              "events",
              "items",
@@ -8030,7 +8030,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "strategy_branch.v1",
+             "strategy_branch.v2",
              "properties",
              "events",
              "items",
@@ -8043,7 +8043,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ])
 
     assert get_in(schemas, [
-             "strategy_branch.v1",
+             "strategy_branch.v2",
              "properties",
              "events",
              "items",
@@ -8053,7 +8053,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == 0
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8063,7 +8063,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8073,7 +8073,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8083,7 +8083,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8093,7 +8093,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "array"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8103,7 +8103,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ["number", "string"]
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8113,7 +8113,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8123,7 +8123,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8140,7 +8140,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
           {"command_safety_checked", "boolean"}
         ] do
       assert get_in(schemas, [
-               "cadence_import_manifest.v1",
+               "scheduler_handoff_manifest.v2",
                "properties",
                "rows",
                "items",
@@ -8152,7 +8152,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              ]) == type
 
       assert get_in(schemas, [
-               "cadence_import_manifest.v1",
+               "scheduler_handoff_manifest.v2",
                "properties",
                "rows",
                "items",
@@ -8166,18 +8166,18 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              ]) == type
     end
 
-    cadence_import_row_properties_path = [
-      "cadence_import_manifest.v1",
+    scheduler_handoff_row_properties_path = [
+      "scheduler_handoff_manifest.v2",
       "properties",
       "rows",
       "items",
       "properties"
     ]
 
-    assert_exported_precondition_handoff.(cadence_import_row_properties_path)
+    assert_exported_precondition_handoff.(scheduler_handoff_row_properties_path)
 
     assert_exported_precondition_handoff.(
-      cadence_import_row_properties_path ++
+      scheduler_handoff_row_properties_path ++
         [
           "source_operational_timeline",
           "properties"
@@ -8185,7 +8185,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     )
 
     cadence_source_review_row_properties_path =
-      cadence_import_row_properties_path ++
+      scheduler_handoff_row_properties_path ++
         [
           "source_review_row",
           "properties"
@@ -8202,7 +8202,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     )
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8214,7 +8214,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "cadence_import_manifest.v1",
+             "scheduler_handoff_manifest.v2",
              "properties",
              "rows",
              "items",
@@ -8226,8 +8226,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
   end
 
-  defp cadence_import_manifest_model_limits do
-    OrbitalDynamics.CadenceImport.capability()
+  defp scheduler_handoff_manifest_model_limits do
+    OrbitalDynamics.HandoffManifest.capability()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
   end

@@ -5,23 +5,23 @@ defmodule OrbitalDynamics.Timeline.Model do
 
   alias OrbitalDynamics.Timeline.RevisionIdentity
 
-  @schema_contract "operational_timeline_report.v1"
-  @diff_schema_contract "timeline_diff_report.v1"
+  @schema_contract "operational_timeline_report.v2"
+  @diff_schema_contract "timeline_diff_report.v2"
   @diff_summary_schema_contract "timeline_diff_summary.v1"
-  @integrity_report_schema_contract "timeline_integrity_report.v1"
-  @dependency_impact_summary_schema_contract "timeline_dependency_impact_summary.v1"
-  @publication_summary_schema_contract "timeline_publication_summary.v1"
-  @activity_state_schema_contract "timeline_activity_state.v1"
+  @integrity_report_schema_contract "timeline_integrity_report.v2"
+  @dependency_impact_summary_schema_contract "timeline_dependency_impact_summary.v2"
+  @publication_summary_schema_contract "timeline_publication_summary.v2"
+  @activity_state_schema_contract "timeline_activity_state.v2"
   @activity_precondition_summary_schema_contract "timeline_activity_precondition_summary.v1"
   @activity_status_state_schema_contract "timeline_activity_status_state.v1"
   @activity_approval_state_schema_contract "timeline_activity_approval_state.v1"
-  @activity_lifecycle_state_schema_contract "timeline_activity_lifecycle_state.v1"
+  @activity_lifecycle_state_schema_contract "timeline_activity_lifecycle_state.v2"
   @preservation_report_schema_contract "timeline_preservation_report.v1"
   @preservation_status_schema_contract "timeline_preservation_status.v1"
   @lifecycle_state_summary_schema_contract "timeline_lifecycle_state_summary.v1"
-  @transition_application_schema_contract "timeline_transition_application_report.v1"
-  @transition_application_summary_schema_contract "timeline_transition_application_summary.v1"
-  @candidate_rejection_schema_contract "candidate_rejection_report.v1"
+  @transition_application_schema_contract "timeline_transition_application_report.v2"
+  @transition_application_summary_schema_contract "timeline_transition_application_summary.v2"
+  @candidate_rejection_schema_contract "candidate_rejection_report.v2"
   @executed_statuses OrbitalDynamics.Activity.Lifecycle.executed_statuses(:string)
   @approval_statuses OrbitalDynamics.Activity.Lifecycle.approval_statuses(:string)
   @activity_statuses OrbitalDynamics.Activity.Lifecycle.activity_statuses(:string)
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.Timeline.Model do
     monitor_activity
     none_locked_activity
     none_terminal_activity
-    prepare_cadence_import
+    prepare_scheduler_handoff
     resolve_blocked_activity
     resolve_contact_conflict
     resolve_rejected_activity
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.Timeline.Model do
     review_command_contact
     review_duplicate_timeline_identity
     review_invalid_activity_input
-    review_invalid_cadence_import
+    review_invalid_scheduler_handoff
     review_terminal_activity_exception
     review_timeline_integrity
   )
@@ -605,7 +605,7 @@ defmodule OrbitalDynamics.Timeline.Model do
         :timeline_transition_selected_activities,
         :timeline_preservation_status
       ],
-      cadence_import_statuses: OrbitalDynamics.Timeline.CadenceImportPolicy.statuses(),
+      scheduler_handoff_statuses: OrbitalDynamics.Timeline.SchedulerHandoffPolicy.statuses(),
       execution_boundaries: @execution_boundaries,
       timeline_integrity_issue_types: @timeline_integrity_issue_types,
       dependency_impact_summary_fields: @dependency_impact_summary_fields,
@@ -646,9 +646,9 @@ defmodule OrbitalDynamics.Timeline.Model do
         :required_operator_action,
         :required_operator_action_counts,
         :operator_action_reason,
-        :cadence_import_status,
-        :cadence_import_status_counts,
-        :cadence_import_identity,
+        :scheduler_handoff_status,
+        :scheduler_handoff_status_counts,
+        :scheduler_handoff_identity,
         :execution_boundary,
         :timeline_diff_status,
         :timeline_diff_compare_fields,

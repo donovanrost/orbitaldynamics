@@ -201,11 +201,11 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtureTest do
   end
 
   test "verifies curated timeline integrity report reference fixtures" do
-    fixture_id = "fixture.artifact.timeline_integrity_report.v1"
+    fixture_id = "fixture.artifact.timeline_integrity_report.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_integrity_report.v1"
+    assert fixture["model_id"] == "artifact.timeline_integrity_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = timeline_integrity_report_fixture()
@@ -251,15 +251,15 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "timeline_integrity_report.v1")
+             Schema.validate_artifact(report, schema_contract: "timeline_integrity_report.v2")
   end
 
   test "verifies curated timeline dependency impact summary reference fixtures" do
-    fixture_id = "fixture.artifact.timeline_dependency_impact_summary.v1"
+    fixture_id = "fixture.artifact.timeline_dependency_impact_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_dependency_impact_summary.v1"
+    assert fixture["model_id"] == "artifact.timeline_dependency_impact_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = timeline_dependency_impact_summary_fixture()
@@ -310,7 +310,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtureTest do
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(report,
-               schema_contract: "timeline_dependency_impact_summary.v1"
+               schema_contract: "timeline_dependency_impact_summary.v2"
              )
   end
 
@@ -367,11 +367,11 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtureTest do
   end
 
   test "verifies curated timeline publication summary reference fixtures" do
-    fixture_id = "fixture.artifact.timeline_publication_summary.v1"
+    fixture_id = "fixture.artifact.timeline_publication_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.timeline_publication_summary.v1"
+    assert fixture["model_id"] == "artifact.timeline_publication_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = timeline_publication_summary_fixture()
@@ -490,7 +490,7 @@ defmodule OrbitalDynamics.Validation.TimelinePreservationFixtureTest do
 
     assert {:ok, _valid_report} =
              Schema.validate_artifact(report,
-               schema_contract: "timeline_publication_summary.v1"
+               schema_contract: "timeline_publication_summary.v2"
              )
   end
 end

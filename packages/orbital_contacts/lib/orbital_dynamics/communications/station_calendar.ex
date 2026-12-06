@@ -87,13 +87,13 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
       ["offered_end_s"]
     ]
   }
-  @schema_contract "station_calendar_report.v1"
-  @reservation_schema_contract "station_reservation_report.v1"
-  @precedence_summary_schema_contract "station_calendar_precedence_summary.v1"
-  @reservation_review_summary_schema_contract "station_reservation_review_summary.v1"
-  @reservation_hold_summary_schema_contract "station_reservation_hold_summary.v1"
-  @reservation_hold_import_readiness_summary_schema_contract "station_reservation_hold_import_readiness_summary.v1"
-  @counteroffer_schema_contract "provider_counteroffer_report.v1"
+  @schema_contract "station_calendar_report.v2"
+  @reservation_schema_contract "station_reservation_report.v2"
+  @precedence_summary_schema_contract "station_calendar_precedence_summary.v2"
+  @reservation_review_summary_schema_contract "station_reservation_review_summary.v2"
+  @reservation_hold_summary_schema_contract "station_reservation_hold_summary.v2"
+  @reservation_hold_import_readiness_summary_schema_contract "station_reservation_hold_import_readiness_summary.v2"
+  @counteroffer_schema_contract "provider_counteroffer_report.v2"
   @counteroffer_review_summary_schema_contract "provider_counteroffer_review_summary.v1"
   @counteroffer_import_readiness_summary_schema_contract "provider_counteroffer_import_readiness_summary.v1"
   @counteroffer_plan_impact_summary_schema_contract "provider_counteroffer_plan_impact_summary.v1"
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @doc """
   Applies declared station-calendar entries to contact candidates.
 
-  Returns annotated contacts plus a `station_calendar_report.v1`. The report is
+  Returns annotated contacts plus a `station_calendar_report.v2`. The report is
   artifact-only: it describes affected contacts and capacity/availability
   overlays without reserving station time or mutating an external schedule.
   """
@@ -348,7 +348,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
     do: raise(ArgumentError, "contacts must be a list")
 
   @doc """
-  Builds a `station_calendar_report.v1` without returning annotated contacts.
+  Builds a `station_calendar_report.v2` without returning annotated contacts.
   """
   def report(station_calendar_report)
 
@@ -361,7 +361,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   end
 
   def report(_station_calendar_report),
-    do: raise(ArgumentError, "station calendar report must be a station_calendar_report.v1 map")
+    do: raise(ArgumentError, "station calendar report must be a station_calendar_report.v2 map")
 
   def report(contacts, station_calendar, opts \\ []) do
     {_contacts, report} = overlay_contacts(contacts, station_calendar, opts)
@@ -371,7 +371,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @doc """
   Builds a compact artifact-only station-calendar precedence summary.
 
-  The summary is derived from `station_calendar_report.v1` affected rows and
+  The summary is derived from `station_calendar_report.v2` affected rows and
   exposes applied/overlap availability routing for reserved, unavailable,
   maintenance, and reduced-capacity overlays without mutating schedules or
   claiming provider reservation authority.
@@ -414,8 +414,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @doc """
   Builds a compact artifact-only station reservation review summary.
 
-  The summary can be derived from an existing `station_reservation_report.v1`,
-  an existing `station_calendar_report.v1`, or from contacts plus declared
+  The summary can be derived from an existing `station_reservation_report.v2`,
+  an existing `station_calendar_report.v2`, or from contacts plus declared
   station-calendar entries. It only re-exposes reservation overlap and
   provider-contention evidence already present in the source artifact; it does
   not reserve provider time or mutate schedules.
@@ -431,14 +431,14 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
     |> reservation_report(opts)
   end
 
-  def reservation_report(%{"schema_contract" => "station_calendar_report.v1"} = report, opts) do
+  def reservation_report(%{"schema_contract" => "station_calendar_report.v2"} = report, opts) do
     source =
       opts |> Keyword.get(:source, "station_calendar_report.reservation_evidence") |> to_string()
 
     reservation_summary(report, source)
   end
 
-  def reservation_report(%{schema_contract: "station_calendar_report.v1"} = report, opts) do
+  def reservation_report(%{schema_contract: "station_calendar_report.v2"} = report, opts) do
     report
     |> Encoding.stringify_keys()
     |> reservation_report(opts)
@@ -459,8 +459,8 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @doc """
   Builds a compact artifact-only reservation review summary.
 
-  The summary can be derived from an existing `station_reservation_report.v1`,
-  a `station_calendar_report.v1`, or the contacts plus declared station-calendar
+  The summary can be derived from an existing `station_reservation_report.v2`,
+  a `station_calendar_report.v2`, or the contacts plus declared station-calendar
   entries accepted by `reservation_report/3`. When `:now_s` is supplied,
   reservation hold expiration seconds are classified as active or expired;
   otherwise expiration state is preserved as declared/missing evidence. This
@@ -519,7 +519,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @doc """
   Builds a compact artifact-only reservation-hold summary.
 
-  The summary is derived from `station_reservation_report.v1` review rows and
+  The summary is derived from `station_reservation_report.v2` review rows and
   keeps hold IDs, owners, statuses, and expiration routing explicit without
   reserving provider time, calling provider APIs, or mutating schedules.
   """
@@ -560,7 +560,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
 
   Reservation holds are review-only handoffs. This summary derives hold routing
   from station-reservation evidence without claiming provider reservation
-  authority, writing Cadence, accepting holds, or mutating schedules.
+  authority, writing the scheduler, accepting holds, or mutating schedules.
   """
   def reservation_hold_import_readiness_summary(source, opts \\ [])
 
@@ -597,9 +597,9 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
     do: raise(ArgumentError, "contacts must be a list")
 
   @doc """
-  Builds a standalone `provider_counteroffer_report.v1`.
+  Builds a standalone `provider_counteroffer_report.v2`.
 
-  The report can be derived from a `station_calendar_report.v1`, a
+  The report can be derived from a `station_calendar_report.v2`, a
   `station_calendar_provider.v1`, or raw station-calendar entries. It preserves
   declared counteroffer evidence for operator review without accepting offers,
   reserving station time, or mutating schedules.
@@ -622,7 +622,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   end
 
   def provider_counteroffer_report(
-        %{"schema_contract" => "station_calendar_report.v1"} = report,
+        %{"schema_contract" => "station_calendar_report.v2"} = report,
         opts
       ) do
     source_label =
@@ -636,12 +636,12 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
     |> build_provider_counteroffer_report(
       source_label,
       source_artifact_id,
-      "station_calendar_report.v1"
+      "station_calendar_report.v2"
     )
   end
 
   def provider_counteroffer_report(
-        %{schema_contract: "station_calendar_report.v1"} = report,
+        %{schema_contract: "station_calendar_report.v2"} = report,
         opts
       ) do
     report
@@ -667,7 +667,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
   @doc """
   Builds a compact artifact-only review summary for provider counteroffers.
 
-  The summary can be derived from an existing `provider_counteroffer_report.v1`
+  The summary can be derived from an existing `provider_counteroffer_report.v2`
   or from the same provider/calendar inputs accepted by
   `provider_counteroffer_report/2`. When `:now_s` is supplied, lock deadlines
   are classified as active or expired; otherwise deadline state is preserved as
@@ -702,7 +702,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
 
   Provider counteroffers are review-only handoffs: this summary exposes which
   counteroffers require adapter review before any import preparation and keeps
-  provider writes, Cadence writes, offer acceptance, and schedule mutation out
+  provider writes, scheduler writes, offer acceptance, and schedule mutation out
   of scope.
   """
   def provider_counteroffer_import_readiness_summary(source, opts \\ [])
@@ -775,7 +775,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
     %{
       "model" => "artifact_only_station_reservation_summary",
       "schema_contract" => @reservation_schema_contract,
-      "schema_version" => 1,
+      "schema_version" => 2,
       "source" => source,
       "affected_contact_reservation_count" => length(affected_reservations),
       "provider_calendar_contention_group_count" => length(provider_contention_groups),
@@ -855,7 +855,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar do
       "assumptions" =>
         %{
           "execution_boundary" => "artifact_only_no_provider_reservation",
-          "source" => "station_reservation_report.v1",
+          "source" => "station_reservation_report.v2",
           "operator_authority" => "not_granted_by_summary",
           "deadline_evaluation" =>
             get_in(summary, ["assumptions", "deadline_evaluation"]) || "not_evaluated"

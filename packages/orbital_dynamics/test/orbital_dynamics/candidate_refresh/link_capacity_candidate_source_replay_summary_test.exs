@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCandidateSourceReplaySumm
 
   test "link capacity replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "link_capacity_report" => %{
-              "contract" => "link_capacity_report.v1",
+              "contract" => "link_capacity_report.v2",
               "count" => 1,
               "row_count" => 2,
               "paths" => [
@@ -113,7 +113,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCandidateSourceReplaySumm
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_link_capacity_report"],
@@ -251,7 +251,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCandidateSourceReplaySumm
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 1,
             "paths" => ["candidate_source.candidate_refresh_request.source_link_capacity_report"],
             "capacity_adjusted_throughput_mb_by_direction" => %{"downlink" => 42.0}
@@ -279,13 +279,13 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCandidateSourceReplaySumm
 
   test "link capacity replay falls back when branch summary is empty" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "link_capacity_report" => %{},
             "contact_allocation_report" => %{
-              "contract" => "contact_allocation_report.v1",
+              "contract" => "contact_allocation_report.v2",
               "count" => 1
             }
           }
@@ -294,7 +294,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCandidateSourceReplaySumm
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => ["source_link_capacity_report"],
@@ -321,7 +321,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCandidateSourceReplaySumm
 
   test "link capacity replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -340,7 +340,7 @@ defmodule OrbitalDynamics.CandidateRefresh.LinkCapacityCandidateSourceReplaySumm
       "provenance" => %{
         "source_reports" => %{
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => 9,
             "row_count" => 9,
             "paths" => ["source_link_capacity_report"],

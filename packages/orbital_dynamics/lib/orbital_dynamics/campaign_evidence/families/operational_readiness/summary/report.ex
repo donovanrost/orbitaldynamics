@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Summary
 
   alias OrbitalDynamics.CampaignEvidence.AvailabilityReasons
   alias OrbitalDynamics.CandidateRefresh.SourceReportSummary.Common.StationAvailability
-  # Values read from one `operational_readiness_report.v1`: its readiness flags, the
+  # Values read from one `operational_readiness_report.v2`: its readiness flags, the
   # counts and ids its `evidence` map carries, its gates' analysis modes and
   # resource availability reasons, and its non-passed gates grouped by status and
   # classification. Explicit report fields are used when gates do not provide a value.

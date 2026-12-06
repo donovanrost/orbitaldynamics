@@ -1,7 +1,7 @@
 {
   "approval_transition_category_counts": { "approval_granted": 1 },
   "assumptions": {
-    "cadence_import": "not_performed_by_summary",
+    "scheduler_handoff": "not_performed_by_summary",
     "command_execution": "not_performed_by_summary",
     "execution_boundary": "artifact_only_no_schedule_mutation",
     "identity_match": "planned and realized rows are paired by timeline identity",
@@ -80,7 +80,7 @@
       "approval_transition_decision": "review",
       "assumptions": {
         "artifact_only": true,
-        "no_cadence_import": true,
+        "no_scheduler_handoff": true,
         "no_command_execution": true,
         "no_operator_authority_grant": true,
         "no_schedule_mutation": true
@@ -181,7 +181,7 @@
         "review_activity_approval"
       ],
       "review_required": true,
-      "schema_contract": "timeline_activity_lifecycle_state.v1",
+      "schema_contract": "timeline_activity_lifecycle_state.v2",
       "status_transition": {
         "field": "status",
         "from": "executing",
@@ -201,7 +201,7 @@
     {
       "assumptions": {
         "artifact_only": true,
-        "no_cadence_import": true,
+        "no_scheduler_handoff": true,
         "no_command_execution": true,
         "no_operator_authority_grant": true,
         "no_schedule_mutation": true
@@ -279,7 +279,7 @@
       "approval_transition_decision": "review",
       "assumptions": {
         "artifact_only": true,
-        "no_cadence_import": true,
+        "no_scheduler_handoff": true,
         "no_command_execution": true,
         "no_operator_authority_grant": true,
         "no_schedule_mutation": true
@@ -380,7 +380,7 @@
         "review_activity_approval"
       ],
       "review_required": true,
-      "schema_contract": "timeline_activity_lifecycle_state.v1",
+      "schema_contract": "timeline_activity_lifecycle_state.v2",
       "status_transition": {
         "field": "status",
         "from": "executing",
@@ -402,7 +402,7 @@
       "approval_transition_decision": "none",
       "assumptions": {
         "artifact_only": true,
-        "no_cadence_import": true,
+        "no_scheduler_handoff": true,
         "no_command_execution": true,
         "no_operator_authority_grant": true,
         "no_schedule_mutation": true
@@ -494,7 +494,7 @@
         "none"
       ],
       "review_required": false,
-      "schema_contract": "timeline_activity_lifecycle_state.v1",
+      "schema_contract": "timeline_activity_lifecycle_state.v2",
       "status_transition_decision": "none",
       "timeline_id": "timeline:done_keep",
       "transition_decision": "none",
@@ -503,7 +503,7 @@
     {
       "assumptions": {
         "artifact_only": true,
-        "no_cadence_import": true,
+        "no_scheduler_handoff": true,
         "no_command_execution": true,
         "no_operator_authority_grant": true,
         "no_schedule_mutation": true
@@ -534,7 +534,7 @@
       "approval_transition_decision": "none",
       "assumptions": {
         "artifact_only": true,
-        "no_cadence_import": true,
+        "no_scheduler_handoff": true,
         "no_command_execution": true,
         "no_operator_authority_grant": true,
         "no_schedule_mutation": true
@@ -625,7 +625,7 @@
         "record_timeline_change"
       ],
       "review_required": false,
-      "schema_contract": "timeline_activity_lifecycle_state.v1",
+      "schema_contract": "timeline_activity_lifecycle_state.v2",
       "status_transition": {
         "field": "status",
         "from": "planned",

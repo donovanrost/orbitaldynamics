@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.RealizedFeedback.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a realized feedback review row."
+  @moduledoc "The scheduler handoff manifest row of a realized feedback review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
@@ -21,8 +21,8 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RealizedFeedback.HandoffRows
             {"maneuver_result", {:call, :provider_result_artifact_value, ["maneuver_result"]}},
             {"import_action", {:fun, &import_action/1}},
             {"import_status", {:env_fun, &import_status/2}},
-            {"cadence_import_status", {:bound, :cadence_import_status}},
-            {"has_cadence_import", {:env_fun, &has_cadence_import/2}}
+            {"scheduler_handoff_status", {:bound, :scheduler_handoff_status}},
+            {"has_scheduler_handoff", {:env_fun, &has_scheduler_handoff/2}}
           ],
       passthrough: ~w(
         source subject_id branch_id activity_id activity_type required_operator_action
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RealizedFeedback.HandoffRows
         realized_provenance planned_activity realized_activity
         invalid_realized_feedback_input invalid_realized_feedback_input_reason
         invalid_realized_feedback_sections unsupported_realized_status
-        invalid_cadence_import invalid_cadence_import_reason source_cadence_import
+        invalid_scheduler_handoff invalid_scheduler_handoff_reason source_scheduler_handoff
         realized_activity_context planned_status realized_status status_transition
         planned_protection_decision planned_protection_category
         planned_protection_reason source_protection_decision realized_type direction
@@ -159,7 +159,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RealizedFeedback.HandoffRows
         source_station_calendar_overlaps station_reservation_id
         station_reservation_expires_at_s station_reserved_by
         station_reservation_status station_reservation_match_status
-        cadence_import_type cadence_import_id cadence_import_contract
+        scheduler_handoff_type scheduler_handoff_id scheduler_handoff_contract
         planned_operator_action planned_operator_action_reason
         superseded_planned_operator_action superseded_planned_operator_action_reason
         timeline_integrity_status timeline_integrity_issue_count
@@ -186,18 +186,19 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.RealizedFeedback.HandoffRows
   end
 
   defp import_status(row, env) do
-    case env.bound.cadence_import_status do
+    case env.bound.scheduler_handoff_status do
       "invalid" -> "review_required_before_import"
-      "missing" -> "blocked_missing_cadence_import"
+      "missing" -> "blocked_missing_scheduler_handoff"
       _status -> env.functions.adapter_import_status.("present", approval_status(row))
     end
   end
 
-  defp has_cadence_import(%{"has_cadence_import" => value}, _env) when is_boolean(value),
+  defp has_scheduler_handoff(%{"has_scheduler_handoff" => value}, _env) when is_boolean(value),
     do: value
 
-  defp has_cadence_import(_row, %{bound: %{cadence_import_status: "present"}}), do: true
-  defp has_cadence_import(_row, _env), do: false
+  defp has_scheduler_handoff(_row, %{bound: %{scheduler_handoff_status: "present"}}), do: true
+  defp has_scheduler_handoff(_row, _env), do: false
 
-  defp bind(row), do: %{cadence_import_status: row["cadence_import_status"] || "not_applicable"}
+  defp bind(row),
+    do: %{scheduler_handoff_status: row["scheduler_handoff_status"] || "not_applicable"}
 end

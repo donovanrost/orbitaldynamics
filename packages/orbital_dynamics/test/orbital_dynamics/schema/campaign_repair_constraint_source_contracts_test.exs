@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintSourceContractsTest do
     artifact =
       "study_results/leo_constellation_campaign_repair_v2.json"
       |> read_json!()
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     source_report = read_json!("study_results/constraint_report_v1.json")
 
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintSourceContractsTest do
   end
 
   test "validates the optional V2 source constraint report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "constraint_report.v1"}} =
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintSourceContractsTest do
              |> Map.fetch!("source_constraint_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_constraint_report")
              |> Schema.validate_artifact()
@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairConstraintSourceContractsTest do
   end
 
   test "exports the source constraint property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, ["properties", "source_constraint_report", "type"]) == "object"
     assert get_in(schema, ["$defs", "constraint_report.v1", "type"]) == "object"

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Collect do
   @moduledoc """
-  Station reservation reports (`station_reservation_report.v1`) and the review, hold and hold
+  Station reservation reports (`station_reservation_report.v2`) and the review, hold and hold
   import readiness summaries that are preserved as reports.
   """
 
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Collect d
              {:all,
               [
                 {:list, ["affected_contacts", "provider_calendar_contention_groups"]},
-                {:contract, [nil, "station_reservation_report.v1"]}
+                {:contract, [nil, "station_reservation_report.v2"]}
               ]}
            ]},
           {:fun, &from_review_summary/1},
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Collect d
 
   defp from_review_summary(summary) do
     if summary["model"] == "artifact_only_station_reservation_review_summary" and
-         summary["schema_contract"] in [nil, "station_reservation_review_summary.v1"] and
+         summary["schema_contract"] in [nil, "station_reservation_review_summary.v2"] and
          is_list(summary["review_rows"]) do
       preserved(
         summary,
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationReservation.Collect d
     {affected, provider} = HoldSummary.split_rows(summary, rows_field)
 
     %{
-      "schema_contract" => "station_reservation_report.v1",
+      "schema_contract" => "station_reservation_report.v2",
       "model" => model,
       "source" => summary["source"],
       "source_summary_model" => summary["model"],

@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairAccumulator do
   def add_approval_requirement(acc, activity, action, reason) do
     requirement =
       %{
-        "schema_contract" => "approval_requirement.v1",
+        "schema_contract" => "approval_requirement.v2",
         "activity_id" => ActivityIdentity.activity_id(activity),
         "activity_type" => activity["type"],
         "requirement_type" => approval_requirement_type(action, activity),

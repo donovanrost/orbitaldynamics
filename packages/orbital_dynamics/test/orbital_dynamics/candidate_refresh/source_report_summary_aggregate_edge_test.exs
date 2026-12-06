@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryAggregateEdgeTest 
 
   test "source report summary ignores malformed path and grouping values in aggregates" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "quality_gate_report" => %{
@@ -49,25 +49,25 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryAggregateEdgeTest 
 
   test "source report summary preserves explicit zero aggregate counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_allocation_report" => %{
-            "contract" => "contact_allocation_report.v1",
+            "contract" => "contact_allocation_report.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => [],
             "trust_boundary_status" => "declared"
           },
           "link_capacity_report" => %{
-            "contract" => "link_capacity_report.v1",
+            "contract" => "link_capacity_report.v2",
             "count" => nil,
             "row_count" => nil,
             "paths" => nil,
             "trust_boundary_status" => "declared"
           },
           "resource_projection_report" => %{
-            "contract" => "resource_projection_report.v1"
+            "contract" => "resource_projection_report.v2"
           }
         }
       }
@@ -87,11 +87,11 @@ defmodule OrbitalDynamics.CandidateRefresh.SourceReportSummaryAggregateEdgeTest 
            }
 
     assert summary["source_report_counts_by_contract"] == %{
-             "contact_allocation_report.v1" => 0
+             "contact_allocation_report.v2" => 0
            }
 
     assert summary["source_report_row_counts_by_contract"] == %{
-             "contact_allocation_report.v1" => 0
+             "contact_allocation_report.v2" => 0
            }
 
     assert summary["source_report_counts_by_trust_boundary_status"] == %{"declared" => 0}

@@ -5,8 +5,8 @@ defmodule OrbitalDynamics.CandidateRefresh.CapabilitiesTest do
 
   test "declares candidate refresh capabilities" do
     assert %{
-             artifact_contract: "candidate_refresh.v1",
-             planner: "candidate_refresh.v1",
+             artifact_contract: "candidate_refresh.v2",
+             planner: "candidate_refresh.v2",
              validation_level: :artifact_contract,
              inputs: inputs,
              outputs: outputs,

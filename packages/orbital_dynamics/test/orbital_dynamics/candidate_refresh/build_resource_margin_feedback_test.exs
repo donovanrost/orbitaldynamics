@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceMarginFeedbackTest do
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceMarginFeedbackTest do
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -132,7 +132,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceMarginFeedbackTest do
 
     assert "resource summary inputs require operator review" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -175,7 +175,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceMarginFeedbackTest do
              }
            ] = artifact["resource_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -215,7 +215,7 @@ defmodule OrbitalDynamics.CandidateRefresh.BuildResourceMarginFeedbackTest do
              {"leo_1_downlink_equator_prime_1", "thermal_margin_below_policy", "thermal", 1.5}
            ]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

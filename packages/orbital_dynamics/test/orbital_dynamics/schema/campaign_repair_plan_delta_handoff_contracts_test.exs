@@ -15,15 +15,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairPlanDeltaHandoffContractsTest do
 
   test "validates checked Repair plan-delta review handoffs", context do
     for artifact <- [context.repair, context.readiness_repair] do
-      assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+      assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "keeps additive plan-delta review handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     review_index = plan_delta_review_index(repair)
@@ -36,11 +36,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairPlanDeltaHandoffContractsTest do
         &Map.delete(&1, "source_delta")
       )
       |> update_in(
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         &Map.delete(&1, "source_delta")
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(older)
   end
 
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairPlanDeltaHandoffContractsTest do
     cadence_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(cadence_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(cadence_index)],
         fn row ->
           row
           |> Map.put("reason", "drifted delta reason")
@@ -82,7 +82,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairPlanDeltaHandoffContractsTest do
        put_in(repair, ["operator_review_package", "plan_delta_count"], 2)},
       {"$.operator_review_package.rows", review_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_delta", review_drift},
-      {"$.cadence_import_manifest.rows[#{cadence_index}].source_delta", cadence_drift}
+      {"$.scheduler_handoff_manifest.rows[#{cadence_index}].source_delta", cadence_drift}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairPlanDeltaHandoffContractsTest do
 
   defp plan_delta_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "plan_delta_review")
     )
   end

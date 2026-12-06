@@ -12,10 +12,10 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
     do: validate_registered_artifact(issues, path, artifact, contract_name)
 
   def validate_report_artifact(issues, path, artifact),
-    do: validate_artifact(issues, path, artifact, "contact_allocation_report.v1")
+    do: validate_artifact(issues, path, artifact, "contact_allocation_report.v2")
 
   def validate_summary_artifact(issues, path, artifact),
-    do: validate_artifact(issues, path, artifact, "contact_allocation_summary.v1")
+    do: validate_artifact(issues, path, artifact, "contact_allocation_summary.v2")
 
   def validate_reservation_conflict_artifact(issues, path, artifact),
     do:
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
         issues,
         path,
         artifact,
-        "contact_allocation_reservation_conflict_summary.v1"
+        "contact_allocation_reservation_conflict_summary.v2"
       )
 
   def validate_station_pressure_artifact(issues, path, artifact),
@@ -32,11 +32,11 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
         issues,
         path,
         artifact,
-        "contact_allocation_station_pressure_summary.v1"
+        "contact_allocation_station_pressure_summary.v2"
       )
 
   def validate_capacity_pack_artifact(issues, path, artifact),
-    do: validate_artifact(issues, path, artifact, "contact_allocation_capacity_pack_summary.v1")
+    do: validate_artifact(issues, path, artifact, "contact_allocation_capacity_pack_summary.v2")
 
   def validate_provider_reservation_request_artifact(issues, path, artifact),
     do:
@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
         issues,
         path,
         artifact,
-        "contact_allocation_provider_reservation_request_summary.v1"
+        "contact_allocation_provider_reservation_request_summary.v2"
       )
 
   def validate_optional_summary(issues, _path, nil), do: issues
@@ -319,17 +319,17 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
         callbacks
       )
 
-  defp validate_registered_artifact(issues, path, artifact, "contact_allocation_report.v1"),
+  defp validate_registered_artifact(issues, path, artifact, "contact_allocation_report.v2"),
     do: validate_report(issues, path, artifact)
 
-  defp validate_registered_artifact(issues, path, artifact, "contact_allocation_summary.v1"),
+  defp validate_registered_artifact(issues, path, artifact, "contact_allocation_summary.v2"),
     do: validate_summary(issues, path, artifact)
 
   defp validate_registered_artifact(
          issues,
          path,
          artifact,
-         "contact_allocation_reservation_conflict_summary.v1"
+         "contact_allocation_reservation_conflict_summary.v2"
        ),
        do: validate_reservation_conflict_summary(issues, path, artifact)
 
@@ -337,7 +337,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
          issues,
          path,
          artifact,
-         "contact_allocation_station_pressure_summary.v1"
+         "contact_allocation_station_pressure_summary.v2"
        ),
        do: validate_station_pressure_summary(issues, path, artifact)
 
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
          issues,
          path,
          artifact,
-         "contact_allocation_capacity_pack_summary.v1"
+         "contact_allocation_capacity_pack_summary.v2"
        ),
        do: validate_capacity_pack_summary(issues, path, artifact)
 
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocation.Checks do
          issues,
          path,
          artifact,
-         "contact_allocation_provider_reservation_request_summary.v1"
+         "contact_allocation_provider_reservation_request_summary.v2"
        ),
        do: validate_provider_reservation_request_summary(issues, path, artifact)
 

@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
 
   test "candidate refresh source resource projection reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:resource_projection_review:001",
       "source_resource_projection_report" => %{
-        "schema_contract" => "resource_projection_report.v1",
+        "schema_contract" => "resource_projection_report.v2",
         "model" => "thin_campaign_selected_activity_resource_projection",
         "invalid_activity_inputs" => [
           %{
@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
               }
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "policy_bundle_id" => "resource_projection_input_guard_v1"
             },
             "source_activity" => %{"id" => "bad_projection_activity"}
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
               }
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "policy_bundle_id" => "resource_projection_summary_guard_v1"
             },
             "source_resource_summary" => %{"resource_summary_id" => "resource_summary:stale_sat"}
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
             "antenna_available" => true,
             "approval_requirements" => [
               %{
-                "schema_contract" => "approval_requirement.v1",
+                "schema_contract" => "approval_requirement.v2",
                 "id" => "approval:resource_projection:sat_1:storage_overflow",
                 "activity_id" => "resource_projection:sat_1",
                 "activity_type" => "resource_projection",
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
               }
             ],
             "policy_decision" => %{
-              "schema_contract" => "policy_decision.v1",
+              "schema_contract" => "policy_decision.v2",
               "classification" => "blocked_by_policy",
               "policy_bundle_id" => "resource_projection_authority_v1",
               "escalations" => [
@@ -126,7 +126,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:resource_projection_review:001",
              "review_count" => 3,
              "resource_projection_review_count" => 3
@@ -197,13 +197,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
                    "candidate_refresh.source_resource_projection_report.projected_resources")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh source resource projection flow summaries become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:resource_projection_flow_review:001",
       "source_resource_projection_flow_summary" => [
         resource_projection_flow_summary()
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:resource_projection_flow_review:001",
              "review_count" => 1,
              "resource_projection_review_count" => 1
@@ -238,14 +238,14 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
                "first_resource_pressure_activity_id" => "obs_early",
                "first_resource_pressure_kind" => "storage_overflow",
                "source_resource_projection_flow_summary" => %{
-                 "schema_contract" => "resource_projection_flow_summary.v1",
+                 "schema_contract" => "resource_projection_flow_summary.v2",
                  "resource_flow_status" => "review_required",
                  "source" => "flow_handoff"
                },
                "source_resource_projection" => %{
                  "spacecraft_id" => "leo_1",
                  "source_resource_projection_flow_summary" => %{
-                   "schema_contract" => "resource_projection_flow_summary.v1"
+                   "schema_contract" => "resource_projection_flow_summary.v2"
                  }
                }
              } = row
@@ -253,18 +253,18 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
 
     assert length(row["source_resource_projection"]["activity_resource_flow"]) == 2
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact resource projection reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_resource_projection_review:001",
       "source_result_artifact" => %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "source_resource_projection_report" => %{
-          "schema_contract" => "resource_projection_report.v1",
+          "schema_contract" => "resource_projection_report.v2",
           "invalid_activity_inputs" => [
             %{
               "activity_id" => "bad_wrapped_projection_activity",
@@ -313,7 +313,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_resource_projection_review:001",
              "review_count" => 3,
              "resource_projection_review_count" => 3
@@ -367,17 +367,17 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
                    "candidate_refresh.source_result_artifact.source_resource_projection_report.projected_resources")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact resource projection flow summaries become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_resource_projection_flow_review:001",
       "result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "resource_projection_flow_summary" => resource_projection_flow_summary()
         }
       ]
@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_resource_projection_flow_review:001",
              "review_count" => 1,
@@ -401,7 +401,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
                "subject_id" => "leo_1",
                "resource_flow_count" => 2,
                "source_resource_projection_flow_summary" => %{
-                 "schema_contract" => "resource_projection_flow_summary.v1",
+                 "schema_contract" => "resource_projection_flow_summary.v2",
                  "source" => "flow_handoff"
                }
              } = row
@@ -409,7 +409,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshResourceProjectionTest 
 
     assert length(row["source_resource_projection"]["activity_resource_flow"]) == 2
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 

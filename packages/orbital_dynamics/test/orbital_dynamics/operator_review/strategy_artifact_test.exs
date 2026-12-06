@@ -27,7 +27,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
           "ranked_branch_ids" => ["urgent", "baseline"],
           "requires_approval" => [
             %{
-              "schema_contract" => "approval_requirement.v1",
+              "schema_contract" => "approval_requirement.v2",
               "activity_id" => "obs_urgent",
               "activity_type" => "observe",
               "action" => "approve_strategic_addition",
@@ -167,7 +167,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
             "branch_id" => "urgent",
             "warnings" => ["resource margin low"],
             "resource_projection_report" => %{
-              "schema_contract" => "resource_projection_report.v1",
+              "schema_contract" => "resource_projection_report.v2",
               "model" => "thin_strategy_branch_activity_resource_projection",
               "projected_resources" => [
                 %{
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
             },
             "repair_result" => %{
               "source_resource_filter_report" => %{
-                "schema_contract" => "resource_filter_report.v1",
+                "schema_contract" => "resource_filter_report.v2",
                 "model" => "resource_summary_availability_and_margin_filter",
                 "input_candidate_count" => 2,
                 "kept_candidate_count" => 1,
@@ -212,7 +212,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
                 ]
               },
               "source_contact_filter_report" => %{
-                "schema_contract" => "contact_filter_report.v1",
+                "schema_contract" => "contact_filter_report.v2",
                 "model" => "ground_station_availability_filter",
                 "input_contact_count" => 2,
                 "kept_candidate_count" => 1,
@@ -232,7 +232,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
                 ]
               },
               "source_contact_allocation_report" => %{
-                "schema_contract" => "contact_allocation_report.v1",
+                "schema_contract" => "contact_allocation_report.v2",
                 "model" => "deterministic_station_contact_allocation",
                 "source" => "candidate_refresh.candidate_activities",
                 "input_contact_count" => 2,
@@ -278,7 +278,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
               },
               "source_contact_intents" => [
                 %{
-                  "schema_contract" => "contact_intent.v1",
+                  "schema_contract" => "contact_intent.v2",
                   "id" => "urgent_downlink_allocated",
                   "activity_id" => "urgent_downlink_allocated",
                   "activity_type" => "downlink",
@@ -290,7 +290,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
                   "approval_status" => "operator_review_required",
                   "approval_requirements" => [
                     %{
-                      "schema_contract" => "approval_requirement.v1",
+                      "schema_contract" => "approval_requirement.v2",
                       "id" => "approval:urgent_downlink_allocated",
                       "activity_id" => "urgent_downlink_allocated",
                       "activity_type" => "downlink",
@@ -306,7 +306,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
                     }
                   ],
                   "policy_decision" => %{
-                    "schema_contract" => "policy_decision.v1",
+                    "schema_contract" => "policy_decision.v2",
                     "policy_bundle_id" => "command_contact_authority_v1",
                     "classification" => "operator_review_required"
                   }
@@ -527,7 +527,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
                "classification" => "operator_review_required"
              },
              "source_contact_intent" => %{
-               "schema_contract" => "contact_intent.v1",
+               "schema_contract" => "contact_intent.v2",
                "activity_id" => "urgent_downlink_allocated"
              }
            } = Enum.find(package["rows"], &(&1["review_type"] == "contact_intent_review"))
@@ -562,7 +562,7 @@ defmodule OrbitalDynamics.OperatorReview.StrategyArtifactTest do
              }
            } = Enum.find(package["rows"], &(&1["review_type"] == "resource_projection_review"))
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     stale_source_risk =

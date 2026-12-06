@@ -7,12 +7,12 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
     OperationalTimelineValidation
   }
 
-  @operational_timeline_report "operational_timeline_report.v1"
+  @operational_timeline_report "operational_timeline_report.v2"
 
   def validate_optional_timeline_diff_report(issues, _path, nil), do: issues
 
   def validate_optional_timeline_diff_report(issues, path, %{} = report),
-    do: validate(issues, path, report, "timeline_diff_report.v1")
+    do: validate(issues, path, report, "timeline_diff_report.v2")
 
   def validate_optional_timeline_diff_report(issues, path, _report),
     do: [error(path, "must be an object") | issues]
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
   def validate_optional_timeline_dependency_impact_summary(issues, _path, nil), do: issues
 
   def validate_optional_timeline_dependency_impact_summary(issues, path, %{} = summary),
-    do: validate(issues, path, summary, "timeline_dependency_impact_summary.v1")
+    do: validate(issues, path, summary, "timeline_dependency_impact_summary.v2")
 
   def validate_optional_timeline_dependency_impact_summary(issues, path, _summary),
     do: [error(path, "must be an object") | issues]
@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
     |> validate_artifact(path, artifact, contract_name)
   end
 
-  defp validate_artifact(issues, path, artifact, "timeline_diff_report.v1"),
+  defp validate_artifact(issues, path, artifact, "timeline_diff_report.v2"),
     do:
       OrbitalDynamics.Timeline.DiffReportSpec.Checks.validate(
         issues,
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         OrbitalDynamics.Timeline.model_limits()
       )
 
-  defp validate_artifact(issues, path, artifact, "timeline_integrity_report.v1"),
+  defp validate_artifact(issues, path, artifact, "timeline_integrity_report.v2"),
     do:
       OrbitalDynamics.Timeline.IntegrityReportSpec.Checks.validate(
         issues,
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         OrbitalDynamics.Timeline.model_limits()
       )
 
-  defp validate_artifact(issues, path, artifact, "timeline_dependency_impact_summary.v1"),
+  defp validate_artifact(issues, path, artifact, "timeline_dependency_impact_summary.v2"),
     do:
       OrbitalDynamics.Timeline.DependencyImpactSummarySpec.Checks.validate(
         issues,
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         OrbitalDynamics.Timeline.model_limits()
       )
 
-  defp validate_artifact(issues, path, artifact, "timeline_publication_summary.v1"),
+  defp validate_artifact(issues, path, artifact, "timeline_publication_summary.v2"),
     do:
       OrbitalDynamics.Timeline.PublicationSummarySpec.Checks.validate(
         issues,
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         artifact
       )
 
-  defp validate_artifact(issues, path, artifact, "timeline_activity_state.v1"),
+  defp validate_artifact(issues, path, artifact, "timeline_activity_state.v2"),
     do:
       OrbitalDynamics.Timeline.ActivityStateSpec.Checks.validate(
         issues,
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         OrbitalDynamics.Timeline.model_limits()
       )
 
-  defp validate_artifact(issues, path, artifact, "timeline_activity_lifecycle_state.v1"),
+  defp validate_artifact(issues, path, artifact, "timeline_activity_lifecycle_state.v2"),
     do:
       OrbitalDynamics.Timeline.ActivityLifecycleStateChecks.validate_lifecycle_state(
         issues,
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         OrbitalDynamics.Timeline.model_limits()
       )
 
-  defp validate_artifact(issues, path, artifact, "timeline_transition_application_report.v1"),
+  defp validate_artifact(issues, path, artifact, "timeline_transition_application_report.v2"),
     do:
       OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_timeline_transition_application_report(
         issues,
@@ -174,7 +174,7 @@ defmodule OrbitalDynamics.Contracts.TimelineArtifactValidation do
         artifact
       )
 
-  defp validate_artifact(issues, path, artifact, "timeline_transition_application_summary.v1"),
+  defp validate_artifact(issues, path, artifact, "timeline_transition_application_summary.v2"),
     do:
       OrbitalDynamics.Timeline.TransitionApplicationChecks.validate_timeline_transition_application_summary(
         issues,

@@ -1,6 +1,6 @@
 # Timeline Diff Report
 
-`OrbitalDynamics.timeline_diff_report/3` builds `timeline_diff_report.v1` rows
+`OrbitalDynamics.timeline_diff_report/3` builds `timeline_diff_report.v2` rows
 by comparing source and replacement activities by timeline identity. Rows carry
 stable diff IDs, added/removed/changed/unchanged status, source and replacement
 activity IDs, source/replacement spacecraft IDs, ground-station IDs, target IDs,
@@ -12,8 +12,8 @@ formalize the transition object fields including lifecycle category,
 transition category, and operator-review recommendation, and executable
 validation checks the same typed transition fields rather than treating
 transition objects as opaque maps, including after timeline-diff rows are lifted
-into operator-review and Cadence-import handoff rows. It also checks
-`timeline_diff_report.v1` report-level `model_limits` against
+into operator-review and scheduler-handoff handoff rows. It also checks
+`timeline_diff_report.v2` report-level `model_limits` against
 `OrbitalDynamics.Timeline.model_limits/0`. Dependency or exclusivity
 metadata changes are treated as reviewable changed fields and preserve source
 and replacement stable-ID arrays. Source and replacement dependency/exclusivity
@@ -21,7 +21,7 @@ integrity evidence from the same typed activity normalizer is also preserved:
 unchanged rows with dependency cycles or other timeline-integrity issues become
 `review_timeline_integrity` diff rows, and flattened
 `source_dependency_cycle_*` / `replacement_dependency_cycle_*` fields flow into
-operator-review and Cadence-import handoff rows. Command/contact execution
+operator-review and scheduler-handoff handoff rows. Command/contact execution
 evidence changes such as `contact_result`, `command_result`,
 `contact_success`, `command_success`, and feedback confidence factors are also
 reviewable timeline-diff fields, with source/replacement activity context
@@ -68,10 +68,10 @@ the rows and integer count-map values. Diff rows also carry deterministic
 `transition_decision` and `transition_decision_reason` fields, summarized by
 `transition_decision_counts`, so protected source activities, review-gated
 changes, record-only changes, and unchanged rows are explicit before
-operator-review or Cadence-import handoff. Executable validation also rejects
+operator-review or scheduler-handoff handoff. Executable validation also rejects
 duplicate timeline-diff row IDs,
 matching the stronger row-identity guarantees already used by operator-review
-and Cadence-import artifacts.
+and scheduler-handoff artifacts.
 Malformed source or replacement inputs missing a stable activity identity,
 carrying malformed activity IDs, or missing activity type are preserved as
 side-specific `review_invalid_activity_input` rows with original input evidence,
@@ -80,7 +80,7 @@ schema-stable synthetic review IDs, `invalid_source_activity_input_*` and
 review/import propagation as other timeline-diff rows.
 Timeline-diff review/import
 rows expose the concrete diff reason as `operator_action_reason`, matching the
-other Cadence-facing review surfaces that carry actionable review causes, and
+other scheduler-facing review surfaces that carry actionable review causes, and
 preserve transition-decision fields from the source diff row for adapter queues.
 The executable contract and exported JSON Schema apply the same stable-ID shape
 to nested source and replacement timeline

@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 
@@ -400,7 +400,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 
@@ -450,7 +450,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 
@@ -560,7 +560,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 
@@ -620,7 +620,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
              }
            } = List.first(report["rows"])
 
-    assert {:ok, %{"schema_contract" => "operational_timeline_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              OrbitalDynamics.Schema.validate_artifact(report)
   end
 

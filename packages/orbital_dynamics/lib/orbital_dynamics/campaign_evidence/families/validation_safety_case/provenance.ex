@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ValidationSafetyCase.Provena
       key: "validation_safety_case_summary",
       name: "validation_safety_case",
       replay: %{
-        contract: "validation_safety_case_summary.v1",
+        contract: "validation_safety_case_summary.v2",
         assumptions: ["safety_case_certification", "model_certification", :import_approval],
         steps: [
           {:copy, Enum.map(@counts, &{&1, :integer}) ++ Enum.map(@maps, &{&1, :map})},

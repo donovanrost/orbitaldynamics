@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
 
   test "candidate refresh source station reservation reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:station_reservation_review:001",
       "source_station_reservation_report" => %{
-        "schema_contract" => "station_reservation_report.v1",
+        "schema_contract" => "station_reservation_report.v2",
         "source" => "ops_calendar",
         "affected_contacts" => [
           %{
@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:station_reservation_review:001",
              "review_count" => 2,
              "station_reservation_review_count" => 2
@@ -102,24 +102,24 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                    "candidate_refresh.source_station_reservation_report.provider_calendar_contention_groups")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh station reservation summaries become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:station_reservation_summaries:001",
       "source_station_reservation_review_summary" =>
-        station_reservation_summary_fixture("station_reservation_review_summary_v1.json"),
+        station_reservation_summary_fixture("station_reservation_review_summary_v2.json"),
       "source_station_reservation_hold_summary" =>
-        station_reservation_summary_fixture("station_reservation_hold_summary_v1.json")
+        station_reservation_summary_fixture("station_reservation_hold_summary_v2.json")
     }
 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:station_reservation_summaries:001",
              "review_count" => 5,
              "station_reservation_review_count" => 5
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                "station_reservation_summary_model" =>
                  "artifact_only_station_reservation_review_summary",
                "station_reservation_summary_schema_contract" =>
-                 "station_reservation_review_summary.v1",
+                 "station_reservation_review_summary.v2",
                "source_station_reservation_summary" => %{
                  "reservation_review_status" => "review_required"
                }
@@ -188,13 +188,13 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                    "candidate_refresh.source_station_reservation_hold_summary.review_rows.provider_calendar_contention_groups")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh hold import-readiness summaries become station reservation review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:hold_import_readiness_review:001",
       "source_station_reservation_hold_import_readiness_summary" =>
         station_reservation_hold_import_readiness_summary()
@@ -203,7 +203,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:hold_import_readiness_review:001",
              "review_count" => 2,
              "station_reservation_review_count" => 2,
@@ -237,9 +237,9 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                "downlink" => ["dl_source_reserved"]
              },
              "station_reservation_hold_import_execution_boundary" =>
-               "artifact_only_no_provider_or_cadence_writes",
+               "artifact_only_no_provider_or_scheduler_writes",
              "station_reservation_hold_provider_write" => "not_performed_by_summary",
-             "station_reservation_hold_cadence_write" => "not_performed_by_summary",
+             "station_reservation_hold_scheduler_write" => "not_performed_by_summary",
              "station_reservation_hold_reservation_acceptance" => "not_performed_by_summary",
              "required_operator_action" => "review_station_reservation_overlap",
              "source_station_reservation_hold_import_readiness_summary" => %{
@@ -287,19 +287,19 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                    "candidate_refresh.source_station_reservation_hold_import_readiness_summary.import_readiness_rows.provider_calendar_contention_groups")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact station reservation reports become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_station_reservation_review:001",
       "result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "station_reservation_report" => %{
-            "schema_contract" => "station_reservation_report.v1",
+            "schema_contract" => "station_reservation_report.v2",
             "source" => "ops_calendar",
             "affected_contacts" => [
               %{
@@ -345,7 +345,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_station_reservation_review:001",
              "review_count" => 2,
              "station_reservation_review_count" => 2
@@ -396,17 +396,17 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                    "candidate_refresh.result_artifact[0].station_reservation_report.provider_calendar_contention_groups")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact hold import-readiness summaries become station reservation review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_hold_import_readiness_review:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_station_reservation_hold_import_readiness_summary" =>
             station_reservation_hold_import_readiness_summary()
         }
@@ -416,7 +416,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:wrapped_hold_import_readiness_review:001",
              "review_count" => 2,
              "station_reservation_review_count" => 2
@@ -431,7 +431,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              "station_reservation_hold_import_status" => "review_required_before_import",
              "station_reservation_hold_import_readiness_status" => "review_required",
              "station_reservation_hold_import_execution_boundary" =>
-               "artifact_only_no_provider_or_cadence_writes",
+               "artifact_only_no_provider_or_scheduler_writes",
              "source_station_reservation_hold_import_readiness_summary" => %{
                "reservation_hold_count" => 2,
                "import_readiness_status" => "review_required"
@@ -449,7 +449,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                "candidate_refresh.source_result_artifact[0].source_station_reservation_hold_import_readiness_summary.import_readiness_rows.provider_calendar_contention_groups",
              "provider_calendar_contention_reservation_ids" => ["reservation_missing"],
              "station_reservation_hold_provider_write" => "not_performed_by_summary",
-             "station_reservation_hold_cadence_write" => "not_performed_by_summary",
+             "station_reservation_hold_scheduler_write" => "not_performed_by_summary",
              "station_reservation_hold_reservation_acceptance" => "not_performed_by_summary",
              "required_operator_action" => "review_station_provider_contention"
            } =
@@ -459,21 +459,21 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                    "candidate_refresh.source_result_artifact[0].source_station_reservation_hold_import_readiness_summary.import_readiness_rows.provider_calendar_contention_groups")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
   test "candidate refresh result artifact station reservation summaries become operator review rows" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:wrapped_station_reservation_summaries:001",
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "source_station_reservation_review_summary" =>
-            station_reservation_summary_fixture("station_reservation_review_summary_v1.json"),
+            station_reservation_summary_fixture("station_reservation_review_summary_v2.json"),
           "station_reservation_hold_summary" =>
-            station_reservation_summary_fixture("station_reservation_hold_summary_v1.json")
+            station_reservation_summary_fixture("station_reservation_hold_summary_v2.json")
         }
       ]
     }
@@ -481,7 +481,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" =>
                "candidate_refresh:wrapped_station_reservation_summaries:001",
              "review_count" => 5,
@@ -495,7 +495,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              "station_reservation_id" => "reservation_expired",
              "source_station_reservation" => %{
                "source_station_reservation_summary" => %{
-                 "schema_contract" => "station_reservation_review_summary.v1"
+                 "schema_contract" => "station_reservation_review_summary.v2"
                }
              }
            } =
@@ -512,7 +512,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
              "station_reservation_hold_count" => 2,
              "source_station_reservation" => %{
                "source_station_reservation_summary" => %{
-                 "schema_contract" => "station_reservation_hold_summary.v1"
+                 "schema_contract" => "station_reservation_hold_summary.v2"
                }
              }
            } =
@@ -522,7 +522,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
                    "candidate_refresh.source_result_artifact[0].station_reservation_hold_summary.review_rows.provider_calendar_contention_groups")
              )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -540,7 +540,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
   defp station_reservation_hold_import_readiness_summary do
     %{
       "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-      "source_artifact_type" => "station_reservation_report.v1",
+      "source_artifact_type" => "station_reservation_report.v2",
       "source" => "station_calendar_report.reservation_evidence",
       "reservation_hold_count" => 2,
       "import_readiness_status" => "review_required",
@@ -613,9 +613,9 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRefreshStationReservationTest 
         }
       ],
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+        "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
         "provider_write" => "not_performed_by_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "reservation_acceptance" => "not_performed_by_summary"
       }
     }

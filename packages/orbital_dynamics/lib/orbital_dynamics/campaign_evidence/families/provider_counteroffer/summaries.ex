@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Summari
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Aggregate
 
-  # provider_counteroffer_report.v1 reports rebuilt from artifact-only provider
+  # provider_counteroffer_report.v2 reports rebuilt from artifact-only provider
   # counteroffer review, import readiness and plan impact summaries. Counts come
   # from the summary's rows, falling back to the summary's own counts.
 
@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Summari
 
   defp report(:import_readiness, summary, rows) do
     %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "model" => "preserved_provider_counteroffer_import_readiness_summary",
       "source" => Map.get(summary, "source"),
       "source_summary_model" => Map.get(summary, "model"),
@@ -142,7 +142,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.ProviderCounteroffer.Summari
 
   defp base_fields(summary, rows, model) do
     %{
-      "schema_contract" => "provider_counteroffer_report.v1",
+      "schema_contract" => "provider_counteroffer_report.v2",
       "model" => model,
       "source" => Map.get(summary, "source"),
       "source_summary_model" => Map.get(summary, "model"),

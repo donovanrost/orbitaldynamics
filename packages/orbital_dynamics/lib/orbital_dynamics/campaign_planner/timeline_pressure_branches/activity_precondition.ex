@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.TimelinePressureBranches.ActivityPreco
           "timeline_mutation" => "not_performed_by_strategy_branch",
           "operator_authority" => "not_granted_by_strategy_branch",
           "resource_authority" => "not_reserved_by_strategy_branch",
-          "cadence_import" => "not_performed_by_strategy_branch",
+          "scheduler_handoff" => "not_performed_by_strategy_branch",
           "command_execution" => "not_performed_by_strategy_branch"
         }
       }

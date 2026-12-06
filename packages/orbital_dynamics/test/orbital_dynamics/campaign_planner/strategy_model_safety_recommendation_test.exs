@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelSafetyRecommendationTest 
                  &1["required_operator_action"] == "review_blocked_model_acceptance")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -143,7 +143,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelSafetyRecommendationTest 
                  &1["model_status"] == "review_required")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 
@@ -246,7 +246,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelSafetyRecommendationTest 
                  &1["required_operator_action"] == "review_blocked_validation_safety_case")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyModelSafetyRecommendationTest 
                  &1["evidence_status"] == "review_required")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 end

@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
     only: [result_set: 1]
 
   def candidate_refresh_resource_projection_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_resource_projection_fixture())
   end
 
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_resource_projection_report do
     %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "spacecraft_id" => "leo_1",
@@ -87,7 +87,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
   end
 
   def candidate_refresh_quality_gate_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_quality_gate_fixture())
   end
 
@@ -129,7 +129,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
   end
 
   def candidate_refresh_quality_gate_unavailable_resource_selection_challenge_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(
       candidate_refresh_quality_gate_unavailable_resource_selection_challenge_fixture()
     )
@@ -200,13 +200,13 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
     QualityGateFixtures.operational_quality_gate_unavailable_resource_summary_fixture()
     |> Map.merge(%{
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "source_artifact_id" => "quality-gate-selection-challenge",
       "source_quality_gate_report_id" =>
-        "quality_gate:contact_allocation_report.v1:quality-gate-selection-challenge",
+        "quality_gate:contact_allocation_report.v2:quality-gate-selection-challenge",
       "source_readiness_report_id" =>
-        "operational_readiness:contact_allocation_report.v1:quality-gate-selection-challenge",
+        "operational_readiness:contact_allocation_report.v2:quality-gate-selection-challenge",
       "resource_blocking_dimension_counts" => %{"antenna" => 1},
       "blocked_contact_ids_by_blocking_dimension" => %{
         "antenna" => blocked_contact_ids
@@ -224,12 +224,12 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
   end
 
   def candidate_refresh_operational_readiness_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_operational_readiness_fixture())
   end
 
   def candidate_refresh_candidate_scoped_readiness_selection_challenge_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(
       candidate_refresh_candidate_scoped_readiness_selection_challenge_fixture()
     )
@@ -306,10 +306,10 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_candidate_scoped_readiness_selection_challenge_report(candidate_id) do
     %{
-      "schema_contract" => "cadence_import_manifest.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
       "model" => "candidate_scoped_readiness_selection_challenge_manifest",
       "manifest_id" => "manifest:#{candidate_id}",
-      "source_artifact_type" => "planned_activity.v1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => candidate_id,
       "model_limits" => ["adapter_handoff_only"],
       "rows" => [
@@ -317,8 +317,8 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
           "id" => "import:#{candidate_id}",
           "rank" => 1,
           "import_action" => "review_candidate_activity",
-          "import_status" => "blocked_missing_cadence_import",
-          "cadence_import_status" => "invalid"
+          "import_status" => "blocked_missing_scheduler_handoff",
+          "scheduler_handoff_status" => "invalid"
         }
       ]
     }
@@ -329,7 +329,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
   end
 
   def candidate_refresh_candidate_scoped_quality_gate_selection_challenge_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(
       candidate_refresh_candidate_scoped_quality_gate_selection_challenge_fixture()
     )
@@ -383,10 +383,10 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
 
   def candidate_refresh_candidate_scoped_quality_gate_selection_challenge_report(candidate_id) do
     %{
-      "schema_contract" => "cadence_import_manifest.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
       "model" => "candidate_scoped_quality_gate_selection_challenge_manifest",
       "manifest_id" => "manifest:#{candidate_id}",
-      "source_artifact_type" => "planned_activity.v1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => candidate_id,
       "model_limits" => ["adapter_handoff_only"],
       "rows" => [
@@ -394,8 +394,8 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
           "id" => "import:#{candidate_id}",
           "rank" => 1,
           "import_action" => "review_candidate_activity",
-          "import_status" => "blocked_missing_cadence_import",
-          "cadence_import_status" => "invalid"
+          "import_status" => "blocked_missing_scheduler_handoff",
+          "scheduler_handoff_status" => "invalid"
         }
       ]
     }
@@ -406,7 +406,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
   end
 
   def candidate_refresh_operational_readiness_selection_challenge_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(
       candidate_refresh_operational_readiness_selection_challenge_fixture()
     )
@@ -475,7 +475,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures do
     operational_readiness_resource_pressure_fixture()
     |> Map.put(
       "report_id",
-      "operational_readiness:resource_projection_report.v1:readiness-selection-challenge"
+      "operational_readiness:resource_projection_report.v2:readiness-selection-challenge"
     )
     |> Map.put("source_artifact_id", "readiness-selection-challenge")
     |> put_in(

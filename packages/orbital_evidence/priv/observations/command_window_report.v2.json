@@ -1,0 +1,78 @@
+{
+  "contract": "command_window_report.v2",
+  "observations": {
+    "approval_status_counts": {
+      "count_rows_by_value": ["$rows","approval_status"]
+    },
+    "scheduler_handoff_status_counts": {
+      "count_rows_by_value": ["$rows","scheduler_handoff_status"]
+    },
+    "command_count": "command_count",
+    "execution_boundary": "assumptions.boundary",
+    "health_check_count": "health_check_count",
+    "locked_window_count": {
+      "pred_count": [
+        "$rows",
+        {
+          "lit": {
+            "eq": ["locked",true]
+          }
+        }
+      ]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "required_operator_action_counts": {
+      "count_rows_by_value": ["$rows","required_operator_action"]
+    },
+    "review_required_count": "review_required_count",
+    "row_count": {
+      "length": ["$rows"]
+    },
+    "row_derived_approval_status_counts": {
+      "count_rows_by_value": ["$rows","approval_status"]
+    },
+    "row_derived_scheduler_handoff_status_counts": {
+      "count_rows_by_value": ["$rows","scheduler_handoff_status"]
+    },
+    "row_derived_required_operator_action_counts": {
+      "count_rows_by_value": ["$rows","required_operator_action"]
+    },
+    "row_derived_window_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","required_operator_action","id"]
+        }
+      ]
+    },
+    "row_derived_window_type_counts": {
+      "count_rows_by_value": ["$rows","window_type"]
+    },
+    "schema_contract": "schema_contract",
+    "source": "source",
+    "source_window_lineage_count": "source_window_lineage_count",
+    "tracking_count": "tracking_count",
+    "uplink_count": "uplink_count",
+    "window_count": "window_count",
+    "window_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$rows","required_operator_action","id"]
+        }
+      ]
+    },
+    "window_type_counts": {
+      "count_rows_by_value": ["$rows","window_type"]
+    }
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","rows"]
+      },
+      "name": "rows"
+    }
+  ]
+}

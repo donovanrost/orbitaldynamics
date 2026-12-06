@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
     |> require_nested(
       "$.strategy_metadata",
       Map.get(artifact, "strategy_metadata", %{}),
-      ["strategy_id", "branch_count", "baseline_branch_id", "cadence_integration"]
+      ["strategy_id", "branch_count", "baseline_branch_id", "scheduler_handoff_integration"]
     )
     |> validate_stable_ids(
       "$.strategy_metadata",
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Contracts.CampaignStrategyContracts do
 
     [
       {"operator_review_package", "$.operator_review_package"},
-      {"cadence_import_manifest", "$.cadence_import_manifest"},
+      {"scheduler_handoff_manifest", "$.scheduler_handoff_manifest"},
       {"branch_comparison_report", "$.branch_comparison_report"}
     ]
     |> Enum.reduce({issues, artifact}, fn {field, path}, {acc, current_artifact} ->

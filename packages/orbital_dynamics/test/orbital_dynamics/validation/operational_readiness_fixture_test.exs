@@ -21,14 +21,14 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
   test "verifies curated operator review package reference fixtures" do
     assert {:ok, fixture} =
-             Evidence.reference_fixture("fixture.artifact.operator_review_package.v1")
+             Evidence.reference_fixture("fixture.artifact.operator_review_package.v2")
 
-    assert fixture["model_id"] == "artifact.operator_review_package.v1"
+    assert fixture["model_id"] == "artifact.operator_review_package.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     assert {:ok, report} =
              Evidence.verify_reference_fixture(
-               "fixture.artifact.operator_review_package.v1",
+               "fixture.artifact.operator_review_package.v2",
                operator_review_package_fixture_observations()
              )
 
@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:ok, stale_row_derived_report} =
              Evidence.verify_reference_fixture(
-               "fixture.artifact.operator_review_package.v1",
+               "fixture.artifact.operator_review_package.v2",
                stale_row_derived_observations
              )
 
@@ -56,14 +56,14 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(package,
-               schema_contract: "operator_review_package.v1"
+               schema_contract: "operator_review_package.v2"
              )
 
     stale_review_count = Map.put(package, "review_count", 7)
 
     assert {:error, stale_review_count_report} =
              Schema.validate_artifact(stale_review_count,
-               schema_contract: "operator_review_package.v1"
+               schema_contract: "operator_review_package.v2"
              )
 
     assert Enum.any?(
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_review_type_counts_report} =
              Schema.validate_artifact(stale_review_type_counts,
-               schema_contract: "operator_review_package.v1"
+               schema_contract: "operator_review_package.v2"
              )
 
     assert Enum.any?(
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_review_queue_counts_report} =
              Schema.validate_artifact(stale_review_queue_counts,
-               schema_contract: "operator_review_package.v1"
+               schema_contract: "operator_review_package.v2"
              )
 
     assert Enum.any?(
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_required_operator_action_counts_report} =
              Schema.validate_artifact(stale_required_operator_action_counts,
-               schema_contract: "operator_review_package.v1"
+               schema_contract: "operator_review_package.v2"
              )
 
     assert Enum.any?(
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "operator_review_package.v1"
+               schema_contract: "operator_review_package.v2"
              )
 
     assert Enum.any?(
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_assumption_boundary_report} =
              Schema.validate_artifact(stale_assumption_boundary,
-               schema_contract: "operator_review_package.v1"
+               schema_contract: "operator_review_package.v2"
              )
 
     assert Enum.any?(
@@ -138,16 +138,16 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
   test "verifies curated operational readiness report reference fixtures" do
     assert {:ok, fixture} =
-             Evidence.reference_fixture("fixture.artifact.operational_readiness_report.v1")
+             Evidence.reference_fixture("fixture.artifact.operational_readiness_report.v2")
 
-    assert fixture["model_id"] == "artifact.operational_readiness_report.v1"
+    assert fixture["model_id"] == "artifact.operational_readiness_report.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_readiness_report_fixture()
 
     assert {:ok, verification} =
              Evidence.verify_reference_fixture(
-               "fixture.artifact.operational_readiness_report.v1",
+               "fixture.artifact.operational_readiness_report.v2",
                operational_readiness_report_fixture_observations()
              )
 
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert observations["row_derived_ready_for_import_count"] == 1
     assert observations["row_derived_import_status_counts"] == %{"ready_for_import" => 1}
-    assert observations["row_derived_cadence_import_status_counts"] == %{"present" => 1}
+    assert observations["row_derived_scheduler_handoff_status_counts"] == %{"present" => 1}
 
     stale_row_derived_observations =
       operational_readiness_report_fixture_observations()
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:ok, stale_row_derived_verification} =
              Evidence.verify_reference_fixture(
-               "fixture.artifact.operational_readiness_report.v1",
+               "fixture.artifact.operational_readiness_report.v2",
                stale_row_derived_observations
              )
 
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:ok, stale_import_status_verification} =
              Evidence.verify_reference_fixture(
-               "fixture.artifact.operational_readiness_report.v1",
+               "fixture.artifact.operational_readiness_report.v2",
                stale_import_status_observations
              )
 
@@ -198,14 +198,14 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     stale_model = Map.put(report, "model", "stale_operational_readiness_model")
 
     assert {:error, stale_model_report} =
              Schema.validate_artifact(stale_model,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -219,7 +219,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_import_classification_report} =
              Schema.validate_artifact(stale_import_classification,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -231,7 +231,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_readiness_level_report} =
              Schema.validate_artifact(stale_readiness_level,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -243,7 +243,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_gate_count_report} =
              Schema.validate_artifact(stale_gate_count,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -255,7 +255,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_passed_gate_count_report} =
              Schema.validate_artifact(stale_passed_gate_count,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -267,7 +267,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_evidence_count_report} =
              Schema.validate_artifact(stale_evidence_count,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -279,7 +279,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_evidence_map_report} =
              Schema.validate_artifact(stale_evidence_map,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -292,7 +292,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_model_limits_report} =
              Schema.validate_artifact(stale_model_limits,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -309,7 +309,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:error, stale_assumptions_report} =
              Schema.validate_artifact(stale_assumptions,
-               schema_contract: "operational_readiness_report.v1"
+               schema_contract: "operational_readiness_report.v2"
              )
 
     assert Enum.any?(
@@ -319,11 +319,11 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
   end
 
   test "verifies curated operational execution boundary summary reference fixtures" do
-    fixture_id = "fixture.artifact.operational_execution_boundary_summary.v1"
+    fixture_id = "fixture.artifact.operational_execution_boundary_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.operational_execution_boundary_summary.v1"
+    assert fixture["model_id"] == "artifact.operational_execution_boundary_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_execution_boundary_summary_fixture()
@@ -338,15 +338,15 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["import_eligible"] == true
     assert observations["handoff_only"] == true
     assert observations["execution_allowed"] == false
-    assert observations["cadence_write_allowed"] == false
+    assert observations["scheduler_write_allowed"] == false
     assert observations["operator_authority_granted"] == false
     assert observations["execution_boundary"] == "adapter_handoff_only"
 
     assert observations["assumption_execution_boundary"] ==
-             "artifact_only_no_cadence_write_no_command_execution"
+             "artifact_only_no_scheduler_write_no_command_execution"
 
     assert observations["operator_authority"] == "not_granted_by_execution_boundary_summary"
-    assert observations["cadence_write"] == "not_performed_by_summary"
+    assert observations["scheduler_write"] == "not_performed_by_summary"
     assert observations["command_execution"] == "not_performed_by_summary"
     assert observations["operational_mode_gate_id"] == "operational_mode"
     assert observations["operational_mode_gate_status"] == "passed"
@@ -392,16 +392,16 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_execution_boundary_summary.v1"
+               schema_contract: "operational_execution_boundary_summary.v2"
              )
   end
 
   test "verifies curated operational import eligibility summary reference fixtures" do
-    fixture_id = "fixture.artifact.operational_import_eligibility_summary.v1"
+    fixture_id = "fixture.artifact.operational_import_eligibility_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.operational_import_eligibility_summary.v1"
+    assert fixture["model_id"] == "artifact.operational_import_eligibility_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_import_eligibility_summary_fixture()
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["gate_count"] == 5
     assert observations["passed_gate_count"] == 5
     assert observations["row_derived_non_passed_gate_count"] == 0
-    assert observations["execution_boundary"] == "artifact_only_no_cadence_write"
+    assert observations["execution_boundary"] == "artifact_only_no_scheduler_write"
     assert observations["operator_authority"] == "not_granted_by_summary"
 
     stale_eligible_observations = Map.put(observations, "import_eligible", false)
@@ -448,7 +448,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
            )
 
     stale_boundary_observations =
-      Map.put(observations, "execution_boundary", "cadence_write_ready")
+      Map.put(observations, "execution_boundary", "scheduler_write_ready")
 
     assert {:ok, stale_boundary_verification} =
              Evidence.verify_reference_fixture(fixture_id, stale_boundary_observations)
@@ -462,16 +462,16 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_import_eligibility_summary.v1"
+               schema_contract: "operational_import_eligibility_summary.v2"
              )
   end
 
   test "verifies curated operational readiness gate summary reference fixtures" do
-    fixture_id = "fixture.artifact.operational_readiness_gate_summary.v1"
+    fixture_id = "fixture.artifact.operational_readiness_gate_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.operational_readiness_gate_summary.v1"
+    assert fixture["model_id"] == "artifact.operational_readiness_gate_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = operational_readiness_gate_summary_fixture()
@@ -492,18 +492,18 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
     assert observations["row_derived_gate_ids_by_status"] == %{
              "passed" => [
                "adapter_boundary",
-               "cadence_import",
                "operational_mode",
                "operator_review",
+               "scheduler_handoff",
                "source_contract"
              ]
            }
 
     assert observations["passed_gate_keys"] ==
-             "source_contract|operational_mode|adapter_boundary|operator_review|cadence_import"
+             "source_contract|operational_mode|adapter_boundary|operator_review|scheduler_handoff"
 
     assert observations["non_passed_gate_keys"] == ""
-    assert observations["execution_boundary"] == "artifact_only_no_cadence_write"
+    assert observations["execution_boundary"] == "artifact_only_no_scheduler_write"
     assert observations["operator_authority"] == "not_granted_by_summary"
 
     stale_status_observations =
@@ -547,7 +547,7 @@ defmodule OrbitalDynamics.Validation.OperationalReadinessFixtureTest do
 
     assert {:ok, _schema_report} =
              Schema.validate_artifact(report,
-               schema_contract: "operational_readiness_gate_summary.v1"
+               schema_contract: "operational_readiness_gate_summary.v2"
              )
   end
 end

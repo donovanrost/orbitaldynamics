@@ -33,17 +33,17 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
 
     assert output =~ "OrbitalDynamics campaign run"
     assert output =~ "type: repair"
-    assert output =~ "contract: campaign_repair.v2"
+    assert output =~ "contract: campaign_repair.v3"
     assert output =~ "status: pass"
 
     artifact = output_path |> File.read!() |> :json.decode()
 
-    assert artifact["schema_version"] == 2
+    assert artifact["schema_version"] == 3
 
     assert artifact["source_plan_id"] ==
              "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z"
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -73,15 +73,15 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
 
     assert output =~ "OrbitalDynamics campaign run"
     assert output =~ "type: strategy"
-    assert output =~ "contract: campaign_strategy.v3"
+    assert output =~ "contract: campaign_strategy.v4"
     assert output =~ "status: pass"
 
     artifact = output_path |> File.read!() |> :json.decode()
 
-    assert artifact["schema_version"] == 3
+    assert artifact["schema_version"] == 4
     assert Enum.any?(artifact["branches"], &(&1["branch_id"] == "operator_station_outage"))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -116,7 +116,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
              "request" => "studies/leo_constellation_campaign_repair_v2.json",
              "output" => ^output_path,
              "artifact_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "schema_contract" => "campaign_repair.v2",
+             "schema_contract" => "campaign_repair.v3",
              "status" => "pass",
              "warning_count" => 0
            } = output |> String.trim() |> :json.decode()

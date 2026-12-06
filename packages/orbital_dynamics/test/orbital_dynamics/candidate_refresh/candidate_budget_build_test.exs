@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
 
     assert observe["score_terms"]["target_value"] == 120.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
 
     assert "candidate refresh budget dropped candidate activities" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -76,7 +76,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
              "max_candidate_activities" => 2
            } = artifact["refresh_budget_report"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -108,7 +108,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
 
     refute "candidate refresh budget policy is invalid" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -155,7 +155,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
     assert artifact["candidate_diff_report"]["invalidated_candidates"] ==
              artifact["invalidated_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
 
     assert "candidate refresh budget dropped candidate activities" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -223,7 +223,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
     assert [%{"id" => "leo_1_observe_target_a_1"}] =
              artifact["candidate_diff_report"]["new_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -273,7 +273,7 @@ defmodule OrbitalDynamics.CandidateRefresh.CandidateBudgetBuildTest do
     assert artifact["candidate_diff_report"]["invalidated_candidates"] ==
              artifact["invalidated_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

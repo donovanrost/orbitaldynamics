@@ -347,7 +347,7 @@ defmodule OrbitalDynamics.Constraints.CampaignLocalTest do
 
   defp resource_projection_report do
     %{
-      "schema_contract" => "resource_projection_report.v1",
+      "schema_contract" => "resource_projection_report.v2",
       "projected_resources" => [
         %{
           "scenario_id" => "leo_1",

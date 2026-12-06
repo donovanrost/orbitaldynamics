@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema, Timeline}
 
   test "timeline activity precondition summaries become operator review rows" do
     activity = %{
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
     assert OrbitalDynamics.operator_review_package(Map.delete(atom_key_summary, :schema_contract)) ==
              package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source =
@@ -142,12 +142,12 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
     invalid_summary = Timeline.activity_precondition_summary(%{id: :bad_missing_type})
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:precondition_handoff",
       "source_timeline_activity_precondition_summary" => [summary],
       "source_result_artifact" => [
         %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "timeline_activity_precondition_summary" => invalid_summary
         }
       ]
@@ -156,7 +156,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
     package = OperatorReview.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "candidate_refresh:precondition_handoff",
              "review_count" => 2,
              "timeline_activity_precondition_review_count" => 2,
@@ -187,7 +187,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
              }
            ] = package["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 
@@ -206,7 +206,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
       })
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:accepted_precondition_handoff",
       "accepted_planning_state" => %{
         "source_timeline_activity_precondition_summary" => summary
@@ -214,10 +214,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:accepted_precondition_handoff",
              "review_count" => 1,
              "timeline_activity_precondition_review_count" => 1,
@@ -268,10 +268,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
       })
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "refresh:mission_precondition_handoff",
       "mission_state" => %{
         "timeline_activity_precondition_summary" => summary
@@ -295,10 +295,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "source_artifact_id" => "refresh:mission_precondition_handoff",
              "review_count" => 1,
              "timeline_activity_precondition_review_count" => 1
@@ -343,10 +343,10 @@ defmodule OrbitalDynamics.OperatorReview.TimelineActivityPreconditionTest do
              }
            ] = import["rows"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 end

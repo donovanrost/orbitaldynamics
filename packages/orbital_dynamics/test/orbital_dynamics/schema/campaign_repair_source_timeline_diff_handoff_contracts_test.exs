@@ -9,7 +9,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
   @repair_source_timeline_diff "campaign_repair.source_timeline_diff_report.rows"
 
   setup_all do
-    source_report = read_json!("study_results/timeline_diff_report_v1.json")
+    source_report = read_json!("study_results/timeline_diff_report_v2.json")
 
     candidate_refresh =
       "study_results/candidate_refresh_v1.json"
@@ -28,7 +28,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
   end
 
   test "validates Repair source timeline-diff handoffs in producer order", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {"timeline:cmd_added", "added"},
@@ -45,15 +45,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&(row_source(&1) == @repair_source_timeline_diff))
              |> Enum.map(&{&1["timeline_id"], &1["diff_status"]})
   end
 
   test "keeps additive source timeline-diff handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -65,7 +65,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if row_source(row) == @repair_source_timeline_diff do
             row
@@ -77,7 +77,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source timeline-diff handoff drift", %{repair: repair} do
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
     cadence_count_drift =
       put_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
         "source_timeline_diff_report.rows"
       )
 
@@ -114,7 +114,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_timeline_diff", "rank"], 99)
@@ -126,14 +126,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source_timeline_diff", review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_timeline_diff",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_timeline_diff",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_timeline_diff",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_timeline_diff",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -152,7 +152,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineDiffHandoffContract
 
   defp timeline_diff_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "timeline_diff_review" and
           row_source(&1) == @repair_source_timeline_diff)
     )

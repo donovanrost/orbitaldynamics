@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
     assert OrbitalDynamics.operator_review_package(report) == package
 
     assert %{
-             "source_artifact_type" => "candidate_rejection_report.v1",
+             "source_artifact_type" => "candidate_rejection_report.v2",
              "source_artifact_id" => "candidate_refresh",
              "review_count" => 1,
              "candidate_rejection_review_count" => 1,
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.OperatorReview.CandidateRejectionTest do
     assert "contact_too_short" in row["candidate_rejection_reasons"]
     assert "station_reserved" in row["candidate_rejection_reasons"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
 
     invalid_source_evidence =

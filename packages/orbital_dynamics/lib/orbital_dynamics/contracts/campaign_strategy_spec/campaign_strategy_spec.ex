@@ -2,21 +2,21 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "campaign_strategy.v3",
+    contract: "campaign_strategy.v4",
     family: "campaign_strategy",
-    version: 3,
+    version: 4,
     nested_contracts: [
-      "strategy_branch.v1",
-      "strategy_recommendation.v1",
+      "strategy_branch.v2",
+      "strategy_recommendation.v2",
       "branch_comparison_report.v1",
       "ranking_comparison_report.v1",
       "score_term_report.v1",
       "objective_tradeoff_report.v1",
       "pareto_frontier_report.v1",
-      "approval_requirement.v1",
+      "approval_requirement.v2",
       "authority_context.v1",
-      "operator_review_package.v1",
-      "cadence_import_manifest.v1"
+      "operator_review_package.v2",
+      "scheduler_handoff_manifest.v2"
     ]
 
   schema_version_field()
@@ -535,8 +535,8 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec do
     field :model_limits, list_of(:string), required: true
   end
 
-  field :cadence_import_manifest,
-        nested(OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.CadenceImportManifest)
+  field :scheduler_handoff_manifest,
+        nested(OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SchedulerHandoffManifest)
 
   # Transitional bridge (SPEC_GUIDE, "Bridging"): cross-field and replay checks stay in the
   # hand-written validator; primitive field checks are derived above and run first.

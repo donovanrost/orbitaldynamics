@@ -34,34 +34,34 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   - planning-grade resource projection margin constraints: `min_projected_storage_margin`, `min_projected_downlink_margin`, `min_projected_power_margin`;
   - aggregate fixed-rate link-capacity constraints: `min_selected_capacity_utilization_fraction`, `max_selected_downlink_shortfall_mb`, `min_actual_completion_fraction`.
 - These accept legacy scalar or boolean values plus `{value, severity}`, `{threshold, severity}`, or `{enabled, severity}` maps, so local violations can route as warning rows with:
-  - spacecraft/resource-pressure context preserved from `resource_projection_report.v1`;
-  - link-capacity context preserved from `link_capacity_report.v1`.
+  - spacecraft/resource-pressure context preserved from `resource_projection_report.v2`;
+  - link-capacity context preserved from `link_capacity_report.v2`.
 
 ### Review and import routing
 
-- Failed and warning constraint-report rows normalize into `constraint_review` operator-review rows and typed `review_constraint` Cadence import gates, while passing rows stay out of the review queue.
+- Failed and warning constraint-report rows normalize into `constraint_review` operator-review rows and typed `review_constraint` scheduler handoff gates, while passing rows stay out of the review queue.
 
 ### Score-term reports
 
 - V1 campaign artifacts emit `score_term_report.v1` rows that flatten ranked timeline score terms into reusable schema-validated score-term rows, and now lift embedded score-term and objective-tradeoff rows into `score_term_review`, `objective_tradeoff_review`, `review_score_term`, and `review_objective_tradeoff` queues with campaign-source provenance, with executable `model_limits` validation against `CampaignPlanner.score_report_model_limits/0`.
-- `campaign_plan.v1` declares both `score_term_report.v1` and
+- `campaign_plan.v2` declares both `score_term_report.v1` and
   `objective_tradeoff_report.v1` as optional direct nested contracts, so schema
   consumers can discover the same explainability reports enforced at runtime.
 - V2 repair artifacts emit the same `score_term_report.v1` and `objective_tradeoff_report.v1` contracts over repaired activity score, churn, and schedule-move terms.
-- V3 strategy artifacts now emit branch-level `score_term_report.v1` rows for expected score, mission value, resource, feedback, risk, approval-load, and schedule-stability terms, carrying `branch_id` through operator-review and Cadence-import handoff, plus `objective_tradeoff_report.v1` rows that compare branch scores against the recommended branch while preserving the same branch ID and score-term map.
-- Standalone score-term and objective-tradeoff reports normalize into `score_term_review` and `objective_tradeoff_review` operator-review rows plus typed `review_score_term` and `review_objective_tradeoff` Cadence import gates, while preserving source scoring rows.
+- V3 strategy artifacts now emit branch-level `score_term_report.v1` rows for expected score, mission value, resource, feedback, risk, approval-load, and schedule-stability terms, carrying `branch_id` through operator-review and scheduler-handoff handoff, plus `objective_tradeoff_report.v1` rows that compare branch scores against the recommended branch while preserving the same branch ID and score-term map.
+- Standalone score-term and objective-tradeoff reports normalize into `score_term_review` and `objective_tradeoff_review` operator-review rows plus typed `review_score_term` and `review_objective_tradeoff` scheduler handoff gates, while preserving source scoring rows.
 - Derived score-term pressure recommendation rows preserve source-exact risk,
   objective, target, scenario, branch, and ground-station routing plus the
   latency-objective flag and collection, product, payload, and instrument
   identity; start/end bounds; contact and downlink demand; and maximum/planned
   latency. Observation demand, priority, and target geometry remain source exact
   alongside source activity, score-term key/value/map, and timeline score across
-  operator review, direct Cadence import, and review-derived import copies.
+  operator review, direct scheduler handoff, and review-derived import copies.
   Demand/completion sources, feedback source/scope, trust boundary, and
   derivation reasons preserve the scoring lineage. Missing or stale derived
   routing, timing, demand, geometry, score state, or provenance is rejected while
   paired legacy omission remains compatible; the evidence cannot approve an
-  import, write to Cadence, or execute a schedule.
+  import, write to the scheduler, or execute a schedule.
 
 ### Objective-tradeoff reports
 
@@ -70,13 +70,13 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   risk, objective, target, scenario, branch, and station routing plus the
   latency-objective flag and collection, product, payload, and instrument
   identities, timing, contact/downlink demand, and latency limits across
-  operator review, direct Cadence import, and review-derived import copies.
+  operator review, direct scheduler handoff, and review-derived import copies.
   Source activity IDs, score, delta-from-selected, and numeric score-term maps
   remain exact as well, together with observation commitments, priority, and
   target geometry. Feedback source/scope, trust boundary, and derivation
   reasons remain exact provenance. Missing or stale derived evidence is
   rejected while paired legacy omission remains compatible; the evidence
-  cannot approve an import, write to Cadence, or execute a schedule.
+  cannot approve an import, write to the scheduler, or execute a schedule.
 
 ### Objective-satisfaction reports
 
@@ -87,7 +87,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
 - Derived objective-satisfaction pressure recommendation rows preserve
   source-exact risk type plus objective identity, type, status, and source
   status plus target, scenario, spacecraft, and branch routing across operator
-  review, direct Cadence import, and review-derived import copies. Collection,
+  review, direct scheduler handoff, and review-derived import copies. Collection,
   product, payload, and instrument identities remain exact as well, together
   with start/end timing, required/planned observation counts, priority, and
   latitude/longitude/minimum-elevation geometry. Observation-success factor,
@@ -100,16 +100,16 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   coverage objective remain exact for target evidence. Missing or stale derived
   identity/status/timing/demand/geometry/quality/provenance/constraint context is
   rejected while paired legacy omission remains compatible; the evidence cannot
-  approve an import, write to Cadence, or execute a schedule.
+  approve an import, write to the scheduler, or execute a schedule.
 - `objective_satisfaction_report.v1` rows summarize target coverage, downlink completion, and per-target commitment status from selected activities, with:
   - downlink-completion rows aggregating multiple scoped station/scenario/time/data-volume objectives instead of reporting only the first objective;
   - contact-count plus data-volume requirements treated as conjunctive when both are declared.
-- Partial, unmet, candidate-available, and no-candidate-window objective rows normalize into `objective_satisfaction_review` rows and typed `review_objective_satisfaction` Cadence import gates, while satisfied rows stay out of the review queue.
+- Partial, unmet, candidate-available, and no-candidate-window objective rows normalize into `objective_satisfaction_review` rows and typed `review_objective_satisfaction` scheduler handoff gates, while satisfied rows stay out of the review queue.
 - The report exposes schema-visible `model_limits` for its selected planned-activity summary boundary, with executable validation against `CampaignPlanner.objective_satisfaction_model_limits/0`.
 
 ### Strategy recommendations (V3)
 
-- V3 embedded and standalone `strategy_recommendation.v1` artifacts now expose schema-visible `status` plus deterministic tradeoff deltas for coverage, revisit, latency, downlink completion, fuel preservation, asset balance, resource score, feedback adjustment, risk, approval load, and schedule stability, alongside expected score and mission value.
+- V3 embedded and standalone `strategy_recommendation.v2` artifacts now expose schema-visible `status` plus deterministic tradeoff deltas for coverage, revisit, latency, downlink completion, fuel preservation, asset balance, resource score, feedback adjustment, risk, approval load, and schedule stability, alongside expected score and mission value.
 - Selected recommendation explanation rows now mirror the branch-local objective-satisfaction evidence for priority commitments, downlink completion, coverage, revisit, and collection latency, including stable target ID lists and deterministic count/ratio fields.
 - Executable validation now checks strategy-recommendation tradeoff, risk, approval, and explanation row contents, including stable IDs, numeric-or-boolean risk values, and the repaired link-capacity shortfall fields.
 - Branch-level `risk_indicators` are now validated against the same typed risk-row contract before recommendation selection.
@@ -185,7 +185,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   - V1/V2/V3 score-term rows;
   - V2/V3 objective tradeoff rows;
   - V3 recommendation tradeoffs over the main strategic score dimensions.
-- Cadence import rows that preserve top-level `source_objective_satisfaction`, `source_objective_tradeoff`, `source_score_term`, `source_constraint_row`, or communications/resource source pressure rows replay the same branch pressure without nested review rows.
+- scheduler handoff rows that preserve top-level `source_objective_satisfaction`, `source_objective_tradeoff`, `source_score_term`, `source_constraint_row`, or communications/resource source pressure rows replay the same branch pressure without nested review rows.
 - **Caveat** — score-term records are still not shared across every workflow.
 - **Caveat** — local-search score terms are inspectable in the returned search
   result but are not a schema-versioned artifact or planner scoring policy.

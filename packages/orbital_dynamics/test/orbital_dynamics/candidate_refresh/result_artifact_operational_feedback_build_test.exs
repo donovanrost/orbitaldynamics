@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
         candidate_refresh:
           refresh_request()
           |> Map.put("source_result_artifact", %{
-            "schema_contract" => "result_artifact.v1",
+            "schema_contract" => "result_artifact.v2",
             "provenance" => %{"trust_boundary" => "cadence_result_archive"},
             "timeline_diff_report" => diff_report
           }),
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
     assert get_in(artifact, ["operational_feedback", "trust_boundary"]) ==
              "cadence_result_archive"
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -110,7 +110,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
     assert context_objective_id == objective_id
     assert String.starts_with?(objective_id, "timeline_diff:target_revisit:target_a:")
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
         candidate_refresh:
           refresh_request()
           |> Map.put("source_result_artifact", %{
-            "schema_contract" => "result_artifact.v1",
+            "schema_contract" => "result_artifact.v2",
             "provenance" => %{"trust_boundary" => "cadence_result_archive"},
             "timeline_feedback_report" => feedback_report
           }),
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
              "source_timeline_feedback_trust_boundaries"
            ]) == ["cadence_result_archive"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
         candidate_refresh:
           refresh_request()
           |> Map.put("source_result_artifact", %{
-            "schema_contract" => "result_artifact.v1",
+            "schema_contract" => "result_artifact.v2",
             "metadata" => %{"trust_boundary" => "cadence_source_result_archive"},
             "source_timeline_feedback_report" => feedback_report
           }),
@@ -229,7 +229,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
              "source_timeline_feedback_trust_boundaries"
            ]) == ["cadence_source_result_archive"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -266,7 +266,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
           |> Map.put("mission_state", %{
             "result_artifact" => [
               %{
-                "schema_contract" => "result_artifact.v1",
+                "schema_contract" => "result_artifact.v2",
                 "metadata" => %{"trust_boundary" => "cadence_result_metadata_archive"},
                 "timeline_feedback_report" => feedback_report
               }
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
              "source_timeline_feedback_trust_boundaries"
            ]) == ["cadence_result_metadata_archive"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -353,7 +353,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ResultArtifactOperationalFeedbackBuil
              "derived_from_source_timeline_feedback_report"
            ])
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

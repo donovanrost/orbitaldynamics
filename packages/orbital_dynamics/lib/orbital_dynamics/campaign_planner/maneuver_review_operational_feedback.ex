@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverReviewOperationalFeedback do
       row["execution_uncertainty_source"]
     )
     |> put_default_if_present("required_operator_action", row["required_operator_action"])
-    |> put_default_if_present("cadence_import_status", row["cadence_import_status"])
+    |> put_default_if_present("scheduler_handoff_status", row["scheduler_handoff_status"])
     |> put_feedback_weight_fields(row)
     |> ManeuverReviewFeedbackRows.normalize()
   end
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverReviewOperationalFeedback do
         "maneuver_success_factor" => FeedbackNumericValues.clamp_unit_interval(value),
         "maneuver_result" => ProviderResultValues.artifact_value(row["maneuver_result"]),
         "required_operator_action" => row["required_operator_action"],
-        "cadence_import_status" => row["cadence_import_status"],
+        "scheduler_handoff_status" => row["scheduler_handoff_status"],
         "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
         "maneuver_id" => row["maneuver_id"],
         "derivation_reasons" => ["maneuver_review_feedback"],
@@ -202,7 +202,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ManeuverReviewOperationalFeedback do
         "delta_v_3sigma_magnitude_km_s" => entry["delta_v_3sigma_magnitude_km_s"],
         "execution_uncertainty_source" => entry["execution_uncertainty_source"],
         "required_operator_action" => row["required_operator_action"],
-        "cadence_import_status" => row["cadence_import_status"],
+        "scheduler_handoff_status" => row["scheduler_handoff_status"],
         "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
         "maneuver_id" => row["maneuver_id"],
         "derivation_reasons" => ["maneuver_review_uncertainty"],

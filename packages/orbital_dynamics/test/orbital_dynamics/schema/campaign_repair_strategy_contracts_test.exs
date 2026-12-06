@@ -13,7 +13,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
     plan_delta = List.first(repair["deltas"])
 
     approval_requirement = %{
-      "schema_contract" => "approval_requirement.v1",
+      "schema_contract" => "approval_requirement.v2",
       "activity_id" => "dl_1",
       "activity_type" => "downlink",
       "requirement_type" => "contact_schedule_change",
@@ -21,12 +21,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
       "reason" => "operator_review_boundary"
     }
 
-    assert {:ok, %{"schema_contract" => "plan_delta.v1"}} =
+    assert {:ok, %{"schema_contract" => "plan_delta.v2"}} =
              Schema.validate_artifact(plan_delta)
 
-    fixture_plan_delta = read_json!("study_results/plan_delta_v1.json")
+    fixture_plan_delta = read_json!("study_results/plan_delta_v2.json")
 
-    assert {:ok, %{"schema_contract" => "plan_delta.v1"}} =
+    assert {:ok, %{"schema_contract" => "plan_delta.v2"}} =
              Schema.validate_artifact(fixture_plan_delta)
 
     invalid_planned_delta =
@@ -51,12 +51,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
              &(&1["path"] == "$.realized.completed_fraction")
            )
 
-    assert {:ok, %{"schema_contract" => "approval_requirement.v1"}} =
+    assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
              Schema.validate_artifact(approval_requirement)
 
-    fixture_requirement = read_json!("study_results/approval_requirement_v1.json")
+    fixture_requirement = read_json!("study_results/approval_requirement_v2.json")
 
-    assert {:ok, %{"schema_contract" => "approval_requirement.v1"}} =
+    assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
              Schema.validate_artifact(fixture_requirement)
 
     invalid_requirement = Map.put(approval_requirement, "requirement_type", "ambiguous")
@@ -519,7 +519,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
         "bounded_by_sampled_eclipse_overlap"
       )
 
-    assert {:ok, %{"schema_contract" => "approval_requirement.v1"}} =
+    assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
              Schema.validate_artifact(valid_context_lighting_confidence)
 
     valid_numeric_context_lighting_confidence =
@@ -529,7 +529,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
         0.72
       )
 
-    assert {:ok, %{"schema_contract" => "approval_requirement.v1"}} =
+    assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
              Schema.validate_artifact(valid_numeric_context_lighting_confidence)
 
     invalid_context_lighting_confidence =
@@ -547,7 +547,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
              &(&1["path"] == "$.activity_context.lighting_confidence")
            )
 
-    assert {:ok, approval_requirement_schema} = Schema.json_schema("approval_requirement.v1")
+    assert {:ok, approval_requirement_schema} = Schema.json_schema("approval_requirement.v2")
 
     assert get_in(approval_requirement_schema, ["properties", "rule_id", "pattern"]) ==
              Schema.identity_policy()["stable_id_pattern"]
@@ -736,8 +736,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
              "pattern"
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
-    assert {:ok, policy_decision_schema} = Schema.json_schema("policy_decision.v1")
-    assert {:ok, policy_bundle_schema} = Schema.json_schema("policy_bundle.v1")
+    assert {:ok, policy_decision_schema} = Schema.json_schema("policy_decision.v2")
+    assert {:ok, policy_bundle_schema} = Schema.json_schema("policy_bundle.v2")
 
     policy_decision_match_properties =
       get_in(policy_decision_schema, ["properties", "rule_matches", "items", "properties"])
@@ -869,10 +869,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
            ]) ==
              "integer"
 
-    assert {:ok, %{"schema_contract" => "policy_decision.v1"}} =
+    assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Schema.validate_artifact(repair["policy_decision"])
 
-    assert {:ok, %{"schema_contract" => "strategy_recommendation.v1"}} =
+    assert {:ok, %{"schema_contract" => "strategy_recommendation.v2"}} =
              Schema.validate_artifact(strategy["recommendation"])
 
     invalid_decision = Map.put(repair["policy_decision"], "classification", "maybe")
@@ -991,7 +991,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
     repair = repair_artifact()
     strategy = strategy_artifact(repair)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(repair)
 
     assert {:ok, %{"schema_contract" => "score_term_report.v1"}} =
@@ -1000,10 +1000,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
     assert {:ok, %{"schema_contract" => "objective_tradeoff_report.v1"}} =
              Schema.validate_artifact(repair["objective_tradeoff_report"])
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(repair["link_capacity_report"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
              Schema.validate_artifact(strategy)
 
     invalid_strategy_event =
@@ -1040,7 +1040,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
     assert {:ok, %{"schema_contract" => "ranking_comparison_report.v1"}} =
              Schema.validate_artifact(strategy["ranking_comparison_report"])
 
-    assert {:ok, strategy_schema} = Schema.json_schema("campaign_strategy.v3")
+    assert {:ok, strategy_schema} = Schema.json_schema("campaign_strategy.v4")
 
     assert get_in(strategy_schema, ["properties", "ranking_comparison_report", "type"]) ==
              "object"
@@ -1095,7 +1095,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairStrategyContractsTest do
 
     invalid_repair =
       Map.put(repair, "source_station_calendar_report", %{
-        "schema_contract" => "station_calendar_report.v1"
+        "schema_contract" => "station_calendar_report.v2"
       })
 
     assert {:error, invalid_repair_report} = Schema.validate_artifact(invalid_repair)

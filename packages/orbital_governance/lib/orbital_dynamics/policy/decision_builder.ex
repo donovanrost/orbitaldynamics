@@ -66,7 +66,7 @@ defmodule OrbitalDynamics.Policy.DecisionBuilder do
 
     decision =
       %{
-        "schema_contract" => "policy_decision.v1",
+        "schema_contract" => "policy_decision.v2",
         "classification" => status,
         "model_limits" => model_limits,
         "rule_matches" => rule_matches,

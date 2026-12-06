@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ImportEligibilitySummary do
 
   alias OrbitalDynamics.OperationalReadiness.GateSummary
 
-  @schema_contract "operational_import_eligibility_summary.v1"
+  @schema_contract "operational_import_eligibility_summary.v2"
 
   def schema_contract, do: @schema_contract
 
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ImportEligibilitySummary do
     %{
       "schema_contract" => @schema_contract,
       "model" => "artifact_only_import_eligibility_summary",
-      "source" => "operational_readiness_report.v1",
+      "source" => "operational_readiness_report.v2",
       "source_artifact_type" => report["source_artifact_type"],
       "source_artifact_id" => report["source_artifact_id"],
       "readiness_level" => report["readiness_level"],
@@ -33,8 +33,8 @@ defmodule OrbitalDynamics.OperationalReadiness.ImportEligibilitySummary do
       "non_passed_gate_count" => length(non_passed_gates),
       "non_passed_gates" => non_passed_gates,
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
-        "source" => "operational_readiness_report.v1",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
+        "source" => "operational_readiness_report.v2",
         "operator_authority" => "not_granted_by_summary"
       },
       "model_limits" => [

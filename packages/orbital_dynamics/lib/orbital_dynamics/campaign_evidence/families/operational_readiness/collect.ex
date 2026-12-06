@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Collect do
   @moduledoc """
-  Operational readiness reports (`operational_readiness_report.v1`) and the readiness summaries
+  Operational readiness reports (`operational_readiness_report.v2`) and the readiness summaries
   that are preserved as reports. The planner finds the gate summaries in their own family.
   """
 
@@ -10,10 +10,10 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Collect
   alias OrbitalDynamics.OperationalReadiness, as: OperationalReadinessReport
 
   @summaries [
-    {"artifact_only_import_eligibility_summary", "operational_import_eligibility_summary.v1"},
-    {"artifact_only_operational_readiness_gate_summary", "operational_readiness_gate_summary.v1"},
+    {"artifact_only_import_eligibility_summary", "operational_import_eligibility_summary.v2"},
+    {"artifact_only_operational_readiness_gate_summary", "operational_readiness_gate_summary.v2"},
     {"artifact_only_operational_execution_boundary_summary",
-     "operational_execution_boundary_summary.v1"}
+     "operational_execution_boundary_summary.v2"}
   ]
 
   @review %{type: "operational_readiness_review", action: "review_operational_readiness"}
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Collect
            [
              {:all,
               [
-                {:contract, [nil, "operational_readiness_report.v1"]},
+                {:contract, [nil, "operational_readiness_report.v2"]},
                 {:present, ~w(readiness_level import_classification)}
               ]},
              {:field_in, "source_summary_schema_contract", Enum.map(@summaries, &elem(&1, 1))}
@@ -51,7 +51,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Collect
         prior_lists: true,
         keys: report_keys,
         order: :key_major,
-        prior_self: {"operational_readiness_report.v1", :inherit},
+        prior_self: {"operational_readiness_report.v2", :inherit},
         summary_keys: other_keys
       }
     }

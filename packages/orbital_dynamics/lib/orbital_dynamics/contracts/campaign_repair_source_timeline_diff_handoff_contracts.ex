@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineDiffHandoffContr
 
     issues
     |> validate_operator_review_handoff(artifact, reviewable_rows)
-    |> validate_cadence_handoff(artifact, reviewable_rows)
+    |> validate_scheduler_handoff_fields(artifact, reviewable_rows)
   end
 
   def validate(issues, _artifact), do: issues
@@ -48,22 +48,22 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineDiffHandoffContr
 
   defp validate_operator_review_handoff(issues, _artifact, _timeline_diff_rows), do: issues
 
-  defp validate_cadence_handoff(
+  defp validate_scheduler_handoff_fields(
          issues,
-         %{"cadence_import_manifest" => %{} = manifest},
+         %{"scheduler_handoff_manifest" => %{} = manifest},
          timeline_diff_rows
        ) do
-    import_rows = indexed_rows(Map.get(manifest, "rows"), &cadence_timeline_diff_row?/1)
+    import_rows = indexed_rows(Map.get(manifest, "rows"), &scheduler_handoff_timeline_diff_row?/1)
 
     issues
     |> validate_equal(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       length(import_rows),
       length(timeline_diff_rows),
       "must contain one Repair source timeline-diff import row per enclosing review-required report row"
     )
     |> validate_source_copies(
-      "$.cadence_import_manifest.rows",
+      "$.scheduler_handoff_manifest.rows",
       import_rows,
       timeline_diff_rows,
       [["source_timeline_diff"], ["source_review_row", "source_timeline_diff"]],
@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineDiffHandoffContr
     )
   end
 
-  defp validate_cadence_handoff(issues, _artifact, _timeline_diff_rows), do: issues
+  defp validate_scheduler_handoff_fields(issues, _artifact, _timeline_diff_rows), do: issues
 
   defp reviewable_timeline_diff?(%{} = row),
     do: Map.get(row, "requires_operator_review", false)
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Contracts.CampaignRepairSourceTimelineDiffHandoffContr
       row_source(row) == @repair_source_timeline_diff
   end
 
-  defp cadence_timeline_diff_row?(row) do
+  defp scheduler_handoff_timeline_diff_row?(row) do
     (Map.get(row, "source_review_type") == "timeline_diff_review" or
        Map.get(row, "import_action") == "review_timeline_diff") and
       row_source(row) == @repair_source_timeline_diff

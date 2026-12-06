@@ -92,7 +92,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCombinedDerivedBranchTest do
              "combined_source_branch_ids" => ^source_branch_ids
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["import_action"] == "review_strategy_branch_alternative" and
                    &1["branch_id"] == "derived_combined_mission_state")
              )
@@ -104,10 +104,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyCombinedDerivedBranchTest do
              "derived_urgent_target_target_a"
            ]
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              combined["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

@@ -15,8 +15,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
           downlink("dl_intent_missing_import", 800.0, 860.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "contact_intent.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "contact_intent.v2",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_contact_intent_review"},
           "rows" => [
@@ -30,7 +30,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
                 "policy_bundle_id" => "contact_command_review_v1"
               },
               "source_contact_intent" => %{
-                "schema_contract" => "contact_intent.v1",
+                "schema_contract" => "contact_intent.v2",
                 "id" => "contact_intent:blocked",
                 "activity_id" => "dl_intent_blocked",
                 "activity_type" => "downlink",
@@ -58,22 +58,22 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_contact_intent_review"},
           "rows" => [
             %{
-              "id" => "cadence_import:contact_intent:missing",
+              "id" => "scheduler_handoff:contact_intent:missing",
               "import_action" => "review_contact_intent",
               "source_review_type" => "contact_intent_review",
               "approval_status" => "operator_review_required",
-              "cadence_import_status" => "missing",
+              "scheduler_handoff_status" => "missing",
               "required_operator_action" => "review_contact_intent",
               "source_contact_intent" => %{
-                "schema_contract" => "contact_intent.v1",
+                "schema_contract" => "contact_intent.v2",
                 "id" => "contact_intent:missing_import",
                 "activity_id" => "dl_intent_missing_import",
                 "activity_type" => "downlink",
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     missing_branch =
       branch(
         artifact,
-        "derived_contact_intent_pressure_cadence_import_missing_dl_intent_missing_import"
+        "derived_contact_intent_pressure_scheduler_handoff_missing_dl_intent_missing_import"
       )
 
     assert %{
@@ -173,8 +173,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "required_downlink_mb" => 41.0,
              "source_window_id" =>
                "window:leo_1:ground_station_access:deep_space_net:intent_missing",
-             "cadence_import_status" => "missing",
-             "contact_intent_gate_status" => "cadence_import_missing",
+             "scheduler_handoff_status" => "missing",
+             "contact_intent_gate_status" => "scheduler_handoff_missing",
              "station_calendar_entry_id" => "intent_missing_calendar_entry",
              "station_calendar_provider_id" => "cadence_partner_calendar",
              "station_calendar_provider_entry_id" => "cadence_partner_entry_7",
@@ -183,11 +183,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "station_reserved_by" => "maintenance_team",
              "station_reservation_status" => "confirmed",
              "station_reservation_match_status" => "unmatched_overlap",
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_contact_intent",
+             "feedback_source" =>
+               "prior_plan.scheduler_handoff_manifest.rows.source_contact_intent",
              "trust_boundary" => "cadence_contact_intent_review"
            } = List.first(missing_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -201,7 +202,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
           downlink("dl_intent_review_only", 900.0, 960.0)
         ],
         "contact_intent" => %{
-          "schema_contract" => "contact_intent.v1",
+          "schema_contract" => "contact_intent.v2",
           "id" => "contact_intent:direct_blocked",
           "activity_id" => "dl_intent_direct_blocked",
           "activity_type" => "downlink",
@@ -233,7 +234,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
         },
         "contact_intents" => [
           %{
-            "schema_contract" => "contact_intent.v1",
+            "schema_contract" => "contact_intent.v2",
             "id" => "contact_intent:direct_missing",
             "activity_id" => "dl_intent_direct_missing",
             "activity_type" => "downlink",
@@ -245,7 +246,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             "ends_at_s" => 860.0,
             "estimated_throughput_mb" => 42.0,
             "approval_status" => "operator_review_required",
-            "cadence_import" => %{"status" => "missing"},
+            "scheduler_handoff" => %{"status" => "missing"},
             "station_calendar_entry_id" => "direct_intent_missing_calendar_entry",
             "station_calendar_provider_id" => "cadence_partner_calendar",
             "station_calendar_provider_entry_id" => "cadence_partner_entry_8",
@@ -259,7 +260,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             "trust_boundary" => "direct_contact_intent_export"
           },
           %{
-            "schema_contract" => "contact_intent.v1",
+            "schema_contract" => "contact_intent.v2",
             "id" => "contact_intent:review_only",
             "activity_id" => "dl_intent_review_only",
             "activity_type" => "downlink",
@@ -271,12 +272,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             "ends_at_s" => 960.0,
             "estimated_throughput_mb" => 12.0,
             "approval_status" => "operator_review_required",
-            "cadence_import" => %{"status" => "ready"},
+            "scheduler_handoff" => %{"status" => "ready"},
             "source_window_id" => "window:leo_1:ground_station_access:equator_prime:review_only",
             "trust_boundary" => "direct_contact_intent_export"
           },
           %{
-            "schema_contract" => "contact_intent.v1",
+            "schema_contract" => "contact_intent.v2",
             "id" => "contact_intent:direct_invalid",
             "activity_id" => "dl_intent_direct_invalid",
             "activity_type" => "downlink",
@@ -340,7 +341,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     missing_branch =
       branch(
         artifact,
-        "derived_contact_intent_pressure_cadence_import_missing_dl_intent_direct_missing"
+        "derived_contact_intent_pressure_scheduler_handoff_missing_dl_intent_direct_missing"
       )
 
     assert %{
@@ -351,8 +352,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "source_window_id" =>
                "window:leo_1:ground_station_access:deep_space_net:direct_intent_missing",
              "approval_status" => "operator_review_required",
-             "cadence_import_status" => "missing",
-             "contact_intent_gate_status" => "cadence_import_missing",
+             "scheduler_handoff_status" => "missing",
+             "contact_intent_gate_status" => "scheduler_handoff_missing",
              "station_calendar_entry_id" => "direct_intent_missing_calendar_entry",
              "station_calendar_provider_id" => "cadence_partner_calendar",
              "station_calendar_provider_entry_id" => "cadence_partner_entry_8",
@@ -389,7 +390,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              branch["branch_id"] =~ "dl_intent_review_only"
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -397,7 +398,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     mission_state =
       mission_state_with_refresh_inputs()
       |> Map.put(:source_contact_intent, %{
-        "schema_contract" => "contact_intent.v1",
+        "schema_contract" => "contact_intent.v2",
         "id" => "contact_intent:mission_blocked",
         "activity_id" => "dl_mission_intent_blocked",
         "activity_type" => "downlink",
@@ -442,7 +443,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
         "derived_contact_intent_pressure_blocked_by_policy_dl_mission_intent_blocked"
       )
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              blocked_branch["assumptions"]["candidate_source"]
 
     assert %{
@@ -480,7 +481,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
 
     assert %{
              "paths" => ["mission_state.source_contact_intent"],
-             "contract" => "contact_intent.v1",
+             "contract" => "contact_intent.v2",
              "count" => 1,
              "row_count" => 1,
              "station_feedback_count" => 1,
@@ -496,7 +497,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
                "contact_intent"
              ])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -508,8 +509,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
           downlink("dl_plan_delta_import", 740.0, 800.0)
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_repair.v2",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_repair.v3",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_plan_delta_review"},
           "rows" => [
@@ -539,15 +540,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
             }
           ]
         },
-        "cadence_import_manifest" => %{
-          "schema_contract" => "cadence_import_manifest.v1",
-          "source_artifact_type" => "operator_review_package.v1",
+        "scheduler_handoff_manifest" => %{
+          "schema_contract" => "scheduler_handoff_manifest.v2",
+          "source_artifact_type" => "operator_review_package.v2",
           "row_count" => 1,
           "review_required_count" => 1,
           "provenance" => %{"trust_boundary" => "cadence_plan_delta_review"},
           "rows" => [
             %{
-              "id" => "cadence_import:plan_delta:dl_plan_delta_import",
+              "id" => "scheduler_handoff:plan_delta:dl_plan_delta_import",
               "import_action" => "review_plan_delta",
               "source_review_type" => "plan_delta_review",
               "activity_id" => "dl_plan_delta_import",
@@ -606,11 +607,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "source_activity_id" => "dl_plan_delta_import",
              "timeline_id" => "timeline:dl_plan_delta_import",
              "required_downlink_mb" => 52.0,
-             "feedback_source" => "prior_plan.cadence_import_manifest.rows.source_delta",
+             "feedback_source" => "prior_plan.scheduler_handoff_manifest.rows.source_delta",
              "trust_boundary" => "cadence_plan_delta_review"
            } = List.first(downlink_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -618,7 +619,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     prior_plan =
       base_plan(%{
         "source_contact_contention_resolution_report" => %{
-          "schema_contract" => "contact_contention_resolution_report.v1",
+          "schema_contract" => "contact_contention_resolution_report.v2",
           "model" => "deterministic_contact_contention_recommendation",
           "source" => "campaign_repair.contact_contention_resolution_report",
           "conflict_group_count" => 1,
@@ -677,7 +678,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
 
     pressure_branch = branch(artifact, "derived_contact_contention_pressure_deferred_dl_deferred")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
     assert %{
@@ -709,13 +710,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
 
     assert_contact_contention_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact contention resolution pressure" do
     contact_contention_resolution_report = %{
-      "schema_contract" => "contact_contention_resolution_report.v1",
+      "schema_contract" => "contact_contention_resolution_report.v2",
       "model" => "deterministic_contact_contention_recommendation",
       "source" => "mission_state.contact_contention_resolution_report",
       "conflict_group_count" => 1,
@@ -770,7 +771,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
       branch(artifact, "derived_contact_contention_pressure_deferred_dl_live_deferred")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated",
              "source_report_input_paths" => [
                "mission_state.source_contact_contention_resolution_report"
@@ -811,13 +812,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
 
     assert_contact_contention_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact contention conflicts" do
     contact_contention_report = %{
-      "schema_contract" => "contact_contention_report.v1",
+      "schema_contract" => "contact_contention_report.v2",
       "model" => "single_station_interval_overlap",
       "input_contact_count" => 2,
       "conflicted_contact_count" => 2,
@@ -882,7 +883,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
       )
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated",
              "source_report_input_paths" => ["mission_state.source_contact_contention_report"]
            } = pressure_branch["assumptions"]["candidate_source"]
@@ -928,7 +929,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
 
     assert planned_downlink_mb == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -938,12 +939,12 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
         mission_state:
           mission_state_with_refresh_inputs()
           |> Map.put(:source_result_artifact, %{
-            "schema_contract" => "result_artifact.v1",
+            "schema_contract" => "result_artifact.v2",
             "artifact_type" => "mission_state_result_artifact",
             "study_id" => "live_contact_contention",
             "provenance" => %{"trust_boundary" => "live_contention_wrapper"},
             "contact_contention_report" => %{
-              "schema_contract" => "contact_contention_report.v1",
+              "schema_contract" => "contact_contention_report.v2",
               "model" => "single_station_interval_overlap",
               "input_contact_count" => 2,
               "conflicted_contact_count" => 2,
@@ -1004,7 +1005,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1012,11 +1013,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     prior_plan =
       base_plan(%{
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "contact_contention_result_artifact",
           "provenance" => %{"trust_boundary" => "ops_result_artifact"},
           "contact_contention_resolution_report" => %{
-            "schema_contract" => "contact_contention_resolution_report.v1",
+            "schema_contract" => "contact_contention_resolution_report.v2",
             "model" => "deterministic_contact_contention_recommendation",
             "source" => "campaign_repair.contact_contention_resolution_report",
             "conflict_group_count" => 1,
@@ -1087,10 +1088,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
              "trust_boundary" => "ops_result_artifact"
            } = List.first(pressure_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1098,7 +1099,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     prior_plan =
       base_plan(%{
         "source_contact_contention_resolution_report" => %{
-          "schema_contract" => "contact_contention_report.v1",
+          "schema_contract" => "contact_contention_report.v2",
           "model" => "single_station_interval_overlap",
           "input_contact_count" => 0,
           "conflicted_contact_count" => 0,
@@ -1140,10 +1141,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
         mission_state:
           mission_state_with_refresh_inputs()
           |> Map.put(:source_result_artifact, %{
-            "schema_contract" => "result_artifact.v1",
+            "schema_contract" => "result_artifact.v2",
             "artifact_type" => "mission_state_result_artifact",
             "contact_contention_report" => %{
-              "schema_contract" => "contact_contention_resolution_report.v1",
+              "schema_contract" => "contact_contention_resolution_report.v2",
               "model" => "deterministic_contact_contention_recommendation",
               "policy" => %{},
               "conflict_group_count" => 0,
@@ -1198,7 +1199,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     prior_plan =
       base_plan(%{
         "source_contact_contention_resolution_report" => %{
-          "schema_contract" => "contact_contention_resolution_report.v1",
+          "schema_contract" => "contact_contention_resolution_report.v2",
           "recommendations" => [
             recommendation.(
               "substituted_selected",
@@ -1270,7 +1271,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     end
 
     contention_report = %{
-      "schema_contract" => "contact_contention_report.v1",
+      "schema_contract" => "contact_contention_report.v2",
       "conflict_groups" => [
         group.(
           "substituted_candidate",
@@ -1314,7 +1315,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     prior_plan =
       base_plan(%{
         "source_contact_contention_resolution_report" => %{
-          "schema_contract" => "contact_contention_resolution_report.v1",
+          "schema_contract" => "contact_contention_resolution_report.v2",
           "model" => "deterministic_contact_contention_recommendation",
           "source" => "campaign_repair.contact_contention_resolution_report",
           "conflict_group_count" => 1,
@@ -1341,7 +1342,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
           ]
         },
         "contact_contention_resolution_report" => %{
-          "schema_contract" => "contact_contention_resolution_report.v1",
+          "schema_contract" => "contact_contention_resolution_report.v2",
           "model" => "deterministic_contact_contention_recommendation",
           "source" => "campaign_strategy.branch_repair.contact_contention_resolution_report",
           "conflict_group_count" => 1,
@@ -1436,7 +1437,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
     assert source_branch_id in comparison_branch_ids
     assert canonical_branch_id in comparison_branch_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1449,7 +1450,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactPressureTest do
   end
 
   defp assert_candidate_source_report_path(branch, expected_path) do
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = branch["assumptions"]["candidate_source"]
 
     assert expected_path in candidate_source["source_report_input_paths"]

@@ -219,6 +219,6 @@ Authority boundaries should cover:
 - onboard software changes
 - recovery operations
 
-OrbitalDynamics should classify and explain. Cadence and mission operations
+OrbitalDynamics should classify and explain. scheduler and mission operations
 should own approval workflow and execution.
 

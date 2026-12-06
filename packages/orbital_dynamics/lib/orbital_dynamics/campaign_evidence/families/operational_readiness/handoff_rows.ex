@@ -1,5 +1,5 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.HandoffRows do
-  @moduledoc "The Cadence import manifest row of a operational readiness review row."
+  @moduledoc "The scheduler handoff manifest row of a operational readiness review row."
 
   alias OrbitalDynamics.CampaignEvidence.Families.HandoffRows
 
@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.OperationalReadiness.Handoff
         {:merge_call, :operational_readiness_resource_context, [:row]},
         {:merge_call, :operational_readiness_adapter_boundary_context, [:row]},
         {:merge_call, :operational_readiness_operator_training_context, [:row]},
-        {:merge_call, :operational_readiness_cadence_import_context, [:row]}
+        {:merge_call, :operational_readiness_scheduler_handoff_context, [:row]}
       ]
     }
   end

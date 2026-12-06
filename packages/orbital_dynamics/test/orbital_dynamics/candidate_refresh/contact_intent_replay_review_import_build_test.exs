@@ -1,16 +1,16 @@
 defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
 
-  test "replays source contact intents from operator review packages and Cadence import manifests" do
+  test "replays source contact intents from operator review packages and scheduler handoff manifests" do
     intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "prior_contact_intent_reserved",
       "activity_id" => "prior_contact_intent_reserved",
       "activity_type" => "downlink",
@@ -28,11 +28,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
     }
 
     package = OperatorReview.from_contact_intent(intent)
-    manifest = CadenceImport.from_contact_intent(intent)
+    manifest = HandoffManifest.from_contact_intent(intent)
 
     for source <- [
           %{"source_operator_review_package" => package},
-          %{"source_cadence_import_manifest" => manifest}
+          %{"source_scheduler_handoff_manifest" => manifest}
         ] do
       artifact =
         result_set()
@@ -63,14 +63,14 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
                }
              } = get_in(artifact, ["provenance", "source_reports", "contact_intent"])
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end
 
   test "inherits result artifact trust boundaries for reviewed and imported contact intents" do
     intent = %{
-      "schema_contract" => "contact_intent.v1",
+      "schema_contract" => "contact_intent.v2",
       "id" => "prior_contact_intent_reviewed_capacity",
       "activity_id" => "prior_contact_intent_reviewed_capacity",
       "activity_type" => "downlink",
@@ -84,13 +84,13 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
     }
 
     package = OperatorReview.from_contact_intent(intent)
-    manifest = CadenceImport.from_contact_intent(intent)
+    manifest = HandoffManifest.from_contact_intent(intent)
 
     for {source, expected_path} <- [
           {
             %{
               "source_result_artifact" => %{
-                "schema_contract" => "result_artifact.v1",
+                "schema_contract" => "result_artifact.v2",
                 "operator_review_package" => package,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
@@ -100,12 +100,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
           {
             %{
               "source_result_artifact" => %{
-                "schema_contract" => "result_artifact.v1",
-                "cadence_import_manifest" => manifest,
+                "schema_contract" => "result_artifact.v2",
+                "scheduler_handoff_manifest" => manifest,
                 "provenance" => %{"trust_boundary" => "mission_planning"}
               }
             },
-            "source_result_artifact.cadence_import_manifest.rows.source_contact_intent[0]"
+            "source_result_artifact.scheduler_handoff_manifest.rows.source_contact_intent[0]"
           }
         ] do
       artifact =
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
 
       assert %{
                "paths" => [^expected_path],
-               "contract" => "contact_intent.v1",
+               "contract" => "contact_intent.v2",
                "count" => 1,
                "row_count" => 1,
                "station_feedback_count" => 1,
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactIntentReplayReviewImportBuildT
                "trust_boundaries" => ["mission_planning"]
              } = get_in(artifact, ["provenance", "source_reports", "contact_intent"])
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
   end

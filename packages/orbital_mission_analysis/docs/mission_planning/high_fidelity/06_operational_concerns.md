@@ -217,11 +217,11 @@ aliases in optional assumptions so stale present metadata is schema-checkable
 without rejecting older summaries that omit it.
 Summaries do not reserve provider time, mutate schedules, or approve contacts.
 Station-reservation summaries now publish validated
-`station_reservation_report.v1` artifacts for affected reservation overlaps and
+`station_reservation_report.v2` artifacts for affected reservation overlaps and
 provider-calendar contention groups, with row-derived reservation count/status
 and reservation-ID checks while preserving the no-provider-write boundary.
 Station-reservation review summaries now publish validated
-`station_reservation_review_summary.v1` artifacts with row-derived review
+`station_reservation_review_summary.v2` artifacts with row-derived review
 status, expiration routing, and review rows under the same boundary, with schema
 export pinning the artifact-only review-summary model used by runtime
 validation.
@@ -283,7 +283,7 @@ Feature areas:
 - provider counteroffer windows (implemented as artifact-only station-calendar
   evidence carrying counteroffer ID, raw status, normalized negotiation state,
   reason code, cost delta, lock deadline, and offered window seconds through
-  station-calendar reports, standalone `provider_counteroffer_report.v1`
+  station-calendar reports, standalone `provider_counteroffer_report.v2`
   row-derived negotiation-state/cost/lock-deadline summaries, compact
   provider-counteroffer review summaries that classify lock-deadline status
   relative to optional `now_s` with schema export pinning the artifact-only
@@ -293,11 +293,11 @@ Feature areas:
   model, compact plan-impact summaries that expose timing-shift and cost-delta
   rows without accepting offers and with schema export pinning the artifact-only
   plan-impact summary model, operator review, CandidateRefresh source-report
-  replay, and Cadence-import handoffs; `ContactAllocation.capabilities/0` advertises
+  replay, and scheduler-handoff handoffs; `ContactAllocation.capabilities/0` advertises
   the exact provider-counteroffer handoff field list preserved through
   allocation review/import, and `ContactFilter.capabilities/0` advertises the
   same provider-counteroffer timing-delta handoff fields at suppression, while
-  `contact_filter_report.v1` optionally records capability-derived unavailable
+  `contact_filter_report.v2` optionally records capability-derived unavailable
   aliases, availability precedence, capacity value paths, suppressed
   directions/reasons, and provider direction aliases with stale-present
   validation and omitted-field compatibility);
@@ -307,14 +307,14 @@ Feature areas:
   by those artifact-only summaries)
 - reservation hold expiration (implemented as artifact-only evidence on
   station-calendar reservation-hold rows, reports, operator-review rows, and
-  Cadence-import handoffs; `StationCalendar.reservation_hold_summary/1`/`2`/`3`
-  publishes validated `station_reservation_hold_summary.v1` hold-only
+  scheduler-handoff handoffs; `StationCalendar.reservation_hold_summary/1`/`2`/`3`
+  publishes validated `station_reservation_hold_summary.v2` hold-only
   owner/status/expiration routing without provider reservation authority, with
   schema export pinning the artifact-only hold-summary model and exact
   StationCalendar `model_limits` used by runtime validation;
   `StationCalendar.reservation_hold_import_readiness_summary/1`/`2`/`3`
-  publishes validated `station_reservation_hold_import_readiness_summary.v1`
-  review-only import routing without provider writes, Cadence writes, or hold
+  publishes validated `station_reservation_hold_import_readiness_summary.v2`
+  review-only import routing without provider writes, scheduler writes, or hold
   acceptance, with schema export pinning the artifact-only import-readiness
   model and exact StationCalendar `model_limits` used by runtime validation;
   `ContactIntent.capabilities/0` advertises

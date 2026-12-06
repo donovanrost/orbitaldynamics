@@ -115,10 +115,10 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCandidate do
           "minimum_elevation_deg" => event.metadata.minimum_elevation_deg
         }
         |> Map.merge(CandidateActivityFields.event_timing_metadata(event.metadata)),
-      "cadence_import" => %{
+      "scheduler_handoff" => %{
         "activity_type" => "contact",
         "external_id" => id,
-        "schema_contract" => "proposed_contact.v1"
+        "schema_contract" => "proposed_contact.v2"
       }
     }
     |> Map.merge(station_context)

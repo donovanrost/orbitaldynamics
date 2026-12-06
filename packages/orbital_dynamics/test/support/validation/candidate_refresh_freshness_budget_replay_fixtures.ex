@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtur
     only: [result_set: 1]
 
   def candidate_refresh_freshness_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_freshness_fixture())
   end
 
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtur
   end
 
   def candidate_refresh_refresh_budget_fixture_observations do
-    "candidate_refresh.v1"
+    "candidate_refresh.v2"
     |> Evidence.artifact_observations(candidate_refresh_refresh_budget_fixture())
   end
 

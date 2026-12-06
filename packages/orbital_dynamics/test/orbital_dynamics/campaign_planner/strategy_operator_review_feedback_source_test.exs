@@ -28,8 +28,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTe
           }
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "campaign_strategy.v3",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "campaign_strategy.v4",
           "review_count" => 5,
           "rows" => [
             %{
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTe
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.operator_review_package.rows" and
-                 &1["source_report_contract"] == "operator_review_package.v1" and
+                 &1["source_report_contract"] == "operator_review_package.v2" and
                  &1["source_report_row_count"] == 5 and
                  &1["source_review_type_counts"] == %{"operational_timeline_review" => 5} and
                  &1["source_review_action_counts"] == %{
@@ -338,7 +338,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTe
 
     refute branch(artifact, "derived_operational_timeline_feedback_dl_reviewed_light")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -364,8 +364,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTe
           }
         ],
         "operator_review_package" => %{
-          "schema_contract" => "operator_review_package.v1",
-          "source_artifact_type" => "timeline_feedback_report.v1",
+          "schema_contract" => "operator_review_package.v2",
+          "source_artifact_type" => "timeline_feedback_report.v2",
           "review_count" => 5,
           "rows" => [
             %{
@@ -517,7 +517,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTe
     assert Enum.any?(
              get_in(artifact, ["operational_feedback_provenance", "sources"]),
              &(&1["source"] == "prior_plan.operator_review_package.rows" and
-                 &1["source_report_contract"] == "operator_review_package.v1" and
+                 &1["source_report_contract"] == "operator_review_package.v2" and
                  &1["source_report_row_count"] == 5 and
                  &1["source_review_type_counts"] == %{"realized_feedback" => 5} and
                  &1["weighted_feedback_row_count"] == 2 and
@@ -562,7 +562,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperatorReviewFeedbackSourceTe
                  &1["derivation_reasons"] == ["realized_maneuver_uncertainty"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

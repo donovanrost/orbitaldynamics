@@ -8,7 +8,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
 
   import ExUnit.CaptureIO
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.Cadence
   alias OrbitalDynamics.CampaignPlanner.LocalSearchSupport, as: HardSupport
   alias OrbitalDynamics.CampaignPlanner.TestSupport, as: Support
   alias OrbitalDynamics.Schema
@@ -27,7 +27,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
   }
 
   defmodule ExactNoWriteAdapter do
-    @behaviour OrbitalDynamics.CadenceImport.Adapter
+    @behaviour OrbitalDynamics.Cadence.Adapter
 
     @impl true
     def capabilities do
@@ -174,7 +174,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
     request_input = Enum.find(workflow["inputs"], &(&1["role"] == "campaign_request"))
     indexed_request = request_input["materialization"]["document"]
     eligibility = artifact["recommendation_eligibility"]
-    manifest = artifact["cadence_import_manifest"]
+    manifest = artifact["scheduler_handoff_manifest"]
 
     selected =
       Enum.find(eligibility["evaluations"], &(&1["branch_id"] == proof["selected_branch_id"]))
@@ -209,7 +209,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
 
     assert recommendation_review["source_recommendation"] == artifact["recommendation"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     assert ExactNoWriteAdapter.capabilities() == %{
@@ -218,7 +218,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
              "writes" => false
            }
 
-    assert OrbitalDynamics.CadenceImport.Adapter.behaviour_info(:callbacks) |> Enum.sort() ==
+    assert OrbitalDynamics.Cadence.Adapter.behaviour_info(:callbacks) |> Enum.sort() ==
              [capabilities: 0, dry_run: 2]
 
     refute function_exported?(ExactNoWriteAdapter, :create, 1)
@@ -226,10 +226,10 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
     refute function_exported?(ExactNoWriteAdapter, :write, 2)
     refute function_exported?(ExactNoWriteAdapter, :mutate, 2)
 
-    assert {:ok, artifact_result} = CadenceImport.dry_run(artifact, ExactNoWriteAdapter)
+    assert {:ok, artifact_result} = Cadence.dry_run(artifact, ExactNoWriteAdapter)
     assert_receive {:level5_cadence_dry_run, artifact_request, %{}}
 
-    assert {:ok, manifest_result} = CadenceImport.dry_run(manifest, ExactNoWriteAdapter)
+    assert {:ok, manifest_result} = Cadence.dry_run(manifest, ExactNoWriteAdapter)
     assert_receive {:level5_cadence_dry_run, manifest_request, %{}}
     refute_receive {:level5_cadence_dry_run, _request, _opts}
 

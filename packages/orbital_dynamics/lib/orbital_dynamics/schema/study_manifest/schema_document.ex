@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         "lint_error_codes" => config.lint_error_codes,
         "lint_task" => "mix orbital.study.lint --manifest PATH",
         "schema_export_task" =>
-          "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json",
+          "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
         "nested_contracts" => [
           "accepted_planning_state.v1",
           "resource_summary.v1",
@@ -274,8 +274,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         "approval_policy" => object_property(),
         "operational_feedback" => operational_feedback_schema(),
         "mission_state" => object_property(),
-        "source_timeline_feedback_report" => artifact_json_schema("timeline_feedback_report.v1"),
-        "timeline_feedback_report" => artifact_json_schema("timeline_feedback_report.v1"),
+        "source_timeline_feedback_report" => artifact_json_schema("timeline_feedback_report.v2"),
+        "timeline_feedback_report" => artifact_json_schema("timeline_feedback_report.v2"),
         "source_operational_timeline_report" => operational_timeline_report_input_schema(),
         "operational_timeline_report" => operational_timeline_report_input_schema(),
         "model_assumptions" => object_property(),
@@ -295,8 +295,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
   defp operational_timeline_report_input_schema do
     %{
       "oneOf" => [
-        artifact_json_schema("operational_timeline_report.v1"),
-        array_property(artifact_json_schema("operational_timeline_report.v1"))
+        artifact_json_schema("operational_timeline_report.v2"),
+        array_property(artifact_json_schema("operational_timeline_report.v2"))
       ]
     }
   end

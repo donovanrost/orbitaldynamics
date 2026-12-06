@@ -1,12 +1,12 @@
 defmodule OrbitalDynamics.Timeline.OperationalActionPolicy do
   @moduledoc false
 
-  def cadence_import_status(activity, operational_kind) do
+  def scheduler_handoff_status(activity, operational_kind) do
     cond do
-      OrbitalDynamics.Activity.Normalize.invalid_cadence_import?(activity) ->
+      OrbitalDynamics.Activity.Normalize.invalid_scheduler_handoff?(activity) ->
         "invalid"
 
-      is_map(Map.get(activity, "cadence_import")) ->
+      is_map(Map.get(activity, "scheduler_handoff")) ->
         "present"
 
       operational_kind in ["contact", "command"] ->
@@ -20,7 +20,7 @@ defmodule OrbitalDynamics.Timeline.OperationalActionPolicy do
   def required_operator_action(
         activity,
         operational_kind,
-        cadence_import_status,
+        scheduler_handoff_status,
         terminal_exception_statuses,
         executed_statuses
       ) do
@@ -58,12 +58,12 @@ defmodule OrbitalDynamics.Timeline.OperationalActionPolicy do
       conflict_status in ["conflicted", "conflict", "overlap"] ->
         {"resolve_contact_conflict", "schedule_conflict_status_#{conflict_status}"}
 
-      cadence_import_status == "invalid" ->
-        {"review_invalid_cadence_import",
-         OrbitalDynamics.Activity.Normalize.cadence_import_issue(
-           Map.get(activity, "cadence_import")
+      scheduler_handoff_status == "invalid" ->
+        {"review_invalid_scheduler_handoff",
+         OrbitalDynamics.Activity.Normalize.scheduler_handoff_issue(
+           Map.get(activity, "scheduler_handoff")
          ) ||
-           "cadence_import_invalid_shape"}
+           "scheduler_handoff_invalid_shape"}
 
       command_review_required?(activity, operational_kind, approval_status) ->
         {"review_command_contact", "command_boundary_requires_review"}
@@ -71,8 +71,8 @@ defmodule OrbitalDynamics.Timeline.OperationalActionPolicy do
       approval_status in ["pending", "operator_review_required", "not_evaluated"] ->
         {"review_activity_approval", "approval_status_#{approval_status}"}
 
-      cadence_import_status == "missing" ->
-        {"prepare_cadence_import", "cadence_import_missing"}
+      scheduler_handoff_status == "missing" ->
+        {"prepare_scheduler_handoff", "scheduler_handoff_missing"}
 
       OrbitalDynamics.Activity.Normalize.activity_locked?(activity) ->
         {"none_locked_activity", "activity_locked"}

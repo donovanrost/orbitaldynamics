@@ -6,7 +6,7 @@ approval policy, and structured recommendation explanations can be compared in
 one reproducible strategy artifact.
 
 Status: `implemented` as a deterministic strategy slice, `partial` as mature
-orchestration. Supplied `candidate_refresh.v1.operational_feedback` now
+orchestration. Supplied `candidate_refresh.v2.operational_feedback` now
 participates in the same deterministic merge as prior-plan and mission-state
 feedback, while explicit request feedback remains the final authority; V3
 artifacts expose per-key effective and overridden feedback sources for audit.

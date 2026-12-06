@@ -23,8 +23,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
     mission_state =
       mission_state_with_refresh_inputs()
       |> Map.put(:operator_review_package, %{
-        "schema_contract" => "operator_review_package.v1",
-        "source_artifact_type" => "timeline_diff_report.v1",
+        "schema_contract" => "operator_review_package.v2",
+        "source_artifact_type" => "timeline_diff_report.v2",
         "review_count" => 1,
         "provenance" => %{"trust_boundary" => "live_timeline_review_queue"},
         "rows" => [
@@ -62,15 +62,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
           }
         ]
       })
-      |> Map.put(:cadence_import_manifest, %{
-        "schema_contract" => "cadence_import_manifest.v1",
-        "source_artifact_type" => "operator_review_package.v1",
+      |> Map.put(:scheduler_handoff_manifest, %{
+        "schema_contract" => "scheduler_handoff_manifest.v2",
+        "source_artifact_type" => "operator_review_package.v2",
         "row_count" => 1,
         "review_required_count" => 1,
         "provenance" => %{"trust_boundary" => "live_timeline_import_queue"},
         "rows" => [
           %{
-            "id" => "cadence_import:timeline_diff:dl_live_timeline",
+            "id" => "scheduler_handoff:timeline_diff:dl_live_timeline",
             "import_action" => "review_timeline_diff",
             "source_review_type" => "timeline_diff_review",
             "approval_status" => "operator_review_required",
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
     assert MapSet.new(Enum.map(timeline_branches, & &1["derived_source"])) ==
              MapSet.new([
                "mission_state.operator_review_package.rows.source_timeline_diff",
-               "mission_state.cadence_import_manifest.rows.source_review_row.source_timeline_diff"
+               "mission_state.scheduler_handoff_manifest.rows.source_review_row.source_timeline_diff"
              ])
 
     assert MapSet.new(
@@ -153,7 +153,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              Enum.map(timeline_branches, &get_in(&1, ["events", Access.at(0), "trust_boundary"]))
            ) == MapSet.new(["live_timeline_review_queue", "live_timeline_import_queue"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -237,14 +237,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
            )
 
     assert Enum.any?(
-             artifact["cadence_import_manifest"]["rows"],
+             artifact["scheduler_handoff_manifest"]["rows"],
              &(&1["source_review_type"] == "strategy_tradeoff" and
                  &1["branch_id"] == "derived_station_throughput_feedback" and
                  &1["station_throughput_factor_activity_source"] ==
                    "branch_generated_source_candidates")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -308,7 +308,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "feedback_source" => "operational_feedback.observation_success_rate"
            } = List.first(observation_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              observation_branch["assumptions"]["candidate_source"]
 
     assert [
@@ -349,7 +349,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                  &1["target_id"] == "target_a")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -370,7 +370,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
     prior_plan =
       base_plan(%{
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "metadata" => %{"trust_boundary" => "ops_candidate_result_artifact"},
           "candidate_activities" => [result_candidate]
         }
@@ -409,7 +409,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "candidate_count"
            ] == 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -478,7 +478,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "feedback_weight" => 1.0
            } = List.first(quality_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              quality_branch["assumptions"]["candidate_source"]
 
     assert Enum.sort(
@@ -572,7 +572,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "branch_station_reservation_match_statuses" => ["unmatched_overlap"]
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "quality_feedback")
              )
@@ -597,7 +597,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                    &1["branch_id"] == "quality_feedback")
              )
 
-    review_import = OrbitalDynamics.cadence_import_manifest(artifact["operator_review_package"])
+    review_import =
+      OrbitalDynamics.scheduler_handoff_manifest(artifact["operator_review_package"])
 
     assert %{
              "branch_event_count" => 1,
@@ -619,7 +620,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                    &1["branch_id"] == "quality_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     quality_row_index =
@@ -680,7 +681,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "feedback_source" => "operational_feedback.image_quality_score"
            } = List.first(quality_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              quality_branch["assumptions"]["candidate_source"]
 
     assert Enum.sort(
@@ -715,7 +716,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                  &1["target_id"] == "target_a")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -770,7 +771,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "observation_success_rate"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -826,7 +827,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                  abs(&1["value"] - 0.2) < 1.0e-12)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -876,7 +877,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                  &1["target_id"] == "target_a" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -924,7 +925,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
 
     assert observation["score_terms"]["target_value"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1040,7 +1041,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "observation_success_factor" => 0.25
            } = List.first(observation_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              observation_branch["assumptions"]["candidate_source"]
 
     observation =
@@ -1059,7 +1060,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              }
            ] = observation_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1240,7 +1241,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "feedback_source" => "operational_feedback.target_priority_overrides"
            } = List.first(priority_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              priority_branch["assumptions"]["candidate_source"]
 
     assert [
@@ -1261,7 +1262,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              &(&1["type"] == "target_priority_feedback_high" and &1["value"] == 12.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1317,7 +1318,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1397,7 +1398,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
              "feedback_source" => "operational_feedback.target_priority_overrides"
            } = List.first(priority_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1440,7 +1441,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyObservationFeedbackRefreshTest
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

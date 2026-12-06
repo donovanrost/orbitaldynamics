@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
 
   def replay_evidence(
         %{
-          "schema_contract" => "timeline_transition_application_report.v1",
+          "schema_contract" => "timeline_transition_application_report.v2",
           "timeline_revision" => %{} = evidence
         } = report
       ) do
@@ -111,14 +111,14 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
     end
   end
 
-  def replay_evidence(%{schema_contract: "timeline_transition_application_report.v1"} = report) do
+  def replay_evidence(%{schema_contract: "timeline_transition_application_report.v2"} = report) do
     report
     |> Encoding.stringify_keys()
     |> replay_evidence()
   end
 
   def replay_evidence(
-        %{"schema_contract" => "timeline_transition_application_report.v1"} = report
+        %{"schema_contract" => "timeline_transition_application_report.v2"} = report
       ) do
     if Map.has_key?(report, "timeline_revision") do
       invalid_evidence("malformed_timeline_revision", "$.timeline_revision")

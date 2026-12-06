@@ -31,7 +31,7 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
     schema_validation_report = %{
       "schema_contract" => "schema_validation_report.v1",
       "status" => "fail",
-      "validated_contract" => "candidate_refresh.v1",
+      "validated_contract" => "candidate_refresh.v2",
       "error_count" => 1,
       "warning_count" => 0
     }
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
     assert OrbitalDynamics.operator_review_package(summary) == package
 
     assert %{
-             "source_artifact_type" => "validation_safety_case_summary.v1",
+             "source_artifact_type" => "validation_safety_case_summary.v2",
              "source_artifact_id" => summary_id,
              "review_count" => 2,
              "validation_safety_case_review_count" => 2,
@@ -73,7 +73,7 @@ defmodule OrbitalDynamics.OperatorReview.ValidationSafetyCaseTest do
 
     assert summary_id == summary["summary_id"]
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

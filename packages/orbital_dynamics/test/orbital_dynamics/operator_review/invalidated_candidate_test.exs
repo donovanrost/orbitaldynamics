@@ -52,7 +52,7 @@ defmodule OrbitalDynamics.OperatorReview.InvalidatedCandidateTest do
              ]
            } = package
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(package)
   end
 end

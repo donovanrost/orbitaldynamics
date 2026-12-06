@@ -2,10 +2,10 @@ defmodule OrbitalDynamics.CampaignPlanner.RealizedStateSnapshotSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "realized_state_snapshot.v1",
+    contract: "realized_state_snapshot.v2",
     family: "realized_state_snapshot",
-    version: 1,
-    nested_contracts: ["realized_activity.v1", "operator_review_package.v1"]
+    version: 2,
+    nested_contracts: ["realized_activity.v1", "operator_review_package.v2"]
 
   schema_contract_field()
 

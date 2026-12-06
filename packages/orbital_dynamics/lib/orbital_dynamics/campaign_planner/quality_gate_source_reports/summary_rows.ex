@@ -6,11 +6,11 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows d
   alias __MODULE__.{Context, OperationalSummaries, ReportRows}
 
   @operational_summary_contracts [
-    "operational_quality_gate_summary.v1",
-    "operational_quality_gate_unavailable_resource_summary.v1",
-    "operational_quality_gate_operator_training_summary.v1",
-    "operational_quality_gate_schema_validation_summary.v1",
-    "operational_quality_gate_import_readiness_summary.v1"
+    "operational_quality_gate_summary.v2",
+    "operational_quality_gate_unavailable_resource_summary.v2",
+    "operational_quality_gate_operator_training_summary.v2",
+    "operational_quality_gate_schema_validation_summary.v2",
+    "operational_quality_gate_import_readiness_summary.v2"
   ]
 
   def pressure_rows_for_report(%{"schema_contract" => contract} = summary)
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.CampaignPlanner.QualityGateSourceReports.SummaryRows d
   end
 
   defp pressure_rows_for_valid_summary(
-         %{"schema_contract" => "operational_quality_gate_summary.v1"} = summary
+         %{"schema_contract" => "operational_quality_gate_summary.v2"} = summary
        ) do
     ReportRows.operational_quality_gate_summary(summary)
   end

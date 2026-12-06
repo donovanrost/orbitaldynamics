@@ -7,9 +7,9 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
 
   test "contact contention resolution replay preserves direct compact summaries as source provenance" do
     resolution_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "model" => "artifact_only_contact_contention_resolution_summary",
-      "source_artifact_type" => "contact_contention_resolution_report.v1",
+      "source_artifact_type" => "contact_contention_resolution_report.v2",
       "policy" => %{"selection_rule" => "highest_score_earliest_start"},
       "conflict_group_count" => 1,
       "recommendation_count" => 1,
@@ -77,12 +77,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
         "execution_boundary" => "artifact_only_no_provider_reservation_or_schedule_mutation",
         "candidate_mutation" => "none",
         "operator_authority" => "not_granted_by_summary",
-        "source" => "contact_contention_resolution_report.v1"
+        "source" => "contact_contention_resolution_report.v2"
       },
       "provenance" => %{"trust_boundary" => "ops_resolution_summary"}
     }
 
-    assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_contention_resolution_summary.v2"}} =
              Schema.validate_artifact(resolution_summary)
 
     assert :contact_contention_resolution_summary in ContactContention.capabilities().public_facades
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
       },
       "source_contact_contention_resolution_summary" => resolution_summary,
       "source_result_artifact" => %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "contact_contention_resolution_summary" => resolution_summary,
         "provenance" => %{"trust_boundary" => "artifact_resolution_summary"}
       }
@@ -111,10 +111,10 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
              },
              "source_report_contact_contention_resolution_source_summary_schema_contract_counts" =>
                %{
-                 "contact_contention_resolution_summary.v1" => 4
+                 "contact_contention_resolution_summary.v2" => 4
                },
              "source_report_contact_contention_resolution_source_artifact_type_counts" => %{
-               "contact_contention_resolution_report.v1" => 4
+               "contact_contention_resolution_report.v2" => 4
              },
              "source_report_contact_contention_resolution_recommendation_group_ids" => [
                "station:equator_prime:contention:1"
@@ -166,7 +166,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
              }
            } = source_summary = CandidateRefresh.source_report_summary(refresh)
 
-    assert resolution_source_summary["contract"] == "contact_contention_resolution_summary.v1"
+    assert resolution_source_summary["contract"] == "contact_contention_resolution_summary.v2"
     assert resolution_source_summary["count"] == 4
     assert resolution_source_summary["row_count"] == 4
 
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
 
     replay_summary = CandidateRefresh.contact_contention_resolution_replay_summary(refresh)
 
-    assert replay_summary["contract"] == "contact_contention_resolution_summary.v1"
+    assert replay_summary["contract"] == "contact_contention_resolution_summary.v2"
     assert replay_summary["source_report_count"] == 4
     assert replay_summary["source_report_row_count"] == 4
     assert replay_summary["source_report_paths"] == resolution_source_summary["paths"]
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
            }
 
     assert replay_summary["source_summary_schema_contract_counts"] == %{
-             "contact_contention_resolution_summary.v1" => 4
+             "contact_contention_resolution_summary.v2" => 4
            }
 
     assert replay_summary["conflict_group_count"] == 4
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     assert replay_summary["branch_local_contact_contention_resolution_action_pressure"]
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_summary["source_reports"]}
     }
 
@@ -244,12 +244,12 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
 
   test "contact contention resolution replay treats preserved ID maps as pressure" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_resolution_report" => %{
             "paths" => ["provenance.source_reports.contact_contention_resolution_report"],
-            "contract" => "contact_contention_resolution_report.v1",
+            "contract" => "contact_contention_resolution_report.v2",
             "count" => 1,
             "row_count" => 0,
             "recommendation_count" => 0,
@@ -307,7 +307,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
 
   test "contact contention resolution replay filters phantom group lineage" do
     resolution_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "recommendation_group_ids" => ["real_contention_group"],
       "review_group_ids" => ["phantom_review_group"],
       "ambiguous_group_ids" => ["phantom_ambiguous_group"],
@@ -330,7 +330,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     }
 
     refresh = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "source_contact_contention_resolution_summary" => resolution_summary
     }
 
@@ -382,11 +382,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     assert replay_summary["branch_local_deferred_contact_pressure"]
 
     preserved_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_resolution_report" =>
-            Map.put(resolution_summary, "contract", "contact_contention_resolution_summary.v1")
+            Map.put(resolution_summary, "contract", "contact_contention_resolution_summary.v2")
         }
       }
     }
@@ -407,7 +407,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
 
   test "contact contention resolution replay filters phantom categorical routing" do
     resolution_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "recommendation_count" => 1,
       "conflict_group_count" => 1,
       "selected_contact_ids" => ["selected_contact"],
@@ -442,7 +442,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     }
 
     refresh = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "source_contact_contention_resolution_summary" => resolution_summary
     }
 
@@ -513,11 +513,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     assert replay_summary["branch_local_deferred_contact_pressure"]
 
     preserved_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_resolution_report" =>
-            Map.put(resolution_summary, "contract", "contact_contention_resolution_summary.v1")
+            Map.put(resolution_summary, "contract", "contact_contention_resolution_summary.v2")
         }
       }
     }
@@ -541,7 +541,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
 
   test "contact contention resolution replay filters substituted group contact identity" do
     first_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "recommendation_group_ids" => ["group_a"],
       "review_group_ids" => ["group_a"],
       "ambiguous_group_ids" => ["group_a"],
@@ -569,7 +569,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     }
 
     second_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "recommendation_group_ids" => ["group_b"],
       "review_group_ids" => ["group_b"],
       "ambiguous_group_ids" => ["group_b"],
@@ -580,7 +580,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     }
 
     refresh = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "source_contact_contention_resolution_summary" => first_summary,
       "mission_state" => %{
         "source_contact_contention_resolution_summary" => second_summary
@@ -627,11 +627,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     assert replay_summary["deferred_contact_ids"] == ["deferred_a", "deferred_b"]
 
     preserved_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_resolution_report" =>
-            Map.put(first_summary, "contract", "contact_contention_resolution_summary.v1")
+            Map.put(first_summary, "contract", "contact_contention_resolution_summary.v2")
         }
       }
     }
@@ -658,7 +658,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
 
   test "contact contention resolution replay filters substituted categorical contact identity" do
     first_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "selected_contact_ids" => ["selected_a"],
       "deferred_contact_ids" => ["deferred_a"],
       "review_contact_ids" => ["deferred_a", "selected_a"],
@@ -693,7 +693,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     }
 
     second_summary = %{
-      "schema_contract" => "contact_contention_resolution_summary.v1",
+      "schema_contract" => "contact_contention_resolution_summary.v2",
       "selected_contact_ids" => ["selected_b"],
       "deferred_contact_ids" => ["deferred_b"],
       "review_contact_ids" => ["deferred_b", "selected_b"],
@@ -703,7 +703,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
     }
 
     refresh = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "source_contact_contention_resolution_summary" => first_summary,
       "mission_state" => %{
         "source_contact_contention_resolution_summary" => second_summary
@@ -755,11 +755,11 @@ defmodule OrbitalDynamics.CandidateRefresh.ContactContentionResolutionReplaySumm
            }
 
     preserved_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "contact_contention_resolution_report" =>
-            Map.put(first_summary, "contract", "contact_contention_resolution_summary.v1")
+            Map.put(first_summary, "contract", "contact_contention_resolution_summary.v2")
         }
       }
     }

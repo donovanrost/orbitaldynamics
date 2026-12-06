@@ -17,12 +17,12 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     schema = OrbitalDynamics.Schema.StudyManifest.json_schema()
 
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
-    assert schema["$id"] =~ "study_manifest.v1.schema.json"
+    assert schema["$id"] =~ "study_manifest.v2.schema.json"
     assert schema["type"] == "object"
     assert schema["required"] == ["schema_version", "study_id", "outputs"]
 
     assert %{
-             "schema_contract" => "study_manifest.v1",
+             "schema_contract" => "study_manifest.v2",
              "executable_contract" => false,
              "executable_validator" =>
                "study_manifest.from_map + study_runner.validate_run_inputs",
@@ -412,7 +412,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert mission_plan_activity_properties["source_window_type"] == %{"type" => "string"}
     assert mission_plan_activity_properties["source_window"]["type"] == "object"
-    assert mission_plan_activity_properties["cadence_import"]["type"] == "object"
+    assert mission_plan_activity_properties["scheduler_handoff"]["type"] == "object"
 
     assert candidate_refresh_properties["operational_feedback"]["properties"][
              "realized_activities"
@@ -753,9 +753,9 @@ defmodule OrbitalDynamics.Study.ManifestTest do
   end
 
   test "checked-in study manifest JSON Schema matches the exporter" do
-    assert File.exists?("schemas/study_manifest.v1.schema.json")
+    assert File.exists?("schemas/study_manifest.v2.schema.json")
 
-    assert "schemas/study_manifest.v1.schema.json"
+    assert "schemas/study_manifest.v2.schema.json"
            |> File.read!()
            |> :json.decode() == OrbitalDynamics.Schema.StudyManifest.json_schema()
   end
@@ -776,9 +776,9 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "schema_contract" => "study_manifest_lint.v1",
              "schema_id" =>
                "https://orbital-dynamics.local/schemas/study_manifest_lint.v1.schema.json",
-             "manifest_schema_contract" => "study_manifest.v1",
+             "manifest_schema_contract" => "study_manifest.v2",
              "manifest_schema_id" =>
-               "https://orbital-dynamics.local/schemas/study_manifest.v1.schema.json",
+               "https://orbital-dynamics.local/schemas/study_manifest.v2.schema.json",
              "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs",
              "lint_task" => "mix orbital.study.lint --manifest PATH",
              "supported" => %{
@@ -805,7 +805,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "error_count" => 1,
              "warning_count" => 0,
              "schema_export_command" =>
-               "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v1.schema.json",
+               "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
              "errors" => [
                %{
                  "code" => "missing_field",
@@ -1178,13 +1178,13 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert downlink_activity.source_window == %{
              "id" => "window:leo_1:ground_station_access:dss_14:1",
              "type" => "ground_station_access",
-             "provider" => "candidate_refresh.v1"
+             "provider" => "candidate_refresh.v2"
            }
 
-    assert downlink_activity.cadence_import == %{
+    assert downlink_activity.scheduler_handoff == %{
              "external_id" => "cadence:contact:downlink_pass",
              "activity_type" => "contact",
-             "schema_contract" => "cadence_import_manifest.v1"
+             "schema_contract" => "scheduler_handoff_manifest.v2"
            }
 
     assert [plan_metadata] = manifest.study.metadata["mission_plans"]
@@ -1310,7 +1310,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert length(artifact.target_visibility_windows) > 0
 
     assert %{
-             "schema_version" => 1,
+             "schema_version" => 2,
              "planner" => "campaign_planner.v1",
              "activities" => activities,
              "proposed_contacts" => proposed_contacts,
@@ -1326,9 +1326,9 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert Enum.any?(candidates, &(&1["type"] == "observe"))
     assert Enum.any?(candidates, &(&1["type"] == "downlink"))
-    assert Enum.all?(activities, &Map.has_key?(&1, "cadence_import"))
+    assert Enum.all?(activities, &Map.has_key?(&1, "scheduler_handoff"))
     assert proposed_contacts != []
-    assert Enum.any?(contact_intents, &(&1["schema_contract"] == "contact_intent.v1"))
+    assert Enum.any?(contact_intents, &(&1["schema_contract"] == "contact_intent.v2"))
     assert station_calendar_report["calendar_entry_count"] == 1
 
     assert resource_projection_report["model"] ==
@@ -1653,8 +1653,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     artifact = StudyResultArtifact.build(result_set, generated_at: ~U[2026-05-14 00:00:00Z])
 
     assert %{
-             "schema_contract" => "candidate_refresh.v1",
-             "planner" => "candidate_refresh.v1",
+             "schema_contract" => "candidate_refresh.v2",
+             "planner" => "candidate_refresh.v2",
              "candidate_activities" => candidates,
              "contact_intents" => contact_intents,
              "resource_summaries" => resource_summaries,
@@ -1665,7 +1665,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            } = artifact.candidate_refresh
 
     assert Enum.any?(candidates, &(&1["type"] in ["observe", "downlink"]))
-    assert Enum.any?(contact_intents, &(&1["schema_contract"] == "contact_intent.v1"))
+    assert Enum.any?(contact_intents, &(&1["schema_contract"] == "contact_intent.v2"))
     assert contact_filter_report["suppressed_candidate_count"] == 0
     assert candidate_diff_report["schema_contract"] == "candidate_diff_report.v1"
     assert candidate_diff_report["invalidated_candidate_count"] == 1
@@ -1721,7 +1721,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
       )
 
     operational_timeline_report = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "row_count" => 1,
       "provenance" => %{"trust_boundary" => "manifest_operational_timeline"},
       "rows" => [
@@ -1871,7 +1871,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "ground_stations" => ["candidate_refresh.mission_state.ground_stations"]
            }
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1950,7 +1950,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "ground_stations" => ["candidate_refresh.mission_state.ground_network"]
            }
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -2658,7 +2658,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     round_tripped_artifact = artifact |> :json.encode() |> IO.iodata_to_binary() |> :json.decode()
 
     assert {:ok, _report} =
-             Schema.validate_artifact(round_tripped_artifact, contract: "result_artifact.v1")
+             Schema.validate_artifact(round_tripped_artifact, contract: "result_artifact.v2")
 
     assert get_in(round_tripped_artifact, [
              "assumptions",
@@ -3230,12 +3230,12 @@ defmodule OrbitalDynamics.Study.ManifestTest do
               "source_window" => %{
                 "id" => "window:leo_1:ground_station_access:dss_14:1",
                 "type" => "ground_station_access",
-                "provider" => "candidate_refresh.v1"
+                "provider" => "candidate_refresh.v2"
               },
-              "cadence_import" => %{
+              "scheduler_handoff" => %{
                 "external_id" => "cadence:contact:downlink_pass",
                 "activity_type" => "contact",
-                "schema_contract" => "cadence_import_manifest.v1"
+                "schema_contract" => "scheduler_handoff_manifest.v2"
               },
               "provenance" => %{"source" => "operator_approval"}
             },

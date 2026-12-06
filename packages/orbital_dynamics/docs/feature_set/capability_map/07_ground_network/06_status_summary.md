@@ -16,7 +16,7 @@ Status: **partial**.
 
 ## Direction-scoped station calendar entries
 
-- Direction-scoped station calendar entries are now honored consistently by standalone station-calendar overlays, contact filtering, candidate refresh, contact allocation, operator review, and Cadence-import handoffs.
+- Direction-scoped station calendar entries are now honored consistently by standalone station-calendar overlays, contact filtering, candidate refresh, contact allocation, operator review, and scheduler-handoff handoffs.
 - As a result, an uplink-only outage or reservation does not suppress a downlink opportunity at the same station and time.
 - Typed tracking and health-check contacts also infer those provider-calendar directions when no explicit contact `direction` is supplied.
 - Replayed provider-calendar contention groups infer direction scope from embedded source station-calendar entries when the group summary omits directions.

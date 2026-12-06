@@ -335,7 +335,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
 
   This combines the status-state, approval-state, lock/protection, and executed
   classifications used by the timeline helpers. It remains artifact-only: it
-  does not mutate schedules, grant operator authority, import to Cadence, or
+  does not mutate schedules, grant operator authority, import to the scheduler, or
   execute commands.
   """
   def activity_lifecycle_state(planned_activity, realized_activity) do
@@ -502,7 +502,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
         "artifact_only" => true,
         "no_schedule_mutation" => true,
         "no_operator_authority_grant" => true,
-        "no_cadence_import" => true,
+        "no_scheduler_handoff" => true,
         "no_command_execution" => true
       }
     }
@@ -515,7 +515,7 @@ defmodule OrbitalDynamics.Timeline.ActivityState do
   The helper pairs activities by durable timeline identity, reuses
   `activity_lifecycle_state/2` for unique pairs, and routes duplicate or invalid
   activity inputs as review rows. It does not mutate schedules, grant operator
-  authority, import to Cadence, or execute commands.
+  authority, import to the scheduler, or execute commands.
   """
   def lifecycle_state_summary(planned_activities, realized_activities, opts \\ [])
 

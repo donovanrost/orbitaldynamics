@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactAllocationCapacityPackSum
 
   test "resolves source, collected, and canonical capacity-pack summaries" do
     summary = %{
-      "schema_contract" => "contact_allocation_capacity_pack_summary.v1",
+      "schema_contract" => "contact_allocation_capacity_pack_summary.v2",
       "reduced_capacity_pack_group_count" => 1
     }
 

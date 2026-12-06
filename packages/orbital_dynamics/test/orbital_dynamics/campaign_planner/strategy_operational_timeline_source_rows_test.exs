@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           observe("obs_timeline", "leo_1", "target_a", 300.0, 340.0, 8.0)
         ],
         "operational_timeline_report" => %{
-          "schema_contract" => "operational_timeline_report.v1",
+          "schema_contract" => "operational_timeline_report.v2",
           "source" => "cadence.operational_timeline",
           "row_count" => 3,
           "provenance" => %{"trust_boundary" => "cadence_timeline_export"},
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "branch_dependency_order_violation_activity_ids" => ["cmd_prepare"]
            } =
              Enum.find(
-               artifact["cadence_import_manifest"]["rows"],
+               artifact["scheduler_handoff_manifest"]["rows"],
                &(&1["source_review_type"] == "strategy_branch_comparison" and
                    &1["branch_id"] == "derived_operational_timeline_feedback_cmd_timeline")
              )
@@ -215,14 +215,14 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "operational_timeline_report.v1",
+             "source_report_contract" => "operational_timeline_report.v2",
              "source_report_row_count" => 3,
              "weighted_feedback_row_count" => 1,
              "feedback_weight_sources" => ["cadence.timeline_sample_count"],
              "trust_boundaries" => ["cadence_timeline_export"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -237,7 +237,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       })
 
     operational_timeline_report = %{
-      "schema_contract" => "operational_timeline_report.v1",
+      "schema_contract" => "operational_timeline_report.v2",
       "source" => "cadence.live_operational_timeline",
       "row_count" => 2,
       "provenance" => %{"trust_boundary" => "cadence_live_timeline_export"},
@@ -256,7 +256,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           "status" => "planned",
           "approval_status" => "review_required",
           "required_operator_action" => "review_command_feedback",
-          "cadence_import_status" => "review",
+          "scheduler_handoff_status" => "review",
           "command_success_factor" => 0.3,
           "command_result" => ["accepted", "failed"],
           "feedback_weight" => 3.0,
@@ -276,7 +276,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           "status" => "partial",
           "approval_status" => "not_evaluated",
           "required_operator_action" => "review_downlink_feedback",
-          "cadence_import_status" => "missing",
+          "scheduler_handoff_status" => "missing",
           "contact_success_factor" => 0.55,
           "actual_throughput_mb" => 25.0,
           "estimated_throughput_mb" => 100.0
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "operational_timeline_report.v1",
+             "source_report_contract" => "operational_timeline_report.v2",
              "source_report_row_count" => 2,
              "weighted_feedback_row_count" => 1,
              "feedback_weight_sources" => ["cadence.live_sample_count"],
@@ -381,7 +381,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
     assert %{
              "source" =>
                "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.operational_timeline_report",
-             "contract" => "operational_timeline_report.v1",
+             "contract" => "operational_timeline_report.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 2,
              "source_report_paths" => ["operational_timeline_report"],
@@ -397,7 +397,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
                "review_command_feedback" => 1,
                "review_downlink_feedback" => 1
              },
-             "cadence_import_status_counts" => %{"missing" => 1, "review" => 1},
+             "scheduler_handoff_status_counts" => %{"missing" => 1, "review" => 1},
              "timeline_integrity_issue_count" => 0,
              "dependency_integrity_issue_count" => 0,
              "exclusivity_integrity_issue_count" => 0,
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
     assert "contact_success_rate" in operational_timeline_input_keys
     assert "station_throughput_factor" in operational_timeline_input_keys
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -434,7 +434,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           |> Map.put("estimated_throughput_mb", 100.0)
         ],
         "planned_activity" => %{
-          "schema_contract" => "planned_activity.v1",
+          "schema_contract" => "planned_activity.v2",
           "id" => "cmd_planned_row",
           "type" => "command",
           "scenario_id" => "leo_1",
@@ -449,7 +449,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         },
         "planned_activities" => [
           %{
-            "schema_contract" => "planned_activity.v1",
+            "schema_contract" => "planned_activity.v2",
             "id" => "dl_planned_row",
             "type" => "downlink",
             "scenario_id" => "leo_1",
@@ -526,7 +526,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "planned_activity.v1",
+             "source_report_contract" => "planned_activity.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => [
@@ -537,7 +537,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "feedback_weight_sources" => ["planned_activity_sample_count"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -553,7 +553,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           |> Map.put("estimated_throughput_mb", 120.0)
         ],
         "proposed_contact" => %{
-          "schema_contract" => "proposed_contact.v1",
+          "schema_contract" => "proposed_contact.v2",
           "id" => "dl_proposed_row",
           "type" => "downlink",
           "scenario_id" => "leo_1",
@@ -568,10 +568,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           "required_downlink_mb" => 75.0,
           "feedback_weight" => 2.0,
           "feedback_weight_source" => "proposed_contact_sample_count",
-          "cadence_import" => %{
+          "scheduler_handoff" => %{
             "activity_type" => "contact",
             "external_id" => "dl_proposed_row",
-            "schema_contract" => "proposed_contact.v1"
+            "schema_contract" => "proposed_contact.v2"
           }
         },
         "proposed_contacts" => [
@@ -588,10 +588,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
             "actual_throughput_mb" => 60.0,
             "estimated_throughput_mb" => 120.0,
             "required_downlink_mb" => 90.0,
-            "cadence_import" => %{
+            "scheduler_handoff" => %{
               "activity_type" => "contact",
               "external_id" => "dl_proposed_list_row",
-              "schema_contract" => "proposed_contact.v1"
+              "schema_contract" => "proposed_contact.v2"
             }
           }
         ]
@@ -656,7 +656,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "proposed_contact.v1",
+             "source_report_contract" => "proposed_contact.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => [
@@ -667,7 +667,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "feedback_weight_sources" => ["proposed_contact_sample_count"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -685,7 +685,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
     mission_state =
       mission_state_with_refresh_inputs()
       |> Map.put(:source_planned_activity, %{
-        "schema_contract" => "planned_activity.v1",
+        "schema_contract" => "planned_activity.v2",
         "id" => "cmd_mission_planned_row",
         "type" => "command",
         "scenario_id" => "leo_1",
@@ -695,13 +695,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         "direction" => "command",
         "command_success_factor" => 0.3,
         "command_result" => ["accepted", "timed_out"],
-        "cadence_import_status" => "missing",
+        "scheduler_handoff_status" => "missing",
         "planned_protection_decision" => "preserve",
         "feedback_weight" => 2.0,
         "feedback_weight_source" => "mission_planned_samples"
       })
       |> Map.put(:source_proposed_contact, %{
-        "schema_contract" => "proposed_contact.v1",
+        "schema_contract" => "proposed_contact.v2",
         "id" => "dl_mission_proposed_row",
         "type" => "downlink",
         "scenario_id" => "leo_1",
@@ -714,7 +714,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         "actual_throughput_mb" => 40.0,
         "estimated_throughput_mb" => 100.0,
         "required_downlink_mb" => 80.0,
-        "cadence_import_status" => "present",
+        "scheduler_handoff_status" => "present",
         "planned_protection_decision" => "mutable",
         "feedback_weight" => 3.0,
         "feedback_weight_source" => "mission_proposed_samples"
@@ -790,13 +790,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "planned_activity.v1",
+             "source_report_contract" => "planned_activity.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => ["mission_state.source_planned_activity"],
              "source_activity_type_counts" => %{"command" => 1},
              "source_direction_counts" => %{"command" => 1},
-             "source_cadence_import_status_counts" => %{"missing" => 1},
+             "source_scheduler_handoff_status_counts" => %{"missing" => 1},
              "source_planned_protection_decision_counts" => %{"preserve" => 1},
              "weighted_feedback_row_count" => 1,
              "feedback_weight_sources" => ["mission_planned_samples"]
@@ -809,19 +809,19 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
       )
 
     assert %{
-             "source_report_contract" => "proposed_contact.v1",
+             "source_report_contract" => "proposed_contact.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 1,
              "source_report_paths" => ["mission_state.source_proposed_contact"],
              "source_activity_type_counts" => %{"downlink" => 1},
              "source_direction_counts" => %{"downlink" => 1},
-             "source_cadence_import_status_counts" => %{"present" => 1},
+             "source_scheduler_handoff_status_counts" => %{"present" => 1},
              "source_planned_protection_decision_counts" => %{"mutable" => 1},
              "weighted_feedback_row_count" => 1,
              "feedback_weight_sources" => ["mission_proposed_samples"]
            } = proposed_source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -949,7 +949,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "trust_boundaries" => ["cadence_execution_feedback"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -981,11 +981,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
         "actual_throughput_mb" => 20.0,
         "estimated_throughput_mb" => 100.0,
         "required_downlink_mb" => 80.0,
-        "cadence_import_status" => "present",
+        "scheduler_handoff_status" => "present",
         "trust_boundary" => "live_execution_feedback"
       })
       |> Map.put(:source_realized_state_snapshot, %{
-        "schema_contract" => "realized_state_snapshot.v1",
+        "schema_contract" => "realized_state_snapshot.v2",
         "snapshot_id" => "realized_snapshot:mission_source",
         "provenance" => %{"trust_boundary" => "live_execution_snapshot"},
         "activities" => [
@@ -1003,7 +1003,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
             "image_quality_score" => 0.45,
             "image_quality_status" => "marginal",
             "image_quality_source" => "provider_imagery_quality",
-            "cadence_import_status" => "present"
+            "scheduler_handoff_status" => "present"
           }
         ]
       })
@@ -1075,13 +1075,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              ],
              "source_activity_type_counts" => %{"downlink" => 1, "observe" => 1},
              "source_direction_counts" => %{"downlink" => 1},
-             "source_cadence_import_status_counts" => %{"present" => 2},
+             "source_scheduler_handoff_status_counts" => %{"present" => 2},
              "source_realized_status_counts" => %{"partial" => 2},
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["live_execution_feedback", "live_execution_snapshot"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1095,7 +1095,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
           observe("obs_snapshot_row", "leo_1", "target_a", 300.0, 340.0, 8.0)
         ],
         "realized_state_snapshot" => %{
-          "schema_contract" => "realized_state_snapshot.v1",
+          "schema_contract" => "realized_state_snapshot.v2",
           "snapshot_id" => "cadence-snapshot-1",
           "trust_boundary" => "cadence_execution_snapshot",
           "activities" => [
@@ -1198,7 +1198,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyOperationalTimelineSourceRowsT
              "trust_boundaries" => ["cadence_execution_snapshot"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

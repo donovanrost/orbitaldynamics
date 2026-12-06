@@ -184,7 +184,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
           campaign_repair_fixture_observations(),
         "fixture.artifact.campaign_strategy.leo_constellation_v3" =>
           campaign_strategy_fixture_observations(),
-        "fixture.artifact.candidate_refresh.v1" => candidate_refresh_fixture_observations(),
+        "fixture.artifact.candidate_refresh.v2" => candidate_refresh_fixture_observations(),
         "fixture.artifact.score_term_report.v1" => score_term_report_fixture_observations(),
         "fixture.artifact.timeline_lifecycle_state_summary.v1" =>
           timeline_lifecycle_state_summary_fixture_observations(),
@@ -201,15 +201,15 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
               intended_use: :operational_import
             )
           ),
-        "fixture.artifact.validation_safety_case_summary.v1" =>
+        "fixture.artifact.validation_safety_case_summary.v2" =>
           validation_safety_case_summary_fixture_observations(),
-        "fixture.artifact.operator_review_package.v1" =>
+        "fixture.artifact.operator_review_package.v2" =>
           operator_review_package_fixture_observations(),
-        "fixture.artifact.operational_readiness_report.v1" =>
+        "fixture.artifact.operational_readiness_report.v2" =>
           operational_readiness_report_fixture_observations(),
-        "fixture.artifact.provider_counteroffer_report.v1" =>
+        "fixture.artifact.provider_counteroffer_report.v2" =>
           provider_counteroffer_report_fixture_observations(),
-        "fixture.artifact.quality_gate_report.v1" => quality_gate_report_fixture_observations(),
+        "fixture.artifact.quality_gate_report.v2" => quality_gate_report_fixture_observations(),
         "fixture.artifact.schema_validation_batch_report.v1" =>
           schema_validation_batch_report_fixture_observations(),
         "fixture.artifact.schema_validation_report.v1" =>
@@ -283,26 +283,26 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
       |> read_json!()
       |> Map.fetch!("campaign_plan")
 
-    Evidence.artifact_observations("campaign_plan.v1", artifact)
+    Evidence.artifact_observations("campaign_plan.v2", artifact)
   end
 
   defp campaign_repair_fixture_observations do
     "study_results/leo_constellation_campaign_repair_v2.json"
     |> read_json!()
-    |> then(&Evidence.artifact_observations("campaign_repair.v2", &1))
+    |> then(&Evidence.artifact_observations("campaign_repair.v3", &1))
   end
 
   defp campaign_strategy_fixture_observations do
     "study_results/leo_constellation_campaign_strategy_v3.json"
     |> read_json!()
-    |> then(&Evidence.artifact_observations("campaign_strategy.v3", &1))
+    |> then(&Evidence.artifact_observations("campaign_strategy.v4", &1))
   end
 
   defp candidate_refresh_fixture_observations do
     "study_results/candidate_refresh_v1.json"
     |> read_json!()
     |> Map.fetch!("candidate_refresh")
-    |> then(&Evidence.artifact_observations("candidate_refresh.v1", &1))
+    |> then(&Evidence.artifact_observations("candidate_refresh.v2", &1))
   end
 
   defp score_term_report_fixture_observations do
@@ -330,28 +330,28 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
   end
 
   defp validation_safety_case_summary_fixture_observations do
-    "study_results/validation_safety_case_summary_v1.json"
+    "study_results/validation_safety_case_summary_v2.json"
     |> read_json!()
-    |> then(&Evidence.artifact_observations("validation_safety_case_summary.v1", &1))
+    |> then(&Evidence.artifact_observations("validation_safety_case_summary.v2", &1))
   end
 
   defp operator_review_package_fixture_observations do
-    "study_results/operator_review_package_v1.json"
+    "study_results/operator_review_package_v2.json"
     |> read_json!()
-    |> then(&Evidence.artifact_observations("operator_review_package.v1", &1))
+    |> then(&Evidence.artifact_observations("operator_review_package.v2", &1))
   end
 
   defp operational_readiness_report_fixture_observations do
-    "operational_readiness_report.v1"
+    "operational_readiness_report.v2"
     |> Evidence.artifact_observations(operational_readiness_report_fixture())
   end
 
   defp operational_readiness_report_fixture do
     OperationalReadiness.report(%{
-      "schema_contract" => "cadence_import_manifest.v1",
-      "model" => "cadence_import_manifest_fixture",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
+      "model" => "scheduler_handoff_manifest_fixture",
       "manifest_id" => "manifest_1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
       "model_limits" => ["adapter_handoff_only"],
       "rows" => [
@@ -360,14 +360,14 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
           "rank" => 1,
           "import_action" => "import_replacement_activity",
           "import_status" => "ready_for_import",
-          "cadence_import_status" => "present"
+          "scheduler_handoff_status" => "present"
         }
       ]
     })
   end
 
   defp quality_gate_report_fixture_observations do
-    "quality_gate_report.v1"
+    "quality_gate_report.v2"
     |> Evidence.artifact_observations(quality_gate_report_fixture())
   end
 
@@ -377,7 +377,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
   end
 
   defp provider_counteroffer_report_fixture_observations do
-    "provider_counteroffer_report.v1"
+    "provider_counteroffer_report.v2"
     |> Evidence.artifact_observations(provider_counteroffer_report_fixture())
   end
 
@@ -420,7 +420,7 @@ defmodule OrbitalDynamics.Schema.ValidationEvidenceContractsTest do
   end
 
   defp station_calendar_report_fixture_observations do
-    "station_calendar_report.v1"
+    "station_calendar_report.v2"
     |> Evidence.artifact_observations(station_calendar_report_fixture())
   end
 

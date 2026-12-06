@@ -12,7 +12,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
   @source @source_prefix <> ".review_rows"
 
   setup_all do
-    resource_filter_summary = read_json!("study_results/resource_filter_summary_v1.json")
+    resource_filter_summary = read_json!("study_results/resource_filter_summary_v2.json")
 
     candidate_refresh =
       "study_results/candidate_refresh_v1.json"
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     repair: repair,
     expected_rows: expected_rows
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     review_rows = source_review_rows(repair)
     import_rows = source_import_rows(repair)
@@ -68,7 +68,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
   test "preserves invalid-summary rows before suppression review rows" do
     resource_filter_summary =
       %{
-        "schema_contract" => "resource_filter_report.v1",
+        "schema_contract" => "resource_filter_report.v2",
         "input_candidate_count" => 2,
         "kept_candidate_count" => 1,
         "suppressed_candidates" => [
@@ -111,7 +111,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
         candidate_refresh: candidate_refresh
       )
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     assert Enum.map(source_review_rows(repair), &{&1["source"], &1["subject_id"]}) == [
              {@source_prefix <> ".invalid_resource_summary_inputs", "summary_bad_resource"},
@@ -125,9 +125,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
   end
 
   test "keeps additive review packages and source copies optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -135,7 +135,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
       |> update_in(["operator_review_package", "rows"], fn rows ->
         Enum.map(rows, &drop_source_copy/1)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if source_summary_row?(row) do
             row
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects source resource-filter summary identity drift at every produced path", %{
@@ -164,11 +164,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
          ["operator_review_package", "rows", Access.at(review_index), "source"],
          wrong_source
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        put_in(
          repair,
          [
-           "cadence_import_manifest",
+           "scheduler_handoff_manifest",
            "rows",
            Access.at(import_index),
            "source_review_row",
@@ -197,16 +197,16 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
          summary_count_path("operator_review_package", review_index, false),
          99
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_resource_suppression",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_resource_suppression",
        put_in(
          repair,
-         summary_count_path("cadence_import_manifest", import_index, false),
+         summary_count_path("scheduler_handoff_manifest", import_index, false),
          99
        )},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_resource_suppression",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_resource_suppression",
        put_in(
          repair,
-         summary_count_path("cadence_import_manifest", import_index, true),
+         summary_count_path("scheduler_handoff_manifest", import_index, true),
          99
        )}
     ]
@@ -226,8 +226,8 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     coordinated_drift =
       repair
       |> put_in(summary_count_path("operator_review_package", review_index, false), 99)
-      |> put_in(summary_count_path("cadence_import_manifest", import_index, false), 99)
-      |> put_in(summary_count_path("cadence_import_manifest", import_index, true), 99)
+      |> put_in(summary_count_path("scheduler_handoff_manifest", import_index, false), 99)
+      |> put_in(summary_count_path("scheduler_handoff_manifest", import_index, true), 99)
 
     missing_review =
       update_in(repair, ["operator_review_package", "rows"], fn rows ->
@@ -235,7 +235,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
       end)
 
     missing_import =
-      update_in(repair, ["cadence_import_manifest", "rows"], fn rows ->
+      update_in(repair, ["scheduler_handoff_manifest", "rows"], fn rows ->
         List.delete_at(rows, import_index)
       end)
 
@@ -244,12 +244,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
     invalid_cases = [
       {"$.operator_review_package.rows[#{review_index}].source_resource_suppression",
        coordinated_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_resource_suppression",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_resource_suppression",
        coordinated_drift},
       {"$.operator_review_package.rows", missing_review},
-      {"$.cadence_import_manifest.rows", missing_import},
+      {"$.scheduler_handoff_manifest.rows", missing_import},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -281,7 +281,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
   end
 
   defp source_import_rows(repair) do
-    Enum.filter(get_in(repair, ["cadence_import_manifest", "rows"]), &source_summary_row?/1)
+    Enum.filter(get_in(repair, ["scheduler_handoff_manifest", "rows"]), &source_summary_row?/1)
   end
 
   defp source_review_index(repair) do
@@ -289,7 +289,10 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceResourceFilterSummaryHandof
   end
 
   defp source_import_index(repair) do
-    Enum.find_index(get_in(repair, ["cadence_import_manifest", "rows"]), &source_summary_row?/1)
+    Enum.find_index(
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
+      &source_summary_row?/1
+    )
   end
 
   defp source_summary_row?(row) do

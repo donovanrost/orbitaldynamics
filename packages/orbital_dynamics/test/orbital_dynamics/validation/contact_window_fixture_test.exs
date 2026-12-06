@@ -18,11 +18,11 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
   alias OrbitalDynamics.Schema
 
   test "verifies curated contact intent reference fixtures" do
-    fixture_id = "fixture.artifact.contact_intent.v1"
+    fixture_id = "fixture.artifact.contact_intent.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.contact_intent.v1"
+    assert fixture["model_id"] == "artifact.contact_intent.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = contact_intent_fixture()
@@ -51,14 +51,14 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "contact_intent.v1")
+             Schema.validate_artifact(report, schema_contract: "contact_intent.v2")
 
     stale_policy_classification =
       put_in(report, ["policy_decision", "classification"], "auto_approvable")
 
     assert {:error, stale_policy_report} =
              Schema.validate_artifact(stale_policy_classification,
-               schema_contract: "contact_intent.v1"
+               schema_contract: "contact_intent.v2"
              )
 
     assert Enum.any?(
@@ -68,11 +68,11 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
   end
 
   test "verifies curated contact intent summary reference fixtures" do
-    fixture_id = "fixture.artifact.contact_intent_summary.v1"
+    fixture_id = "fixture.artifact.contact_intent_summary.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.contact_intent_summary.v1"
+    assert fixture["model_id"] == "artifact.contact_intent_summary.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = contact_intent_summary_fixture()
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.Validation.ContactWindowFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Schema.validate_artifact(report, schema_contract: "contact_intent_summary.v1")
+             Schema.validate_artifact(report, schema_contract: "contact_intent_summary.v2")
   end
 
   test "verifies curated refreshed window reference fixtures" do

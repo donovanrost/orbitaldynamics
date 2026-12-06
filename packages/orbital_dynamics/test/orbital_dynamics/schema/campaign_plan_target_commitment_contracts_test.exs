@@ -13,19 +13,19 @@ defmodule OrbitalDynamics.Schema.CampaignPlanTargetCommitmentContractsTest do
   end
 
   test "validates checked-in V1 target commitments", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "keeps target commitments optional", %{artifact: artifact} do
     artifact = Map.delete(artifact, "target_commitments")
 
-    assert {:ok, %{"schema_contract" => "campaign_plan.v1"}} =
+    assert {:ok, %{"schema_contract" => "campaign_plan.v2"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "exports typed inline target commitment rows" do
-    assert {:ok, schema} = Schema.json_schema("campaign_plan.v1")
+    assert {:ok, schema} = Schema.json_schema("campaign_plan.v2")
     item = get_in(schema, ["properties", "target_commitments", "items"])
 
     assert item["type"] == "object"

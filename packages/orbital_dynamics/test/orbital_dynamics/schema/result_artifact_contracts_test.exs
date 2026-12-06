@@ -13,10 +13,10 @@ defmodule OrbitalDynamics.Schema.ResultArtifactContractsTest do
   test "exports and validates top-level result artifact contracts" do
     artifact = read_json!("study_results/ground_track_crossings.json")
 
-    assert {:ok, %{"schema_contract" => "result_artifact.v1"}} =
-             Schema.validate_artifact(artifact, schema_contract: "result_artifact.v1")
+    assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
+             Schema.validate_artifact(artifact, schema_contract: "result_artifact.v2")
 
-    assert {:ok, schema} = Schema.json_schema("result_artifact.v1")
+    assert {:ok, schema} = Schema.json_schema("result_artifact.v2")
     assert schema["required"] |> Enum.member?("ground_track_crossings")
 
     assert get_in(schema, [
@@ -264,7 +264,7 @@ defmodule OrbitalDynamics.Schema.ResultArtifactContractsTest do
   end
 
   defp validate(artifact),
-    do: Schema.validate_artifact(artifact, schema_contract: "result_artifact.v1")
+    do: Schema.validate_artifact(artifact, schema_contract: "result_artifact.v2")
 
   defp assert_atom_alias_error(report, field) do
     assert Enum.any?(report["errors"], fn issue ->

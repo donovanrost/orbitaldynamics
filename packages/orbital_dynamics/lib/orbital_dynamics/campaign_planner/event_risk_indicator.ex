@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.CampaignPlanner.EventRiskIndicator do
           copy: ~w(
             actual_downlink_completion_ratio actual_downlink_requirement_status
             actual_downlink_shortfall_mb actual_throughput_mb allocation_reason
-            allocation_status approval_status branch_id cadence_import_status
+            allocation_status approval_status branch_id scheduler_handoff_status
             capacity_pack_capacity_fraction capacity_pack_contact_ids_by_direction
             capacity_pack_deferred_contact_ids_by_direction
             capacity_pack_deferred_required_capacity_fraction_by_direction
@@ -158,8 +158,8 @@ defmodule OrbitalDynamics.CampaignPlanner.EventRiskIndicator do
             downlink_completion_sources downlink_demand_sources downlink_requirement_status
             effective_allocation_status ends_at_s feedback_scope feedback_source
             instrument_id instrument_ids invalid_activity_input
-            invalid_activity_input_reason invalid_cadence_import
-            invalid_cadence_import_reason latency_objective latitude_deg
+            invalid_activity_input_reason invalid_scheduler_handoff
+            invalid_scheduler_handoff_reason latency_objective latitude_deg
             link_capacity_status longitude_deg max_latency_s minimum_elevation_deg
             missed_downlink_activity_id missed_downlink_activity_ids objective_id
             objective_status objective_type operator_action_reason payload_id payload_ids
@@ -181,7 +181,7 @@ defmodule OrbitalDynamics.CampaignPlanner.EventRiskIndicator do
             station_calendar_provider_id station_calendar_status
             station_calendar_trust_boundary_status station_contention_status
             station_reservation_expiration_status station_reservation_expiration_statuses
-            station_reservation_expires_at_s station_reservation_hold_cadence_write
+            station_reservation_expires_at_s station_reservation_hold_scheduler_write
             station_reservation_hold_contact_ids_by_direction
             station_reservation_hold_contact_ids_by_direction_and_ground_station_id
             station_reservation_hold_contact_ids_by_expiration_status
@@ -293,7 +293,7 @@ defmodule OrbitalDynamics.CampaignPlanner.EventRiskIndicator do
             station_calendar_reservation_statuses station_calendar_reserved_by
             station_calendar_status station_calendar_trust_boundary_status
             station_reservation_expiration_status station_reservation_expires_at_s
-            station_reservation_hold_cadence_write
+            station_reservation_hold_scheduler_write
             station_reservation_hold_contact_ids_by_direction
             station_reservation_hold_contact_ids_by_direction_and_ground_station_id
             station_reservation_hold_contact_ids_by_expiration_status

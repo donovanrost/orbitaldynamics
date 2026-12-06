@@ -55,7 +55,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
     assert get_in(recommendation_schema, ["properties", "model_limits", "items", "enum"]) ==
              OrbitalDynamics.ManeuverReview.recommendation_model_limits()
 
-    assert {:ok, review_schema} = Schema.json_schema("maneuver_review_report.v1")
+    assert {:ok, review_schema} = Schema.json_schema("maneuver_review_report.v2")
 
     assert get_in(review_schema, [
              "properties",
@@ -101,7 +101,7 @@ defmodule OrbitalDynamics.Schema.ManeuverContractsTest do
       end
     )
 
-    review_report = read_json!("study_results/maneuver_review_report_v1.json")
+    review_report = read_json!("study_results/maneuver_review_report_v2.json")
 
     invalid_review =
       put_in(review_report, ["rows", Access.at(0), "execution_uncertainty_status"], 42)

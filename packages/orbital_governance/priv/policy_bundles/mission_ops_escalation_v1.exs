@@ -78,5 +78,5 @@
   },
   "description" => "Classify common mission-operations authority boundaries with artifact-only escalation metadata.",
   "id" => "mission_ops_escalation_v1",
-  "schema_contract" => "policy_bundle.v1"
+  "schema_contract" => "policy_bundle.v2"
 }

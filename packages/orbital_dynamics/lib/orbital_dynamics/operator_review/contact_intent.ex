@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
   def package(intent) do
     {rows, source_artifact_id, provenance} = package_input(intent)
 
-    build_package(rows, "contact_intent.v1", source_artifact_id, provenance)
+    build_package(rows, "contact_intent.v2", source_artifact_id, provenance)
   end
 
   def package_input(intent) do
@@ -49,7 +49,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
 
       policy_decision = stringify_keys(intent["policy_decision"] || %{})
       policy_escalation = intent |> matched_policy_escalation() |> stringify_keys()
-      cadence_import = intent["cadence_import"] || %{}
+      scheduler_handoff = intent["scheduler_handoff"] || %{}
       action = requirement["action"] || "review_contact_intent"
       subject_id = intent["id"] || intent["activity_id"] || intent["contact_id"] || index
 
@@ -61,7 +61,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
           rule_match: rule_match,
           policy_decision: policy_decision,
           policy_escalation: policy_escalation,
-          cadence_import: cadence_import,
+          scheduler_handoff: scheduler_handoff,
           action: action,
           subject_id: subject_id
         }
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
         "approval_status" => "operator_review_required",
         "approval_requirements" => [
           %{
-            "schema_contract" => "approval_requirement.v1",
+            "schema_contract" => "approval_requirement.v2",
             "action" => "review_contact_intent",
             "requirement_type" => "contact_schedule_change",
             "required_authority" => "contact_schedule_authority",
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
     |> compact_map()
   end
 
-  defp contact_intent_summary?(%{"schema_contract" => "contact_intent_summary.v1"}), do: true
+  defp contact_intent_summary?(%{"schema_contract" => "contact_intent_summary.v2"}), do: true
   defp contact_intent_summary?(_summary), do: false
 
   defp candidate_refresh_contact_intent_container_rows(artifact) do
@@ -296,10 +296,10 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
        artifact["source_operator_review_package"]},
       {:operator_review_package, "candidate_refresh.operator_review_package",
        artifact["operator_review_package"]},
-      {:cadence_import_manifest, "candidate_refresh.source_cadence_import_manifest",
-       artifact["source_cadence_import_manifest"]},
-      {:cadence_import_manifest, "candidate_refresh.cadence_import_manifest",
-       artifact["cadence_import_manifest"]}
+      {:scheduler_handoff_manifest, "candidate_refresh.source_scheduler_handoff_manifest",
+       artifact["source_scheduler_handoff_manifest"]},
+      {:scheduler_handoff_manifest, "candidate_refresh.scheduler_handoff_manifest",
+       artifact["scheduler_handoff_manifest"]}
     ]
     |> Enum.flat_map(fn {kind, source, package_or_manifest} ->
       contact_intent_container_rows(kind, package_or_manifest, source)
@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
   end
 
   defp result_artifact_rows(
-         %{"schema_contract" => "contact_intent_summary.v1"} = summary,
+         %{"schema_contract" => "contact_intent_summary.v2"} = summary,
          source
        ) do
     source_rows(summary, source)
@@ -355,9 +355,9 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
     )
     |> Kernel.++(
       contact_intent_container_rows(
-        :cadence_import_manifest,
-        artifact["cadence_import_manifest"],
-        "#{source}.cadence_import_manifest"
+        :scheduler_handoff_manifest,
+        artifact["scheduler_handoff_manifest"],
+        "#{source}.scheduler_handoff_manifest"
       )
     )
   end
@@ -381,7 +381,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
     |> rows_to_rows(source)
   end
 
-  defp contact_intent_container_rows(:cadence_import_manifest, %{} = manifest, source) do
+  defp contact_intent_container_rows(:scheduler_handoff_manifest, %{} = manifest, source) do
     manifest
     |> stringify_keys()
     |> Map.get("rows", [])
@@ -427,7 +427,7 @@ defmodule OrbitalDynamics.OperatorReview.ContactIntent do
     row
     |> Map.drop(["source_review_row"])
     |> Map.merge(embedded)
-    |> Map.put_new("schema_contract", "contact_intent.v1")
+    |> Map.put_new("schema_contract", "contact_intent.v2")
     |> Map.put_new("id", row["activity_id"] || row["subject_id"] || row["id"])
     |> Map.put_new("activity_id", row["activity_id"] || row["subject_id"])
     |> Map.put_new("activity_type", row["activity_type"])

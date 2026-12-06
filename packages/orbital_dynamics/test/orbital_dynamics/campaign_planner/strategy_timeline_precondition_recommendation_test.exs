@@ -97,7 +97,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreconditionRecommenda
     assert blocked_branch["approval_status"] == "blocked_by_policy"
 
     assert %{
-             "schema_contract" => "policy_decision.v1",
+             "schema_contract" => "policy_decision.v2",
              "classification" => "blocked_by_policy",
              "fallback_policy" => %{"blocked_risk_types" => blocked_risk_types}
            } = blocked_branch["policy_decision"]
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreconditionRecommenda
                  &1["blocked_precondition_count"] == 1)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(blocked_artifact)
 
     review_artifact =
@@ -157,7 +157,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyTimelinePreconditionRecommenda
                  &1["review_precondition_count"] == 1)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(review_artifact)
   end
 end

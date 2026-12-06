@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationReservationHoldImportRead
 
   test "resolves source, collected, and canonical station hold import-readiness summaries" do
     summary = %{
-      "schema_contract" => "station_reservation_hold_import_readiness_summary.v1",
+      "schema_contract" => "station_reservation_hold_import_readiness_summary.v2",
       "reservation_hold_count" => 2,
       "import_readiness_status" => "review_required"
     }

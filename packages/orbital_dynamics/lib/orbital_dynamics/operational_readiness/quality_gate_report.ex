@@ -6,8 +6,8 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateReport do
   alias OrbitalDynamics.OperationalReadiness.QualityGateRow
   alias OrbitalDynamics.CampaignEvidence.SourceIdentity
 
-  @schema_contract "quality_gate_report.v1"
-  @schema_version 1
+  @schema_contract "quality_gate_report.v2"
+  @schema_version 2
 
   def build(readiness_report) do
     gates = Map.get(readiness_report, "gates", []) |> Enum.filter(&is_map/1)
@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateReport do
       "status" => report_status(import_classification),
       "handoff_only" => true,
       "execution_allowed" => false,
-      "cadence_write_allowed" => false,
+      "scheduler_write_allowed" => false,
       "operator_authority_granted" => false,
       "execution_boundary" => ExecutionBoundarySummary.boundary(import_classification),
       "gate_count" => length(rows),
@@ -56,8 +56,8 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateReport do
       "blocked_gate_ids" => quality_gate_ids(rows, "blocked"),
       "rows" => rows,
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
-        "source" => "operational_readiness_report.v1",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
+        "source" => "operational_readiness_report.v2",
         "operator_authority" => "not_granted_by_quality_gate_report"
       },
       "model_limits" => [

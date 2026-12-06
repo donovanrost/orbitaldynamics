@@ -122,7 +122,7 @@ defmodule OrbitalDynamics.Contracts.LinkCapacityHandoffContracts do
 
   def validate_matches_source(issues, _path, _row), do: issues
 
-  def validate_cadence_source_review_matches(
+  def validate_scheduler_handoff_source_review_matches(
         issues,
         path,
         %{"source_review_row" => %{} = source_review_row} = row
@@ -136,7 +136,7 @@ defmodule OrbitalDynamics.Contracts.LinkCapacityHandoffContracts do
           [
             error(
               "#{path}.source_review_row.#{field}",
-              "must match #{field} on Cadence import row"
+              "must match #{field} on scheduler handoff row"
             )
             | acc
           ]
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.Contracts.LinkCapacityHandoffContracts do
     end
   end
 
-  def validate_cadence_source_review_matches(issues, _path, _row), do: issues
+  def validate_scheduler_handoff_source_review_matches(issues, _path, _row), do: issues
 
   def handoff_row?(row) do
     Map.get(row, "review_type") == "link_capacity_review" or

@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.Policy.RequirementContext do
              "policy_classification",
              "review_queue",
              "review_queue_key",
-             "cadence_import_status"
+             "scheduler_handoff_status"
            ] do
     plural_field =
       case field do

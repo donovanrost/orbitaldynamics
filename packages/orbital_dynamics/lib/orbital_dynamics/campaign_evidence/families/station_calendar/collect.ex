@@ -1,12 +1,12 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Collect do
   @moduledoc """
-  Station calendar reports (`station_calendar_report.v1`) and precedence summaries.
+  Station calendar reports (`station_calendar_report.v2`) and precedence summaries.
   """
 
   alias Orbital.Artifact.Encoding
   alias OrbitalDynamics.CampaignEvidence.Families.Collect
 
-  @precedence "station_calendar_precedence_summary.v1"
+  @precedence "station_calendar_precedence_summary.v2"
 
   @doc "The collect declaration of the family (see `OrbitalDynamics.CampaignEvidence.Families.Collect`)."
   def declaration do
@@ -29,7 +29,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Collect do
              {:all,
               [
                 {:list, ["affected_contacts", "provider_calendar_contention_groups"]},
-                {:contract, [nil, "station_calendar_report.v1"]}
+                {:contract, [nil, "station_calendar_report.v2"]}
               ]},
              {:field_in, "source_summary_schema_contract", [@precedence]}
            ]}
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.CampaignEvidence.Families.StationCalendar.Collect do
           ],
           report: %{
             fields: %{
-              "schema_contract" => "station_calendar_report.v1",
+              "schema_contract" => "station_calendar_report.v2",
               "model" => "preserved_station_calendar_review_rows"
             },
             rows: nil,

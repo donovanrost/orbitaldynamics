@@ -27,8 +27,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
       "source_report_row_count" => length(rows),
       "source_activity_type_counts" => count_present_values(rows, ["type", "activity_type"]),
       "source_direction_counts" => count_present_values(rows, "direction"),
-      "source_cadence_import_status_counts" =>
-        count_present_values(rows, "cadence_import_status"),
+      "source_scheduler_handoff_status_counts" =>
+        count_present_values(rows, "scheduler_handoff_status"),
       "source_planned_protection_decision_counts" =>
         count_present_values(rows, ["planned_protection_decision", "protection_decision"]),
       "weighted_feedback_row_count" =>
@@ -56,8 +56,8 @@ defmodule OrbitalDynamics.CampaignPlanner.ActivitySourceMetadata do
       "source_report_row_count" => length(rows),
       "source_activity_type_counts" => count_present_values(rows, ["type", "activity_type"]),
       "source_direction_counts" => count_present_values(rows, "direction"),
-      "source_cadence_import_status_counts" =>
-        count_present_values(rows, "cadence_import_status"),
+      "source_scheduler_handoff_status_counts" =>
+        count_present_values(rows, "scheduler_handoff_status"),
       "source_realized_status_counts" =>
         count_present_values(rows, ["status", "realized_status"]),
       "weighted_feedback_row_count" =>

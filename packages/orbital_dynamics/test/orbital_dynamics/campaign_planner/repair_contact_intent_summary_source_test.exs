@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairContactIntentSummarySourceTest d
 
   test "resolves source, collected, and canonical contact-intent summaries" do
     summary = %{
-      "schema_contract" => "contact_intent_summary.v1",
+      "schema_contract" => "contact_intent_summary.v2",
       "direction_routing" => %{"downlink" => %{"contact_ids" => ["contact_1"]}}
     }
 

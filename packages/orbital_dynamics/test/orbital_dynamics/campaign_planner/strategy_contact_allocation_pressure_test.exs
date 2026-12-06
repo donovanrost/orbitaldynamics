@@ -8,10 +8,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
   import OrbitalDynamics.CampaignPlanner.TestSupport
   import OrbitalDynamics.CampaignPlanner.ContactAllocationPressureFixtures
 
-  alias OrbitalDynamics.{CadenceImport, Schema}
+  alias OrbitalDynamics.{HandoffManifest, Schema}
   alias OrbitalDynamics.Communications.ContactAllocation
 
-  test "strategy replays allocation-embedded provider calendar contention from Cadence import rows" do
+  test "strategy replays allocation-embedded provider calendar contention from scheduler handoff rows" do
     {_allocated, allocation_report} =
       ContactAllocation.allocate_contacts(
         [
@@ -45,7 +45,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
         source: "strategy.provider_contention"
       )
 
-    import_manifest = CadenceImport.from_contact_allocation_report(allocation_report)
+    import_manifest = HandoffManifest.from_contact_allocation_report(allocation_report)
 
     assert %{
              "source_review_type" => "station_calendar_review",
@@ -63,7 +63,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     prior_plan =
       base_plan(%{
-        "cadence_import_manifest" => import_manifest
+        "scheduler_handoff_manifest" => import_manifest
       })
 
     artifact =
@@ -80,7 +80,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
         "derived_station_calendar_provider_contention_station_calendar_provider_contention:equator_prime:1"
       )
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              provider_contention_branch["assumptions"]["candidate_source"]
 
     assert [
@@ -98,7 +98,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
                  "partner_reservation"
                ],
                "feedback_source" =>
-                 "prior_plan.cadence_import_manifest.rows.source_review_row.source_station_calendar_provider_contention",
+                 "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_station_calendar_provider_contention",
                "feedback_scope" => "station_calendar",
                "trust_boundary" => "ground_partner_api"
              },
@@ -111,15 +111,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            ] = provider_contention_branch["events"]
 
     assert get_in(provider_contention_branch, ["provenance", "branch_metadata", "derived_source"]) ==
-             "prior_plan.cadence_import_manifest.rows.source_review_row.source_station_calendar_provider_contention"
+             "prior_plan.scheduler_handoff_manifest.rows.source_review_row.source_station_calendar_provider_contention"
 
-    assert {:ok, %{"schema_contract" => "contact_allocation_report.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "contact_allocation_report.v2", "status" => "pass"}} =
              Schema.validate_artifact(allocation_report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Schema.validate_artifact(import_manifest)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -127,7 +127,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
     prior_plan =
       base_plan(%{
         "source_contact_allocation_report" => %{
-          "schema_contract" => "contact_allocation_report.v1",
+          "schema_contract" => "contact_allocation_report.v2",
           "model" => "deterministic_station_contact_allocation",
           "source" => "campaign_repair.activities",
           "provenance" => %{"trust_boundary" => "ops_contact_allocation_report"},
@@ -207,7 +207,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
               "review_status" => "Operator Review Required",
               "approval_status" => "Blocked By Policy",
               "policy_decision" => %{
-                "schema_contract" => "policy_decision.v1",
+                "schema_contract" => "policy_decision.v2",
                 "classification" => "Blocked By Policy",
                 "policy_bundle_id" => "ground_network_allocation_v1"
               },
@@ -313,7 +313,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     pressure_branch = branch(artifact, "derived_contact_allocation_pressure_deferred_dl_deferred")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
     assert %{
@@ -556,7 +556,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            ]) == ["policy_blocked"]
 
     policy_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] ==
@@ -578,13 +578,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
              &(&1 == "operational feedback was applied without a declared trust boundary")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy derives branch refresh from mission-state contact allocation pressure" do
     contact_allocation_report = %{
-      "schema_contract" => "contact_allocation_report.v1",
+      "schema_contract" => "contact_allocation_report.v2",
       "model" => "deterministic_station_contact_allocation",
       "source" => "mission_state.contact_allocation",
       "provenance" => %{"trust_boundary" => "mission_contact_allocation"},
@@ -632,7 +632,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
       branch(artifact, "derived_contact_allocation_pressure_deferred_dl_live_deferred")
 
     assert %{
-             "type" => "candidate_refresh.v1",
+             "type" => "candidate_refresh.v2",
              "scope" => "branch_generated",
              "source_report_input_paths" => ["mission_state.source_contact_allocation_report"]
            } = pressure_branch["assumptions"]["candidate_source"]
@@ -682,7 +682,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
       "contact_allocation"
     )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -886,7 +886,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            ])
 
     reservation_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == reservation_branch["branch_id"])
@@ -1059,7 +1059,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            }
 
     capacity_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == capacity_branch_id)
@@ -1352,7 +1352,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
            ]) == ["expired", "missing"]
 
     provider_import_row =
-      artifact["cadence_import_manifest"]["rows"]
+      artifact["scheduler_handoff_manifest"]["rows"]
       |> Enum.find(
         &(&1["source_review_type"] == "strategy_branch_comparison" and
             &1["branch_id"] == provider_branch_id)
@@ -1466,13 +1466,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     provider_import_index =
       Enum.find_index(
-        artifact["cadence_import_manifest"]["rows"],
+        artifact["scheduler_handoff_manifest"]["rows"],
         &(&1["id"] == provider_import_row["id"])
       )
 
     stale_import_expiration =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(provider_import_index)],
         &Map.put(&1, "branch_station_reservation_expiration_statuses", ["active"])
       )
@@ -1488,7 +1488,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     missing_import_window =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(provider_import_index)],
         &Map.delete(&1, "branch_earliest_starts_at_s")
       )
@@ -1503,7 +1503,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     stale_import_window =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(provider_import_index)],
         &Map.put(&1, "branch_latest_ends_at_s", 881.0)
       )
@@ -1517,7 +1517,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
     legacy_import_manifest =
       update_in(
-        artifact["cadence_import_manifest"],
+        artifact["scheduler_handoff_manifest"],
         ["rows", Access.at(provider_import_index)],
         fn row ->
           row
@@ -1574,7 +1574,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
              "derived_contact_allocation_pressure_provider_reservation_request_ready_summary_provider_dl_reserved_owner"
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     reservation_row_index =
@@ -1652,7 +1652,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
       base_plan(%{
         "source_contact_allocation_station_pressure_summary" => station_summary,
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "prior_summary_pressure",
           "provenance" => %{"trust_boundary" => "prior_result_artifact_boundary"},
           "source_contact_allocation_reservation_conflict_summary" => reservation_summary,
@@ -1749,7 +1749,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
              "downlink" => ["prior_capacity_dl_capacity_overflow"]
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1757,11 +1757,11 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
     prior_plan =
       base_plan(%{
         "source_result_artifact" => %{
-          "schema_contract" => "result_artifact.v1",
+          "schema_contract" => "result_artifact.v2",
           "study_id" => "contact_allocation_result_artifact",
           "provenance" => %{"trust_boundary" => "ops_result_artifact"},
           "contact_allocation_report" => %{
-            "schema_contract" => "contact_allocation_report.v1",
+            "schema_contract" => "contact_allocation_report.v2",
             "model" => "deterministic_station_contact_allocation",
             "source" => "campaign_repair.activities",
             "input_contact_count" => 1,
@@ -1822,10 +1822,10 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
              "trust_boundary" => "ops_result_artifact"
            } = List.first(pressure_branch["events"])
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -1833,7 +1833,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
     prior_plan =
       base_plan(%{
         "source_contact_allocation_report" => %{
-          "schema_contract" => "contact_allocation_report.v1",
+          "schema_contract" => "contact_allocation_report.v2",
           "model" => "deterministic_station_contact_allocation",
           "source" => "campaign_repair.activities",
           "input_contact_count" => 1,
@@ -1861,7 +1861,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
           ]
         },
         "contact_allocation_report" => %{
-          "schema_contract" => "contact_allocation_report.v1",
+          "schema_contract" => "contact_allocation_report.v2",
           "model" => "deterministic_station_contact_allocation",
           "source" => "campaign_strategy.branch_repair.activities",
           "input_contact_count" => 1,
@@ -1953,15 +1953,15 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
     assert source_branch_id in comparison_branch_ids
     assert canonical_branch_id in comparison_branch_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "strategy ignores reservation-conflict rows on station-pressure summaries" do
     summary = %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "model" => "artifact_only_contact_allocation_station_pressure_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "rows" => [],
       "review_rows" => [],
       "reservation_conflict_rows" => [
@@ -1994,9 +1994,9 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyContactAllocationPressureTest 
 
   test "strategy treats present station-pressure rows as authoritative over review rows" do
     summary = %{
-      "schema_contract" => "contact_allocation_station_pressure_summary.v1",
+      "schema_contract" => "contact_allocation_station_pressure_summary.v2",
       "model" => "artifact_only_contact_allocation_station_pressure_summary",
-      "source_artifact_type" => "contact_allocation_report.v1",
+      "source_artifact_type" => "contact_allocation_report.v2",
       "rows" => [],
       "review_rows" => [
         %{

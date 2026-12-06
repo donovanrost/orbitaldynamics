@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.{CadenceImport, CandidateRefresh, OperatorReview, Schema, Timeline}
+  alias OrbitalDynamics.{HandoffManifest, CandidateRefresh, OperatorReview, Schema, Timeline}
 
   test "source report summary replays timeline dependency impact summaries from direct review and import handoffs" do
     source = [
@@ -49,8 +49,8 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
       "source_timeline_dependency_impact_summary" => dependency_summary,
       "source_operator_review_package" =>
         OperatorReview.from_timeline_dependency_impact_summary(dependency_summary),
-      "source_cadence_import_manifest" =>
-        CadenceImport.from_timeline_dependency_impact_summary(dependency_summary)
+      "source_scheduler_handoff_manifest" =>
+        HandoffManifest.from_timeline_dependency_impact_summary(dependency_summary)
     }
 
     assert %{
@@ -60,13 +60,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
                "timeline_dependency_impact_summary" => 6
              },
              "source_report_timeline_dependency_impact_contract" =>
-               "timeline_dependency_impact_summary.v1",
+               "timeline_dependency_impact_summary.v2",
              "source_report_timeline_dependency_impact_count" => 3,
              "source_report_timeline_dependency_impact_row_count" => 6,
              "source_report_timeline_dependency_impact_paths" => [
                "source_timeline_dependency_impact_summary",
                "source_operator_review_package.rows.source_timeline_dependency_impact",
-               "source_cadence_import_manifest.rows.source_review_row.source_timeline_dependency_impact"
+               "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_dependency_impact"
              ],
              "source_report_timeline_dependency_impact_source_activity_count" => 2,
              "source_report_timeline_dependency_impact_replacement_activity_count" => 2,
@@ -115,13 +115,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
                true,
              "source_reports" => %{
                "timeline_dependency_impact_summary" => %{
-                 "contract" => "timeline_dependency_impact_summary.v1",
+                 "contract" => "timeline_dependency_impact_summary.v2",
                  "count" => 3,
                  "row_count" => 6,
                  "paths" => [
                    "source_timeline_dependency_impact_summary",
                    "source_operator_review_package.rows.source_timeline_dependency_impact",
-                   "source_cadence_import_manifest.rows.source_review_row.source_timeline_dependency_impact"
+                   "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_dependency_impact"
                  ],
                  "trust_boundary_status" => "declared",
                  "trust_boundaries" => ["ops_dependency_impact"]
@@ -136,13 +136,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
                "artifact_only_candidate_refresh_timeline_dependency_impact_replay_summary",
              "source" =>
                "candidate_refresh.source_report_provenance.timeline_dependency_impact_summary",
-             "contract" => "timeline_dependency_impact_summary.v1",
+             "contract" => "timeline_dependency_impact_summary.v2",
              "source_report_count" => 3,
              "source_report_row_count" => 6,
              "source_report_paths" => [
                "source_timeline_dependency_impact_summary",
                "source_operator_review_package.rows.source_timeline_dependency_impact",
-               "source_cadence_import_manifest.rows.source_review_row.source_timeline_dependency_impact"
+               "source_scheduler_handoff_manifest.rows.source_review_row.source_timeline_dependency_impact"
              ],
              "changed_source_activity_count" => 1,
              "changed_source_timeline_count" => 1,
@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
                "timeline_mutation" => "not_performed_by_summary",
                "candidate_selection" => "not_performed_by_summary",
                "import_approval" => "not_granted_by_timeline_dependency_impact_replay_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "candidate_generation" => "not_performed_by_summary"
              }
            } = replay_summary
@@ -182,7 +182,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
              replay_summary
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => summary["source_reports"]}
     }
 
@@ -275,7 +275,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
       ])
       |> Map.put("provenance", %{"trust_boundary" => "exact_lifecycle_boundary"})
 
-    assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
              Schema.validate_artifact(dependency_summary)
 
     assert {:ok, %{"schema_contract" => "timeline_lifecycle_state_summary.v1"}} =
@@ -307,7 +307,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
            } = CandidateRefresh.source_report_summary(refresh)
 
     assert %{
-             "contract" => "timeline_dependency_impact_summary.v1",
+             "contract" => "timeline_dependency_impact_summary.v2",
              "source_report_count" => 1,
              "source_report_row_count" => 2,
              "source_report_paths" => ["source_result_artifact"],
@@ -328,7 +328,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
 
   test "timeline dependency impact replay summary omits contract when source report is absent" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => %{}}
     }
 
@@ -357,14 +357,14 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
 
     for placeholder <- placeholder_fields do
       artifact = %{
-        "schema_contract" => "candidate_refresh.v1",
+        "schema_contract" => "candidate_refresh.v2",
         "provenance" => %{
           "source_reports" => %{
             "timeline_dependency_impact_summary" =>
               Map.put(
                 placeholder,
                 "contract",
-                "timeline_dependency_impact_summary.v1"
+                "timeline_dependency_impact_summary.v2"
               )
           }
         }
@@ -373,7 +373,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
       source_summary = CandidateRefresh.source_report_summary(artifact)
 
       assert source_summary["source_report_timeline_dependency_impact_contract"] ==
-               "timeline_dependency_impact_summary.v1"
+               "timeline_dependency_impact_summary.v2"
 
       refute Map.has_key?(source_summary, "source_report_timeline_dependency_impact_count")
 
@@ -388,11 +388,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
 
   test "timeline dependency impact source summary preserves explicit empty identity counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_dependency_impact_summary" => %{
-            "contract" => "timeline_dependency_impact_summary.v1",
+            "contract" => "timeline_dependency_impact_summary.v2",
             "count" => 0,
             "row_count" => 0,
             "paths" => ["provenance.source_reports.timeline_dependency_impact_summary"]
@@ -404,7 +404,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_dependency_impact_contract"] ==
-             "timeline_dependency_impact_summary.v1"
+             "timeline_dependency_impact_summary.v2"
 
     assert source_summary["source_report_timeline_dependency_impact_count"] == 0
     assert source_summary["source_report_timeline_dependency_impact_row_count"] == 0
@@ -416,11 +416,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
 
   test "timeline dependency impact source summary omits missing identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_dependency_impact_summary" => %{
-            "contract" => "timeline_dependency_impact_summary.v1",
+            "contract" => "timeline_dependency_impact_summary.v2",
             "count" => 1,
             "row_count" => 2
           }
@@ -431,7 +431,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_dependency_impact_contract"] ==
-             "timeline_dependency_impact_summary.v1"
+             "timeline_dependency_impact_summary.v2"
 
     assert source_summary["source_report_timeline_dependency_impact_count"] == 1
     assert source_summary["source_report_timeline_dependency_impact_row_count"] == 2
@@ -440,11 +440,11 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
 
   test "timeline dependency impact source summary preserves empty identity paths after preserving counts" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{
         "source_reports" => %{
           "timeline_dependency_impact_summary" => %{
-            "contract" => "timeline_dependency_impact_summary.v1",
+            "contract" => "timeline_dependency_impact_summary.v2",
             "count" => 1,
             "row_count" => 2,
             "paths" => []
@@ -456,7 +456,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     source_summary = CandidateRefresh.source_report_summary(artifact)
 
     assert source_summary["source_report_timeline_dependency_impact_contract"] ==
-             "timeline_dependency_impact_summary.v1"
+             "timeline_dependency_impact_summary.v2"
 
     assert source_summary["source_report_timeline_dependency_impact_count"] == 1
     assert source_summary["source_report_timeline_dependency_impact_row_count"] == 2
@@ -512,14 +512,14 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     result_summary = dependency_summary.("result_dependency", "result_dependency_boundary")
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "refresh_id" => "candidate_refresh:timeline_dependency_impact_handoff",
       "source_timeline_dependency_impact_summary" => [direct_summary],
       "source_result_artifact" => result_summary
     }
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     dependency_rows =
       Enum.filter(review["rows"], &(&1["review_type"] == "timeline_dependency_impact_review"))
@@ -527,7 +527,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     assert length(dependency_rows) == 4
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "timeline_dependency_impact_review_count" => 4,
              "review_type_counts" => %{"timeline_dependency_impact_review" => 4}
            } = review
@@ -561,7 +561,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
     assert length(import_rows) == 4
 
     assert %{
-             "source_artifact_type" => "candidate_refresh.v1",
+             "source_artifact_type" => "candidate_refresh.v2",
              "import_action_counts" => %{"review_timeline_dependency_impact" => 4},
              "source_review_type_counts" => %{"timeline_dependency_impact_review" => 4}
            } = import
@@ -572,10 +572,10 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineDependencyImpactReplaySummary
                  &1["source_review_row"]["source_timeline_dependency_impact"])
            )
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 end

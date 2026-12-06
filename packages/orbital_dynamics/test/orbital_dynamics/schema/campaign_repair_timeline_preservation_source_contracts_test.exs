@@ -11,14 +11,14 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelinePreservationSourceContrac
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put(@source_field, source_report)
 
     %{artifact: artifact}
   end
 
   test "validates the optional V2 source timeline-preservation report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok, %{"schema_contract" => "timeline_preservation_report.v1"}} =
@@ -26,7 +26,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelinePreservationSourceContrac
              |> Map.fetch!(@source_field)
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete(@source_field)
              |> Schema.validate_artifact()
@@ -54,7 +54,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairTimelinePreservationSourceContrac
   end
 
   test "exports the source timeline-preservation property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "object"
     assert get_in(schema, ["$defs", "timeline_preservation_report.v1", "type"]) == "object"
   end

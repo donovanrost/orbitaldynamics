@@ -44,7 +44,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
   test "validates Repair source timeline activity-precondition handoffs in producer order", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [
       {"#{@repair_source_prefix}[0].summary", "timeline:cmd_source"},
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&precondition_source?/1)
              |> Enum.map(&{row_source(&1), &1["timeline_id"]})
   end
@@ -67,9 +67,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
   test "keeps additive source timeline activity-precondition handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if precondition_source?(row) do
             row
@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source timeline activity-precondition handoff drift", %{
@@ -116,7 +116,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
     cadence_count_drift =
       put_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
         "campaign_repair.source_timeline_activity_precondition_summary"
       )
 
@@ -130,7 +130,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
     cadence_index_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> Map.put("source", second_source)
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_timeline_activity_precondition_summary", "rank"], 99)
@@ -172,21 +172,21 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
       {"$.operator_review_package.rows[#{review_index}].source", review_index_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source", cadence_index_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source", cadence_index_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        cadence_index_drift},
       {"$.operator_review_package.rows[#{review_index}].source_timeline_activity_precondition_summary",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_timeline_activity_precondition_summary",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_timeline_activity_precondition_summary",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_timeline_activity_precondition_summary",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_timeline_activity_precondition_summary",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs},
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs},
       {"$.operator_review_package.rows", stale_indexed_handoffs},
-      {"$.cadence_import_manifest.rows", stale_indexed_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_indexed_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -205,7 +205,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceTimelineActivityPreconditio
 
   defp precondition_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "timeline_activity_precondition_review" and
           row_source(&1) == "#{@repair_source_prefix}[0].summary")
     )

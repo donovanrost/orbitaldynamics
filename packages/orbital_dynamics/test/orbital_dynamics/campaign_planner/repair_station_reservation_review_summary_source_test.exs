@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairStationReservationReviewSummaryS
 
   test "resolves source, collected, and canonical station reservation review summaries" do
     summary = %{
-      "schema_contract" => "station_reservation_review_summary.v1",
+      "schema_contract" => "station_reservation_review_summary.v2",
       "reservation_count" => 3,
       "reservation_review_status" => "review_required"
     }

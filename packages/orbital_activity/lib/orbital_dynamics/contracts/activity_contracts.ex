@@ -45,24 +45,24 @@ defmodule OrbitalDynamics.Contracts.ActivityContracts do
       "health_check"
     ])
     |> expect_type(path, activity, "source_window", :map)
-    |> expect_type(path, activity, "cadence_import", :map)
-    |> validate_cadence_import(path, Map.get(activity, "cadence_import"))
+    |> expect_type(path, activity, "scheduler_handoff", :map)
+    |> validate_scheduler_handoff(path, Map.get(activity, "scheduler_handoff"))
     |> validate_stable_ids(path, activity, ["station_reservation_id"])
     |> expect_optional_type(path, activity, "station_contention_status", :binary)
     |> expect_optional_type(path, activity, "station_reserved_by", :binary)
     |> expect_optional_type(path, activity, "station_reservation_status", :binary)
   end
 
-  defp validate_cadence_import(issues, path, %{} = cadence_import) do
+  defp validate_scheduler_handoff(issues, path, %{} = scheduler_handoff) do
     issues
-    |> require_fields(path <> ".cadence_import", cadence_import, [
+    |> require_fields(path <> ".scheduler_handoff", scheduler_handoff, [
       "external_id",
       "activity_type"
     ])
-    |> validate_stable_ids(path <> ".cadence_import", cadence_import, ["external_id"])
+    |> validate_stable_ids(path <> ".scheduler_handoff", scheduler_handoff, ["external_id"])
   end
 
-  defp validate_cadence_import(issues, _path, _cadence_import), do: issues
+  defp validate_scheduler_handoff(issues, _path, _scheduler_handoff), do: issues
 
   defp validate_activity_type(issues, path, %{"type" => "observe"} = activity) do
     require_fields(issues, path, activity, ["target_id"])

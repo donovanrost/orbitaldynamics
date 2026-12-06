@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
   alias OrbitalDynamics.{Communications.ContactFilter, Schema}
 
   test "validates checked-in contact filter report fixture regenerates through public facade" do
-    report = read_json!("study_results/contact_filter_report_v1.json")
+    report = read_json!("study_results/contact_filter_report_v2.json")
 
     candidates = [
       %{
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "contact_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "contact_filter_report.v2"}} =
              Schema.validate_artifact(report)
 
     expected_assumptions = contact_filter_report_capability_assumptions()
@@ -151,7 +151,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
   end
 
   test "validates checked-in station calendar report fixture regenerates through public facade" do
-    report = read_json!("study_results/station_calendar_report_v1.json")
+    report = read_json!("study_results/station_calendar_report_v2.json")
 
     contacts = [
       %{
@@ -214,7 +214,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert report["model"] == "campaign_ground_network_interval_overlay"
@@ -317,7 +317,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
   end
 
   test "validates checked-in link capacity report fixture regenerates through public facade" do
-    report = read_json!("study_results/link_capacity_report_v1.json")
+    report = read_json!("study_results/link_capacity_report_v2.json")
 
     contacts = [
       %{
@@ -339,7 +339,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
 
     assert generated_report == report
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(report)
 
     refute Enum.any?(report, fn {_key, value} -> is_nil(value) end)
@@ -401,12 +401,12 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
   end
 
   test "validates checked-in resource and communications report examples" do
-    link_capacity_report = read_json!("study_results/link_capacity_report_v1.json")
-    resource_filter_report = read_json!("study_results/resource_filter_report_v1.json")
-    resource_projection_report = read_json!("study_results/resource_projection_report_v1.json")
-    station_calendar_report = read_json!("study_results/station_calendar_report_v1.json")
+    link_capacity_report = read_json!("study_results/link_capacity_report_v2.json")
+    resource_filter_report = read_json!("study_results/resource_filter_report_v2.json")
+    resource_projection_report = read_json!("study_results/resource_projection_report_v2.json")
+    station_calendar_report = read_json!("study_results/station_calendar_report_v2.json")
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Schema.validate_artifact(link_capacity_report)
 
     invalid_link_capacity_model =
@@ -583,7 +583,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
              &(&1["path"] == "$.rows[0].unmatched_actual_throughput_contact_ids[0]")
            )
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(resource_projection_report)
 
     invalid_resource_projection_model =
@@ -611,7 +611,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
     battery_handoff_resource_projection_report =
       read_json!("study_results/resource_projection_battery_handoff_v1.json")
 
-    assert {:ok, %{"schema_contract" => "resource_projection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_projection_report.v2"}} =
              Schema.validate_artifact(battery_handoff_resource_projection_report)
 
     invalid_resource_projection_source =
@@ -625,7 +625,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
              &(&1["path"] == "$.source" and &1["message"] =~ "must be a string")
            )
 
-    assert {:ok, %{"schema_contract" => "resource_filter_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "resource_filter_report.v2"}} =
              Schema.validate_artifact(resource_filter_report)
 
     invalid_resource_filter_model =
@@ -763,7 +763,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
              &(&1["path"] == "$.projected_resources[0].downlink_count")
            )
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(station_calendar_report)
 
     invalid_station_calendar_model =
@@ -815,7 +815,7 @@ defmodule OrbitalDynamics.Schema.CommunicationsReportFixturesTest do
         }
       ])
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(station_calendar_provider_contention)
 
     invalid_provider_entry_count =

@@ -1,65 +1,65 @@
 defmodule OrbitalDynamics.OperatorReview.Capabilities do
   @moduledoc false
 
-  @schema_contract "operator_review_package.v1"
-  @cadence_import_statuses ~w(invalid missing not_applicable present)
+  @schema_contract "operator_review_package.v2"
+  @scheduler_handoff_statuses ~w(invalid missing not_applicable present)
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
   @source_artifact_types ~w(
-    campaign_plan.v1
-    campaign_repair.v2
-    campaign_strategy.v3
-    candidate_refresh.v1
-    proposed_contact.v1
-    planned_activity.v1
+    campaign_plan.v2
+    campaign_repair.v3
+    campaign_strategy.v4
+    candidate_refresh.v2
+    proposed_contact.v2
+    planned_activity.v2
     realized_activity.v1
-    realized_state_snapshot.v1
-    result_artifact.v1
-    timeline_feedback_report.v1
-    operational_timeline_report.v1
-    contact_contention_report.v1
-    contact_contention_resolution_report.v1
-    command_window_report.v1
-    station_calendar_report.v1
-    station_reservation_report.v1
-    link_capacity_report.v1
-    contact_allocation_report.v1
-    contact_allocation_capacity_pack_summary.v1
-    contact_allocation_reservation_conflict_summary.v1
-    resource_projection_report.v1
-    resource_projection_flow_summary.v1
-    contact_intent.v1
-    contact_filter_report.v1
-    candidate_rejection_report.v1
-    provider_counteroffer_report.v1
+    realized_state_snapshot.v2
+    result_artifact.v2
+    timeline_feedback_report.v2
+    operational_timeline_report.v2
+    contact_contention_report.v2
+    contact_contention_resolution_report.v2
+    command_window_report.v2
+    station_calendar_report.v2
+    station_reservation_report.v2
+    link_capacity_report.v2
+    contact_allocation_report.v2
+    contact_allocation_capacity_pack_summary.v2
+    contact_allocation_reservation_conflict_summary.v2
+    resource_projection_report.v2
+    resource_projection_flow_summary.v2
+    contact_intent.v2
+    contact_filter_report.v2
+    candidate_rejection_report.v2
+    provider_counteroffer_report.v2
     candidate_diff_report.v1
     invalidated_candidate.v1
-    resource_filter_report.v1
+    resource_filter_report.v2
     freshness_report.v1
     refresh_budget_report.v1
     model_acceptance_report.v1
-    validation_safety_case_summary.v1
+    validation_safety_case_summary.v2
     constraint_report.v1
     objective_satisfaction_report.v1
     maneuver_recommendation.v1
     maneuver_execution_delta.v1
-    maneuver_review_report.v1
-    timeline_diff_report.v1
+    maneuver_review_report.v2
+    timeline_diff_report.v2
     timeline_diff_summary.v1
-    timeline_dependency_impact_summary.v1
-    timeline_publication_summary.v1
+    timeline_dependency_impact_summary.v2
+    timeline_publication_summary.v2
     timeline_activity_precondition_summary.v1
-    timeline_activity_state.v1
+    timeline_activity_state.v2
     timeline_activity_status_state.v1
     timeline_activity_approval_state.v1
-    timeline_activity_lifecycle_state.v1
+    timeline_activity_lifecycle_state.v2
     timeline_lifecycle_state_summary.v1
     timeline_preservation_report.v1
     timeline_preservation_status.v1
-    timeline_integrity_report.v1
-    timeline_transition_application_summary.v1
-    timeline_transition_application_report.v1
-    approval_requirement.v1
-    policy_decision.v1
+    timeline_integrity_report.v2
+    timeline_transition_application_summary.v2
+    timeline_transition_application_report.v2
+    approval_requirement.v2
+    policy_decision.v2
     branch_comparison_report.v1
     ranking_comparison_report.v1
     score_term_report.v1
@@ -68,9 +68,9 @@ defmodule OrbitalDynamics.OperatorReview.Capabilities do
 	    schema_validation_report.v1
     schema_validation_batch_report.v1
     execution_report.v1
-    operational_readiness_report.v1
-    quality_gate_report.v1
-    operator_review_package.v1
+    operational_readiness_report.v2
+    quality_gate_report.v2
+    operator_review_package.v2
   )
 
   def capabilities do
@@ -147,7 +147,7 @@ defmodule OrbitalDynamics.OperatorReview.Capabilities do
         :operational_readiness_resource_summary_context,
         :operational_readiness_resource_gate_context,
         :operational_readiness_adapter_boundary_context,
-        :operational_readiness_cadence_import_gate_context,
+        :operational_readiness_handoff_gate_context,
         :quality_gate_review_rows,
         :quality_gate_resource_row_context,
         :campaign_plan_local_search_trace_consistency,
@@ -194,7 +194,7 @@ defmodule OrbitalDynamics.OperatorReview.Capabilities do
         :no_provider_reservation
       ],
       source_artifact_types: @source_artifact_types,
-      cadence_import_statuses: @cadence_import_statuses
+      scheduler_handoff_statuses: @scheduler_handoff_statuses
     }
   end
 

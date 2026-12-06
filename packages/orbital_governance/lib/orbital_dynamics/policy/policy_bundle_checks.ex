@@ -19,7 +19,7 @@ defmodule OrbitalDynamics.Policy.PolicyBundleSpec.Checks do
 
     issues
     |> validate_stable_ids(path, bundle, ["id"])
-    |> expect_equal(path, bundle, "schema_contract", "policy_bundle.v1")
+    |> expect_equal(path, bundle, "schema_contract", "policy_bundle.v2")
     |> expect_type(path, bundle, "approval_policy", :map)
     |> expect_optional_type(path, bundle, "provenance", :map)
     |> expect_optional_type(path, bundle, "assumptions", :map)

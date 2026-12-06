@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshReviewFeedbackContracts do
       "feedback_kind_counts",
       "match_strategy_counts",
       "activity_id_counts",
-      "cadence_import_status_counts"
+      "scheduler_handoff_status_counts"
     ])
   end
 

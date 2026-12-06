@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ActivityState do
 
   alias OrbitalDynamics.TimelineFeedback.ArtifactValue
 
-  @schema_contract "timeline_activity_state.v1"
+  @schema_contract "timeline_activity_state.v2"
 
   def build(rows, lifecycle_state, model_limits)
       when is_list(rows) and is_map(lifecycle_state) and is_list(model_limits) do
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.TimelineFeedback.ActivityState do
       "status_counts" => status_counts(rows),
       "feedback_kind_counts" => count_by(rows, "feedback_kind"),
       "match_strategy_counts" => count_by(rows, "match_strategy"),
-      "cadence_import_status_counts" => count_by(rows, "cadence_import_status"),
+      "scheduler_handoff_status_counts" => count_by(rows, "scheduler_handoff_status"),
       "planned_protection_decision_counts" => count_by(rows, "planned_protection_decision"),
       "realized_provider_counts" => optional_count_by(rows, "realized_provider"),
       "realized_source_quality_counts" => optional_count_by(rows, "realized_source_quality"),

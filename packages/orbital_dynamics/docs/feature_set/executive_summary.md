@@ -14,7 +14,7 @@ planning V1, rolling repair V2, and strategy comparison V3. The remaining work
 is not one large rewrite. It is a phased expansion from thin, auditable models
 into operationally useful planning products with stronger force models,
 resource models, event refinement, optimizer contracts, validation evidence, and
-Cadence-facing artifact boundaries.
+scheduler-facing artifact boundaries.
 
 This document defines the complete feature map for that arc. Status labels mean:
 

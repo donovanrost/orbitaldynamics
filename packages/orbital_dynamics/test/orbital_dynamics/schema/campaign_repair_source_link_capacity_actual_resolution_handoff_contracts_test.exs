@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
     repair: repair,
     source_report: source_report
   } do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     for {id_field, count_field, expected_ids} <- @resolution_fields do
       source = source(id_field)
@@ -69,9 +69,9 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
   test "keeps additive source link-capacity actual-resolution handoffs optional", %{
     repair: repair
   } do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if resolution_row?(row) do
             row
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair source link-capacity actual-resolution handoff drift", %{
@@ -129,12 +129,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
         cadence_copy_drift =
           repair
           |> put_in(
-            ["cadence_import_manifest", "rows", Access.at(import_index), id_field],
+            ["scheduler_handoff_manifest", "rows", Access.at(import_index), id_field],
             wrong_ids
           )
           |> put_in(
             [
-              "cadence_import_manifest",
+              "scheduler_handoff_manifest",
               "rows",
               Access.at(import_index),
               "source_link_capacity",
@@ -144,7 +144,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
           )
           |> put_in(
             [
-              "cadence_import_manifest",
+              "scheduler_handoff_manifest",
               "rows",
               Access.at(import_index),
               "source_review_row",
@@ -154,7 +154,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
           )
           |> put_in(
             [
-              "cadence_import_manifest",
+              "scheduler_handoff_manifest",
               "rows",
               Access.at(import_index),
               "source_review_row",
@@ -178,19 +178,19 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
             review_copy_drift
           },
           {
-            "$.cadence_import_manifest.rows[#{import_index}].source",
+            "$.scheduler_handoff_manifest.rows[#{import_index}].source",
             put_in(
               repair,
-              ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+              ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
               wrong_source
             )
           },
           {
-            "$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+            "$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
             put_in(
               repair,
               [
-                "cadence_import_manifest",
+                "scheduler_handoff_manifest",
                 "rows",
                 Access.at(import_index),
                 "source_review_row",
@@ -200,11 +200,11 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
             )
           },
           {
-            "$.cadence_import_manifest.rows[#{import_index}].source_link_capacity",
+            "$.scheduler_handoff_manifest.rows[#{import_index}].source_link_capacity",
             cadence_copy_drift
           },
           {
-            "$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_link_capacity",
+            "$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_link_capacity",
             cadence_copy_drift
           }
         ]
@@ -217,7 +217,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
       invalid_cases ++
         [
           {"$.operator_review_package.rows", eligibility_drift},
-          {"$.cadence_import_manifest.rows", eligibility_drift}
+          {"$.scheduler_handoff_manifest.rows", eligibility_drift}
         ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -329,7 +329,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
 
   defp source_import_rows(repair, source) do
     Enum.filter(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(row_source(&1) == source)
     )
   end
@@ -343,7 +343,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairSourceLinkCapacityActualResolutio
 
   defp source_import_index(repair, source) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(row_source(&1) == source)
     )
   end

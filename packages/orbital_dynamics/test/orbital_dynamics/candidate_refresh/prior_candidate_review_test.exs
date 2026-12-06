@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.PriorCandidateReviewTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -74,7 +74,7 @@ defmodule OrbitalDynamics.CandidateRefresh.PriorCandidateReviewTest do
                &(&1["activity_id"] == "invalid_prior_candidate:missing_candidate_id:1")
              )
 
-    manifest = CadenceImport.from_candidate_diff_report(artifact["candidate_diff_report"])
+    manifest = HandoffManifest.from_candidate_diff_report(artifact["candidate_diff_report"])
 
     assert %{
              "import_action" => "review_candidate_diff",
@@ -88,7 +88,7 @@ defmodule OrbitalDynamics.CandidateRefresh.PriorCandidateReviewTest do
                &(&1["activity_id"] == "invalid_prior_candidate:missing_candidate_id:1")
              )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -192,7 +192,7 @@ defmodule OrbitalDynamics.CandidateRefresh.PriorCandidateReviewTest do
              }
            } = Enum.find(review["rows"], &(&1["activity_id"] == "bad_source_window"))
 
-    manifest = CadenceImport.from_candidate_diff_report(artifact["candidate_diff_report"])
+    manifest = HandoffManifest.from_candidate_diff_report(artifact["candidate_diff_report"])
 
     assert %{
              "activity_id" => "bad_source_window",
@@ -208,7 +208,7 @@ defmodule OrbitalDynamics.CandidateRefresh.PriorCandidateReviewTest do
              }
            } = Enum.find(manifest["rows"], &(&1["activity_id"] == "bad_source_window"))
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

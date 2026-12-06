@@ -96,7 +96,7 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
   end
 
   test "exports nested station calendar report affected-contact schema" do
-    assert {:ok, schema} = Schema.json_schema("station_calendar_report.v1")
+    assert {:ok, schema} = Schema.json_schema("station_calendar_report.v2")
 
     row_schema = get_in(schema, ["properties", "affected_contacts", "items"])
 
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
   end
 
   test "validates checked-in station reservation review summary fixture" do
-    review_summary = read_json!("study_results/station_reservation_review_summary_v1.json")
+    review_summary = read_json!("study_results/station_reservation_review_summary_v2.json")
 
     reservation_report = station_reservation_summary_fixture_report()
 
@@ -222,11 +222,11 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
 
     assert generated_review_summary == review_summary
 
-    assert {:ok, %{"schema_contract" => "station_reservation_review_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_review_summary.v2"}} =
              Schema.validate_artifact(review_summary)
 
     assert %{
-             "source_artifact_type" => "station_reservation_report.v1",
+             "source_artifact_type" => "station_reservation_report.v2",
              "source" => "station_calendar_report.reservation_evidence",
              "reservation_count" => 3,
              "affected_contact_reservation_count" => 1,
@@ -262,7 +262,7 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
   end
 
   test "validates checked-in station calendar precedence summary fixture" do
-    precedence_summary = read_json!("study_results/station_calendar_precedence_summary_v1.json")
+    precedence_summary = read_json!("study_results/station_calendar_precedence_summary_v2.json")
 
     station_calendar_report = station_calendar_precedence_summary_fixture_report()
 
@@ -271,11 +271,11 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
 
     assert generated_precedence_summary == precedence_summary
 
-    assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v2"}} =
              Schema.validate_artifact(precedence_summary)
 
     assert %{
-             "source_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "station_calendar_report.v2",
              "source" => "ops_calendar",
              "affected_contact_count" => 1,
              "precedence_review_status" => "review_required",
@@ -355,8 +355,8 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
              Schema.validate_artifact(impact_summary)
 
     assert %{
-             "source_artifact_type" => "provider_counteroffer_report.v1",
-             "source_counteroffer_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
+             "source_counteroffer_artifact_type" => "station_calendar_report.v2",
              "counteroffer_count" => 1,
              "reviewable_count" => 1,
              "counteroffer_review_status" => "review_required",
@@ -376,8 +376,8 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
            } = review_summary
 
     assert %{
-             "source_artifact_type" => "provider_counteroffer_report.v1",
-             "source_counteroffer_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
+             "source_counteroffer_artifact_type" => "station_calendar_report.v2",
              "counteroffer_count" => 1,
              "reviewable_count" => 1,
              "import_readiness_status" => "review_required",
@@ -394,17 +394,17 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
                "review_provider_counteroffer" => ["provider_offer_1"]
              },
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+               "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
                "operator_authority" => "not_granted_by_import_readiness_summary",
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "offer_acceptance" => "not_performed_by_summary"
              }
            } = import_readiness_summary
 
     assert %{
-             "source_artifact_type" => "provider_counteroffer_report.v1",
-             "source_counteroffer_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
+             "source_counteroffer_artifact_type" => "station_calendar_report.v2",
              "counteroffer_count" => 1,
              "reviewable_count" => 1,
              "plan_impact_status" => "review_required",
@@ -430,10 +430,10 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
   end
 
   test "validates checked-in station reservation hold summary fixtures" do
-    hold_summary = read_json!("study_results/station_reservation_hold_summary_v1.json")
+    hold_summary = read_json!("study_results/station_reservation_hold_summary_v2.json")
 
     hold_import_readiness_summary =
-      read_json!("study_results/station_reservation_hold_import_readiness_summary_v1.json")
+      read_json!("study_results/station_reservation_hold_import_readiness_summary_v2.json")
 
     reservation_report = station_reservation_summary_fixture_report()
 
@@ -449,16 +449,16 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
     assert generated_hold_summary == hold_summary
     assert generated_hold_import_readiness_summary == hold_import_readiness_summary
 
-    assert {:ok, %{"schema_contract" => "station_reservation_hold_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_hold_summary.v2"}} =
              Schema.validate_artifact(hold_summary)
 
     assert {:ok,
             %{
-              "schema_contract" => "station_reservation_hold_import_readiness_summary.v1"
+              "schema_contract" => "station_reservation_hold_import_readiness_summary.v2"
             }} = Schema.validate_artifact(hold_import_readiness_summary)
 
     assert %{
-             "source_artifact_type" => "station_reservation_report.v1",
+             "source_artifact_type" => "station_reservation_report.v2",
              "source" => "station_calendar_report.reservation_evidence",
              "reservation_hold_count" => 2,
              "affected_contact_reservation_hold_count" => 1,
@@ -489,7 +489,7 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
            } = hold_summary
 
     assert %{
-             "source_artifact_type" => "station_reservation_report.v1",
+             "source_artifact_type" => "station_reservation_report.v2",
              "source" => "station_calendar_report.reservation_evidence",
              "reservation_hold_count" => 2,
              "import_readiness_status" => "review_required",
@@ -514,9 +514,9 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
              "reservation_hold_contact_ids_by_direction" => %{},
              "reservation_hold_contact_ids_by_direction_and_ground_station_id" => %{},
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+               "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "reservation_acceptance" => "not_performed_by_summary",
                "operator_authority" => "not_granted_by_import_readiness_summary"
              }
@@ -612,7 +612,7 @@ defmodule OrbitalDynamics.Schema.StationProviderContractsTest do
 
   defp station_reservation_summary_fixture_report do
     OrbitalDynamics.station_reservation_report(%{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "source" => "ops_calendar",
       "affected_contacts" => [
         %{

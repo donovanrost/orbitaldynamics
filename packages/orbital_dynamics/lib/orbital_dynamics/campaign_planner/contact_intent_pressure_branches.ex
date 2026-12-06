@@ -109,7 +109,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
             %{
               "derived_source" => source_path,
               "contact_intent_gate_status" => status(row),
-              "cadence_import_status" => row["cadence_import_status"],
+              "scheduler_handoff_status" => row["scheduler_handoff_status"],
               "contact_approval_status" => row["approval_status"]
             }
             |> Encoding.compact_map()
@@ -120,14 +120,16 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
 
   def status(row) do
     approval_status = ScalarValues.normalized_optional_status(row["approval_status"])
-    cadence_import_status = ScalarValues.normalized_optional_status(row["cadence_import_status"])
+
+    scheduler_handoff_status =
+      ScalarValues.normalized_optional_status(row["scheduler_handoff_status"])
 
     cond do
       approval_status == "blocked_by_policy" ->
         "blocked_by_policy"
 
-      cadence_import_status in ["missing", "invalid"] ->
-        "cadence_import_#{cadence_import_status}"
+      scheduler_handoff_status in ["missing", "invalid"] ->
+        "scheduler_handoff_#{scheduler_handoff_status}"
 
       row["invalid_activity_input"] == true ->
         "invalid_activity_input"
@@ -185,10 +187,10 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
           "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
           "approval_status" => ScalarValues.normalized_optional_status(row["approval_status"]),
           "required_operator_action" => row["required_operator_action"],
-          "cadence_import_status" =>
-            ScalarValues.normalized_optional_status(row["cadence_import_status"]),
-          "invalid_cadence_import" => row["invalid_cadence_import"],
-          "invalid_cadence_import_reason" => row["invalid_cadence_import_reason"],
+          "scheduler_handoff_status" =>
+            ScalarValues.normalized_optional_status(row["scheduler_handoff_status"]),
+          "invalid_scheduler_handoff" => row["invalid_scheduler_handoff"],
+          "invalid_scheduler_handoff_reason" => row["invalid_scheduler_handoff_reason"],
           "invalid_activity_input" => row["invalid_activity_input"],
           "invalid_activity_input_reason" => row["invalid_activity_input_reason"],
           "contact_intent_gate_status" => pressure_status,
@@ -248,7 +250,7 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     [
       "contact_intent_#{pressure_status}",
       row["required_operator_action"],
-      row["invalid_cadence_import_reason"],
+      row["invalid_scheduler_handoff_reason"],
       row["invalid_activity_input_reason"],
       row["station_availability"],
       row["station_calendar_status"],
@@ -282,18 +284,18 @@ defmodule OrbitalDynamics.CampaignPlanner.ContactIntentPressureBranches do
     row
     |> ReviewRowSources.contact_intent_row(row)
     |> put_default_if_present("source_policy_decision", row["policy_decision"])
-    |> put_default_if_present("cadence_import_status", nested_cadence_import_status(row))
+    |> put_default_if_present("scheduler_handoff_status", nested_scheduler_handoff_status(row))
   end
 
-  defp nested_cadence_import_status(row) do
-    case Map.get(row, "cadence_import") do
-      %{} = cadence_import ->
-        cadence_import
+  defp nested_scheduler_handoff_status(row) do
+    case Map.get(row, "scheduler_handoff") do
+      %{} = scheduler_handoff ->
+        scheduler_handoff
         |> Encoding.stringify_keys()
         |> Map.get("status")
         |> ScalarValues.normalized_optional_status()
 
-      _cadence_import ->
+      _scheduler_handoff ->
         nil
     end
   end

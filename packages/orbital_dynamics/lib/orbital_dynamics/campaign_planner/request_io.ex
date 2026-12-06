@@ -327,11 +327,11 @@ defmodule OrbitalDynamics.CampaignPlanner.RequestIO do
   end
 
   defp validate_linted_source_plan(source_plan, source_metadata) do
-    case Catalog.validate(source_plan, contract: "campaign_plan.v1") do
+    case Catalog.validate(source_plan, contract: "campaign_plan.v2") do
       {:ok, _report} ->
         {source_metadata
          |> Map.put("status", "pass")
-         |> Map.put("schema_contract", "campaign_plan.v1")
+         |> Map.put("schema_contract", "campaign_plan.v2")
          |> Map.put("plan_id", source_plan_id(source_plan)), []}
 
       {:error, %{"errors" => errors}} ->
@@ -340,12 +340,12 @@ defmodule OrbitalDynamics.CampaignPlanner.RequestIO do
           |> List.first()
           |> case do
             %{"path" => path, "message" => message} -> "#{path}: #{message}"
-            _error -> "source plan does not satisfy campaign_plan.v1"
+            _error -> "source plan does not satisfy campaign_plan.v2"
           end
 
         {source_metadata
          |> Map.put("status", "fail")
-         |> Map.put("schema_contract", "campaign_plan.v1"),
+         |> Map.put("schema_contract", "campaign_plan.v2"),
          [
            request_lint_error(
              "invalid_source_plan_contract",

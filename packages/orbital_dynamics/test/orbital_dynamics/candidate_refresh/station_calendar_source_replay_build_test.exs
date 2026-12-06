@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceReplayBuildTest 
 
   test "replays source station calendar reports into ground network state" do
     report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
           "id" => "station_calendar:prior_downlink_station_block",
@@ -54,13 +54,13 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceReplayBuildTest 
              }
            ] = artifact["contact_filter_report"]["suppressed_candidates"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays station calendar capacity-pack fractions as station capacity" do
     report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
           "id" => "station_calendar:prior_downlink_capacity_pack_zero",
@@ -108,13 +108,13 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceReplayBuildTest 
 
     assert capacity_pack_capacity_fraction == 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
   test "replays station calendar nested availability as station capacity" do
     report = %{
-      "schema_contract" => "station_calendar_report.v1",
+      "schema_contract" => "station_calendar_report.v2",
       "affected_contacts" => [
         %{
           "id" => "station_calendar:prior_downlink_nested_availability_zero",
@@ -163,7 +163,7 @@ defmodule OrbitalDynamics.CandidateRefresh.StationCalendarSourceReplayBuildTest 
 
     assert nested_availability == 0.0
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

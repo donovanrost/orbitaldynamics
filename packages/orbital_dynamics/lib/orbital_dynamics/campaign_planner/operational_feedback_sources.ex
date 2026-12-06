@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
     ActivitySourceMetadata,
     ActivitySourceRows,
     BranchRefreshSourceInputs,
-    CadenceImportSourceReports,
+    SchedulerHandoffSourceReports,
     CommandWindowOperationalFeedback,
     ManeuverReviewFeedbackRows,
     ManeuverReviewOperationalFeedback,
@@ -157,31 +157,31 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
     |> operator_review_rows_operational_feedback()
   end
 
-  def prior_plan_cadence_import_source_operational_feedback(prior_plan) do
+  def prior_plan_scheduler_handoff_source_operational_feedback(prior_plan) do
     prior_plan
-    |> CadenceImportSourceReports.prior_plan_cadence_import_manifests()
-    |> CadenceImportSourceReports.operational_feedback_rows()
+    |> SchedulerHandoffSourceReports.prior_plan_scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.operational_feedback_rows()
     |> source_rows()
   end
 
-  def mission_state_cadence_import_source_operational_feedback(mission_state) do
+  def mission_state_scheduler_handoff_source_operational_feedback(mission_state) do
     mission_state
-    |> CadenceImportSourceReports.cadence_import_manifests()
-    |> CadenceImportSourceReports.operational_feedback_rows()
+    |> SchedulerHandoffSourceReports.scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.operational_feedback_rows()
     |> source_rows()
   end
 
-  def prior_plan_cadence_import_operational_feedback(prior_plan) do
+  def prior_plan_scheduler_handoff_operational_feedback(prior_plan) do
     prior_plan
-    |> CadenceImportSourceReports.prior_plan_cadence_import_manifests()
-    |> CadenceImportSourceReports.source_review_rows()
+    |> SchedulerHandoffSourceReports.prior_plan_scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.source_review_rows()
     |> operator_review_rows_operational_feedback()
   end
 
-  def mission_state_cadence_import_operational_feedback(mission_state) do
+  def mission_state_scheduler_handoff_operational_feedback(mission_state) do
     mission_state
-    |> CadenceImportSourceReports.cadence_import_manifests()
-    |> CadenceImportSourceReports.source_review_rows()
+    |> SchedulerHandoffSourceReports.scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.source_review_rows()
     |> operator_review_rows_operational_feedback()
   end
 
@@ -217,25 +217,25 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   def prior_plan_planned_activity_source_metadata(prior_plan) do
     prior_plan
     |> ActivitySourceRows.prior_plan_planned_activity_rows_with_source()
-    |> ActivitySourceMetadata.metadata("planned_activity.v1")
+    |> ActivitySourceMetadata.metadata("planned_activity.v2")
   end
 
   def mission_state_planned_activity_source_metadata(mission_state) do
     mission_state
     |> ActivitySourceRows.mission_state_planned_activity_rows_with_source()
-    |> ActivitySourceMetadata.metadata("planned_activity.v1")
+    |> ActivitySourceMetadata.metadata("planned_activity.v2")
   end
 
   def prior_plan_proposed_contact_source_metadata(prior_plan) do
     prior_plan
     |> ActivitySourceRows.prior_plan_proposed_contact_rows_with_source()
-    |> ActivitySourceMetadata.metadata("proposed_contact.v1")
+    |> ActivitySourceMetadata.metadata("proposed_contact.v2")
   end
 
   def mission_state_proposed_contact_source_metadata(mission_state) do
     mission_state
     |> ActivitySourceRows.mission_state_proposed_contact_rows_with_source()
-    |> ActivitySourceMetadata.metadata("proposed_contact.v1")
+    |> ActivitySourceMetadata.metadata("proposed_contact.v2")
   end
 
   def prior_plan_realized_activity_source_metadata(prior_plan) do
@@ -308,13 +308,13 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
   def prior_plan_operator_review_source_metadata(prior_plan) do
     prior_plan
     |> OperatorReviewSourceReports.prior_plan_operator_review_packages()
-    |> OperatorReviewSourceReports.source_metadata_from_packages("operator_review_package.v1")
+    |> OperatorReviewSourceReports.source_metadata_from_packages("operator_review_package.v2")
   end
 
   def mission_state_operator_review_source_metadata(mission_state) do
     mission_state
     |> OperatorReviewSourceReports.operator_review_packages()
-    |> OperatorReviewSourceReports.source_metadata_from_packages("operator_review_package.v1")
+    |> OperatorReviewSourceReports.source_metadata_from_packages("operator_review_package.v2")
   end
 
   def prior_plan_operator_review_source_operational_feedback_metadata(prior_plan) do
@@ -329,40 +329,40 @@ defmodule OrbitalDynamics.CampaignPlanner.OperationalFeedbackSources do
     |> OperatorReviewSourceReports.source_operational_feedback_metadata()
   end
 
-  def prior_plan_cadence_import_source_review_metadata(prior_plan) do
+  def prior_plan_scheduler_handoff_source_review_metadata(prior_plan) do
     prior_plan
-    |> CadenceImportSourceReports.prior_plan_cadence_import_manifests()
-    |> CadenceImportSourceReports.source_review_metadata()
+    |> SchedulerHandoffSourceReports.prior_plan_scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.source_review_metadata()
   end
 
-  def mission_state_cadence_import_source_review_metadata(mission_state) do
+  def mission_state_scheduler_handoff_source_review_metadata(mission_state) do
     mission_state
-    |> CadenceImportSourceReports.cadence_import_manifests()
-    |> CadenceImportSourceReports.source_review_metadata()
+    |> SchedulerHandoffSourceReports.scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.source_review_metadata()
   end
 
-  def prior_plan_cadence_import_source_operational_feedback_metadata(prior_plan) do
+  def prior_plan_scheduler_handoff_source_operational_feedback_metadata(prior_plan) do
     prior_plan
-    |> CadenceImportSourceReports.prior_plan_cadence_import_manifests()
-    |> CadenceImportSourceReports.source_operational_feedback_metadata()
+    |> SchedulerHandoffSourceReports.prior_plan_scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.source_operational_feedback_metadata()
   end
 
-  def mission_state_cadence_import_source_operational_feedback_metadata(mission_state) do
+  def mission_state_scheduler_handoff_source_operational_feedback_metadata(mission_state) do
     mission_state
-    |> CadenceImportSourceReports.cadence_import_manifests()
-    |> CadenceImportSourceReports.source_operational_feedback_metadata()
+    |> SchedulerHandoffSourceReports.scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.source_operational_feedback_metadata()
   end
 
-  def prior_plan_cadence_import_all_operational_feedback_rows(prior_plan) do
+  def prior_plan_scheduler_handoff_all_operational_feedback_rows(prior_plan) do
     prior_plan
-    |> CadenceImportSourceReports.prior_plan_cadence_import_manifests()
-    |> CadenceImportSourceReports.all_operational_feedback_rows()
+    |> SchedulerHandoffSourceReports.prior_plan_scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.all_operational_feedback_rows()
   end
 
-  def mission_state_cadence_import_all_operational_feedback_rows(mission_state) do
+  def mission_state_scheduler_handoff_all_operational_feedback_rows(mission_state) do
     mission_state
-    |> CadenceImportSourceReports.cadence_import_manifests()
-    |> CadenceImportSourceReports.all_operational_feedback_rows()
+    |> SchedulerHandoffSourceReports.scheduler_handoff_manifests()
+    |> SchedulerHandoffSourceReports.all_operational_feedback_rows()
   end
 
   def prior_plan_operator_review_all_operational_feedback_rows(prior_plan) do

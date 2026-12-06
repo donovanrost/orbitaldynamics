@@ -34,7 +34,7 @@ defmodule OrbitalDynamics.Contracts.LinkCapacityReportContracts do
 
   def validate(issues, path, report) do
     issues
-    |> expect_equal(path, report, "schema_contract", "link_capacity_report.v1")
+    |> expect_equal(path, report, "schema_contract", "link_capacity_report.v2")
     |> expect_equal(path, report, "model", "fixed_rate_downlink_capacity_summary")
     |> expect_type(path, report, "source", :binary)
     |> expect_non_negative_integer(path, report, "contact_count")

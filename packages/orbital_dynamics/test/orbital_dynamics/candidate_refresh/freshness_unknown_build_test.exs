@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CandidateRefresh.FreshnessUnknownBuildTest do
     assert artifact["freshness_report"]["horizon_start_offset_s"] == 0.0
     assert "candidate refresh freshness could not be fully evaluated" in artifact["warnings"]
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

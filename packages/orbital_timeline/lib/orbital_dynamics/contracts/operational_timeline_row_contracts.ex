@@ -47,7 +47,7 @@ defmodule OrbitalDynamics.Contracts.OperationalTimelineRowContracts do
       "approval_status",
       "locked",
       "has_source_window",
-      "has_cadence_import",
+      "has_scheduler_handoff",
       "timeline_identity"
     ])
     |> validate_stable_ids(path, row, [
@@ -109,8 +109,8 @@ defmodule OrbitalDynamics.Contracts.OperationalTimelineRowContracts do
     |> expect_optional_one_of(
       path,
       row,
-      "cadence_import_status",
-      timeline_capability().cadence_import_statuses
+      "scheduler_handoff_status",
+      timeline_capability().scheduler_handoff_statuses
     )
     |> expect_optional_non_negative_number(path, row, "setup_duration_s")
     |> expect_optional_non_negative_number(path, row, "cooldown_duration_s")
@@ -263,7 +263,7 @@ defmodule OrbitalDynamics.Contracts.OperationalTimelineRowContracts do
     |> expect_optional_type(path, row, "timeline_integrity_issues", :list)
     |> integrity_evidence_validator.(path, row)
     |> expect_type(path, row, "has_source_window", :boolean)
-    |> expect_type(path, row, "has_cadence_import", :boolean)
+    |> expect_type(path, row, "has_scheduler_handoff", :boolean)
     |> expect_type(path, row, "timeline_identity", :map)
     |> timeline_identity_validator.(
       path <> ".timeline_identity",

@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.CampaignPlanner.CampaignStrategySpec.SourceTimelineDif
   field :schema_contract, :string, required: true, const: "timeline_diff_summary.v1"
   field :model, :string, required: true, const: "artifact_only_timeline_diff_summary"
   field :validation_level, :string, required: true, const: "artifact_contract"
-  field :source_artifact_type, :string, required: true, const: "timeline_diff_report.v1"
+  field :source_artifact_type, :string, required: true, const: "timeline_diff_report.v2"
   field :source, :string, required: true
   field :source_activity_count, :integer, required: true, min: 0
   field :replacement_activity_count, :integer, required: true, min: 0

@@ -54,13 +54,13 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRefreshBudgetSourceReportTest 
       |> Map.put("source_refresh_budget_report", direct_report)
       |> Map.put("refresh_budget_report", canonical_report)
       |> Map.put(:source_result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "refresh_budget_report" => Map.delete(source_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "source_wrapped_refresh_budget_boundary"}
       })
       |> Map.put(:result_artifact, %{
-        "schema_contract" => "result_artifact.v1",
+        "schema_contract" => "result_artifact.v2",
         "artifact_type" => "mission_state_result_artifact",
         "source_refresh_budget_report" => Map.delete(result_wrapped_report, "provenance"),
         "provenance" => %{"trust_boundary" => "result_wrapped_refresh_budget_boundary"}
@@ -81,7 +81,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRefreshBudgetSourceReportTest 
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     for source_path <- [
@@ -198,7 +198,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRefreshBudgetSourceReportTest 
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "refresh_budget")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -238,7 +238,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRefreshBudgetSourceReportTest 
 
     urgent = branch(artifact, "urgent")
 
-    assert %{"type" => "candidate_refresh.v1", "scope" => "branch_generated"} =
+    assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              candidate_source = urgent["assumptions"]["candidate_source"]
 
     assert %{
@@ -272,7 +272,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRefreshBudgetSourceReportTest 
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "refresh_budget")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v3", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 

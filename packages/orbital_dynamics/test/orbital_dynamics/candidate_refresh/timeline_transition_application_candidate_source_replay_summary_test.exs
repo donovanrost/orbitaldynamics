@@ -5,12 +5,12 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
 
   test "timeline transition application replay reads strategy branch candidate-source summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_transition_application_report" => %{
-              "contract" => "timeline_transition_application_report.v1",
+              "contract" => "timeline_transition_application_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_timeline_transition_application_report"
@@ -58,7 +58,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_transition_application_report"
 
-    assert summary["contract"] == "timeline_transition_application_report.v1"
+    assert summary["contract"] == "timeline_transition_application_report.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 3
     assert summary["source_application_count"] == 3
@@ -119,12 +119,12 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
 
   test "timeline transition application replay reads compact strategy branch summary metadata" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_transition_application_report" => %{
-              "contract" => "timeline_transition_application_summary.v1",
+              "contract" => "timeline_transition_application_summary.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_timeline_transition_application_summary"
@@ -161,7 +161,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
       "provenance" => %{
         "source_reports" => %{
           "timeline_transition_application_report" => %{
-            "contract" => "timeline_transition_application_report.v1",
+            "contract" => "timeline_transition_application_report.v2",
             "count" => 9,
             "paths" => ["source_timeline_transition_application_report"],
             "application_count" => 9,
@@ -176,7 +176,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
     assert summary["source"] ==
              "candidate_refresh.candidate_source.candidate_refresh_request_source_report_summary.timeline_transition_application_report"
 
-    assert summary["contract"] == "timeline_transition_application_summary.v1"
+    assert summary["contract"] == "timeline_transition_application_summary.v2"
     assert summary["source_report_count"] == 1
     assert summary["source_report_row_count"] == 2
     assert summary["source_application_count"] == 2
@@ -234,7 +234,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
       "candidate_refresh_request_source_report_summary" => %{
         "source_reports" => %{
           "timeline_transition_application_report" => %{
-            "contract" => "timeline_transition_application_report.v1",
+            "contract" => "timeline_transition_application_report.v2",
             "count" => 1,
             "row_count" => 1,
             "paths" => [
@@ -273,13 +273,13 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
 
   test "timeline transition application replay falls back to provenance when branch summary lacks usable family" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
             "timeline_transition_application_report" => %{},
             "timeline_diff_report" => %{
-              "contract" => "timeline_diff_report.v1",
+              "contract" => "timeline_diff_report.v2",
               "count" => 1,
               "paths" => [
                 "candidate_source.candidate_refresh_request.source_timeline_diff_report"
@@ -291,7 +291,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
       "provenance" => %{
         "source_reports" => %{
           "timeline_transition_application_report" => %{
-            "contract" => "timeline_transition_application_report.v1",
+            "contract" => "timeline_transition_application_report.v2",
             "count" => 1,
             "paths" => ["source_timeline_transition_application_report"],
             "application_count" => 2,
@@ -322,7 +322,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
 
   test "timeline transition application replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -339,7 +339,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineTransitionApplicationCandidat
       "provenance" => %{
         "source_reports" => %{
           "timeline_transition_application_report" => %{
-            "contract" => "timeline_transition_application_report.v1",
+            "contract" => "timeline_transition_application_report.v2",
             "count" => 9,
             "paths" => ["source_timeline_transition_application_report"],
             "application_count" => 9,

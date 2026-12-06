@@ -1,0 +1,135 @@
+{
+  "contract": "contact_intent_summary.v2",
+  "observations": {
+    "assumption_source_artifact_type": "assumptions.source_artifact_type",
+    "capacity_pack_contact_ids_by_direction": {
+      "or": [
+        "$.capacity_pack_contact_ids_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "capacity_pack_required_capacity_fraction": "capacity_pack_required_capacity_fraction",
+    "capacity_pack_required_capacity_fraction_by_direction": {
+      "or": [
+        "$.capacity_pack_required_capacity_fraction_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "capacity_pack_required_capacity_fraction_by_ground_station_id": {
+      "or": [
+        "$.capacity_pack_required_capacity_fraction_by_ground_station_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "capacity_pack_required_contact_count": "capacity_pack_required_contact_count",
+    "contact_ids_by_direction": {
+      "or": [
+        "$.contact_ids_by_direction",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "contact_ids_by_ground_station_id": {
+      "or": [
+        "$.contact_ids_by_ground_station_id",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "contact_intent_count": "contact_intent_count",
+    "direction_counts": {
+      "or": [
+        "$.direction_counts",
+        {
+          "lit": {}
+        }
+      ]
+    },
+    "direction_keys": {
+      "join": [
+        {
+          "list_values": ["$.","directions"]
+        },
+        "|"
+      ]
+    },
+    "direction_routing_count": {
+      "map_size": ["$direction_routing"]
+    },
+    "execution_boundary": "assumptions.execution_boundary",
+    "ground_station_keys": {
+      "join": [
+        {
+          "list_values": ["$.","ground_station_ids"]
+        },
+        "|"
+      ]
+    },
+    "model": "model",
+    "model_limit_count": {
+      "length": ["$model_limits"]
+    },
+    "no_command_execution": {
+      "member": ["no_command_execution","$model_limits"]
+    },
+    "no_provider_reservation": {
+      "member": ["no_provider_reservation","$model_limits"]
+    },
+    "no_schedule_mutation": {
+      "member": ["no_schedule_mutation","$model_limits"]
+    },
+    "required_capacity_fraction_source_counts": "$source_counts",
+    "required_capacity_fraction_source_keys": {
+      "join": [
+        {
+          "sort": [
+            {
+              "keys": ["$source_counts"]
+            }
+          ]
+        },
+        "|"
+      ]
+    },
+    "schema_contract": "schema_contract",
+    "source_artifact_type": "source_artifact_type"
+  },
+  "vars": [
+    {
+      "expr": {
+        "list_values": ["$.","model_limits"]
+      },
+      "name": "model_limits"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.direction_routing",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "direction_routing"
+    },
+    {
+      "expr": {
+        "or": [
+          "$.required_capacity_fraction_source_counts",
+          {
+            "lit": {}
+          }
+        ]
+      },
+      "name": "source_counts"
+    }
+  ]
+}

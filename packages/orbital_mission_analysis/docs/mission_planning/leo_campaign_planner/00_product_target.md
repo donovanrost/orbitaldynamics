@@ -3,7 +3,7 @@
 OrbitalDynamics should grow into the planning substrate for a LEO constellation
 campaign planner. The planner should turn spacecraft state, mission objectives,
 ground-network resources, constraints, and uncertainty into auditable plan
-options that Cadence can review, approve, schedule, execute, and compare against
+options that the scheduler can review, approve, schedule, execute, and compare against
 reality.
 
 The goal is not to build every possible astrodynamics model. The goal is to

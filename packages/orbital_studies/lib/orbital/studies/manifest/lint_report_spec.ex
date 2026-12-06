@@ -18,7 +18,7 @@ defmodule Orbital.Studies.Manifest.LintReportSpec do
   schema_contract_field()
   schema_version_field()
   field :schema_id, :string, required: true
-  field :manifest_schema_contract, :string, required: true, const: "study_manifest.v1"
+  field :manifest_schema_contract, :string, required: true, const: "study_manifest.v2"
   field :manifest_schema_id, :string, required: true
   field :validation_mode, :string, required: true, const: "study_manifest_lint"
 

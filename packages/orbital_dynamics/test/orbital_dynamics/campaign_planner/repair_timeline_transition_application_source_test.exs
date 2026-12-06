@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairTimelineTransitionApplicationSou
 
   test "resolves source, collected, and canonical transition-application reports" do
     report = %{
-      "schema_contract" => "timeline_transition_application_report.v1",
+      "schema_contract" => "timeline_transition_application_report.v2",
       "application_count" => 1
     }
 

@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStatusApprovalStateRe
 
   test "timeline activity status and approval state replay read branch candidate-source summary metadata" do
     status_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStatusApprovalStateRe
     }
 
     approval_artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -275,7 +275,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStatusApprovalStateRe
 
   test "timeline activity status state replay falls back when branch summary lacks matching contract" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{
@@ -324,7 +324,7 @@ defmodule OrbitalDynamics.CandidateRefresh.TimelineActivityStatusApprovalStateRe
 
   test "timeline activity approval state replay prefers partial branch family over provenance" do
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "candidate_source" => %{
         "candidate_refresh_request_source_report_summary" => %{
           "source_reports" => %{

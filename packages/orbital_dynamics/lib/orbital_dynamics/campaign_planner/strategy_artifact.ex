@@ -71,7 +71,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
 
   def recommendation_map(%StrategyRecommendation{} = recommendation) do
     %{
-      "schema_contract" => "strategy_recommendation.v1",
+      "schema_contract" => "strategy_recommendation.v2",
       "status" => recommendation.status || "pass",
       "recommended_branch_id" => recommendation.recommended_branch_id || :null,
       "approval_status" => recommendation.approval_status,
@@ -98,7 +98,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
       "feedback_model" => "deterministic_success_rate_and_throughput_adjustment",
       "mission_state_assumptions" => Map.get(request.mission_state, "assumptions", %{}),
       "approval_boundary" => "recommendations_only_no_command_execution",
-      "cadence_integration" => "future_source_of_realized_operations_no_api_or_database_writes"
+      "scheduler_handoff_integration" =>
+        "future_source_of_realized_operations_no_api_or_database_writes"
     }
   end
 
@@ -116,7 +117,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
       "strategy_id" => strategy_id(request, branch_maps, source_plan_id),
       "branch_count" => length(branch_maps),
       "baseline_branch_id" => baseline_branch_id(branch_maps),
-      "cadence_integration" => "artifact_only_no_api_or_database_writes"
+      "scheduler_handoff_integration" => "artifact_only_no_api_or_database_writes"
     }
   end
 
@@ -145,7 +146,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyArtifact do
   defp canonical_hash_term(value), do: value
 
   defp strip_realized_snapshot_model_limits(
-         %{"schema_contract" => "realized_state_snapshot.v1"} = snapshot
+         %{"schema_contract" => "realized_state_snapshot.v2"} = snapshot
        ) do
     snapshot
     |> Map.delete("model_limits")

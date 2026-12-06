@@ -2,21 +2,21 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
   use ExUnit.Case, async: true
 
   alias OrbitalDynamics.Communications.StationCalendar
-  alias OrbitalDynamics.{CadenceImport, OperatorReview, Schema}
+  alias OrbitalDynamics.{HandoffManifest, OperatorReview, Schema}
 
   test "declares station calendar provider capabilities" do
     assert %{
              provider_contract: "station_calendar_provider.v1",
              validation_level: :artifact_contract,
-             artifact_contract: "station_calendar_report.v1",
-             reservation_artifact_contract: "station_reservation_report.v1",
-             precedence_summary_artifact_contract: "station_calendar_precedence_summary.v1",
+             artifact_contract: "station_calendar_report.v2",
+             reservation_artifact_contract: "station_reservation_report.v2",
+             precedence_summary_artifact_contract: "station_calendar_precedence_summary.v2",
              reservation_review_summary_artifact_contract:
-               "station_reservation_review_summary.v1",
-             reservation_hold_summary_artifact_contract: "station_reservation_hold_summary.v1",
+               "station_reservation_review_summary.v2",
+             reservation_hold_summary_artifact_contract: "station_reservation_hold_summary.v2",
              reservation_hold_import_readiness_summary_artifact_contract:
-               "station_reservation_hold_import_readiness_summary.v1",
-             counteroffer_artifact_contract: "provider_counteroffer_report.v1",
+               "station_reservation_hold_import_readiness_summary.v2",
+             counteroffer_artifact_contract: "provider_counteroffer_report.v2",
              counteroffer_review_summary_artifact_contract:
                "provider_counteroffer_review_summary.v1",
              counteroffer_import_readiness_summary_artifact_contract:
@@ -260,7 +260,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     refute Map.has_key?(StationCalendar.capabilities(), :handoff_artifacts)
 
     assert OrbitalDynamics.capability_catalog().operations.station_calendar.handoff_artifacts ==
-             ["operator_review_package.v1", "cadence_import_manifest.v1"]
+             ["operator_review_package.v2", "scheduler_handoff_manifest.v2"]
 
     assert OrbitalDynamics.capability_catalog().operations.station_calendar.public_facades ==
              public_facades
@@ -323,7 +323,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = annotated
 
     assert %{
-             "schema_contract" => "station_calendar_report.v1",
+             "schema_contract" => "station_calendar_report.v2",
              "model" => "campaign_ground_network_interval_overlay",
              "input_contact_count" => 2,
              "calendar_entry_count" => 1,
@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert model_limits == expected_model_limits
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_trust_ids =
@@ -458,8 +458,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert %{
              "model" => "artifact_only_station_reservation_summary",
-             "schema_contract" => "station_reservation_report.v1",
-             "schema_version" => 1,
+             "schema_contract" => "station_reservation_report.v2",
+             "schema_version" => 2,
              "source" => "station_calendar_report.reservation_evidence",
              "affected_contact_reservation_count" => 1,
              "provider_calendar_contention_group_count" => 1,
@@ -505,22 +505,22 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert OrbitalDynamics.station_reservation_report(reservation_report) == reservation_report
 
     assert StationCalendar.reservation_report(%{
-             schema_contract: "station_reservation_report.v1",
+             schema_contract: "station_reservation_report.v2",
              model: "artifact_only_station_reservation_summary",
-             schema_version: 1,
+             schema_version: 2,
              source: "atom_keyed_fixture",
              affected_contacts: [],
              provider_calendar_contention_groups: []
            }) == %{
-             "schema_contract" => "station_reservation_report.v1",
+             "schema_contract" => "station_reservation_report.v2",
              "model" => "artifact_only_station_reservation_summary",
-             "schema_version" => 1,
+             "schema_version" => 2,
              "source" => "atom_keyed_fixture",
              "affected_contacts" => [],
              "provider_calendar_contention_groups" => []
            }
 
-    assert {:ok, %{"schema_contract" => "station_reservation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_report.v2"}} =
              Schema.validate_artifact(reservation_report)
 
     invalid_match_counts =
@@ -621,7 +621,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
   test "reservation summary derives affected contact routing from source station-calendar provenance" do
     reservation_report =
       StationCalendar.reservation_report(%{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "affected_contacts" => [
           %{
             "contact_id" => "dl_source_reserved",
@@ -682,14 +682,14 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              "provider_calendar_contention_groups" => []
            } = reservation_report
 
-    assert {:ok, %{"schema_contract" => "station_reservation_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_report.v2"}} =
              Schema.validate_artifact(reservation_report)
   end
 
   test "reservation review summary classifies hold expiration evidence without provider writes" do
     reservation_report =
       StationCalendar.reservation_report(%{
-        "schema_contract" => "station_calendar_report.v1",
+        "schema_contract" => "station_calendar_report.v2",
         "source" => "ops_calendar",
         "affected_contacts" => [
           %{
@@ -741,9 +741,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              summary
 
     assert %{
-             "schema_contract" => "station_reservation_review_summary.v1",
+             "schema_contract" => "station_reservation_review_summary.v2",
              "model" => "artifact_only_station_reservation_review_summary",
-             "source_artifact_type" => "station_reservation_report.v1",
+             "source_artifact_type" => "station_reservation_report.v2",
              "source" => "station_calendar_report.reservation_evidence",
              "model_limits" => review_model_limits,
              "reservation_count" => 3,
@@ -803,11 +803,11 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              "assumptions" => %{"deadline_evaluation" => "not_evaluated"}
            } = StationCalendar.reservation_review_summary(reservation_report)
 
-    assert {:ok, %{"schema_contract" => "station_reservation_review_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_review_summary.v2"}} =
              Schema.validate_artifact(summary)
 
     assert {:ok, reservation_review_schema} =
-             Schema.json_schema("station_reservation_review_summary.v1")
+             Schema.json_schema("station_reservation_review_summary.v2")
 
     assert get_in(reservation_review_schema, ["properties", "model", "const"]) ==
              "artifact_only_station_reservation_review_summary"
@@ -863,9 +863,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              hold_summary
 
     assert %{
-             "schema_contract" => "station_reservation_hold_summary.v1",
+             "schema_contract" => "station_reservation_hold_summary.v2",
              "model" => "artifact_only_station_reservation_hold_summary",
-             "source_artifact_type" => "station_reservation_report.v1",
+             "source_artifact_type" => "station_reservation_report.v2",
              "source" => "station_calendar_report.reservation_evidence",
              "model_limits" => ^expected_model_limits,
              "reservation_hold_count" => 2,
@@ -938,11 +938,11 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                  "provider_calendar_contention_groups" => []
              })
 
-    assert {:ok, %{"schema_contract" => "station_reservation_hold_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_hold_summary.v2"}} =
              Schema.validate_artifact(hold_summary)
 
     assert {:ok, hold_summary_schema} =
-             Schema.json_schema("station_reservation_hold_summary.v1")
+             Schema.json_schema("station_reservation_hold_summary.v2")
 
     assert get_in(hold_summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_station_reservation_hold_summary"
@@ -997,9 +997,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ) == hold_import_readiness_summary
 
     assert %{
-             "schema_contract" => "station_reservation_hold_import_readiness_summary.v1",
+             "schema_contract" => "station_reservation_hold_import_readiness_summary.v2",
              "model" => "artifact_only_station_reservation_hold_import_readiness_summary",
-             "source_artifact_type" => "station_reservation_report.v1",
+             "source_artifact_type" => "station_reservation_report.v2",
              "source" => "station_calendar_report.reservation_evidence",
              "model_limits" => ^expected_model_limits,
              "reservation_hold_count" => 2,
@@ -1079,10 +1079,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                }
              ],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+               "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
                "operator_authority" => "not_granted_by_import_readiness_summary",
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "reservation_acceptance" => "not_performed_by_summary",
                "deadline_evaluation" => "relative_to_now_s",
                "now_s" => 300.0
@@ -1102,11 +1102,11 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                  "provider_calendar_contention_groups" => []
              })
 
-    assert {:ok, %{"schema_contract" => "station_reservation_hold_import_readiness_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_reservation_hold_import_readiness_summary.v2"}} =
              Schema.validate_artifact(hold_import_readiness_summary)
 
     assert {:ok, hold_import_readiness_schema} =
-             Schema.json_schema("station_reservation_hold_import_readiness_summary.v1")
+             Schema.json_schema("station_reservation_hold_import_readiness_summary.v2")
 
     assert get_in(hold_import_readiness_schema, ["properties", "model", "const"]) ==
              "artifact_only_station_reservation_hold_import_readiness_summary"
@@ -1255,7 +1255,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1305,7 +1305,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1397,7 +1397,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              "affected_contacts" => []
            } = report
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1459,7 +1459,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1539,7 +1539,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              {"health_1", ["health_check"]}
            ]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1594,7 +1594,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1645,7 +1645,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1704,7 +1704,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1777,7 +1777,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1862,7 +1862,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              {"explicit_uplink", "uplink"}
            ]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -1949,7 +1949,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
               "review_station_availability"}
            ]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2043,7 +2043,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert report["station_calendar_trust_boundary_status_counts"] == %{"missing" => 1}
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2128,7 +2128,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     assert %{
@@ -2148,7 +2148,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            } = precedence_summary = StationCalendar.precedence_summary(report)
 
-    assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v2"}} =
              Schema.validate_artifact(precedence_summary)
   end
 
@@ -2227,7 +2227,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     refute Map.has_key?(List.first(report["affected_contacts"]), "capacity_fraction")
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2327,7 +2327,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     refute Map.has_key?(affected, "station_reserved_by")
     refute Map.has_key?(affected, "station_reservation_status")
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2414,7 +2414,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2515,7 +2515,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = group["approval_requirements"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_count = Map.put(report, "provider_calendar_contention_group_count", 2)
@@ -2546,7 +2546,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     review = OperatorReview.from_station_calendar_report(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
     assert [
@@ -2575,9 +2575,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
     assert [
@@ -2620,7 +2620,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              &(&1["path"] ==
                  "$.rows[0].source_review_row.provider_calendar_contention_entry_count" and
                  &1["message"] ==
-                   "must match provider_calendar_contention_entry_count on Cadence import row")
+                   "must match provider_calendar_contention_entry_count on scheduler handoff row")
            )
   end
 
@@ -2660,7 +2660,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2734,7 +2734,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              |> Map.get("rows")
              |> List.first()
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -2847,10 +2847,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert %{
-             "schema_contract" => "station_calendar_precedence_summary.v1",
+             "schema_contract" => "station_calendar_precedence_summary.v2",
              "model" => "artifact_only_station_calendar_precedence_summary",
              "model_limits" => precedence_model_limits,
-             "source_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "station_calendar_report.v2",
              "source" => "ops_calendar",
              "affected_contact_count" => 1,
              "precedence_review_status" => "review_required",
@@ -2911,18 +2911,18 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              "affected_contact_ids_by_applied_availability" => %{}
            } =
              StationCalendar.precedence_summary(%{
-               "schema_contract" => "station_calendar_report.v1",
+               "schema_contract" => "station_calendar_report.v2",
                "affected_contacts" => []
              })
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v2"}} =
              Schema.validate_artifact(precedence_summary)
 
     assert {:ok, precedence_schema} =
-             Schema.json_schema("station_calendar_precedence_summary.v1")
+             Schema.json_schema("station_calendar_precedence_summary.v2")
 
     assert get_in(precedence_schema, ["properties", "model", "const"]) ==
              "artifact_only_station_calendar_precedence_summary"
@@ -3086,7 +3086,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert Enum.map(affected_contacts, & &1["duplicate_station_calendar_row_index"]) == [1, 2]
     assert Enum.all?(affected_contacts, &(&1["duplicate_station_calendar_row_count"] == 2))
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     fractional_duplicate_row_index =
@@ -3164,7 +3164,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                  &1["duplicate_station_calendar_row_id_collision"])
            ) == 2
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert Enum.count(
              manifest["rows"],
@@ -3247,7 +3247,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                }
              ],
              "policy_decision" => %{
-               "schema_contract" => "policy_decision.v1",
+               "schema_contract" => "policy_decision.v2",
                "policy_bundle_id" => "ground_network_allocation_v1"
              }
            } = blocked
@@ -3301,7 +3301,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                  &1["station_calendar_trust_boundary_status"] == "missing")
            )
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3363,7 +3363,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_station_calendar_report(report)
@@ -3380,7 +3380,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                  ]) == "command_review")
            )
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert Enum.any?(
              manifest["rows"],
@@ -3480,7 +3480,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                    "operational_feedback_contact_success")
            )
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     review = OperatorReview.from_station_calendar_report(report)
@@ -3504,7 +3504,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = review["rows"]
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert [
              %{
@@ -3587,7 +3587,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     refute Map.has_key?(context, "command_success_factor")
 
     review = OperatorReview.from_station_calendar_report(report)
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert Enum.any?(
              review["rows"],
@@ -3601,13 +3601,13 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                  &1["invalid_feedback_confidence_reason"] == "invalid_contact_success_factor")
            )
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
   end
 
@@ -3716,7 +3716,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              |> stringify_keys()
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3762,7 +3762,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3811,7 +3811,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3859,7 +3859,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -3989,7 +3989,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              ]
            } = report
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
   end
 
@@ -4072,7 +4072,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              }
            ] = report["affected_contacts"]
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_match_counts =
@@ -4117,7 +4117,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     import_row =
       report
-      |> CadenceImport.from_station_calendar_report()
+      |> HandoffManifest.from_station_calendar_report()
       |> Map.fetch!("rows")
       |> List.first()
 
@@ -4320,7 +4320,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert affected_counteroffer["provider_counteroffer_duration_delta_s"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "station_calendar_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
              Schema.validate_artifact(report)
 
     invalid_count = Map.put(report, "provider_counteroffer_count", 2)
@@ -4357,7 +4357,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert review_counteroffer["provider_counteroffer_duration_delta_s"] == 0.0
 
-    manifest = CadenceImport.from_station_calendar_report(report)
+    manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert [
              import_counteroffer = %{
@@ -4401,8 +4401,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              counteroffer_report
 
     assert %{
-             "schema_contract" => "provider_counteroffer_report.v1",
-             "source_artifact_type" => "station_calendar_report.v1",
+             "schema_contract" => "provider_counteroffer_report.v2",
+             "source_artifact_type" => "station_calendar_report.v2",
              "counteroffer_count" => 1,
              "reviewable_count" => 1,
              "counteroffer_cost_delta_count" => 1,
@@ -4434,7 +4434,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     assert counteroffer_row["provider_counteroffer_duration_delta_s"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "provider_counteroffer_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "provider_counteroffer_report.v2"}} =
              Schema.validate_artifact(counteroffer_report)
 
     stale_counteroffer_model =
@@ -4458,8 +4458,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert %{
              "schema_contract" => "provider_counteroffer_review_summary.v1",
              "model" => "artifact_only_provider_counteroffer_review_summary",
-             "source_artifact_type" => "provider_counteroffer_report.v1",
-             "source_counteroffer_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
+             "source_counteroffer_artifact_type" => "station_calendar_report.v2",
              "counteroffer_count" => 1,
              "reviewable_count" => 1,
              "counteroffer_review_status" => "review_required",
@@ -4542,8 +4542,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert %{
              "schema_contract" => "provider_counteroffer_import_readiness_summary.v1",
              "model" => "artifact_only_provider_counteroffer_import_readiness_summary",
-             "source_artifact_type" => "provider_counteroffer_report.v1",
-             "source_counteroffer_artifact_type" => "station_calendar_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
+             "source_counteroffer_artifact_type" => "station_calendar_report.v2",
              "counteroffer_count" => 1,
              "reviewable_count" => 1,
              "import_readiness_status" => "review_required",
@@ -4577,10 +4577,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
                }
              ],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
+               "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
                "operator_authority" => "not_granted_by_import_readiness_summary",
                "provider_write" => "not_performed_by_summary",
-               "cadence_write" => "not_performed_by_summary",
+               "scheduler_write" => "not_performed_by_summary",
                "offer_acceptance" => "not_performed_by_summary",
                "deadline_evaluation" => "relative_to_now_s",
                "now_s" => 160.0
@@ -4641,7 +4641,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert %{
              "schema_contract" => "provider_counteroffer_plan_impact_summary.v1",
              "model" => "artifact_only_provider_counteroffer_plan_impact_summary",
-             "source_artifact_type" => "provider_counteroffer_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
              "counteroffer_count" => 1,
              "reviewable_count" => 1,
              "plan_impact_status" => "review_required",
@@ -4987,7 +4987,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     counteroffer_review = OperatorReview.from_provider_counteroffer_report(counteroffer_report)
 
     assert %{
-             "source_artifact_type" => "provider_counteroffer_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
              "provider_counteroffer_review_count" => 1,
              "rows" => [
                %{
@@ -5003,10 +5003,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              ]
            } = counteroffer_review
 
-    counteroffer_manifest = CadenceImport.from_provider_counteroffer_report(counteroffer_report)
+    counteroffer_manifest = HandoffManifest.from_provider_counteroffer_report(counteroffer_report)
 
     assert %{
-             "source_artifact_type" => "provider_counteroffer_report.v1",
+             "source_artifact_type" => "provider_counteroffer_report.v2",
              "import_action_counts" => %{"review_provider_counteroffer" => 1},
              "rows" => [
                %{
@@ -5022,16 +5022,16 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              ]
            } = counteroffer_manifest
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(manifest)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(counteroffer_review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(counteroffer_manifest)
 
     invalid_provider =

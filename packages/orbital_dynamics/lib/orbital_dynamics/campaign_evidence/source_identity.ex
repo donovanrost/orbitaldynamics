@@ -5,10 +5,10 @@ defmodule OrbitalDynamics.CampaignEvidence.SourceIdentity do
 
   def artifact_type(artifact, review_package, import_manifest) do
     cond do
-      artifact["schema_contract"] == "cadence_import_manifest.v1" ->
+      artifact["schema_contract"] == "scheduler_handoff_manifest.v2" ->
         artifact["source_artifact_type"]
 
-      artifact["schema_contract"] == "operator_review_package.v1" ->
+      artifact["schema_contract"] == "operator_review_package.v2" ->
         artifact["source_artifact_type"]
 
       is_map(import_manifest) ->
@@ -24,10 +24,10 @@ defmodule OrbitalDynamics.CampaignEvidence.SourceIdentity do
 
   def artifact_id(artifact, review_package, import_manifest) do
     cond do
-      artifact["schema_contract"] == "cadence_import_manifest.v1" ->
+      artifact["schema_contract"] == "scheduler_handoff_manifest.v2" ->
         artifact["source_artifact_id"] || artifact["manifest_id"]
 
-      artifact["schema_contract"] == "operator_review_package.v1" ->
+      artifact["schema_contract"] == "operator_review_package.v2" ->
         artifact["source_artifact_id"] || artifact["package_id"]
 
       is_map(import_manifest) ->

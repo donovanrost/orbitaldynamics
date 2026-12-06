@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReport
   alias OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferReviewSummary
 
-  @counteroffer_schema_contract "provider_counteroffer_report.v1"
+  @counteroffer_schema_contract "provider_counteroffer_report.v2"
   @counteroffer_import_readiness_summary_schema_contract "provider_counteroffer_import_readiness_summary.v1"
   @counteroffer_plan_impact_summary_schema_contract "provider_counteroffer_plan_impact_summary.v1"
 
@@ -56,11 +56,11 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
       "import_readiness_rows" => rows,
       "assumptions" =>
         %{
-          "execution_boundary" => "artifact_only_no_provider_or_cadence_writes",
-          "source" => "provider_counteroffer_report.v1",
+          "execution_boundary" => "artifact_only_no_provider_or_scheduler_writes",
+          "source" => "provider_counteroffer_report.v2",
           "operator_authority" => "not_granted_by_import_readiness_summary",
           "provider_write" => "not_performed_by_summary",
-          "cadence_write" => "not_performed_by_summary",
+          "scheduler_write" => "not_performed_by_summary",
           "offer_acceptance" => "not_performed_by_summary",
           "deadline_evaluation" =>
             if(is_number(now_s), do: "relative_to_now_s", else: "not_evaluated")
@@ -120,7 +120,7 @@ defmodule OrbitalDynamics.Communications.StationCalendar.ProviderCounterofferHan
       "assumptions" =>
         %{
           "execution_boundary" => "artifact_only_no_provider_writes",
-          "source" => "provider_counteroffer_report.v1",
+          "source" => "provider_counteroffer_report.v2",
           "operator_authority" => "not_granted_by_summary",
           "deadline_evaluation" =>
             if(is_number(now_s), do: "relative_to_now_s", else: "not_evaluated")

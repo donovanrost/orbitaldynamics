@@ -1,0 +1,133 @@
+{
+  "contract": "timeline_transition_application_report.v2",
+  "observations": {
+    "application_count": {
+      "length": ["$applications"]
+    },
+    "application_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$applications","application_status","id"]
+        }
+      ]
+    },
+    "application_status_counts": "application_status_counts",
+    "approval_transition_category_counts": "approval_transition_category_counts",
+    "approval_transition_counts": "approval_transition_counts",
+    "execution_boundary": "assumptions.execution_boundary",
+    "model": "model",
+    "model_limit_count": {
+      "count": ["$.","model_limits"]
+    },
+    "preserved_source_count": "preserved_source_count",
+    "recorded_replacement_count": "recorded_replacement_count",
+    "replacement_activity_count": "replacement_activity_count",
+    "required_operator_action_counts": "required_operator_action_counts",
+    "review_gate": "assumptions.review_gate",
+    "review_required_count": "review_required_count",
+    "row_derived_application_ids_by_status": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$applications","application_status","id"]
+        }
+      ]
+    },
+    "row_derived_application_status_counts": {
+      "count_rows_by_value": ["$applications","application_status"]
+    },
+    "row_derived_approval_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$applications",
+        ["approval_transition","transition_category"]
+      ]
+    },
+    "row_derived_approval_transition_counts": {
+      "nested_row_value_counts": [
+        "$applications",
+        ["approval_transition","transition_type"]
+      ]
+    },
+    "row_derived_required_operator_action_counts": {
+      "count_rows_by_value": ["$applications","required_operator_action"]
+    },
+    "row_derived_selected_application_ids_by_required_operator_action": {
+      "sort_grouped_values": [
+        {
+          "group_row_ids_by_value": ["$selected_integrity_applications","required_operator_action","id"]
+        }
+      ]
+    },
+    "row_derived_selected_missing_dependency_activity_keys": {
+      "stable_id_keys": [
+        {
+          "flat_list_values": ["$applications","selected_missing_dependency_activity_ids"]
+        }
+      ]
+    },
+    "row_derived_selected_required_operator_action_counts": {
+      "count_rows_by_value": ["$selected_integrity_applications","required_operator_action"]
+    },
+    "row_derived_selected_timeline_integrity_issue_type_counts": {
+      "list_value_counts": ["$selected_integrity_issue_types"]
+    },
+    "row_derived_status_transition_category_counts": {
+      "nested_row_value_counts": [
+        "$applications",
+        ["status_transition","transition_category"]
+      ]
+    },
+    "row_derived_status_transition_counts": {
+      "nested_row_value_counts": [
+        "$applications",
+        ["status_transition","transition_type"]
+      ]
+    },
+    "row_derived_transition_decision_counts": {
+      "count_rows_by_value": ["$applications","transition_decision"]
+    },
+    "schema_contract": "schema_contract",
+    "selected_activity_count": "selected_activity_count",
+    "selected_timeline_integrity_issue_count": "selected_timeline_integrity_issue_count",
+    "selected_timeline_integrity_issue_type_counts": {
+      "list_value_counts": [
+        {
+          "list_values": ["$.","selected_timeline_integrity_issue_types"]
+        }
+      ]
+    },
+    "selected_timeline_integrity_review_count": "selected_timeline_integrity_review_count",
+    "source": "source",
+    "source_activity_count": "source_activity_count",
+    "status_transition_category_counts": "status_transition_category_counts",
+    "status_transition_counts": "status_transition_counts",
+    "transition_decision_counts": "transition_decision_counts",
+    "withheld_review_count": "withheld_review_count"
+  },
+  "vars": [
+    {
+      "expr": {
+        "map_rows": ["$.","applications"]
+      },
+      "name": "applications"
+    },
+    {
+      "expr": {
+        "pred_filter": [
+          "$applications",
+          {
+            "lit": {
+              "eq": ["selected_timeline_integrity_status","review_required"]
+            }
+          }
+        ]
+      },
+      "name": "selected_integrity_applications"
+    },
+    {
+      "expr": {
+        "flat_list_values": ["$applications","selected_timeline_integrity_issue_types"]
+      },
+      "name": "selected_integrity_issue_types"
+    }
+  ]
+}

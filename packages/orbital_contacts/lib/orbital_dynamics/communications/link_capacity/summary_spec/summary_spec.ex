@@ -2,14 +2,14 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.SummarySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "link_capacity_summary.v1",
+    contract: "link_capacity_summary.v2",
     family: "link_capacity_summary",
-    version: 1,
-    nested_contracts: ["link_capacity_report.v1"]
+    version: 2,
+    nested_contracts: ["link_capacity_report.v2"]
 
   schema_contract_field(description: nil)
   field(:model, :string, required: true, const: "artifact_only_link_capacity_summary")
-  field(:source_artifact_type, enum(["link_capacity_report.v1"]), required: true)
+  field(:source_artifact_type, enum(["link_capacity_report.v2"]), required: true)
   field(:source, :string, required: true)
   field(:station_count, :integer, required: true, min: 0)
   field(:contact_count, :integer, required: true, min: 0)
@@ -139,7 +139,7 @@ defmodule OrbitalDynamics.Communications.LinkCapacity.SummarySpec do
       const: "artifact_only_no_provider_reservation_or_schedule_mutation"
     )
 
-    field(:source, :string, required: true, const: "link_capacity_report.v1")
+    field(:source, :string, required: true, const: "link_capacity_report.v2")
     field(:operator_authority, :string, required: true, const: "not_granted_by_summary")
     field(:downlink_rate_mb_s, :number)
 

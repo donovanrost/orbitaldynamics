@@ -93,7 +93,7 @@ defmodule OrbitalDynamics.Contracts.CandidateRefreshReportContracts do
           summary_path,
           summary
         )
-        |> OperationalReadinessContextContracts.validate_cadence_import_context(
+        |> OperationalReadinessContextContracts.validate_scheduler_handoff_context(
           summary_path,
           summary
         )

@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.CampaignEvidence.Families.TimelineIntegrity.Summary.Report do
   @moduledoc false
-  # Values read from one `timeline_integrity_report.v1`: its rows' statuses and
+  # Values read from one `timeline_integrity_report.v2`: its rows' statuses and
   # required actions, the integrity issues they record and the activity, timeline
   # and group ids those issues name. Explicit report fields are used when the report
   # has no rows (or its rows record no issues).

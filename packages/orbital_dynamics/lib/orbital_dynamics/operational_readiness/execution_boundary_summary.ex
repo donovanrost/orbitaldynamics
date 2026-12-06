@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummary do
     %{
       "schema_contract" => schema_contract,
       "model" => "artifact_only_operational_execution_boundary_summary",
-      "source" => "operational_readiness_report.v1",
+      "source" => "operational_readiness_report.v2",
       "source_artifact_type" => report["source_artifact_type"],
       "source_artifact_id" => report["source_artifact_id"],
       "readiness_level" => report["readiness_level"],
@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummary do
       "import_eligible" => import_eligible?,
       "handoff_only" => true,
       "execution_allowed" => false,
-      "cadence_write_allowed" => false,
+      "scheduler_write_allowed" => false,
       "operator_authority_granted" => false,
       "execution_boundary" => boundary(report["import_classification"]),
       "analysis_mode" => Map.get(operational_mode_gate || %{}, "analysis_mode"),
@@ -37,10 +37,10 @@ defmodule OrbitalDynamics.OperationalReadiness.ExecutionBoundarySummary do
       "non_passed_gate_count" => length(non_passed_gates),
       "non_passed_gate_ids" => Enum.map(non_passed_gates, & &1["id"]),
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write_no_command_execution",
-        "source" => "operational_readiness_report.v1",
+        "execution_boundary" => "artifact_only_no_scheduler_write_no_command_execution",
+        "source" => "operational_readiness_report.v2",
         "operator_authority" => "not_granted_by_execution_boundary_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [

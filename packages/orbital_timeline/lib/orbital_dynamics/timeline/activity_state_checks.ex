@@ -36,7 +36,7 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.Checks do
       end
 
     issues
-    |> expect_equal(path, state, "schema_contract", "timeline_activity_state.v1")
+    |> expect_equal(path, state, "schema_contract", "timeline_activity_state.v2")
     |> expect_equal(path, state, "model", "artifact_only_timeline_activity_state")
     |> expect_equal(path, state, "validation_level", "artifact_contract")
     |> expect_one_of(path, state, "state_status", [
@@ -145,8 +145,8 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.Checks do
       Map.get(state, "match_strategy_counts")
     )
     |> validate_non_negative_integer_count_map(
-      path <> ".cadence_import_status_counts",
-      Map.get(state, "cadence_import_status_counts")
+      path <> ".scheduler_handoff_status_counts",
+      Map.get(state, "scheduler_handoff_status_counts")
     )
     |> validate_non_negative_integer_count_map(
       path <> ".planned_protection_decision_counts",
@@ -185,9 +185,9 @@ defmodule OrbitalDynamics.Timeline.ActivityStateSpec.Checks do
     |> expect_field_equals(
       path,
       state,
-      "cadence_import_status_counts",
-      frequency_map(rows, "cadence_import_status"),
-      "must equal row-derived cadence_import_status_counts"
+      "scheduler_handoff_status_counts",
+      frequency_map(rows, "scheduler_handoff_status"),
+      "must equal row-derived scheduler_handoff_status_counts"
     )
     |> expect_field_equals(
       path,

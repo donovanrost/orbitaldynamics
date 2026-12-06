@@ -1,6 +1,6 @@
 defmodule OrbitalDynamics.Timeline.Publication do
   @moduledoc """
-  Builds the `timeline_publication_summary.v1` artifact.
+  Builds the `timeline_publication_summary.v2` artifact.
   """
 
   alias Orbital.Artifact.Encoding

@@ -57,5 +57,5 @@ defmodule OrbitalDynamics.Communications.SpecFragments.ApprovalRequirements do
   )
 
   field(:rule_id, :stable_id)
-  field(:schema_contract, :string, const: "approval_requirement.v1")
+  field(:schema_contract, :string, const: "approval_requirement.v2")
 end

@@ -5,26 +5,26 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacitySourceContractsTest d
 
   setup do
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
-    source_report = read_json!("study_results/link_capacity_report_v1.json")
+    source_report = read_json!("study_results/link_capacity_report_v2.json")
 
     artifact =
       artifact
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
       |> Map.put("source_link_capacity_report", source_report)
 
     %{artifact: artifact}
   end
 
   test "validates the optional V2 source link-capacity report", %{artifact: artifact} do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "link_capacity_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              artifact
              |> Map.fetch!("source_link_capacity_report")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_link_capacity_report")
              |> Schema.validate_artifact()
@@ -56,7 +56,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacitySourceContractsTest d
   end
 
   test "exports the source link-capacity property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(schema, [
              "properties",
@@ -64,7 +64,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairLinkCapacitySourceContractsTest d
              "type"
            ]) == "object"
 
-    assert get_in(schema, ["$defs", "link_capacity_report.v1", "type"]) == "object"
+    assert get_in(schema, ["$defs", "link_capacity_report.v2", "type"]) == "object"
   end
 
   defp read_json!(path) do

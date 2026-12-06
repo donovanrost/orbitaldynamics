@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
     TimelinePublicationContext
   }
 
-  @schema_contract "operational_quality_gate_import_readiness_summary.v1"
+  @schema_contract "operational_quality_gate_import_readiness_summary.v2"
 
   def build(%{} = quality_gate_report) do
     import_rows = quality_gate_report |> rows() |> import_readiness_rows()
@@ -22,9 +22,9 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
     import_status_counts =
       import_rows |> Enum.map(&Map.get(&1, "import_status_counts")) |> merge_positive_count_maps()
 
-    cadence_import_status_counts =
+    scheduler_handoff_status_counts =
       import_rows
-      |> Enum.map(&Map.get(&1, "cadence_import_status_counts"))
+      |> Enum.map(&Map.get(&1, "scheduler_handoff_status_counts"))
       |> merge_positive_count_maps()
 
     publication_context = TimelinePublicationContext.from_rows(import_rows)
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
     %{
       "schema_contract" => @schema_contract,
       "model" => "artifact_only_quality_gate_import_readiness_summary",
-      "source" => "quality_gate_report.v1",
+      "source" => "quality_gate_report.v2",
       "source_artifact_type" => quality_gate_report["source_artifact_type"],
       "source_artifact_id" => quality_gate_report["source_artifact_id"],
       "source_quality_gate_report_id" => quality_gate_report["report_id"],
@@ -48,9 +48,9 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
         import_rows |> Enum.map(&Map.get(&1, "blocked_import_count")) |> integer_sum(),
       "missing_import_count" =>
         import_rows |> Enum.map(&Map.get(&1, "missing_import_count")) |> integer_sum(),
-      "invalid_cadence_import_count" =>
+      "invalid_scheduler_handoff_count" =>
         import_rows
-        |> Enum.map(&Map.get(&1, "invalid_cadence_import_count"))
+        |> Enum.map(&Map.get(&1, "invalid_scheduler_handoff_count"))
         |> integer_sum(),
       "current_freshness_count" =>
         import_rows |> Enum.map(&Map.get(&1, "current_freshness_count")) |> integer_sum(),
@@ -62,8 +62,8 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
       "freshness_status_ids" => sorted_count_keys(freshness_status_counts),
       "import_status_counts" => import_status_counts,
       "import_status_ids" => sorted_count_keys(import_status_counts),
-      "cadence_import_status_counts" => cadence_import_status_counts,
-      "cadence_import_status_ids" => sorted_count_keys(cadence_import_status_counts),
+      "scheduler_handoff_status_counts" => scheduler_handoff_status_counts,
+      "scheduler_handoff_status_ids" => sorted_count_keys(scheduler_handoff_status_counts),
       "freshness_review_required" => freshness_review_required?(import_rows),
       "import_preparation_required" => import_preparation_required?(import_rows),
       "import_blocked" => import_blocked?(import_rows),
@@ -95,10 +95,10 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
         |> Enum.map(& &1["gate_id"])
         |> stable_sorted_ids(),
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_cadence_write",
-        "source" => "quality_gate_report.v1",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
+        "source" => "quality_gate_report.v2",
         "operator_authority" => "not_granted_by_import_readiness_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "model_limits" => [
@@ -115,21 +115,21 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
 
   defp import_readiness_rows(rows) do
     Enum.filter(rows, fn row ->
-      row["gate_id"] == "cadence_import" and import_readiness_context?(row)
+      row["gate_id"] == "scheduler_handoff" and import_readiness_context?(row)
     end)
   end
 
   defp import_readiness_context?(row) do
     map_value_count(row["freshness_status_counts"]) > 0 or
       map_value_count(row["import_status_counts"]) > 0 or
-      map_value_count(row["cadence_import_status_counts"]) > 0 or
+      map_value_count(row["scheduler_handoff_status_counts"]) > 0 or
       Enum.any?(
         ~w(
           ready_for_import_count
           manifest_review_required_count
           blocked_import_count
           missing_import_count
-          invalid_cadence_import_count
+          invalid_scheduler_handoff_count
           current_freshness_count
           stale_freshness_count
           unknown_freshness_count
@@ -158,7 +158,7 @@ defmodule OrbitalDynamics.OperationalReadiness.QualityGateImportReadinessSummary
 
   defp import_blocked?(row) do
     integer_value(row["blocked_import_count"]) |> positive_integer?() or
-      integer_value(row["invalid_cadence_import_count"]) |> positive_integer?()
+      integer_value(row["invalid_scheduler_handoff_count"]) |> positive_integer?()
   end
 
   defp positive_integer?(value) when is_integer(value), do: value > 0

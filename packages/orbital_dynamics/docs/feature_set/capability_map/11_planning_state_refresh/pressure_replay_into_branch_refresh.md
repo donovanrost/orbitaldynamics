@@ -14,7 +14,7 @@
 
 ## Feedback ingress and provenance
 
-- Mission-state embedded `operational_feedback` is accepted as a Cadence-facing snapshot input.
+- Mission-state embedded `operational_feedback` is accepted as a scheduler-facing snapshot input.
 - Top-level explicit `operational_feedback` remains the override.
 - Standalone candidate-refresh provenance records whether feedback came from the top-level request, mission-state snapshot, or accepted planning-state snapshot, including the source path for malformed embedded feedback.
 
@@ -33,10 +33,10 @@
 
 ## Resource-projection report replay
 
-- Prior source and canonical `resource_projection_report.v1` pressure rows from repaired or planned artifacts can derive branch-local refreshes. This also covers:
-  - `resource_projection_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers.
-  - `resource_projection_report.v1` rows embedded in mission-state `source_result_artifact` / `result_artifact` wrappers.
-  - Resource-projection rows preserved in operator-review packages or Cadence-import manifests.
+- Prior source and canonical `resource_projection_report.v2` pressure rows from repaired or planned artifacts can derive branch-local refreshes. This also covers:
+  - `resource_projection_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers.
+  - `resource_projection_report.v2` rows embedded in mission-state `source_result_artifact` / `result_artifact` wrappers.
+  - Resource-projection rows preserved in operator-review packages or scheduler-handoff manifests.
 - These convert projected storage overflow, downlink shortfall, battery depletion, externally supplied negative thermal margin pressure, payload/antenna availability pressure, and resource-summary activity-type suppression/incompatibility pressure into `downlink-demand`, `resource-margin-pressure`, and `resource-availability` branch events, instead of one report shadowing the other.
 - Preserves source-activity, first-pressure, and report or wrapper trust-boundary evidence.
 - Multiple independent pressure rows for the same spacecraft now receive deterministic source-activity-based branch IDs instead of collapsing behind the spacecraft-only derived branch ID.
@@ -44,8 +44,8 @@
 ## Resource-filter and contact-filter suppression replay
 
 - Prior source and canonical resource-filter or contact-filter suppression rows can likewise replay into branch-local pressure. This includes:
-  - `resource_filter_report.v1` and `contact_filter_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers.
-  - `resource_filter_report.v1` rows embedded in mission-state `source_result_artifact` / `result_artifact` wrappers.
+  - `resource_filter_report.v2` and `contact_filter_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers.
+  - `resource_filter_report.v2` rows embedded in mission-state `source_result_artifact` / `result_artifact` wrappers.
 - Replays without losing independent rows for the same candidate/contact and suppression reason.
 - Uses deterministic source-report, source-window, timing, and report or wrapper trust-boundary evidence to disambiguate duplicate filter-pressure branch IDs.
 - Resource-filter suppression risks contribute to
@@ -65,7 +65,7 @@
 
 ## Contact-allocation report replay
 
-- Prior `source_contact_allocation_report` or `contact_allocation_report` rows, plus `contact_allocation_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, can derive branch-local refreshes for deferred, blocked, or policy-blocked downlink allocation outcomes.
+- Prior `source_contact_allocation_report` or `contact_allocation_report` rows, plus `contact_allocation_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, can derive branch-local refreshes for deferred, blocked, or policy-blocked downlink allocation outcomes.
 - Normalizes allocation, review/approval, and policy-classification status case/whitespace/hyphen variants before converting the affected contact into a `downlink_completion_gap` event.
 - Preserved evidence with the event:
   - Station, including nested provider-shaped station identity and clean timing aliases.
@@ -81,9 +81,9 @@
 
 ## Contact-contention-resolution report replay
 
-- Prior `source_contact_contention_resolution_report` or `contact_contention_resolution_report` recommendations, plus `contact_contention_resolution_report.v1` recommendations embedded in prior `source_result_artifact` / `result_artifact` wrappers, can likewise derive branch-local refreshes for deferred downlink contacts.
+- Prior `source_contact_contention_resolution_report` or `contact_contention_resolution_report` recommendations, plus `contact_contention_resolution_report.v2` recommendations embedded in prior `source_result_artifact` / `result_artifact` wrappers, can likewise derive branch-local refreshes for deferred downlink contacts.
 - Preserves the selected contact, selection reason, priority source, priority-override metadata, source-window lineage, required downlink demand, and report or wrapper trust boundary as a `downlink_completion_gap` event.
-- The same recommendation payload can be replayed from nested or flattened operator-review source rows, or from top-level Cadence import `source_recommendation` / flattened contact-contention recommendation rows, without resubmitting the original contention-resolution artifact.
+- The same recommendation payload can be replayed from nested or flattened operator-review source rows, or from top-level scheduler handoff `source_recommendation` / flattened contact-contention recommendation rows, without resubmitting the original contention-resolution artifact.
 - Multiple independent contention recommendations for the same deferred contact now receive deterministic source-window/contention-group/source-evidence branch IDs instead of collapsing behind the contact-only derived branch ID.
 - Branch risks and branch-comparison rows flatten that pack evidence for operator scanning.
 - Contact-contention and contention-resolution `downlink_completion_gap` risks
@@ -103,7 +103,7 @@
 
 ## Link-capacity report replay
 
-- Prior `source_link_capacity_report` and `link_capacity_report` rows, plus `link_capacity_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, can likewise derive branch-local refreshes from selected or actual downlink shortfall.
+- Prior `source_link_capacity_report` and `link_capacity_report` rows, plus `link_capacity_report.v2` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, can likewise derive branch-local refreshes from selected or actual downlink shortfall.
 - Converts the unmet station demand into a `downlink_completion_gap` event while preserving:
   - Selected-capacity, actual-throughput, requirement-status.
   - Capacity-adjusted throughput totals and per-station adjusted-throughput
@@ -141,7 +141,7 @@
   `missed_observation_target_ids`, and `target_gap_ids` are treated as the same
   target-gap evidence instead of being dropped.
 - Objective-satisfaction rows can infer contact, downlink-volume, and target observation gaps from deterministic `score_terms` when provider rows do not promote those gaps to top-level fields, with nested score-term map keys normalized for case/whitespace/hyphen variants.
-- Nested or flattened operator-review and Cadence-import objective-satisfaction rows can replay the same downlink, target, and collection-latency branch-local refresh pressure without resubmitting the source report.
+- Nested or flattened operator-review and scheduler-handoff objective-satisfaction rows can replay the same downlink, target, and collection-latency branch-local refresh pressure without resubmitting the source report.
 - Objective-tradeoff pressure rows normalize JSON-style `selected` booleans so unselected branch rationale is preserved for adapter-shaped inputs, and accept adapter-facing `rows` as a read-only alias for canonical `tradeoffs`.
 - Direct provider observation-count aliases such as `required_observation_count` and `selected_observation_count` now drive the required/planned observation counts on derived target refresh branches.
 - Direct provider target-gap count aliases such as `observation_shortfall_count`, `missing_observation_count`, `revisit_shortfall_count`, and `coverage_shortfall_count` add to planned observations when explicit required counts are absent.
@@ -168,7 +168,7 @@
 
 ## Objective-tradeoff report replay
 
-- Prior `source_objective_tradeoff_report` or `objective_tradeoff_report` rows, plus `objective_tradeoff_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and objective-tradeoff rows preserved in operator-review packages or Cadence-import manifests, can derive branch-local refreshes when tradeoff rows carry explicit downlink, collection-latency, or target-gap fields.
+- Prior `source_objective_tradeoff_report` or `objective_tradeoff_report` rows, plus `objective_tradeoff_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and objective-tradeoff rows preserved in operator-review packages or scheduler-handoff manifests, can derive branch-local refreshes when tradeoff rows carry explicit downlink, collection-latency, or target-gap fields.
 - Includes inline `target_specs`, `required_targets`, `committed_targets`, and `priority_targets`.
 - Collection-latency tradeoff rows accept the same provider delivery aliases (`target_latency_s`, `delivery_latency_s`, `actual_delivery_latency_s`, `collection_end_s`, and `delivery_deadline_s`) plus provider data-volume aliases before deriving latency-window and downlink-demand events.
 - Preserved evidence:
@@ -177,7 +177,7 @@
   - Provider target lists/objects and direct observation shortfall aliases that infer required/planned observation counts.
   - Nested source/selected/satisfied/candidate observation or activity objects that preserve the singular observation source activity ID and can provide target, collection, product, payload, instrument, collection-end, deadline, and latency-measurement plus data-volume demand evidence for latency-scoped downlink refresh, even when nested contact objects also add lineage IDs, inline target priority/geometry, and trust-boundary evidence.
 - Duplicate tradeoff branch identities from source and canonical reports are retained as independent pressure branches with deterministic suffixes from report source, branch/objective identity, station/target routing, source activities, required work, timing, and trust-boundary evidence, while non-duplicated tradeoff rows keep their historical unsuffixed IDs.
-- Nested or flattened operator-review and Cadence-import objective-tradeoff rows use the same replay path, preserving review/import trust-boundary evidence.
+- Nested or flattened operator-review and scheduler-handoff objective-tradeoff rows use the same replay path, preserving review/import trust-boundary evidence.
 
 ## Objective label normalization and duplicate handling
 
@@ -186,7 +186,7 @@
 
 ## Score-term report replay
 
-- Prior `source_score_term_report` or `score_term_report` rows, plus `score_term_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and score-term rows preserved in operator-review packages or Cadence-import manifests, can now derive branch-local refreshes when score-term rows carry explicit station-routed downlink/contact gap evidence, collection-latency gap evidence, or target-routed observation/coverage gap evidence.
+- Prior `source_score_term_report` or `score_term_report` rows, plus `score_term_report.v1` rows embedded in prior `source_result_artifact` / `result_artifact` wrappers, and score-term rows preserved in operator-review packages or scheduler-handoff manifests, can now derive branch-local refreshes when score-term rows carry explicit station-routed downlink/contact gap evidence, collection-latency gap evidence, or target-routed observation/coverage gap evidence.
 - Normalizes score-term key case/whitespace/hyphen variants while preserving:
   - Score-term keys, values.
   - Flat or nested provider-shaped source activity/contact/observation IDs, keeping nested observation/activity IDs as the primary source activity for collection-latency score-term events while contact objects remain additional lineage, including provider `downlink_activity_id` contact-object identifiers.
@@ -198,4 +198,4 @@
   - Downlink-demand source lineage, inline target spec priority/geometry, including `missed_target` / `missed_targets` provider aliases.
   - Trust-boundary evidence, without guessing missing station or target context.
 - Duplicate score-term row identities from source and canonical reports are kept as independent pressure branches by adding deterministic suffixes from the report source, station/target routing, source activities, demand/completion lineage, required work, timing, and trust-boundary evidence, while preserving the historical unsuffixed ID for non-duplicated rows.
-- Nested or flattened operator-review and Cadence-import score-term rows replay the same branch-local refresh pressure.
+- Nested or flattened operator-review and scheduler-handoff score-term rows replay the same branch-local refresh pressure.

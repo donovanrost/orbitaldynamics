@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySummaryTest do
   use ExUnit.Case, async: true
 
-  alias OrbitalDynamics.CadenceImport
+  alias OrbitalDynamics.HandoffManifest
   alias OrbitalDynamics.CandidateRefresh
   alias Orbital.Foundation.Epoch
   alias OrbitalDynamics.OperatorReview
@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
              "source_report_family_count" => 1,
              "source_report_count" => 3,
              "source_report_row_count" => 6,
-             "source_report_quality_gate_contract" => "quality_gate_report.v1",
+             "source_report_quality_gate_contract" => "quality_gate_report.v2",
              "source_report_quality_gate_count" => 3,
              "source_report_quality_gate_row_count" => 6,
              "source_report_quality_gate_paths" => [
@@ -51,10 +51,10 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                "artifact_only_quality_gate_summary" => 3
              },
              "source_report_quality_gate_source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_summary.v1" => 3
+               "operational_quality_gate_summary.v2" => 3
              },
              "source_report_quality_gate_source_artifact_type_counts" => %{
-               "planned_activity.v1" => 3
+               "planned_activity.v2" => 3
              },
              "source_report_quality_gate_readiness_level_counts" => %{"blocked" => 3},
              "source_report_quality_gate_import_classification_counts" => %{
@@ -73,11 +73,11 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                "review_only" => 3
              },
              "source_report_quality_gate_quality_gate_row_ids_by_status" => %{
-               "blocked" => ["quality_gate:activity_1:cadence_import"],
+               "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
                "review_required" => ["quality_gate:activity_1:mission_policy"]
              },
              "source_report_quality_gate_quality_gate_ids_by_status" => %{
-               "blocked" => ["cadence_import"],
+               "blocked" => ["scheduler_handoff"],
                "review_required" => ["mission_policy"]
              },
              "source_reports" => %{
@@ -87,29 +87,29 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                    "mission_state.source_operational_quality_gate_summary",
                    "source_operational_quality_gate_summary"
                  ],
-                 "contract" => "quality_gate_report.v1",
+                 "contract" => "quality_gate_report.v2",
                  "count" => 3,
                  "row_count" => 6,
                  "source_summary_schema_contract_counts" => %{
-                   "operational_quality_gate_summary.v1" => 3
+                   "operational_quality_gate_summary.v2" => 3
                  },
                  "quality_gate_row_ids_by_classification" => %{
-                   "blocked" => ["quality_gate:activity_1:cadence_import"],
+                   "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
                    "review_only" => ["quality_gate:activity_1:mission_policy"]
                  },
                  "quality_gate_ids_by_classification" => %{
-                   "blocked" => ["cadence_import"],
+                   "blocked" => ["scheduler_handoff"],
                    "review_only" => ["mission_policy"]
                  },
                  "non_passed_gate_count" => 6,
                  "passed_gate_ids" => [],
                  "review_required_gate_ids" => ["mission_policy"],
                  "analysis_only_gate_ids" => [],
-                 "blocked_gate_ids" => ["cadence_import"],
-                 "non_passed_gate_ids" => ["cadence_import", "mission_policy"],
+                 "blocked_gate_ids" => ["scheduler_handoff"],
+                 "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
                  "non_passed_quality_gate_row_ids" => [
-                   "quality_gate:activity_1:cadence_import",
-                   "quality_gate:activity_1:mission_policy"
+                   "quality_gate:activity_1:mission_policy",
+                   "quality_gate:activity_1:scheduler_handoff"
                  ]
                }
              }
@@ -126,9 +126,9 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                "artifact_only_quality_gate_summary" => 3
              },
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_summary.v1" => 3
+               "operational_quality_gate_summary.v2" => 3
              },
-             "source_artifact_type_counts" => %{"planned_activity.v1" => 3},
+             "source_artifact_type_counts" => %{"planned_activity.v2" => 3},
              "readiness_level_counts" => %{"blocked" => 3},
              "import_classification_counts" => %{"blocked" => 3},
              "status_counts" => %{"blocked" => 3},
@@ -138,38 +138,38 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
              "gate_status_counts" => %{"blocked" => 3, "review_required" => 3},
              "gate_classification_counts" => %{"blocked" => 3, "review_only" => 3},
              "quality_gate_row_ids_by_status" => %{
-               "blocked" => ["quality_gate:activity_1:cadence_import"],
+               "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
                "review_required" => ["quality_gate:activity_1:mission_policy"]
              },
              "quality_gate_row_ids_by_classification" => %{
-               "blocked" => ["quality_gate:activity_1:cadence_import"],
+               "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
                "review_only" => ["quality_gate:activity_1:mission_policy"]
              },
              "quality_gate_ids_by_classification" => %{
-               "blocked" => ["cadence_import"],
+               "blocked" => ["scheduler_handoff"],
                "review_only" => ["mission_policy"]
              },
              "non_passed_gate_count" => 6,
              "passed_gate_ids" => [],
              "review_required_gate_ids" => ["mission_policy"],
              "analysis_only_gate_ids" => [],
-             "blocked_gate_ids" => ["cadence_import"],
-             "non_passed_gate_ids" => ["cadence_import", "mission_policy"],
+             "blocked_gate_ids" => ["scheduler_handoff"],
+             "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
              "non_passed_quality_gate_row_ids" => [
-               "quality_gate:activity_1:cadence_import",
-               "quality_gate:activity_1:mission_policy"
+               "quality_gate:activity_1:mission_policy",
+               "quality_gate:activity_1:scheduler_handoff"
              ],
              "review_required_quality_gate_row_ids" => [
                "quality_gate:activity_1:mission_policy"
              ],
-             "blocked_quality_gate_row_ids" => ["quality_gate:activity_1:cadence_import"],
+             "blocked_quality_gate_row_ids" => ["quality_gate:activity_1:scheduler_handoff"],
              "branch_local_review_pressure" => true,
              "branch_local_import_pressure" => false,
              "branch_local_resource_pressure" => false
            } = replay_summary = CandidateRefresh.quality_gate_replay_summary(refresh)
 
     artifact = %{
-      "schema_contract" => "candidate_refresh.v1",
+      "schema_contract" => "candidate_refresh.v2",
       "provenance" => %{"source_reports" => source_report_summary["source_reports"]}
     }
 
@@ -269,7 +269,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
     quality_gate_summary = quality_gate_summary_fixture()
 
     wrapper = %{
-      "schema_contract" => "result_artifact.v1",
+      "schema_contract" => "result_artifact.v2",
       "provenance" => %{"trust_boundary" => "quality_gate_adapter"},
       "source_operational_quality_gate_summary" => quality_gate_summary
     }
@@ -288,28 +288,28 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                "source_result_artifact[0].source_operational_quality_gate_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_summary.v1" => 1
+               "operational_quality_gate_summary.v2" => 1
              },
              "gate_status_counts" => %{"blocked" => 1, "review_required" => 1},
              "quality_gate_row_ids_by_status" => %{
-               "blocked" => ["quality_gate:activity_1:cadence_import"],
+               "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
                "review_required" => ["quality_gate:activity_1:mission_policy"]
              },
              "quality_gate_row_ids_by_classification" => %{
-               "blocked" => ["quality_gate:activity_1:cadence_import"],
+               "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
                "review_only" => ["quality_gate:activity_1:mission_policy"]
              },
              "quality_gate_ids_by_classification" => %{
-               "blocked" => ["cadence_import"],
+               "blocked" => ["scheduler_handoff"],
                "review_only" => ["mission_policy"]
              },
              "non_passed_gate_count" => 2,
              "review_required_gate_ids" => ["mission_policy"],
-             "blocked_gate_ids" => ["cadence_import"],
-             "non_passed_gate_ids" => ["cadence_import", "mission_policy"],
+             "blocked_gate_ids" => ["scheduler_handoff"],
+             "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
              "non_passed_quality_gate_row_ids" => [
-               "quality_gate:activity_1:cadence_import",
-               "quality_gate:activity_1:mission_policy"
+               "quality_gate:activity_1:mission_policy",
+               "quality_gate:activity_1:scheduler_handoff"
              ],
              "trust_boundary_status" => "declared",
              "trust_boundaries" => ["quality_gate_adapter", "quality_gate_summary_fixture"]
@@ -320,28 +320,28 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                "source_result_artifact[0].source_operational_quality_gate_summary"
              ],
              "source_summary_schema_contract_counts" => %{
-               "operational_quality_gate_summary.v1" => 1
+               "operational_quality_gate_summary.v2" => 1
              },
              "quality_gate_row_ids_by_classification" => %{
-               "blocked" => ["quality_gate:activity_1:cadence_import"],
+               "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
                "review_only" => ["quality_gate:activity_1:mission_policy"]
              },
              "quality_gate_ids_by_classification" => %{
-               "blocked" => ["cadence_import"],
+               "blocked" => ["scheduler_handoff"],
                "review_only" => ["mission_policy"]
              },
              "non_passed_gate_count" => 2,
              "review_required_gate_ids" => ["mission_policy"],
-             "blocked_gate_ids" => ["cadence_import"],
-             "non_passed_gate_ids" => ["cadence_import", "mission_policy"],
+             "blocked_gate_ids" => ["scheduler_handoff"],
+             "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
              "non_passed_quality_gate_row_ids" => [
-               "quality_gate:activity_1:cadence_import",
-               "quality_gate:activity_1:mission_policy"
+               "quality_gate:activity_1:mission_policy",
+               "quality_gate:activity_1:scheduler_handoff"
              ],
              "branch_local_review_pressure" => true
            } = CandidateRefresh.quality_gate_replay_summary(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -350,7 +350,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
 
     quality_gate_report = candidate_quality_gate_report(blocked_candidate_id, :blocked)
 
-    assert {:ok, %{"schema_contract" => "quality_gate_report.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "quality_gate_report.v2", "status" => "pass"}} =
              Schema.validate_artifact(quality_gate_report)
 
     artifact =
@@ -392,9 +392,9 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
              "activity_context" => %{
                "provenance" => %{
                  "quality_gate_candidate_filter" => %{
-                   "source_schema_contract" => "quality_gate_report.v1",
+                   "source_schema_contract" => "quality_gate_report.v2",
                    "source_report_paths" => ["accepted_planning_state.quality_gate_report"],
-                   "source_artifact_types" => ["planned_activity.v1"],
+                   "source_artifact_types" => ["planned_activity.v2"],
                    "source_artifact_ids" => [^blocked_candidate_id],
                    "blocked_candidate_ids" => [^blocked_candidate_id],
                    "quality_gate_statuses" => ["blocked"],
@@ -422,7 +422,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
            ]
 
     review = OperatorReview.from_candidate_refresh_artifact(artifact)
-    import = CadenceImport.from_candidate_refresh_artifact(artifact)
+    import = HandoffManifest.from_candidate_refresh_artifact(artifact)
 
     assert %{
              "review_type" => "candidate_rejection_review",
@@ -439,16 +439,16 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                    &1["subject_id"] == blocked_candidate_id)
              )
 
-    assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
-    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v1"}} =
+    assert {:ok, %{"schema_contract" => "candidate_rejection_report.v2"}} =
              Schema.validate_artifact(rejection_report)
 
-    assert {:ok, %{"schema_contract" => "operator_review_package.v1"}} =
+    assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
              Schema.validate_artifact(review)
 
-    assert {:ok, %{"schema_contract" => "cadence_import_manifest.v1"}} =
+    assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
              Schema.validate_artifact(import)
   end
 
@@ -459,7 +459,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       "activity_1"
       |> candidate_quality_gate_report(:blocked)
       |> Map.put("blocked_quality_gate_row_ids", [
-        "quality_gate:#{candidate_id}:cadence_import"
+        "quality_gate:#{candidate_id}:scheduler_handoff"
       ])
 
     nonmatching_artifact =
@@ -489,7 +489,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       )
 
     wrong_source_type_report =
-      candidate_quality_gate_report(candidate_id, :blocked, "campaign_plan.v1")
+      candidate_quality_gate_report(candidate_id, :blocked, "campaign_plan.v2")
 
     wrong_source_type_artifact =
       result_set()
@@ -508,7 +508,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       |> candidate_quality_gate_report(:blocked)
       |> OrbitalDynamics.operational_quality_gate_summary()
 
-    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v1"}} =
+    assert {:ok, %{"schema_contract" => "operational_quality_gate_summary.v2"}} =
              Schema.validate_artifact(compact_summary)
 
     compact_summary_artifact =
@@ -528,7 +528,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       |> candidate_quality_gate_report(:blocked)
       |> Map.put("model", "unvalidated_quality_gate_fixture")
 
-    assert {:error, %{"schema_contract" => "quality_gate_report.v1", "status" => "fail"}} =
+    assert {:error, %{"schema_contract" => "quality_gate_report.v2", "status" => "fail"}} =
              Schema.validate_artifact(invalid_report)
 
     invalid_report_artifact =
@@ -545,7 +545,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       |> candidate_quality_gate_report(:blocked)
       |> Map.put(
         "source_readiness_report_id",
-        "operational_readiness:planned_activity.v1:stale_observe_target_a_1"
+        "operational_readiness:planned_activity.v2:stale_observe_target_a_1"
       )
 
     assert {:error, %{"errors" => stale_lineage_errors}} =
@@ -586,7 +586,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
                "warnings"
              ]
 
-      assert {:ok, %{"schema_contract" => "candidate_refresh.v1", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "candidate_refresh.v2", "status" => "pass"}} =
                Schema.validate_artifact(artifact)
     end
 
@@ -779,26 +779,26 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
     }
 
     blocked_row = %{
-      "id" => "quality_gate:activity_1:cadence_import",
-      "gate_id" => "cadence_import",
+      "id" => "quality_gate:activity_1:scheduler_handoff",
+      "gate_id" => "scheduler_handoff",
       "status" => "blocked",
       "classification" => "blocked"
     }
 
     %{
-      "schema_contract" => "operational_quality_gate_summary.v1",
+      "schema_contract" => "operational_quality_gate_summary.v2",
       "model" => "artifact_only_quality_gate_summary",
-      "source" => "quality_gate_report.v1",
-      "source_artifact_type" => "planned_activity.v1",
+      "source" => "quality_gate_report.v2",
+      "source_artifact_type" => "planned_activity.v2",
       "source_artifact_id" => "activity_1",
-      "source_quality_gate_report_id" => "quality_gate:planned_activity.v1:activity_1",
-      "source_readiness_report_id" => "operational_readiness:planned_activity.v1:activity_1",
+      "source_quality_gate_report_id" => "quality_gate:planned_activity.v2:activity_1",
+      "source_readiness_report_id" => "operational_readiness:planned_activity.v2:activity_1",
       "readiness_level" => "blocked",
       "import_classification" => "blocked",
       "status" => "blocked",
       "handoff_only" => true,
       "execution_allowed" => false,
-      "cadence_write_allowed" => false,
+      "scheduler_write_allowed" => false,
       "operator_authority_granted" => false,
       "execution_boundary" => "blocked_until_operator_resolution",
       "gate_count" => 2,
@@ -810,37 +810,37 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
       "gate_status_counts" => %{"blocked" => 1, "review_required" => 1},
       "gate_classification_counts" => %{"blocked" => 1, "review_only" => 1},
       "gate_ids_by_status" => %{
-        "blocked" => ["cadence_import"],
+        "blocked" => ["scheduler_handoff"],
         "review_required" => ["mission_policy"]
       },
       "gate_ids_by_classification" => %{
-        "blocked" => ["cadence_import"],
+        "blocked" => ["scheduler_handoff"],
         "review_only" => ["mission_policy"]
       },
       "quality_gate_row_ids_by_status" => %{
-        "blocked" => ["quality_gate:activity_1:cadence_import"],
+        "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
         "review_required" => ["quality_gate:activity_1:mission_policy"]
       },
       "quality_gate_row_ids_by_classification" => %{
-        "blocked" => ["quality_gate:activity_1:cadence_import"],
+        "blocked" => ["quality_gate:activity_1:scheduler_handoff"],
         "review_only" => ["quality_gate:activity_1:mission_policy"]
       },
       "passed_gate_ids" => [],
       "review_required_gate_ids" => ["mission_policy"],
       "analysis_only_gate_ids" => [],
-      "blocked_gate_ids" => ["cadence_import"],
-      "non_passed_gate_ids" => ["cadence_import", "mission_policy"],
+      "blocked_gate_ids" => ["scheduler_handoff"],
+      "non_passed_gate_ids" => ["mission_policy", "scheduler_handoff"],
       "non_passed_quality_gate_row_ids" => [
-        "quality_gate:activity_1:cadence_import",
-        "quality_gate:activity_1:mission_policy"
+        "quality_gate:activity_1:mission_policy",
+        "quality_gate:activity_1:scheduler_handoff"
       ],
       "non_passed_rows" => [review_row, blocked_row],
       "rows" => [review_row, blocked_row],
       "assumptions" => %{
-        "source" => "quality_gate_report.v1",
-        "execution_boundary" => "artifact_only_no_cadence_write",
+        "source" => "quality_gate_report.v2",
+        "execution_boundary" => "artifact_only_no_scheduler_write",
         "operator_authority" => "not_granted_by_quality_gate_summary",
-        "cadence_write" => "not_performed_by_summary",
+        "scheduler_write" => "not_performed_by_summary",
         "command_execution" => "not_performed_by_summary"
       },
       "provenance" => %{"trust_boundary" => "quality_gate_summary_fixture"}
@@ -850,16 +850,16 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
   defp candidate_quality_gate_report(
          candidate_id,
          status,
-         source_artifact_type \\ "planned_activity.v1"
+         source_artifact_type \\ "planned_activity.v2"
        ) do
-    {import_status, cadence_import_status} =
+    {import_status, scheduler_handoff_status} =
       case status do
-        :blocked -> {"blocked_missing_cadence_import", "invalid"}
+        :blocked -> {"blocked_missing_scheduler_handoff", "invalid"}
         :review_required -> {"review_required_before_import", "present"}
       end
 
     %{
-      "schema_contract" => "cadence_import_manifest.v1",
+      "schema_contract" => "scheduler_handoff_manifest.v2",
       "model" => "candidate_quality_gate_manifest_fixture",
       "manifest_id" => "manifest:#{candidate_id}",
       "source_artifact_type" => source_artifact_type,
@@ -871,7 +871,7 @@ defmodule OrbitalDynamics.CandidateRefresh.QualityGateOperationalSummaryReplaySu
           "rank" => 1,
           "import_action" => "review_candidate_activity",
           "import_status" => import_status,
-          "cadence_import_status" => cadence_import_status
+          "scheduler_handoff_status" => scheduler_handoff_status
         }
       ]
     }

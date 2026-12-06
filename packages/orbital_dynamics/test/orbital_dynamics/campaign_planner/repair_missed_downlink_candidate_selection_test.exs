@@ -62,7 +62,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
              }
            ] = artifact["activities"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -95,7 +95,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
            |> Enum.map(&get_in(&1, ["planned_activity", "id"]))
            |> Enum.sort() == ["dl_hidden", "dl_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 
@@ -149,7 +149,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
              &(&1["candidate_id"] == "dl_overlap")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     [selected_row, _omitted_row] =
@@ -213,7 +213,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
         end)
       end)
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(legacy_omission)
   end
 
@@ -252,7 +252,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
     assert Enum.map(rows, & &1["candidate_id"]) == ["dl_2", "dl_3"]
     refute Enum.any?(rows, &(&1["candidate_id"] == "dl_overlap"))
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     [selected_row, _omitted_row] = rows
@@ -326,7 +326,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
 
     assert Enum.map(rows, & &1["candidate_id"]) == ["dl_window", "dl_2", "dl_3"]
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
 
     invalid =
@@ -400,7 +400,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
                "replacement_activity_id" => "planned_dl_2",
                "replacement_activity_context" => %{
                  "direction" => "downlink",
-                 "cadence_import" => %{"schema_contract" => "proposed_contact.v1"}
+                 "scheduler_handoff" => %{"schema_contract" => "proposed_contact.v2"}
                }
              }
            ] = artifact["deltas"]
@@ -415,7 +415,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
            ] = artifact["approval_requirements"]
 
     assert %{
-             "schema_contract" => "link_capacity_report.v1",
+             "schema_contract" => "link_capacity_report.v2",
              "contact_count" => 1,
              "selected_contact_count" => 1,
              "rows" => [
@@ -431,7 +431,7 @@ defmodule OrbitalDynamics.CampaignPlanner.RepairMissedDownlinkCandidateSelection
              &String.contains?(&1, "missed downlink planned_dl_1 could not be repaired")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
              Schema.validate_artifact(artifact)
   end
 end

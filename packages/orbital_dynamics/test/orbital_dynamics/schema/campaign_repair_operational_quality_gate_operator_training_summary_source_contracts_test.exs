@@ -7,12 +7,12 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalQualityGateOperatorTra
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
 
     source_summary =
-      read_json!("study_results/operational_quality_gate_operator_training_summary_v1.json")
+      read_json!("study_results/operational_quality_gate_operator_training_summary_v2.json")
 
     artifact =
       artifact
       |> Map.put("source_operational_quality_gate_operator_training_summary", source_summary)
-      |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+      |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
 
     %{artifact: artifact}
   end
@@ -20,18 +20,18 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalQualityGateOperatorTra
   test "validates the optional V2 source operator-training quality-gate summary", %{
     artifact: artifact
   } do
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Schema.validate_artifact(artifact)
 
     assert {:ok,
             %{
-              "schema_contract" => "operational_quality_gate_operator_training_summary.v1"
+              "schema_contract" => "operational_quality_gate_operator_training_summary.v2"
             }} =
              artifact
              |> Map.fetch!("source_operational_quality_gate_operator_training_summary")
              |> Schema.validate_artifact()
 
-    assert {:ok, %{"schema_contract" => "campaign_repair.v2"}} =
+    assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              artifact
              |> Map.delete("source_operational_quality_gate_operator_training_summary")
              |> Schema.validate_artifact()
@@ -70,7 +70,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalQualityGateOperatorTra
   end
 
   test "exports the source operator-training quality-gate property" do
-    assert {:ok, schema} = Schema.json_schema("campaign_repair.v2")
+    assert {:ok, schema} = Schema.json_schema("campaign_repair.v3")
 
     assert get_in(
              schema,
@@ -83,7 +83,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairOperationalQualityGateOperatorTra
 
     assert get_in(
              schema,
-             ["$defs", "operational_quality_gate_operator_training_summary.v1", "type"]
+             ["$defs", "operational_quality_gate_operator_training_summary.v2", "type"]
            ) == "object"
   end
 

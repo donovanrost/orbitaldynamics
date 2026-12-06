@@ -25,7 +25,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
   end
 
   test "validates Repair generated constraint handoffs in producer order", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(repair)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(repair)
 
     expected = [{"campaign:max_timeline_activities", "warning"}]
 
@@ -37,15 +37,15 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
 
     assert expected ==
              repair
-             |> get_in(["cadence_import_manifest", "rows"])
+             |> get_in(["scheduler_handoff_manifest", "rows"])
              |> Enum.filter(&(row_source(&1) == @repair_constraint))
              |> Enum.map(&{&1["constraint_id"], &1["constraint_status"]})
   end
 
   test "keeps additive generated constraint handoffs optional", %{repair: repair} do
-    assert {:ok, %{"schema_version" => 2}} =
+    assert {:ok, %{"schema_version" => 3}} =
              repair
-             |> Map.drop(["operator_review_package", "cadence_import_manifest"])
+             |> Map.drop(["operator_review_package", "scheduler_handoff_manifest"])
              |> Schema.validate_artifact()
 
     older =
@@ -57,7 +57,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
             else: row
         end)
       end)
-      |> update_in(["cadence_import_manifest", "rows"], fn rows ->
+      |> update_in(["scheduler_handoff_manifest", "rows"], fn rows ->
         Enum.map(rows, fn row ->
           if row_source(row) == @repair_constraint do
             row
@@ -69,7 +69,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
         end)
       end)
 
-    assert {:ok, %{"schema_version" => 2}} = Schema.validate_artifact(older)
+    assert {:ok, %{"schema_version" => 3}} = Schema.validate_artifact(older)
   end
 
   test "rejects Repair generated constraint handoff drift", %{repair: repair} do
@@ -86,7 +86,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
     cadence_count_drift =
       put_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index), "source"],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index), "source"],
         "constraint_report.rows"
       )
 
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
       put_in(
         repair,
         [
-          "cadence_import_manifest",
+          "scheduler_handoff_manifest",
           "rows",
           Access.at(import_index),
           "source_review_row",
@@ -119,7 +119,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
     cadence_copy_drift =
       update_in(
         repair,
-        ["cadence_import_manifest", "rows", Access.at(import_index)],
+        ["scheduler_handoff_manifest", "rows", Access.at(import_index)],
         fn row ->
           row
           |> put_in(["source_constraint_row", "rank"], 99)
@@ -131,17 +131,17 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
 
     invalid_cases = [
       {"$.operator_review_package.rows", review_count_drift},
-      {"$.cadence_import_manifest.rows", cadence_count_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source",
+      {"$.scheduler_handoff_manifest.rows", cadence_count_drift},
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source",
        cadence_nested_source_drift},
       {"$.operator_review_package.rows[#{review_index}].source_constraint_row",
        review_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_constraint_row",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_constraint_row",
        cadence_copy_drift},
-      {"$.cadence_import_manifest.rows[#{import_index}].source_review_row.source_constraint_row",
+      {"$.scheduler_handoff_manifest.rows[#{import_index}].source_review_row.source_constraint_row",
        cadence_copy_drift},
       {"$.operator_review_package.rows", stale_handoffs},
-      {"$.cadence_import_manifest.rows", stale_handoffs}
+      {"$.scheduler_handoff_manifest.rows", stale_handoffs}
     ]
 
     for {expected_path, invalid} <- invalid_cases do
@@ -160,7 +160,7 @@ defmodule OrbitalDynamics.Schema.CampaignRepairGeneratedConstraintHandoffContrac
 
   defp constraint_import_index(repair) do
     Enum.find_index(
-      get_in(repair, ["cadence_import_manifest", "rows"]),
+      get_in(repair, ["scheduler_handoff_manifest", "rows"]),
       &(Map.get(&1, "source_review_type") == "constraint_review" and
           row_source(&1) == @repair_constraint)
     )
