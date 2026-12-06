@@ -13,7 +13,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report do
   # (row normalization, contact ids, directions and contact id groupings).
 
   alias Orbital.CampaignEvidence.Common.SourceReport.Counts
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2, sorted_string_values: 1]
@@ -485,5 +485,5 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report do
   defp normalize_policy_decision(row), do: row
 
   defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
-  defp normalized_token(value), do: ValueEncoding.normalized_token(value)
+  defp normalized_token(value), do: TokenEncoding.normalized_token(value)
 end

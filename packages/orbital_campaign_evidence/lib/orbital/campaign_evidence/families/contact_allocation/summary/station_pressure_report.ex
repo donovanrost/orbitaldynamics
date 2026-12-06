@@ -8,7 +8,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationPre
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
   alias Orbital.CampaignEvidence.Families.ContactIntent.Summary, as: ContactIntent
   alias Orbital.CampaignEvidence.Common.SourceReport.Counts
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2]
@@ -267,7 +267,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.StationPre
   end
 
   defp reason_availability(reason) do
-    case ValueEncoding.normalized_token(reason) do
+    case TokenEncoding.normalized_token(reason) do
       "ground_station_unavailable" -> "unavailable"
       "ground_station_reserved" -> "reserved"
       "station_reserved" -> "reserved"

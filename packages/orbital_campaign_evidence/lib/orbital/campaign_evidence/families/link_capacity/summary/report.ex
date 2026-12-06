@@ -14,7 +14,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
 
   alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
   alias Orbital.CampaignEvidence.Common.SourceReport.Counts
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
   alias Orbital.Contacts.ContactPlanning.LinkCapacity, as: CommunicationsLinkCapacity
 
   @link_capacity_summary "link_capacity_summary.v2"
@@ -318,7 +318,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
        status_ids(row, "actual_throughput", identifier)}
     ]
     |> Enum.flat_map(fn {status, ids} ->
-      status = ValueEncoding.normalized_token(status)
+      status = TokenEncoding.normalized_token(status)
       ids |> List.wrap() |> Enum.map(&{status, &1})
     end)
     |> unique_pairs()
@@ -590,7 +590,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
     report
     |> rows()
     |> Enum.flat_map(fn row ->
-      status = ValueEncoding.normalized_token(Map.get(row, field))
+      status = TokenEncoding.normalized_token(Map.get(row, field))
       row |> Map.get("route_id") |> List.wrap() |> Enum.map(&{status, &1})
     end)
     |> Enum.reject(fn {status, id} -> status in [nil, ""] or id in [nil, ""] end)

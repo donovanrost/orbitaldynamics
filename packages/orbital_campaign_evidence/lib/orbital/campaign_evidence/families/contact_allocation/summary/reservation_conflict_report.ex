@@ -10,7 +10,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Reservatio
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
   alias Orbital.CampaignEvidence.Families.ContactIntent.Summary, as: ContactIntent
   alias Orbital.CampaignEvidence.Common.SourceReport.Counts
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   import Orbital.CampaignEvidence.Common.SourceReport,
     only: [merge_nested_string_list_maps: 1, numeric_report_count: 2]
@@ -153,7 +153,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Reservatio
     |> Enum.filter(&is_map/1)
     |> Enum.map(&Report.normalize_row(Encoding.stringify_keys(&1)))
     |> Enum.filter(fn row ->
-      ValueEncoding.normalized_token(row["station_reservation_match_status"]) not in [
+      TokenEncoding.normalized_token(row["station_reservation_match_status"]) not in [
         nil,
         "",
         "matched",

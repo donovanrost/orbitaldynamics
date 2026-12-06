@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveSatisfaction
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
   alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
   alias Orbital.CampaignEvidence.TargetObservationObjectiveType
   require TargetObservationObjectiveType
@@ -613,7 +613,7 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveSatisfaction
 
   defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
   defp stringify_keys(value), do: Encoding.stringify_keys(value)
-  defp normalized_token(value), do: ValueEncoding.normalized_token(value)
+  defp normalized_token(value), do: TokenEncoding.normalized_token(value)
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
 
   defp boolean_value(value) when is_boolean(value), do: value

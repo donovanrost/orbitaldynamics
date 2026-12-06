@@ -5,7 +5,7 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
 
   alias Orbital.CampaignEvidence.Common.StationAvailability
   alias Orbital.CampaignEvidence.Common.StationCapacity
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   alias Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback.ProviderContention
 
@@ -122,7 +122,7 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
       |> Enum.find_value(fn value ->
         normalized =
           value
-          |> ValueEncoding.encode_value_preserving_lists()
+          |> TokenEncoding.encode_value_preserving_lists()
           |> normalized_availability_token()
 
         if normalized in ["unavailable", "maintenance", "reserved"], do: normalized

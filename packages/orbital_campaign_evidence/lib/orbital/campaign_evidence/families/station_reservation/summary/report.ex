@@ -11,7 +11,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
 
   alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
   alias Orbital.CampaignEvidence.Common.SourceReport.Counts
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   @contact_id_fields ["contact_id", "source_contact_id", "candidate_id"]
 
@@ -311,7 +311,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
   end
 
   # Direction rows are read through `EncodedValue.stringify_keys/1`, which keeps
-  # keyword lists as lists where ValueEncoding turns them into maps, so a
+  # keyword lists as lists where TokenEncoding turns them into maps, so a
   # tuple-valued contact field still yields its elements as contact ids.
 
   defp direction_contact_pairs(report) do
@@ -485,7 +485,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.Summary.Report do
   # Normalization
 
   defp single_value_count(value) do
-    case ValueEncoding.normalized_token(value) do
+    case TokenEncoding.normalized_token(value) do
       value when value in [nil, ""] -> nil
       value -> %{value => 1}
     end

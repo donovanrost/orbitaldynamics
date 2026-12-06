@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.TimelineDiff do
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.Common.OperationalFeedback
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   def objectives(source_reports) when is_list(source_reports) do
     Enum.flat_map(source_reports, fn {path, report} ->
@@ -155,5 +155,5 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.TimelineDiff do
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
   defp compact_map(map), do: Encoding.compact_map(map)
 
-  defp encode_value(value), do: ValueEncoding.encode_value_preserving_lists(value)
+  defp encode_value(value), do: TokenEncoding.encode_value_preserving_lists(value)
 end

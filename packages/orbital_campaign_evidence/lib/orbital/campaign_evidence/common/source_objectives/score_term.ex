@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.ScoreTerm do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   def objectives(source_reports) when is_list(source_reports) do
     Enum.flat_map(source_reports, fn {path, report} ->
@@ -578,7 +578,7 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.ScoreTerm do
 
   defp positive_number_value?(value), do: is_number(value) and value > 0.0
 
-  defp normalized_token(value), do: ValueEncoding.normalized_token(value)
+  defp normalized_token(value), do: TokenEncoding.normalized_token(value)
   defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
   defp stringify_keys(value), do: Encoding.stringify_keys(value)
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)

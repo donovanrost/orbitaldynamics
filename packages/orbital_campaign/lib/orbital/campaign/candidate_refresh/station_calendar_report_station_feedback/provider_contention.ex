@@ -8,7 +8,7 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
   alias Orbital.CampaignEvidence.Common.StationAvailability
   alias Orbital.CampaignEvidence.Common.StationCapacity
   alias Orbital.Campaign.CandidateRefresh.StationState
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   def ground_network_entry(path, %{} = group, %{} = report) do
     report = stringify_keys(report)
@@ -285,5 +285,5 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
 
   defp numeric_or_nil(value), do: numeric_value(value)
 
-  defp encode_value(value), do: ValueEncoding.encode_value_preserving_lists(value)
+  defp encode_value(value), do: TokenEncoding.encode_value_preserving_lists(value)
 end

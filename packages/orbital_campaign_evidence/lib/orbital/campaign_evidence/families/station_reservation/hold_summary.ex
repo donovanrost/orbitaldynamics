@@ -14,7 +14,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.HoldSummary do
   alias Orbital.Artifact.Encoding
 
   alias Orbital.Lineage.Aggregate
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   @contact_id_fields ["contact_id", "source_contact_id", "candidate_id"]
   @reservation_id_fields [
@@ -102,7 +102,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.HoldSummary do
       "reservation_hold_status_counts" =>
         all_rows
         |> Enum.flat_map(&row_values(&1, @reservation_status_fields))
-        |> Enum.map(&ValueEncoding.encode_value_preserving_lists/1)
+        |> Enum.map(&TokenEncoding.encode_value_preserving_lists/1)
         |> Aggregate.frequencies(),
       "reservation_hold_ids" => reservation_hold_ids,
       "reservation_hold_ids_by_expiration_status" =>
@@ -182,7 +182,7 @@ defmodule Orbital.CampaignEvidence.Families.StationReservation.HoldSummary do
   defp row_values(row, fields) do
     fields
     |> Enum.flat_map(&List.wrap(Map.get(row, &1)))
-    |> Enum.map(&ValueEncoding.encode_value_preserving_lists/1)
+    |> Enum.map(&TokenEncoding.encode_value_preserving_lists/1)
     |> Enum.reject(&(&1 in [nil, ""]))
   end
 

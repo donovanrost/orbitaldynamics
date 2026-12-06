@@ -4,7 +4,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactReportStationFeedback do
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.Common.StationAvailability
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   def contact_filter_entries(source_contact_filter_reports) do
     source_contact_filter_reports
@@ -252,12 +252,12 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactReportStationFeedback do
 
     precedence_availability =
       row["station_calendar_precedence_availability"]
-      |> ValueEncoding.encode_value_preserving_lists()
+      |> TokenEncoding.encode_value_preserving_lists()
       |> StationAvailability.normalized_token()
 
     availability =
       StationAvailability.normalized_token(
-        ValueEncoding.encode_value_preserving_lists(
+        TokenEncoding.encode_value_preserving_lists(
           row["station_availability"] ||
             row["availability"] ||
             row["station_calendar_status"] ||
@@ -378,7 +378,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactReportStationFeedback do
 
   defp normalized_contact_token(value) do
     value
-    |> ValueEncoding.encode_value_preserving_lists()
+    |> TokenEncoding.encode_value_preserving_lists()
     |> case do
       nil ->
         nil

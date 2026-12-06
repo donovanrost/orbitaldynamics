@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives.LinkCapacity do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   def objectives(source_reports) when is_list(source_reports) do
     Enum.flat_map(source_reports, fn {path, report} ->
@@ -320,7 +320,7 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives.LinkCapacity do
 
   defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
   defp stringify_keys(value), do: Encoding.stringify_keys(value)
-  defp normalized_token(value), do: ValueEncoding.normalized_token(value)
+  defp normalized_token(value), do: TokenEncoding.normalized_token(value)
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
   defp compact_map(map), do: Encoding.compact_map(map)
 end

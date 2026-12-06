@@ -12,7 +12,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.CapacityPa
 
   alias Orbital.CampaignEvidence.Families.ContactAllocation.Summary.Report
   alias Orbital.CampaignEvidence.Common.SourceReport.Counts
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   import Orbital.CampaignEvidence.Common.SourceReport,
     only: [numeric_report_count: 2]
@@ -415,6 +415,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactAllocation.Summary.CapacityPa
   end
 
   defp numeric_value(value), do: Encoding.numeric_or_nil(value)
-  defp normalized_token(value), do: ValueEncoding.normalized_token(value)
+  defp normalized_token(value), do: TokenEncoding.normalized_token(value)
   defp stable_id_or_nil(value), do: Encoding.stable_id_or_nil(value)
 end

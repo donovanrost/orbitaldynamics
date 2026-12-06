@@ -12,7 +12,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelinePreservation.Provenance do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
+  alias Orbital.CampaignEvidence.Common.TokenEncoding
 
   # {output field, row field}: normalized token counts over the review rows
   @count_fields [
@@ -266,7 +266,7 @@ defmodule Orbital.CampaignEvidence.Families.TimelinePreservation.Provenance do
 
   defp count_values(values) do
     values
-    |> Enum.map(&ValueEncoding.normalized_token/1)
+    |> Enum.map(&TokenEncoding.normalized_token/1)
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.frequencies()
   end

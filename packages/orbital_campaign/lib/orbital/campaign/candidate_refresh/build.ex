@@ -24,7 +24,6 @@ defmodule Orbital.Campaign.CandidateRefresh.Build do
   alias Orbital.Campaign.CandidateRefresh.SourceObjectives
   alias Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage
   alias Orbital.Campaign.CandidateRefresh.UnavailableResourceCandidateFilter
-  alias Orbital.CampaignEvidence.Common.TokenEncoding, as: ValueEncoding
 
   alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Assembly,
     as: OperationalFeedbackAssembly
