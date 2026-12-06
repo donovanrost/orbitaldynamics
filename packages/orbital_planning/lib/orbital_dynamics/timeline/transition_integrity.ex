@@ -6,7 +6,9 @@ defmodule OrbitalDynamics.Timeline.TransitionIntegrity do
         opts
       ) do
     [selected_activity]
-    |> OrbitalDynamics.Timeline.Transition.annotate_transition_selected_activities(opts)
+    |> OrbitalDynamics.Timeline.TransitionApplication.annotate_transition_selected_activities(
+      opts
+    )
     |> case do
       [%{} = selected_with_integrity] ->
         application
@@ -146,25 +148,27 @@ defmodule OrbitalDynamics.Timeline.TransitionIntegrity do
         opts
       ) do
     source =
-      OrbitalDynamics.Timeline.Transition.transition_application_activity(
+      OrbitalDynamics.Timeline.TransitionApplication.transition_application_activity(
         source_activity,
         opts
       )
 
     replacement =
-      OrbitalDynamics.Timeline.Transition.transition_application_activity(
+      OrbitalDynamics.Timeline.TransitionApplication.transition_application_activity(
         replacement_activity,
         opts
       )
 
     decision
-    |> OrbitalDynamics.Timeline.Transition.selection(source, replacement)
+    |> OrbitalDynamics.Timeline.TransitionApplication.selection(source, replacement)
     |> Map.get("selected_activity")
     |> case do
       %{} = selected_activity ->
         selected_activity
         |> List.wrap()
-        |> OrbitalDynamics.Timeline.Transition.annotate_transition_selected_activities(opts)
+        |> OrbitalDynamics.Timeline.TransitionApplication.annotate_transition_selected_activities(
+          opts
+        )
         |> case do
           [%{} = selected_with_integrity] ->
             gate_decision(
@@ -224,7 +228,9 @@ defmodule OrbitalDynamics.Timeline.TransitionIntegrity do
     if Keyword.get(opts, :validate_selected_integrity?, false) do
       activity
       |> List.wrap()
-      |> OrbitalDynamics.Timeline.Transition.annotate_transition_selected_activities(opts)
+      |> OrbitalDynamics.Timeline.TransitionApplication.annotate_transition_selected_activities(
+        opts
+      )
       |> case do
         [%{} = selected_with_integrity] ->
           if OrbitalDynamics.Timeline.Rows.integrity_review?(selected_with_integrity) do

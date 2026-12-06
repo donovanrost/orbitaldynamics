@@ -46,7 +46,7 @@ defmodule OrbitalDynamics.Timeline do
   defdelegate publication_summary(arg0, arg1 \\ []), to: OrbitalDynamics.Timeline.Publication
 
   defdelegate replay_transition_application_report(arg0, arg1, arg2, arg3 \\ []),
-    to: OrbitalDynamics.Timeline.Transition
+    to: OrbitalDynamics.Timeline.TransitionApplication
 
   defdelegate status_transition(arg0, arg1), to: OrbitalDynamics.Timeline.Transition
   defdelegate timeline_link(arg0, arg1), to: OrbitalDynamics.Timeline.Diff
@@ -64,21 +64,25 @@ defmodule OrbitalDynamics.Timeline do
     to: OrbitalDynamics.Timeline.Transition
 
   defdelegate transition_application(arg0, arg1, arg2 \\ []),
-    to: OrbitalDynamics.Timeline.Transition
+    to: OrbitalDynamics.Timeline.TransitionApplication
 
-  defdelegate transition_application_report(arg0), to: OrbitalDynamics.Timeline.Transition
+  defdelegate transition_application_report(arg0),
+    to: OrbitalDynamics.Timeline.TransitionApplication
 
   defdelegate transition_application_report(arg0, arg1, arg2 \\ []),
-    to: OrbitalDynamics.Timeline.Transition
+    to: OrbitalDynamics.Timeline.TransitionApplication
 
-  defdelegate transition_application_summary(arg0), to: OrbitalDynamics.Timeline.Transition
+  defdelegate transition_application_summary(arg0),
+    to: OrbitalDynamics.Timeline.TransitionApplication
 
   defdelegate transition_application_summary(arg0, arg1, arg2 \\ []),
-    to: OrbitalDynamics.Timeline.Transition
+    to: OrbitalDynamics.Timeline.TransitionApplication
 
   defdelegate transition_decision(arg0, arg1, arg2 \\ []), to: OrbitalDynamics.Timeline.Transition
-  defdelegate transition_selected_activities(arg0), to: OrbitalDynamics.Timeline.Transition
+
+  defdelegate transition_selected_activities(arg0),
+    to: OrbitalDynamics.Timeline.TransitionApplication
 
   defdelegate transition_selected_activities(arg0, arg1, arg2 \\ []),
-    to: OrbitalDynamics.Timeline.Transition
+    to: OrbitalDynamics.Timeline.TransitionApplication
 end

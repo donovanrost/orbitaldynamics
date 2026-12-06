@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Timeline.RevisionReplay do
            ),
          :ok <- prior_revision_matches(expected, actual_prior_revision_id),
          actual_report <-
-           OrbitalDynamics.Timeline.Transition.transition_application_report(
+           OrbitalDynamics.Timeline.TransitionApplication.transition_application_report(
              source_activities,
              replacement_activities,
              Keyword.put(opts, :timeline_revision?, true)
