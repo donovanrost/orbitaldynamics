@@ -960,7 +960,9 @@ defmodule OrbitalDynamics.TimelineTest do
                "timeline_id" => "timeline:invalid_activity_input:missing_activity_id:7"
              }
            } =
-             Orbital.Activity.Timeline.Normalize.normalize_activity(%{type: :command}, sequence: 7)
+             Orbital.Activity.Timeline.Normalize.normalize_activity(%{type: :command},
+               sequence: 7
+             )
 
     assert Orbital.Activity.Timeline.Normalize.normalize_activity(%{type: :command}) ==
              Orbital.Activity.Timeline.Normalize.normalize_activities([%{type: :command}])
@@ -969,7 +971,9 @@ defmodule OrbitalDynamics.TimelineTest do
     assert Orbital.Activity.Timeline.Normalize.normalize_activity(%{type: :command},
              sequence: 7
            ) ==
-             Orbital.Activity.Timeline.Normalize.normalize_activity(%{type: :command}, sequence: 7)
+             Orbital.Activity.Timeline.Normalize.normalize_activity(%{type: :command},
+               sequence: 7
+             )
   end
 
   test "single activity identity context and protection preserve invalid inputs" do
@@ -4497,7 +4501,8 @@ defmodule OrbitalDynamics.TimelineTest do
              "command_success" => false,
              "command_result" => "rejected",
              "command_success_factor" => 0.25
-           } = Orbital.Activity.Timeline.Normalize.normalize_activity(activity)["activity_context"]
+           } =
+             Orbital.Activity.Timeline.Normalize.normalize_activity(activity)["activity_context"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              Schema.validate_artifact(report)
