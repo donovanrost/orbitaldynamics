@@ -133,3 +133,7 @@ Every intentional change to artifact/report content, by node. tools/oracle diff 
 ## R2: rename barrier 2 (lineage, governance, activity, timeline, link, resources, contacts)
 - Artifacts affected: none. `tools/oracle check` is identical to the integration corpus (397 files); the `policy_bundles` job runs the renamed task `orbital.policy.export`; `study_mission_plan_checkout` still errors as on integration.
 - Change: module renames only; no artifact content embeds module names.
+
+## C6u2: remove the remaining spec bridges
+- Artifacts affected: none. `tools/oracle check` is identical to the integration corpus (397 files). Validation messages for malformed embedded artifacts inside campaign plans changed paths (see DEC-C6u2-3) but the corpus contains only valid artifacts.
+- Change: validators only; schemas and artifact content unchanged.
