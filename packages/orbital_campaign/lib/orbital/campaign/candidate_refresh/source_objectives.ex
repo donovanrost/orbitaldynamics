@@ -5,13 +5,16 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives do
   alias Orbital.CampaignEvidence.CandidateRefresh.ValueEncoding
 
   alias __MODULE__.{
-    Constraint,
     ContactAllocation,
     ContactContentionResolution,
     LinkCapacity,
+    ResourceProjection
+  }
+
+  alias Orbital.CampaignEvidence.CandidateRefresh.SourceObjectives.{
+    Constraint,
     ObjectiveSatisfaction,
     ObjectiveTradeoff,
-    ResourceProjection,
     ScoreTerm,
     TimelineDiff
   }
