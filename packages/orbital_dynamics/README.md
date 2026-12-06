@@ -1,5 +1,13 @@
 # OrbitalDynamics
 
+> **Package role.** `orbital_dynamics` is the distribution package of the workspace: the one
+> dependency that bundles every runtime package, plus the thin `OrbitalDynamics` facade
+> (`validate_artifact`, `capability_catalog`, `run_study`), schema export/lint
+> (`OrbitalDynamics.Schema`), `OrbitalDynamics.SpecCatalog` (registered under
+> `:artifact_catalogs`) and the `orbital_dynamics.*` mix tasks. Its allowed dependencies are in
+> `packages.exs`; the package map is in the root `README.md`. Run its tests with
+> `cd packages/orbital_dynamics && mix test`.
+
 OrbitalDynamics is a small Elixir foundation for mission analysis on the BEAM.
 The current slice answers one concrete question: can Elixir orchestrate many
 deterministic orbital scenarios while keeping astrodynamics assumptions explicit?
@@ -260,8 +268,9 @@ Project docs live under [`docs/`](docs/README.md) as a navigable document base.
 For the local edit/test loop, run a file or a single test by its line number:
 
 ```bash
-mix test test/orbital_dynamics/frame_test.exs
-mix test test/orbital_dynamics/frame_test.exs:6
+# run from packages/orbital_foundation (the frame tests moved there)
+mix test test/orbital/foundation/frame_test.exs
+mix test test/orbital/foundation/frame_test.exs:6
 ```
 
 After a broader run, use Mix's dependency tracking and failure history:
@@ -296,19 +305,14 @@ mix test
 
 ### Layering
 
-The Orbital Dynamics libraries are three packages, each depending only on the
-ones below it: [`orbital_core`](../orbital_core/README.md) (foundation, dynamics,
-analysis, mission analysis), the operations packages ([`orbital_activity`](../orbital_activity/README.md), `orbital_governance`, `orbital_timeline`, `orbital_link`, `orbital_resources`, `orbital_contacts`)
-(ops planning, study pipeline) and this package (campaign, contracts, harness).
-Every module keeps the `OrbitalDynamics.*` namespace.
+The library is split into 28 packages (see the package map in the root README and
+`packages.exs`); each depends only on the packages `packages.exs` allows. This package is the
+distribution package: it depends on every runtime package and keeps the `OrbitalDynamics`
+namespace for the facade, schema export and lint, and the schema/capability mix tasks.
 
 Inside each package, layers are declared bottom to top in its `layers.exs`. A
 module may depend only on its own layer or a lower one, and within a layer no
-top-level namespaces depend on each other in a cycle. Here the contract
-catalogue (`OrbitalDynamics.Contracts`) sits above the campaign code whose
-artifacts it checks; campaign code that validates an artifact calls
-`OrbitalDynamics.ContractRegistry`, which the catalogue implements.
-Check this with:
+top-level namespaces depend on each other in a cycle. Check this with:
 
 ```bash
 mix orbital.layers

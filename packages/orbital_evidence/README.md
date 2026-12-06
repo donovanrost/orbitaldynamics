@@ -1,10 +1,29 @@
 # orbital_evidence
 
-Dev/test-only evidence for the workspace (`only: [:dev, :test]` for dependents).
+Namespace `Orbital.Evidence`.
 
-- `Orbital.Evidence.ReferenceFixtures`: curated expected values (`priv/reference_fixtures/*.json`).
-- `Orbital.Evidence.Observations`: generic observation extractor; per-contract declarations are data
-  (`priv/observations/<contract>.json`), operations live in `Observations.Ops`.
-- `Orbital.Evidence.ExternalTruth`, `EventSearch.*`, `EventSearchCheck`, `AccessTimingContract`: frozen
-  Orekit comparisons (`priv/validation`), run by `mix orbital.events.verify`.
-- `Orbital.Evidence.TestSuite`: test profiling formatter and `mix orbital.test.shard`.
+Dev/test-only evidence for the workspace (dependents use `only: [:dev, :test]`): curated reference-fixture expected values, a generic observation extractor driven by per-contract JSON declarations, frozen Orekit external-truth checks and the test-suite profiling formatter and shard task.
+
+## Main modules
+
+- `Orbital.Evidence.ReferenceFixtures`, `ReferenceFixtureReport`, `ReferenceFixtureVerification`
+- `Orbital.Evidence.Observations`
+- `Orbital.Evidence.ExternalTruth`, `EventSearchCheck`, `AccessTimingContract`
+- `mix orbital.test.shard`, `Orbital.Evidence.TestSuite.ProfileFormatter`
+
+## Workspace dependencies
+
+`orbital_artifact`, `orbital_astro`, `orbital_events`, `orbital_foundation`, `orbital_mission_analysis`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+None registered or consumed.
+
+## Tests
+
+```sh
+tools/gate orbital_evidence
+cd packages/orbital_evidence && mix test
+```

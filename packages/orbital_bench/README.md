@@ -1,12 +1,28 @@
 # orbital_bench
 
-Dev/test-only package: constellation assessment, maintenance-work and service-workload benchmarks,
-their mix tasks, the `dev/` benchmark and verification scripts, and the cross-check tests that run
-the reference app's plans through the independent checker (`plan_validation/*`, operations,
-checkpoint and revision tests that need `PlanValidation`). Reuses the reference app's shared test
-fixture from `../orbital_mission_reference/test/support`.
+Namespace `Orbital.Bench`.
 
-Namespace after the rename barrier: `Orbital.Bench`. Depends on every mission-analysis package.
+Dev/test-only package: constellation assessment, maintenance-work and service-workload benchmarks, propagation and study benchmarks with their mix tasks, and the cross-check tests that run the reference mission's plans through the independent plan checker and exercise contact command delivery with the reference mission. It may depend on any package.
+
+## Main modules
+
+- `Orbital.Bench.Benchmark`, `Orbital.Bench.OperationalScale`
+- `Orbital.Bench.ConstellationAssessment`, `MaintenanceWorkBenchmark`, `ServiceWorkload`
+- `mix orbital.bench.propagation`, `mix orbital.bench.study` (and their `.report` tasks)
+
+## Workspace dependencies
+
+`orbital_artifact`, `orbital_astro`, `orbital_contacts`, `orbital_foundation`, `orbital_mission_analysis`, `orbital_mission_reference`, `orbital_mission_verification`, `orbital_propagators_nx`, `orbital_reflector`, `orbital_studies`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+- Provides `:artifact_catalogs`: `Orbital.Bench.ArtifactCatalog`, the contract modules this package owns.
+
+Cross-package tests live here when they need packages that must not depend on each other, for example `test/orbital/bench/scheduling/command_delivery_test.exs` (contacts + mission reference + plan checker), moved from `orbital_contacts` in M4b.
+
+## Tests
 
 ```sh
 tools/gate orbital_bench

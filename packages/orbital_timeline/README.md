@@ -1,10 +1,27 @@
 # orbital_timeline
 
-Namespace `Orbital.Timeline` (modules still carry their `OrbitalDynamics.*` names until the R2 rename; see `refactor/renames/orbital_timeline.exs`).
+Namespace `Orbital.Timeline`.
 
-Operational timelines: the `Timeline` facade, `Diff`, `Transition`/`TransitionApplication`, `TransitionIntegrity`, `Publication`, `RevisionReplay`, the timeline artifact specs, and `TimelineFeedback` reconciliation.
+The operational timeline: reports, diffs, transitions, preservation checks, publication summaries and planned-versus-realized feedback reconciliation.
 
-Depends on: orbital_activity, orbital_governance.
+## Main modules
+
+- `Orbital.Timeline` (facade)
+- `Orbital.Timeline.Diff`, `DiffRow`
+- `Orbital.Timeline.Feedback`, `FeedbackVocabulary`
+- `Orbital.Timeline.Publication`
+
+## Workspace dependencies
+
+`orbital_activity`, `orbital_governance`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+- Provides `:artifact_catalogs`: `Orbital.Timeline.ArtifactCatalog`, the contract modules this package owns.
+
+## Tests
 
 ```sh
 tools/gate orbital_timeline

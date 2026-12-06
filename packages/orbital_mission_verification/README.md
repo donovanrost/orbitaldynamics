@@ -1,11 +1,26 @@
 # orbital_mission_verification
 
-The independent N-version plan checker (`PlanValidation.*`) and its `orbital.mission.validate`
-task. It depends on no engine or reference module, so the package graph enforces its independence;
-it carries its own `PlanValidation.CommandLimits` and `OutputDirectory` instead of sharing the
-engine's. Cross-check tests that run the engine and the checker together live in `orbital_bench`.
+Namespace `Orbital.MissionVerification`.
 
-Namespace after the rename barrier: `Orbital.MissionVerification`. Depends on: orbital_foundation.
+The independent N-version plan checker and its `orbital.mission.validate` task. It depends on no engine or reference module, so the package graph enforces its independence; cross-check tests that run engine and checker together live in `orbital_bench`.
+
+## Main modules
+
+- `Orbital.MissionVerification.PlanValidation.Checker`, `Reader`, `Report`
+- `PlanValidation.Battery`, `Coverage`, `Thermal`, `Wheels`, `Commands`, `ResourceTimeline`, ...
+- `mix orbital.mission.validate`
+
+## Workspace dependencies
+
+`orbital_foundation`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+None registered or consumed.
+
+## Tests
 
 ```sh
 tools/gate orbital_mission_verification

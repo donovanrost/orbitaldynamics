@@ -1,22 +1,29 @@
 # orbital_mission_analysis
 
-The generic `Orbital.MissionAnalysis` engine: runner, assets, requests, the model and
-path-check behaviours, opportunity search, attitude, path and resource checks, scheduling and the
-screening behaviours (`Screening`, `PairScreen`) that reference adapters implement. It names no
-payload model, reference mission, study or validator. Moved out of `orbital_core` by node B3a and
-split by B3b; modules keep the `OrbitalDynamics.*` namespace until the rename barrier
-(`refactor/renames/orbital_mission_analysis.exs`).
+Namespace `Orbital.MissionAnalysis`.
 
-Depends on: orbital_artifact, orbital_events.
+The generic, mission-independent mission-analysis engine: runner, assets, requests, the model and path-check behaviours, opportunity search, attitude/path/resource checks, scheduling (including command delivery) and the screening behaviours that reference adapters implement. It names no payload model, reference mission, study or validator.
 
-Other packages built on it:
+## Main modules
 
-- `orbital_reflector`: the specular-reflection payload plugin (illumination model, reflected-beam check).
-- `orbital_mission_reference`: the reference application (manifests, studies, mix tasks, plan revision, operations).
-- `orbital_mission_verification`: the independent plan checker; depends on no engine module.
-- `orbital_bench` (dev/test only): benchmarks, assessments and cross-check tests.
+- `Orbital.MissionAnalysis`, `Asset`, `Request`, `Evaluation`
+- `Orbital.MissionAnalysis.Model`, `Path.Check`, `PairScreen`, `Screening` behaviours
+- `Orbital.MissionAnalysis.Scheduling` (and `Scheduling.CommandDelivery`)
+- `Orbital.MissionAnalysis.Motion`, `Budget`, `ReportData`
 
-The `docs/mission_planning/` notes describe the whole family and stay here for now.
+## Workspace dependencies
+
+`orbital_artifact`, `orbital_events`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+None registered or consumed.
+
+Built on it: `orbital_reflector` (payload plugin), `orbital_mission_reference` (reference app), `orbital_mission_verification` (independent checker), `orbital_bench`. Design notes are in `docs/mission_planning/`.
+
+## Tests
 
 ```sh
 tools/gate orbital_mission_analysis

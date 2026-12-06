@@ -1,11 +1,27 @@
 # orbital_events
 
-Namespace `Orbital.Events` (after the rename barrier; modules are still `OrbitalDynamics.*`).
+Namespace `Orbital.Events`.
 
-The event search engine, detectors, event timing policy, the events catalog and products, and the
-`orbital.events.demo` mix task. Moved out of `orbital_core` by node E3.
+Event search and detection over trajectories: the event-detector contract, bounded scalar event search, detector-wide timing tolerance and the sampled-detector model-validation records.
 
-Depends on: orbital_astro.
+## Main modules
+
+- `Orbital.Events.EventSearch`
+- `Orbital.Events.EventDetector` behaviour
+- `Orbital.Events.EventTiming`
+- `mix orbital.events.demo`
+
+## Workspace dependencies
+
+`orbital_assurance`, `orbital_astro`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+- Provides `:model_validation_providers`: `Orbital.Events.ValidationRecords`.
+
+## Tests
 
 ```sh
 tools/gate orbital_events

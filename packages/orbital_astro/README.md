@@ -1,13 +1,29 @@
 # orbital_astro
 
-Namespace `Orbital.Astro` (after the rename barrier; modules are still `OrbitalDynamics.*`).
+Namespace `Orbital.Astro`.
 
-Environment providers, force models, frame transforms, propagators and the propagator registry
-(`:propagator_backends` application environment), scenarios and the scenario runner,
-`SphericalScene`, `AccessGeometry`, `InputIntegrity`, and the OTP application that starts
-`Orbital.Astro.ScenarioSupervisor`. Moved out of `orbital_core` by node E3.
+Astrodynamics: environment and frame providers, force models, the propagator behaviours and registry, scenarios and the concurrent scenario runner, surface-site access geometry and spherical-scene helpers. Starts `Orbital.Astro.ScenarioSupervisor`.
 
-Depends on: orbital_foundation.
+## Main modules
+
+- `Orbital.Astro.Scenario`, `Orbital.Astro.ScenarioRunner`, `Orbital.Astro.Result`
+- `Orbital.Astro.Propagator`, `Orbital.Astro.BatchPropagator` and the `Propagators.*` implementations (`TwoBody`, `J2`, `J2Drag`, ...)
+- `Orbital.Astro.Environment`, `FrameTransform`, `ForceModels.*`
+- `Orbital.Astro.AccessGeometry`, `SphericalScene`, `InputIntegrity`
+
+## Workspace dependencies
+
+`orbital_assurance`, `orbital_foundation`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+- Provides `:artifact_catalogs`: `Orbital.Astro.ArtifactCatalog`, the contract modules this package owns.
+- Provides `:model_validation_providers`: `Orbital.Astro.Propagators.ValidationRecords`.
+- Consumes `:propagator_backends`: backend descriptors (`name`, `module`, `validation_id`, ...) read by `Orbital.Astro.Propagators.Registry`.
+
+## Tests
 
 ```sh
 tools/gate orbital_astro

@@ -1,17 +1,27 @@
 # orbital_assurance
 
-Namespace `Orbital.Assurance` (renames map: `refactor/renames/orbital_assurance.exs`).
+Namespace `Orbital.Assurance`.
 
-Depends on: orbital_artifact. It depends on no domain package.
+Model-validation vocabulary and evidence: validation levels, tolerance policy, the validation-record registry and pure report builders (model acceptance, safety case, dependency policy). The registry owns no records; packages that own numerical models register providers.
 
-- `ModelValidation`: the evidence-oriented validation vocabulary, tolerance policy and record
-  registry.
-- `Validation.ModelAcceptanceReport`, `Validation.SafetyCaseSummary` and
-  `Validation.DependencyPolicy`: pure report builders driven by a caller-supplied context.
+## Main modules
 
-The registry owns no records. A package that owns numerical models implements
-`ModelValidation.Provider` and lists the module under `:model_validation_providers` in its
-`application/0` env; the registry reads that key from every loaded application.
+- `Orbital.Assurance.ModelValidation` and its registry
+- `Orbital.Assurance.ModelValidation.Provider` behaviour
+- `Orbital.Assurance.Validation.ModelAcceptanceReport`, `SafetyCaseSummary`, `DependencyPolicy`
+
+## Workspace dependencies
+
+`orbital_artifact`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+- Provides `:artifact_catalogs`: `Orbital.Assurance.ArtifactCatalog`, the contract modules this package owns.
+- Consumes `:model_validation_providers`: modules implementing `ModelValidation.Provider`; read from every loaded application.
+
+## Tests
 
 ```sh
 tools/gate orbital_assurance

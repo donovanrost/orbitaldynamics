@@ -33,6 +33,7 @@ defmodule OrbitalBench.MixProject do
       {:exla, "~> 0.11", optional: true},
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference"},

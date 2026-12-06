@@ -1,10 +1,27 @@
 # orbital_governance
 
-Namespace `Orbital.Governance` (modules still carry their `OrbitalDynamics.*` names until the R2 rename; see `refactor/renames/orbital_governance.exs`).
+Namespace `Orbital.Governance`.
 
-`Policy` (bundles, selectors, decisions, escalation; bundles are data in `priv/policy_bundles`), `AuthorityContext`, the approval requirement checks, and the `ManeuverReview` recommendation and report specs (parked here until the review package exists). Provides the `policy.export` mix task.
+Planning governance: shared policy classification, authority contexts, artifact-only maneuver review and the policy-bundle export.
 
-Depends on: orbital_activity (policy rules match activities).
+## Main modules
+
+- `Orbital.Governance.Policy`
+- `Orbital.Governance.AuthorityContext`
+- `Orbital.Governance.ManeuverReview`
+- `mix orbital.policy.export`
+
+## Workspace dependencies
+
+`orbital_activity`
+
+The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
+
+## Extension points
+
+- Provides `:artifact_catalogs`: `Orbital.Governance.ArtifactCatalog`, the contract modules this package owns.
+
+## Tests
 
 ```sh
 tools/gate orbital_governance
