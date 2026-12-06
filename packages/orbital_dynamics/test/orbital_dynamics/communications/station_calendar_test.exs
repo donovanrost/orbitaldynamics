@@ -5013,7 +5013,9 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       &StationCalendar.provider_counteroffer_plan_impact_summary(&1, now_s: 999.0),
       &Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_plan_impact_summary/1,
       &Orbital.Contacts.GroundNetwork.StationCalendar.provider_counteroffer_plan_impact_summary(
-        &1, now_s: 999.0)
+        &1,
+        now_s: 999.0
+      )
     )
 
     counteroffer_review = OperatorReview.from_provider_counteroffer_report(counteroffer_report)
