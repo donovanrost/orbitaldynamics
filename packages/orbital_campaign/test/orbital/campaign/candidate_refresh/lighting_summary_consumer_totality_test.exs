@@ -331,11 +331,8 @@ defmodule Orbital.Campaign.CandidateRefresh.LightingSummaryConsumerTotalityTest 
   end
 
   test "consumer lighting summary wrappers do not suppress unexpected helper shapes" do
-    for path <- [
-          "lib/orbital_dynamics/candidate_refresh/observation_candidate.ex",
-          "lib/orbital_dynamics/campaign_planner/activity_candidate.ex"
-        ] do
-      source = File.read!(path)
+    for module <- [ObservationCandidate, ActivityCandidate] do
+      source = module.module_info(:compile)[:source] |> List.to_string() |> File.read!()
       wrapper = lighting_summary_wrapper(source)
 
       refute wrapper =~ "_other -> {:error, {:invalid_return, :lighting_summary}}"
