@@ -4,7 +4,7 @@ defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Checks do
   derives: authority boundary, manifest counts and every handoff row.
   """
 
-  alias Orbital.Review.Contracts.SchedulerHandoffManifestContracts
+  alias Orbital.Replanning.HandoffManifest.ManifestSpec.Contracts, as: ManifestContracts
   alias Orbital.Replanning.Contracts.SchedulerHandoffRowContracts
 
   alias Orbital.Artifact.PrimitiveValidation
@@ -38,19 +38,8 @@ defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Checks do
     |> validate_manifest(path, manifest)
   end
 
-  def validate_manifest(issues, path, manifest) do
-    SchedulerHandoffManifestContracts.validate(
-      issues,
-      path,
-      manifest,
-      Orbital.Review.HandoffManifest.capabilities().supported_sources,
-      Orbital.Review.HandoffManifest.model_limits(),
-      Orbital.Review.HandoffManifest.manifest_scalar_count_fields(),
-      &validate_row/3,
-      &Orbital.Review.Contracts.ContactAllocationHandoffContracts.validate_expiration_summary/3,
-      &Orbital.Review.Contracts.SuppressionHandoffContracts.validate_duplicate_groups/3
-    )
-  end
+  def validate_manifest(issues, path, manifest),
+    do: ManifestContracts.validate(issues, path, manifest)
 
   def validate_row(issues, path, row) do
     capability = Orbital.Review.HandoffManifest.capability()

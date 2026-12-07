@@ -35,31 +35,7 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec.Checks do
       path,
       package
     )
-    |> validate_package(
-      path,
-      package,
-      Orbital.Review.OperatorReview.capabilities().source_artifact_types,
-      Orbital.Review.OperatorReview.model_limits(),
-      package_callbacks()
-    )
-  end
-
-  def validate_package(
-        issues,
-        path,
-        package,
-        source_artifact_types,
-        model_limits,
-        callbacks
-      ) do
-    Orbital.Review.Contracts.OperatorReviewPackageContracts.validate(
-      issues,
-      path,
-      package,
-      source_artifact_types,
-      model_limits,
-      callbacks
-    )
+    |> Orbital.Replanning.OperatorReview.PackageSpec.Contracts.validate(path, package)
   end
 
   def validate_row(issues, path, row) do
@@ -84,18 +60,6 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec.Checks do
       review_types,
       counteroffer_states
     )
-  end
-
-  defp package_callbacks do
-    [
-      validate_contact_allocation_expiration_handoff_summary:
-        &Orbital.Review.Contracts.ContactAllocationHandoffContracts.validate_expiration_summary/3,
-      validate_quality_gate_handoff_summary:
-        &Orbital.Review.Contracts.QualityGateHandoffContracts.validate_summary/3,
-      validate_operator_review_row: &validate_row/3,
-      validate_suppression_duplicate_handoff_groups:
-        &Orbital.Review.Contracts.SuppressionHandoffContracts.validate_duplicate_groups/3
-    ]
   end
 
   defp required_fields do
