@@ -56,7 +56,7 @@ defmodule Orbital.OrbitData.AcceptedStateContractTest do
   test "a broken accepted state is invalid, without raising" do
     [state | _] = accepted_states()
     refute valid_artifact?(Map.delete(state, "spacecraft_states"))
-    assert {:error, %{"errors" => [_ | _]}} = validate_artifact(Map.put(state, "id", 7))
+    assert {:error, %{"errors" => [_ | _]}} = validate_artifact(Map.put(state, "snapshot_id", 7))
 
     assert_raise InvalidArtifact, fn ->
       assert_valid_artifact(%{"schema_contract" => "nope.v1"})

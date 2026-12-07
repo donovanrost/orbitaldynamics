@@ -91,7 +91,7 @@ defmodule Orbital.Artifact.Catalog do
   """
   @spec json_schema(term(), keyword()) :: {:ok, map()} | :error
   def json_schema(name, opts \\ []) do
-    with {:ok, module, _spec} <- fetch(name) do
+    with {:ok, _owner, %{"spec_module" => module}} <- fetch(name) do
       defaults = [
         json_schema_draft: "https://json-schema.org/draft/2020-12/schema",
         id_base: "https://orbital-dynamics.local/schemas/",

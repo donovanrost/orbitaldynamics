@@ -135,8 +135,9 @@ def classify_file(f):
         needed |= fixture_owners(fx)
     if re.search(r'"study_results"|"schemas"|"studies"', s):
         pass
+    golden = bool(re.search(r'json_schema\(', s) and re.search(r'@schemas\b|"schemas/', s))
     other = sorted(set(re.findall(r'"((?:test/fixtures|docs|benchmark_results|priv)/[^"#{}]*)"', s)))
-    return dict(needed=needed, top=top, sup=sup, fixtures=fixtures, other=other, text=s)
+    return dict(needed=needed, top=top, sup=sup, fixtures=fixtures, other=other, text=s, golden=golden)
 # ---- support files: needs closure
 sup_info = {}
 def sup_needs(rel, seen=None):
@@ -158,6 +159,7 @@ for f in sorted((pk/TOP/'test').rglob('*_test.exs')):
         n2, t2 = sup_needs(s2)
         needed |= n2; top += [f'(support {s2}) ' + t for t in t2]
     needed.discard(TOP)
+    if d['golden']: top.append('golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)')
     exs_support = bool(re.search(r'Code\.require_file', d['text']))
     res[rel] = dict(needed=sorted(needed), top=sorted(set(top)), support=sorted(d['sup']), fixtures=d['fixtures'],
                     other=d['other'], require_file=exs_support, dest=None, why='')
