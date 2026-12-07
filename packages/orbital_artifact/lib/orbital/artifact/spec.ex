@@ -45,6 +45,14 @@ defmodule Orbital.Artifact.Spec do
       (fixed at compile time) or a `{module, function, args}` returning one, evaluated each
       time the schema is built (for conditions that depend on a runtime registry).
 
+  Per-field semantic checks: a top-level field may name a check with `check: {module, function}`
+  or `check: {module, function, extra_args}`. After the declared (primitive) checks passed, or
+  when `semantic_checks: :after_own_primitives` allows, the validator calls
+  `module.function(issues, path, value, ...extra_args)` for each such field, with `path` the
+  field's path (`"$.field"`), `value` the field's value (`nil` when absent; the function must
+  accept that), and `issues` the accumulator it returns extended with its own issues. These
+  run after `semantic_checks/2`. The option has no effect on the exported JSON Schema.
+
   Declarations: `field/2,3,4`, `schema_contract_field/1`, `schema_version_field/0`,
   `artifact_type_field/0`, `model_limits/1`, `assumptions/1`.
 
@@ -65,6 +73,7 @@ defmodule Orbital.Artifact.Spec do
       nullable: false,
       null_in_schema: false,
       description: nil,
+      check: nil,
       schema: %{}
     ]
   end
@@ -315,6 +324,20 @@ defmodule Orbital.Artifact.Spec do
     end
   end
 
+  defp normalize_check(nil), do: nil
+  defp normalize_check({module, function}), do: normalize_check({module, function, []})
+
+  defp normalize_check({module, function, args} = check)
+       when is_atom(module) and is_atom(function) and is_list(args),
+       do: check
+
+  defp normalize_check(other),
+    do:
+      raise(
+        ArgumentError,
+        "invalid field check #{inspect(other)}; use {module, function[, args]}"
+      )
+
   @doc """
   Declares the optional `model_limits` field, which must equal the producer's declared
   limits. `source` is `{module, function, args}` or `{module, function, args, key}`.
@@ -382,6 +405,7 @@ defmodule Orbital.Artifact.Spec do
       nullable: Keyword.get(field_opts, :nullable, required? == false),
       null_in_schema: Keyword.get(field_opts, :nullable) == true,
       description: Keyword.get(field_opts, :description),
+      check: normalize_check(Keyword.get(field_opts, :check)),
       schema: Map.new(Keyword.get(field_opts, :schema, []), fn {k, v} -> {to_string(k), v} end)
     }
 

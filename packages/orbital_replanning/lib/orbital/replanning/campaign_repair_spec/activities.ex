@@ -88,13 +88,11 @@ defmodule Orbital.Replanning.CampaignRepairSpec.Activities do
 
   field :repair, :object do
     field :replacement_ranking, :object do
-      field :model, :json_term,
-        required: true,
-        schema: %{"const" => "greedy_repair_replacement_ranking"}
+      field :model, :json_term, required: true, const: "greedy_repair_replacement_ranking"
 
       field :selection_scope, :json_term,
         required: true,
-        schema: %{"const" => "viable_unique_candidates_within_repair_intent"}
+        const: "viable_unique_candidates_within_repair_intent"
 
       field :selected_candidate_id, :stable_id, required: true
       field :evaluated_candidate_count, :integer, required: true, min: 1
@@ -163,7 +161,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec.Activities do
           }
       end
 
-      field :global_optimization, :json_term, required: true, schema: %{"const" => false}
+      field :global_optimization, :json_term, required: true, const: false
     end
   end
 

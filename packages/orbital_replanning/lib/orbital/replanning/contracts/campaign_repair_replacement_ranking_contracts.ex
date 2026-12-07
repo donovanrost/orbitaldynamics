@@ -4,8 +4,6 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementRankingContracts
   alias Orbital.CampaignEvidence.{ActivityIdentity, RepairActivityIdentity}
   alias Orbital.Replanning.Contracts.CampaignRepairReplacementRankingVersion
 
-  @model "greedy_repair_replacement_ranking"
-  @selection_scope "viable_unique_candidates_within_repair_intent"
   @station_pressure_sources [
     "campaign_repair.source_contact_allocation_report.rows",
     "campaign_repair.source_station_calendar_report.affected_contacts"
@@ -24,21 +22,6 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementRankingContracts
     "contact_contention_resolution_pressure_penalty",
     "link_capacity_pressure_penalty",
     "resource_projection_pressure_penalty"
-  ]
-  @required_row_fields [
-    "rank",
-    "candidate_id",
-    "semantic_candidate_diff_match",
-    "candidate_diff_priority",
-    "candidate_score",
-    "schedule_churn_s",
-    "schedule_churn_penalty",
-    "schedule_move_penalty",
-    "station_calendar_pressure_penalty",
-    "link_capacity_pressure_penalty",
-    "resource_projection_pressure_penalty",
-    "ranking_score",
-    "selected"
   ]
   @current_handoff_fields [
     "source_activity_id",
@@ -59,11 +42,9 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementRankingContracts
       expect_equal: 5,
       expect_field_at_least: 5,
       expect_non_negative_integer: 4,
-      expect_number: 4,
       expect_one_of: 5,
       expect_optional_list: 4,
       expect_optional_non_negative_number: 4,
-      expect_optional_number: 4,
       expect_optional_type: 5,
       expect_type: 5,
       require_fields: 4,
@@ -281,21 +262,6 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementRankingContracts
     rows = Map.get(ranking, "rows")
 
     issues
-    |> require_fields(path, ranking, [
-      "model",
-      "selection_scope",
-      "selected_candidate_id",
-      "evaluated_candidate_count",
-      "rows",
-      "global_optimization"
-    ])
-    |> expect_equal(path, ranking, "model", @model)
-    |> expect_equal(path, ranking, "selection_scope", @selection_scope)
-    |> expect_equal(path, ranking, "global_optimization", false)
-    |> expect_non_negative_integer(path, ranking, "evaluated_candidate_count")
-    |> expect_field_at_least(path, ranking, "evaluated_candidate_count", 1)
-    |> expect_type(path, ranking, "rows", :list)
-    |> validate_stable_ids(path, ranking, ["selected_candidate_id"])
     |> validate_rows(path <> ".rows", rows)
     |> validate_consistency(path, ranking, rows)
     |> validate_current_handoff(repair_path, repair, rows)
@@ -467,31 +433,11 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementRankingContracts
 
   defp validate_row(issues, path, %{} = row) do
     issues
-    |> require_fields(path, row, @required_row_fields)
     |> expect_non_negative_integer(path, row, "rank")
     |> expect_one_of(path, row, "candidate_diff_priority", [0, 1])
-    |> expect_number(path, row, "candidate_score")
-    |> expect_number(path, row, "schedule_churn_s")
     |> expect_field_at_least(path, row, "schedule_churn_s", 0.0)
-    |> expect_number(path, row, "schedule_churn_penalty")
-    |> expect_number(path, row, "schedule_move_penalty")
-    |> expect_number(path, row, "station_calendar_pressure_penalty")
-    |> expect_optional_number(path, row, "contact_intent_pressure_penalty")
-    |> expect_optional_number(path, row, "contact_contention_resolution_pressure_penalty")
-    |> expect_number(path, row, "link_capacity_pressure_penalty")
-    |> expect_number(path, row, "resource_projection_pressure_penalty")
-    |> expect_number(path, row, "ranking_score")
-    |> expect_type(path, row, "semantic_candidate_diff_match", :boolean)
-    |> expect_type(path, row, "selected", :boolean)
-    |> validate_stable_ids(path, row, ["candidate_id"])
-    |> expect_optional_list(path, row, "station_calendar_pressure_sources")
-    |> validate_string_list_items(path, row, "station_calendar_pressure_sources")
     |> validate_station_pressure_sources(path, row)
-    |> expect_optional_list(path, row, "contact_intent_pressure_statuses")
-    |> validate_string_list_items(path, row, "contact_intent_pressure_statuses")
     |> validate_contact_intent_pressure_statuses(path, row)
-    |> expect_optional_list(path, row, "contact_contention_resolution_group_ids")
-    |> validate_string_list_items(path, row, "contact_contention_resolution_group_ids")
     |> validate_contact_contention_resolution_group_ids(path, row)
     |> expect_optional_non_negative_number(
       path,

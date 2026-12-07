@@ -1,7 +1,11 @@
-defmodule Orbital.Review.Contracts.OperatorReviewPackageContracts do
+defmodule Orbital.Replanning.OperatorReview.PackageSpec.Contracts do
   @moduledoc false
 
-  alias Orbital.Review.Contracts.ContactAllocationHandoffContracts
+  alias Orbital.Review.Contracts.{
+    ContactAllocationHandoffContracts,
+    QualityGateHandoffContracts,
+    SuppressionHandoffContracts
+  }
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
@@ -87,15 +91,10 @@ defmodule Orbital.Review.Contracts.OperatorReviewPackageContracts do
 
   def scalar_count_fields, do: @required_scalar_count_fields ++ @optional_scalar_count_fields
 
-  def validate(
-        issues,
-        path,
-        package,
-        source_artifact_types,
-        model_limits,
-        callbacks
-      )
-      when is_list(source_artifact_types) and is_list(model_limits) and is_list(callbacks) do
+  def validate(issues, path, package) do
+    source_artifact_types = Orbital.Review.OperatorReview.capabilities().source_artifact_types
+    model_limits = Orbital.Review.OperatorReview.model_limits()
+
     issues
     |> expect_equal(path, package, "schema_contract", "operator_review_package.v2")
     |> expect_equal(path, package, "model", "artifact_only_operator_review_package")
@@ -117,8 +116,8 @@ defmodule Orbital.Review.Contracts.OperatorReviewPackageContracts do
     |> validate_string_list_items(path, package, "station_reserved_bys")
     |> expect_optional_type(path, package, "station_reservation_statuses", :list)
     |> validate_string_list_items(path, package, "station_reservation_statuses")
-    |> validate_contact_allocation_expiration_handoff_summary(path, package, callbacks)
-    |> validate_quality_gate_handoff_summary(path, package, callbacks)
+    |> ContactAllocationHandoffContracts.validate_expiration_summary(path, package)
+    |> QualityGateHandoffContracts.validate_summary(path, package)
     |> expect_optional_type(path, package, "model_limits", :list)
     |> validate_string_list_items(path, package, "model_limits")
     |> validate_optional_exact_model_limits(
@@ -134,14 +133,10 @@ defmodule Orbital.Review.Contracts.OperatorReviewPackageContracts do
     |> validate_rows(
       path <> ".rows",
       Map.get(package, "rows", []),
-      require_callback(callbacks, :validate_operator_review_row)
+      &Orbital.Replanning.OperatorReview.PackageSpec.Checks.validate_row/3
     )
-    |> validate_suppression_duplicate_handoff_groups(
-      path,
-      Map.get(package, "rows", []),
-      callbacks
-    )
-    |> validate_counts(path, package, callbacks)
+    |> SuppressionHandoffContracts.validate_duplicate_groups(path, Map.get(package, "rows", []))
+    |> validate_counts(path, package)
   end
 
   defp validate_scalar_counts(issues, path, package) do
@@ -184,7 +179,7 @@ defmodule Orbital.Review.Contracts.OperatorReviewPackageContracts do
     end
   end
 
-  defp validate_counts(issues, path, package, callbacks) do
+  defp validate_counts(issues, path, package) do
     rows =
       package
       |> Map.get("rows", [])
@@ -193,7 +188,7 @@ defmodule Orbital.Review.Contracts.OperatorReviewPackageContracts do
     issues
     |> expect_field_equals(path, package, "review_count", length(rows))
     |> validate_count_maps(path, package)
-    |> validate_contact_allocation_expiration_handoff_summary(path, package, callbacks)
+    |> ContactAllocationHandoffContracts.validate_expiration_summary(path, package)
     |> expect_field_equals(
       path,
       package,
@@ -270,35 +265,4 @@ defmodule Orbital.Review.Contracts.OperatorReviewPackageContracts do
 
   defp expect_field_equals(issues, path, map, field, expected),
     do: expect_field_equals(issues, path, map, field, expected, "must equal #{expected}")
-
-  defp validate_contact_allocation_expiration_handoff_summary(issues, path, package, callbacks),
-    do:
-      apply(
-        require_callback(callbacks, :validate_contact_allocation_expiration_handoff_summary),
-        [
-          issues,
-          path,
-          package
-        ]
-      )
-
-  defp validate_quality_gate_handoff_summary(issues, path, package, callbacks),
-    do:
-      apply(require_callback(callbacks, :validate_quality_gate_handoff_summary), [
-        issues,
-        path,
-        package
-      ])
-
-  defp validate_suppression_duplicate_handoff_groups(issues, path, rows, callbacks),
-    do:
-      apply(require_callback(callbacks, :validate_suppression_duplicate_handoff_groups), [
-        issues,
-        path,
-        rows
-      ])
-
-  defp require_callback(callbacks, name) do
-    Keyword.fetch!(callbacks, name)
-  end
 end

@@ -1,4 +1,4 @@
-defmodule Orbital.Review.Contracts.SchedulerHandoffManifestContracts do
+defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Contracts do
   @moduledoc false
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
@@ -20,7 +20,11 @@ defmodule Orbital.Review.Contracts.SchedulerHandoffManifestContracts do
   import Orbital.Artifact.StableIdValidation,
     only: [validate_optional_stable_id_list: 4, validate_stable_ids: 4]
 
-  alias Orbital.Review.Contracts.{ContactAllocationHandoffContracts, QualityGateHandoffContracts}
+  alias Orbital.Review.Contracts.{
+    ContactAllocationHandoffContracts,
+    QualityGateHandoffContracts,
+    SuppressionHandoffContracts
+  }
 
   @optional_count_maps [
     "import_action_counts",
@@ -40,20 +44,10 @@ defmodule Orbital.Review.Contracts.SchedulerHandoffManifestContracts do
     {"authorization_boundary", "operator_review_or_scheduler_adapter_must_authorize_import"}
   ]
 
-  def validate(
-        issues,
-        path,
-        manifest,
-        supported_sources,
-        model_limits,
-        scalar_fields,
-        row_validator,
-        expiration_handoff_validator,
-        suppression_group_validator
-      )
-      when is_list(supported_sources) and is_list(model_limits) and is_list(scalar_fields) and
-             is_function(row_validator, 3) and is_function(expiration_handoff_validator, 3) and
-             is_function(suppression_group_validator, 3) do
+  def validate(issues, path, manifest) do
+    supported_sources = Orbital.Review.HandoffManifest.capabilities().supported_sources
+    model_limits = Orbital.Review.HandoffManifest.model_limits()
+    scalar_fields = Orbital.Review.HandoffManifest.manifest_scalar_count_fields()
     rows = Map.get(manifest, "rows", [])
 
     issues
@@ -74,7 +68,7 @@ defmodule Orbital.Review.Contracts.SchedulerHandoffManifestContracts do
     |> validate_string_list_items(path, manifest, "station_reserved_bys")
     |> expect_optional_type(path, manifest, "station_reservation_statuses", :list)
     |> validate_string_list_items(path, manifest, "station_reservation_statuses")
-    |> expiration_handoff_validator.(path, manifest)
+    |> ContactAllocationHandoffContracts.validate_expiration_summary(path, manifest)
     |> QualityGateHandoffContracts.validate_summary(path, manifest)
     |> expect_optional_type(path, manifest, "model_limits", :list)
     |> validate_string_list_items(path, manifest, "model_limits")
@@ -86,8 +80,12 @@ defmodule Orbital.Review.Contracts.SchedulerHandoffManifestContracts do
     )
     |> validate_assumptions(path, manifest)
     |> expect_type(path, manifest, "rows", :list)
-    |> validate_rows(path <> ".rows", rows, row_validator)
-    |> suppression_group_validator.(path, rows)
+    |> validate_rows(
+      path <> ".rows",
+      rows,
+      &Orbital.Replanning.HandoffManifest.ManifestSpec.Checks.validate_row/3
+    )
+    |> SuppressionHandoffContracts.validate_duplicate_groups(path, rows)
     |> validate_count_maps(path, manifest)
     |> validate_derived_counts(path, manifest, rows)
     |> expect_optional_one_of(

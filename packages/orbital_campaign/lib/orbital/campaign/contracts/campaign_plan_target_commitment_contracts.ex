@@ -4,32 +4,10 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanTargetCommitmentContracts do
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
   import Orbital.Artifact.PrimitiveValidation,
-    only: [
-      error: 2,
-      expect_field_at_least: 5,
-      expect_field_equals: 6,
-      expect_non_negative_integer: 4,
-      expect_number: 4,
-      expect_one_of: 5,
-      expect_optional_number_or_string: 4,
-      expect_type: 5,
-      require_fields: 4
-    ]
+    only: [error: 2, expect_field_equals: 6, expect_optional_number_or_string: 4]
 
   import Orbital.Artifact.StableIdValidation,
-    only: [reject_duplicate_ids: 3, validate_stable_id_list: 4, validate_stable_ids: 4]
-
-  @required_fields [
-    "target_id",
-    "candidate_activity_count",
-    "candidate_duration_s",
-    "selected_activity_count",
-    "selected_duration_s",
-    "selected_activity_ids",
-    "status"
-  ]
-
-  @statuses ["selected", "candidate_available", "no_candidate_window"]
+    only: [reject_duplicate_ids: 3]
 
   def validate(issues, artifact) when is_map(artifact) do
     case Map.get(artifact, "target_commitments") do
@@ -51,22 +29,12 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanTargetCommitmentContracts do
     end
   end
 
+  # The row shape (required fields, types, ranges, status) is declared by `CampaignPlanSpec`;
+  # `priority` is a `json_term` there (the schema allows number or string).
   defp validate_row(issues, path, row) do
     issues
-    |> require_fields(path, row, @required_fields)
-    |> expect_type(path, row, "target_id", :binary)
-    |> validate_stable_ids(path, row, ["target_id"])
     |> expect_optional_number_or_string(path, row, "priority")
-    |> expect_non_negative_integer(path, row, "candidate_activity_count")
-    |> expect_number(path, row, "candidate_duration_s")
-    |> expect_field_at_least(path, row, "candidate_duration_s", 0.0)
-    |> expect_non_negative_integer(path, row, "selected_activity_count")
-    |> expect_number(path, row, "selected_duration_s")
-    |> expect_field_at_least(path, row, "selected_duration_s", 0.0)
-    |> expect_type(path, row, "selected_activity_ids", :list)
-    |> validate_stable_id_list(path, row, "selected_activity_ids")
     |> reject_duplicate_selected_ids(path, row)
-    |> expect_one_of(path, row, "status", @statuses)
   end
 
   defp reject_duplicate_selected_ids(issues, path, %{"selected_activity_ids" => ids})
