@@ -17,10 +17,10 @@ defmodule Orbital.Replanning.RepairOrchestration do
     Replanning.RepairRequestNormalization,
     CampaignEvidence.ReplanRequest,
     Replanning.RepairScoreTerms,
-    CampaignEvidence.RepairSourceReports,
+    ReplanningEvidence.RepairSourceReports,
     Replanning.RepairTimelineSummary,
     Campaign.Planner.ScoreReports,
-    CampaignEvidence.StrategyPolicyNormalization
+    ReplanningEvidence.StrategyPolicyNormalization
   }
 
   alias Orbital.Governance.Policy

@@ -12,7 +12,7 @@ The library is split into 28 packages under `packages/` (plus the `apps/orbital_
 | Astrodynamics | [`orbital_foundation`](packages/orbital_foundation/README.md), [`orbital_astro`](packages/orbital_astro/README.md), [`orbital_events`](packages/orbital_events/README.md), [`orbital_orbit_data`](packages/orbital_orbit_data/README.md), [`orbital_optimization`](packages/orbital_optimization/README.md), [`orbital_propagators_nx`](packages/orbital_propagators_nx/README.md) |
 | Mission analysis | [`orbital_mission_analysis`](packages/orbital_mission_analysis/README.md), [`orbital_reflector`](packages/orbital_reflector/README.md), [`orbital_mission_reference`](packages/orbital_mission_reference/README.md), [`orbital_mission_verification`](packages/orbital_mission_verification/README.md) |
 | Operations | [`orbital_activity`](packages/orbital_activity/README.md), [`orbital_governance`](packages/orbital_governance/README.md), [`orbital_timeline`](packages/orbital_timeline/README.md), [`orbital_link`](packages/orbital_link/README.md), [`orbital_resources`](packages/orbital_resources/README.md), [`orbital_contacts`](packages/orbital_contacts/README.md) |
-| Studies and campaigns | [`orbital_studies`](packages/orbital_studies/README.md), [`orbital_campaign_evidence`](packages/orbital_campaign_evidence/README.md), [`orbital_review`](packages/orbital_review/README.md), [`orbital_cadence`](packages/orbital_cadence/README.md), [`orbital_campaign`](packages/orbital_campaign/README.md), [`orbital_replanning`](packages/orbital_replanning/README.md) |
+| Studies and campaigns | [`orbital_studies`](packages/orbital_studies/README.md), [`orbital_campaign_evidence`](packages/orbital_campaign_evidence/README.md), [`orbital_review`](packages/orbital_review/README.md), [`orbital_cadence`](packages/orbital_cadence/README.md), [`orbital_campaign`](packages/orbital_campaign/README.md), [`orbital_replanning_evidence`](packages/orbital_replanning_evidence/README.md), [`orbital_replanning`](packages/orbital_replanning/README.md) |
 | Distribution | [`orbital_dynamics`](packages/orbital_dynamics/README.md): bundles every runtime package, the `OrbitalDynamics` facade, schema export and lint |
 | Dev/test only | [`orbital_evidence`](packages/orbital_evidence/README.md), [`orbital_bench`](packages/orbital_bench/README.md) |
 | Application | `apps/orbital_workbench`: Phoenix LiveView demo and SQLite persistence |
@@ -33,6 +33,7 @@ graph TD
   orbital_dynamics[orbital_dynamics]
   orbital_events[orbital_events]
   orbital_evidence{{orbital_evidence}}
+  orbital_fixtures{{orbital_fixtures}}
   orbital_foundation[orbital_foundation]
   orbital_governance[orbital_governance]
   orbital_lineage[orbital_lineage]
@@ -45,6 +46,7 @@ graph TD
   orbital_propagators_nx[orbital_propagators_nx]
   orbital_reflector[orbital_reflector]
   orbital_replanning[orbital_replanning]
+  orbital_replanning_evidence[orbital_replanning_evidence]
   orbital_resources[orbital_resources]
   orbital_review[orbital_review]
   orbital_studies[orbital_studies]
@@ -58,6 +60,7 @@ graph TD
   orbital_bench --> orbital_artifact
   orbital_bench --> orbital_astro
   orbital_bench --> orbital_contacts
+  orbital_bench -.-> orbital_evidence
   orbital_bench --> orbital_foundation
   orbital_bench --> orbital_mission_analysis
   orbital_bench --> orbital_mission_reference
@@ -67,6 +70,7 @@ graph TD
   orbital_bench --> orbital_studies
   orbital_cadence --> orbital_review
   orbital_campaign --> orbital_campaign_evidence
+  orbital_campaign -.-> orbital_evidence
   orbital_campaign --> orbital_optimization
   orbital_campaign --> orbital_review
   orbital_campaign --> orbital_studies
@@ -74,6 +78,7 @@ graph TD
   orbital_campaign_evidence --> orbital_lineage
   orbital_campaign_evidence --> orbital_orbit_data
   orbital_campaign_evidence --> orbital_timeline
+  orbital_contacts -.-> orbital_evidence
   orbital_contacts --> orbital_resources
   orbital_dynamics --> orbital_activity
   orbital_dynamics --> orbital_artifact
@@ -107,6 +112,7 @@ graph TD
   orbital_evidence --> orbital_mission_analysis
   orbital_foundation --> orbital_artifact
   orbital_governance --> orbital_activity
+  orbital_governance -.-> orbital_evidence
   orbital_lineage --> orbital_artifact
   orbital_link --> orbital_artifact
   orbital_link --> orbital_foundation
@@ -126,7 +132,15 @@ graph TD
   orbital_propagators_nx --> orbital_astro
   orbital_reflector --> orbital_mission_analysis
   orbital_replanning --> orbital_campaign
+  orbital_replanning -.-> orbital_evidence
+  orbital_replanning --> orbital_replanning_evidence
+  orbital_replanning_evidence --> orbital_campaign_evidence
+  orbital_replanning_evidence --> orbital_contacts
+  orbital_replanning_evidence --> orbital_governance
+  orbital_replanning_evidence --> orbital_lineage
+  orbital_replanning_evidence --> orbital_resources
   orbital_resources --> orbital_activity
+  orbital_resources -.-> orbital_evidence
   orbital_resources --> orbital_governance
   orbital_resources --> orbital_link
   orbital_review --> orbital_campaign_evidence
@@ -136,11 +150,13 @@ graph TD
   orbital_studies --> orbital_assurance
   orbital_studies --> orbital_astro
   orbital_studies --> orbital_events
+  orbital_studies -.-> orbital_evidence
   orbital_studies --> orbital_foundation
   orbital_studies --> orbital_optimization
   orbital_studies --> orbital_orbit_data
   orbital_studies --> orbital_resources
   orbital_timeline --> orbital_activity
+  orbital_timeline -.-> orbital_evidence
   orbital_timeline --> orbital_governance
   orbital_workbench --> orbital_astro
   orbital_workbench --> orbital_events

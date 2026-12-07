@@ -8,10 +8,10 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
   alias Orbital.Replanning.BranchCandidatePlan
   alias Orbital.Replanning.BranchCandidateRefresh
 
-  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.EventApplication,
+  alias Orbital.ReplanningEvidence.DegradedSpacecraftBranches.EventApplication,
     as: BranchEventApplication
 
-  alias Orbital.CampaignEvidence.BranchEventNormalizer
+  alias Orbital.ReplanningEvidence.BranchEventNormalizer
   alias Orbital.Campaign.Planner.CollectionLatencySatisfaction
   alias Orbital.CampaignEvidence.PlanBranch
   alias Orbital.Campaign.Planner.PriorityCommitmentSatisfaction
@@ -19,10 +19,10 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
   alias Orbital.Replanning.RepairPolicySemantics
   alias Orbital.CampaignEvidence.ReplanRequest
   alias Orbital.Campaign.Planner.StrategicScoreTerms
-  alias Orbital.CampaignEvidence.StrategyCandidateSource
-  alias Orbital.CampaignEvidence.StrategyFeedbackAdjustments
+  alias Orbital.ReplanningEvidence.StrategyCandidateSource
+  alias Orbital.ReplanningEvidence.StrategyFeedbackAdjustments
   alias Orbital.Campaign.Planner.StrategyMetrics
-  alias Orbital.CampaignEvidence.StrategyPolicyNormalization
+  alias Orbital.ReplanningEvidence.StrategyPolicyNormalization
   alias Orbital.Replanning.StrategyResourceImpacts
   alias Orbital.Replanning.StrategyRiskIndicators
 

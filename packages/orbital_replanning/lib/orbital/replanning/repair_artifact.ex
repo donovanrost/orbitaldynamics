@@ -8,9 +8,9 @@ defmodule Orbital.Replanning.RepairArtifact do
     Replanning.RepairCandidateInputs,
     Replanning.RepairMetadata,
     Replanning.RepairPolicySemantics,
-    CampaignEvidence.RepairSourceReports,
+    ReplanningEvidence.RepairSourceReports,
     Replanning.RepairTimelineSummary,
-    CampaignEvidence.StrategyPolicyNormalization
+    ReplanningEvidence.StrategyPolicyNormalization
   }
 
   alias Orbital.Review.HandoffManifest

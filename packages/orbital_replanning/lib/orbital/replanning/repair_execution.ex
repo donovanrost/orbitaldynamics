@@ -8,19 +8,19 @@ defmodule Orbital.Replanning.RepairExecution do
   alias Orbital.CampaignEvidence.ActivityIdentity
   alias Orbital.CampaignEvidence.ActivityTiming
 
-  alias Orbital.CampaignEvidence.ContactIntentRows.PressureBranches,
+  alias Orbital.ReplanningEvidence.ContactIntentRows.PressureBranches,
     as: ContactIntentPressureBranches
 
   alias Orbital.CampaignEvidence.DownlinkActivityNormalization
   alias Orbital.Replanning.RepairActivityDispatch
   alias Orbital.Campaign.Planner.RepairCandidateDiff
   alias Orbital.Replanning.RepairCandidateInputs
-  alias Orbital.CampaignEvidence.RepairContactContentionResolutionPressure
+  alias Orbital.ReplanningEvidence.RepairContactContentionResolutionPressure
   alias Orbital.Replanning.RepairManeuverTransitions
   alias Orbital.Replanning.RepairPolicySemantics
-  alias Orbital.CampaignEvidence.RepairRealizedState
-  alias Orbital.CampaignEvidence.RepairSourceReports
-  alias Orbital.CampaignEvidence.RepairStationPressure
+  alias Orbital.ReplanningEvidence.RepairRealizedState
+  alias Orbital.ReplanningEvidence.RepairSourceReports
+  alias Orbital.ReplanningEvidence.RepairStationPressure
 
   def run(%{} = request, link_capacity_policy, source_resource_summaries) do
     planned_activities = planned_activities(request.prior_plan)

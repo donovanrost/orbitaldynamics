@@ -736,7 +736,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
   end
 
   defp recomputed_lineage(artifact) do
-    Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage.build(
+    Orbital.Campaign.Evidence.CandidateRefresh.SourceWindowLineage.build(
       artifact["candidate_activities"]
     )
   end

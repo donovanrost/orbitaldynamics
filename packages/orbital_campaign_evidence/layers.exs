@@ -11,18 +11,11 @@
        "orbital/campaign_evidence/feedback"
      ]
    ]},
-  # Families, source reports, pressure branches and the rest of the producers.
+  # Families and the rest of the shared core.
   {:producers,
    [
      paths: [
        "orbital"
-     ]
-   ]},
-  # Hand-written contract validators; they read producers.
-  {:contracts,
-   [
-     paths: [
-       "orbital/campaign_evidence/contracts"
      ]
    ]}
 ]

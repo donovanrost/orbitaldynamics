@@ -3,12 +3,12 @@ defmodule Orbital.Replanning.StrategyRiskIndicators do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.Families.Risk
+  alias Orbital.ReplanningEvidence.Families.Risk
   alias Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidenceAuthority
 
   alias Orbital.{
     CampaignEvidence.DownlinkActivityNormalization,
-    CampaignEvidence.EventRiskIndicator,
+    ReplanningEvidence.EventRiskIndicator,
     Campaign.Planner.PriorityCommitmentSatisfaction,
     CampaignEvidence.ResourceProjectionRisk
   }

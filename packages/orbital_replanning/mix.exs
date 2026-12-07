@@ -33,6 +33,7 @@ defmodule OrbitalReplanning.MixProject do
     [
       {:orbital_campaign, path: "../orbital_campaign"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
+      {:orbital_replanning_evidence, path: "../orbital_replanning_evidence"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

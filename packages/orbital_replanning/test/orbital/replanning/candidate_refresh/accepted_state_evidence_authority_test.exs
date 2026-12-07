@@ -8,7 +8,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
 
   alias Orbital.{
     CampaignEvidence.PlanBranch,
-    CampaignEvidence.RepairSourceReports,
+    ReplanningEvidence.RepairSourceReports,
     Replanning.StrategyRecommendationBuilder
   }
 

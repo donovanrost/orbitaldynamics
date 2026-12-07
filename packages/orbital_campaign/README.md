@@ -10,6 +10,7 @@ The campaign planner for LEO constellation studies and its report families: the 
 - `Orbital.Campaign.Constraint` behaviour and `Constraints.*`
 - `Orbital.Campaign.CandidateRefresh`
 - `Orbital.Campaign.ResultArtifactExtension`, `CandidateRefresh.ManifestSection`
+- `Orbital.Campaign.Evidence.*`: the evidence code only campaign uses (candidate diff report, feedback source readers, source-window lineage, source-report summary dispatch)
 
 ## Workspace dependencies
 

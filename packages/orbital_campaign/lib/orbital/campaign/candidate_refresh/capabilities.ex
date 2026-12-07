@@ -4,7 +4,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Capabilities do
   alias Orbital.Activity.ContactDirection
 
   alias Orbital.Campaign.CandidateRefresh.CandidateActivityFields
-  alias Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport
+  alias Orbital.Campaign.Evidence.CandidateRefresh.CandidateDiffReport
   alias Orbital.CampaignEvidence.CandidateRefresh.ModelLimits
 
   @unavailable_availability_aliases ["outage", "down", "offline"]

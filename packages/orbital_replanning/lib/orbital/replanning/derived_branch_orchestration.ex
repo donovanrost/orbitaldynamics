@@ -1,31 +1,31 @@
 defmodule Orbital.Replanning.DerivedBranchOrchestration do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+  alias Orbital.ReplanningEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   alias Orbital.CampaignEvidence.Families.Collect
 
   alias Orbital.Replanning.BranchCollection
-  alias Orbital.CampaignEvidence.SchedulerHandoffPressureBranches
-  alias Orbital.CampaignEvidence.CollectionLatencyBranches
-  alias Orbital.CampaignEvidence.DerivedActivityPressureBranches
+  alias Orbital.ReplanningEvidence.SchedulerHandoffPressureBranches
+  alias Orbital.ReplanningEvidence.CollectionLatencyBranches
+  alias Orbital.ReplanningEvidence.DerivedActivityPressureBranches
   alias Orbital.Replanning.DerivedBranchCollection
-  alias Orbital.CampaignEvidence.DerivedContactPressureBranches
+  alias Orbital.ReplanningEvidence.DerivedContactPressureBranches
 
-  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.Derived,
+  alias Orbital.ReplanningEvidence.DegradedSpacecraftBranches.Derived,
     as: DerivedDegradedSpacecraftBranches
 
-  alias Orbital.CampaignEvidence.DerivedGroundNetworkBranches
-  alias Orbital.CampaignEvidence.DerivedObjectivePressureBranches
-  alias Orbital.CampaignEvidence.DerivedOperationalReviewPressureBranches
-  alias Orbital.CampaignEvidence.DerivedResourcePressureBranches
-  alias Orbital.CampaignEvidence.DerivedReviewReadinessPressureBranches
-  alias Orbital.CampaignEvidence.DerivedStationPressureBranches
-  alias Orbital.CampaignEvidence.DerivedTimelinePressureBranches
-  alias Orbital.CampaignEvidence.DownlinkConstrainedBranches
-  alias Orbital.CampaignEvidence.FuelPreservationBranches
-  alias Orbital.CampaignEvidence.OperationalFeedbackBranches
-  alias Orbital.CampaignEvidence.TargetObjectiveBranches
+  alias Orbital.ReplanningEvidence.DerivedGroundNetworkBranches
+  alias Orbital.ReplanningEvidence.DerivedObjectivePressureBranches
+  alias Orbital.ReplanningEvidence.DerivedOperationalReviewPressureBranches
+  alias Orbital.ReplanningEvidence.DerivedResourcePressureBranches
+  alias Orbital.ReplanningEvidence.DerivedReviewReadinessPressureBranches
+  alias Orbital.ReplanningEvidence.DerivedStationPressureBranches
+  alias Orbital.ReplanningEvidence.DerivedTimelinePressureBranches
+  alias Orbital.ReplanningEvidence.DownlinkConstrainedBranches
+  alias Orbital.ReplanningEvidence.FuelPreservationBranches
+  alias Orbital.ReplanningEvidence.OperationalFeedbackBranches
+  alias Orbital.ReplanningEvidence.TargetObjectiveBranches
 
   def merge(
         branches,

@@ -5,7 +5,7 @@ defmodule Orbital.Replanning.RepairCandidateRefreshInheritance do
 
   alias Orbital.{
     Replanning.BranchRefreshAcceptedState,
-    CampaignEvidence.BranchRefreshGroundNetwork,
+    ReplanningEvidence.BranchRefreshGroundNetwork,
     CampaignEvidence.BranchRefreshTargets
   }
 

@@ -10,7 +10,7 @@ defmodule Orbital.Replanning.RepairActivityDispatch do
     Replanning.RepairActivityStateTransitions,
     Replanning.RepairManeuverTransitions,
     Replanning.RepairPolicySemantics,
-    CampaignEvidence.RepairRealizedState,
+    ReplanningEvidence.RepairRealizedState,
     Replanning.RepairReplacementTransitions
   }
 

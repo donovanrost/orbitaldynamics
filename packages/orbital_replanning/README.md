@@ -8,11 +8,12 @@ Campaign replanning: V2 rolling repair and V3 strategy branches, branch generati
 
 - `Orbital.Replanning`: `repair/1`, `strategy/1` entry points
 - `Orbital.Replanning.Branch*` (candidate plans, refresh, comparison)
+- Builds on `orbital_replanning_evidence` (source reports, pressure branches, feedback events)
 - `mix orbital.replanning.lint`, `mix orbital.replanning.run`
 
 ## Workspace dependencies
 
-`orbital_campaign`
+`orbital_campaign`, `orbital_replanning_evidence`
 
 The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
 

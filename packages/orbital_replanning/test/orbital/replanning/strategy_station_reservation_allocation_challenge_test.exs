@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.StrategyStationReservationAllocationChallengeTest d
 
   import Orbital.Campaign.Planner.TestSupport
 
-  alias Orbital.CampaignEvidence.Families.Risk
+  alias Orbital.ReplanningEvidence.Families.Risk
   alias Orbital.CampaignEvidence.Families.RiskKinds
   alias Orbital.Campaign.CandidateRefresh
 

@@ -1,10 +1,10 @@
 defmodule Orbital.Replanning.RepairMetadata do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{
-    CandidateRefreshOperationalFeedback,
-    PriorActivityContext,
-    StrategyCandidateSource
+  alias Orbital.{
+    ReplanningEvidence.CandidateRefreshOperationalFeedback,
+    CampaignEvidence.PriorActivityContext,
+    ReplanningEvidence.StrategyCandidateSource
   }
 
   alias Orbital.CampaignEvidence.Feedback.Normalization
