@@ -15,19 +15,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
   @terminal_exception_statuses Orbital.Activity.Lifecycle.terminal_exception_statuses(:string)
   @stable_id_validation Orbital.Artifact.StableIdValidation
   @provider_result_map_value_keys ~w(result results outcome outcomes status state disposition provider_result provider_results provider_outcome provider_outcomes provider_status provider_state provider_code code reason reasons message messages error errors details metadata provider diagnostics)
-  @unit_interval_activity_field_aliases [
-    {"contact_success_factor", ["contact_success_factor"]},
-    {"command_success_factor", ["command_success_factor"]},
-    {"observation_success_factor", ["observation_success_factor"]},
-    {"maneuver_success_factor", ["maneuver_success_factor"]},
-    {"cloud_cover_fraction", ["cloud_cover_fraction", "cloud_fraction", "cloud_cover"]},
-    {"blur_score", ["blur_score", "image_blur_score", "sharpness_loss_fraction"]},
-    {"fuel_margin", ["fuel_margin"]},
-    {"power_margin", ["power_margin"]},
-    {"storage_margin", ["storage_margin", "storage_capacity_margin"]},
-    {"downlink_margin", ["downlink_margin"]},
-    {"battery_state_of_charge", ["battery_state_of_charge", "battery_soc"]}
-  ]
   @activity_stable_identity_paths [
     {"scenario_id", ["scenario_id"]},
     {"ground_station_id", ["ground_station_id"]},
@@ -295,10 +282,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
     transition_application_provenance
   )
 
-  defp normalized_token(value) do
-    Orbital.Activity.Timeline.CandidateRejectionVocabulary.normalized_token(value)
-  end
-
   @doc false
   def normalize_activity_input({activity, sequence}, opts),
     do:
@@ -426,7 +409,8 @@ defmodule Orbital.Activity.Timeline.Normalize do
   def provider_result_map_value_keys, do: @provider_result_map_value_keys
 
   @doc "Unit-interval activity fields and their aliases."
-  def unit_interval_field_aliases, do: @unit_interval_activity_field_aliases
+  def unit_interval_field_aliases,
+    do: Orbital.Activity.Timeline.Normalize.FieldValuePolicy.unit_interval_field_aliases()
 
   @doc "Activity fields that carry stable identifiers, with their paths."
   def stable_identity_paths, do: @activity_stable_identity_paths
@@ -678,32 +662,11 @@ defmodule Orbital.Activity.Timeline.Normalize do
 
   @doc false
   def activity_precondition_row_summary(activity) do
-    Orbital.Activity.Timeline.Normalize.PreconditionContext.build(
-      activity,
-      first_boolean: &first_boolean/2,
-      first_value: &first_value/2,
-      encode_value: &Encoding.encode_scalar/1,
-      first_number: &first_number/2,
-      first_scalar_string: &first_scalar_string/2,
-      normalized_token: &normalized_token/1,
-      activity_template_provenance: &activity_template_provenance/1,
-      stringify_keys: &Encoding.stringify_keys/1,
-      normalize_id_list: &normalize_id_list/2,
-      compact_map: &Encoding.compact_map/1,
-      unit_interval_activity_field_aliases: @unit_interval_activity_field_aliases
-    )
+    Orbital.Activity.Timeline.Normalize.PreconditionContext.build(activity)
   end
 
   defp activity_throughput_context(activity) do
-    Orbital.Activity.Facet.ThroughputContext.build(
-      activity,
-      first_number: &first_number/2,
-      first_value: &first_value/2,
-      stringify_keys: &Encoding.stringify_keys/1,
-      delta: &delta/2,
-      completion_fraction: &completion_fraction/2,
-      compact_map: &Encoding.compact_map/1
-    )
+    Orbital.Activity.Timeline.Normalize.ThroughputContext.build(activity)
   end
 
   defp activity_link_context(activity) do
@@ -711,41 +674,15 @@ defmodule Orbital.Activity.Timeline.Normalize do
   end
 
   defp activity_execution_uncertainty_context(activity) do
-    Orbital.Activity.Facet.ExecutionUncertaintyContext.build(
-      activity,
-      stringify_keys: &Encoding.stringify_keys/1,
-      numeric_value: &Encoding.numeric_value/1,
-      numeric_triplet: &numeric_triplet/1,
-      vector_norm: &vector_norm/1,
-      compact_map: &Encoding.compact_map/1
-    )
+    Orbital.Activity.Timeline.Normalize.ExecutionUncertaintyContext.build(activity)
   end
 
   defp activity_command_window_context(activity) do
-    Orbital.Activity.Facet.CommandWindowContext.build(
-      activity,
-      activity_id: &activity_id/1,
-      compact_map: &Encoding.compact_map/1
-    )
-  end
-
-  defp numeric_triplet(value) do
-    Orbital.Activity.Timeline.Normalize.NumericValuePolicy.numeric_triplet(value)
-  end
-
-  defp vector_norm(value) do
-    Orbital.Activity.Timeline.Normalize.NumericValuePolicy.vector_norm(value)
+    Orbital.Activity.Timeline.Normalize.CommandWindowContext.build(activity)
   end
 
   defp station_calendar_context(activity) do
-    Orbital.Activity.Facet.StationCalendarContext.build(
-      activity,
-      numeric_value: &Encoding.numeric_value/1,
-      encode_value: &Encoding.encode_scalar/1,
-      stable_id_value: &stable_id_value/1,
-      normalize_id_list: &normalize_id_list/2,
-      compact_map: &Encoding.compact_map/1
-    )
+    Orbital.Activity.Timeline.Normalize.StationCalendarContext.build(activity)
   end
 
   @doc false
@@ -1051,13 +988,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
     Orbital.Activity.Timeline.Normalize.MetricCalculationPolicy.delta(replacement, source)
   end
 
-  defp completion_fraction(actual, planned) do
-    Orbital.Activity.Timeline.Normalize.MetricCalculationPolicy.completion_fraction(
-      actual,
-      planned
-    )
-  end
-
   @doc false
   def activity_timeline_id(activity) do
     Orbital.Activity.Timeline.Normalize.IdentityPolicy.timeline_id(activity)
@@ -1131,10 +1061,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
     )
   end
 
-  defp first_value(activity, keys) do
-    Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_value(activity, keys)
-  end
-
   @doc false
   def first_number(activity, keys) do
     Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_number(
@@ -1151,14 +1077,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
   @doc false
   def first_boolean(activity, keys) do
     Orbital.Activity.Timeline.Normalize.BooleanPolicy.first_boolean(activity, keys)
-  end
-
-  defp normalize_id_list(value, map_keys) do
-    Orbital.Activity.Timeline.Normalize.ReferenceIdPolicy.normalize(
-      value,
-      map_keys,
-      &stable_activity_id?/1
-    )
   end
 
   @doc false

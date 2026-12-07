@@ -3,16 +3,7 @@ defmodule Orbital.Timeline.TransitionApplicationChecks do
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
-  def validate_timeline_transition_application_report(issues, path, report),
-    do:
-      validate_timeline_transition_application_report(
-        issues,
-        path,
-        report,
-        default_callbacks()
-      )
-
-  def validate_timeline_transition_application_report(issues, path, report, callbacks) do
+  def validate_timeline_transition_application_report(issues, path, report) do
     Orbital.Timeline.Contracts.TimelineTransitionApplicationReportContracts.validate(
       issues,
       path,
@@ -23,115 +14,82 @@ defmodule Orbital.Timeline.TransitionApplicationChecks do
         validate_timeline_transition_selected_activity(
           child_issues,
           child_path,
-          activity,
-          callbacks
+          activity
         )
       end,
       fn child_issues, child_path, row ->
-        validate_timeline_transition_application_row(child_issues, child_path, row, callbacks)
+        validate_timeline_transition_application_row(child_issues, child_path, row)
       end
     )
   end
 
-  def validate_timeline_transition_application_summary(issues, path, summary),
-    do:
-      validate_timeline_transition_application_summary(
-        issues,
-        path,
-        summary,
-        default_callbacks()
-      )
-
-  def validate_timeline_transition_application_summary(issues, path, summary, callbacks) do
+  def validate_timeline_transition_application_summary(issues, path, summary) do
     Orbital.Timeline.Contracts.TimelineTransitionApplicationSummaryContracts.validate(
       issues,
       path,
       summary,
       timeline_report_model_limits(),
       fn child_issues, child_path, row ->
-        validate_timeline_transition_application_row(child_issues, child_path, row, callbacks)
+        validate_timeline_transition_application_row(child_issues, child_path, row)
       end
     )
   end
 
-  def validate_optional_timeline_transition_application_report(issues, path, report),
-    do:
-      validate_optional_timeline_transition_application_report(
-        issues,
-        path,
-        report,
-        default_callbacks()
-      )
-
-  def validate_optional_timeline_transition_application_report(issues, _path, nil, _callbacks),
+  def validate_optional_timeline_transition_application_report(issues, _path, nil),
     do: issues
 
   def validate_optional_timeline_transition_application_report(
         issues,
         path,
-        %{} = report,
-        callbacks
+        %{} = report
       ),
-      do: validate_timeline_transition_application_report(issues, path, report, callbacks)
+      do: validate_timeline_transition_application_report(issues, path, report)
 
   def validate_optional_timeline_transition_application_report(
         issues,
         path,
-        _report,
-        _callbacks
+        _report
       ),
       do: [error(path, "must be an object") | issues]
-
-  def validate_optional_timeline_transition_application_summary_source(issues, path, summary),
-    do:
-      validate_optional_timeline_transition_application_summary_source(
-        issues,
-        path,
-        summary,
-        default_callbacks()
-      )
 
   def validate_optional_timeline_transition_application_summary_source(
         issues,
         _path,
-        nil,
-        _callbacks
+        nil
       ),
       do: issues
 
   def validate_optional_timeline_transition_application_summary_source(
         issues,
         path,
-        %{} = summary,
-        callbacks
+        %{} = summary
       ),
-      do: validate_timeline_transition_application_summary(issues, path, summary, callbacks)
+      do: validate_timeline_transition_application_summary(issues, path, summary)
 
   def validate_optional_timeline_transition_application_summary_source(
         issues,
         path,
-        _summary,
-        _callbacks
+        _summary
       ),
       do: [error(path, "must be an object") | issues]
 
-  def validate_timeline_transition_selected_activity(issues, path, activity, callbacks) do
+  def validate_timeline_transition_selected_activity(issues, path, activity) do
     Orbital.Timeline.Contracts.TimelineTransitionSelectedActivityContracts.validate(
       issues,
       path,
       activity,
-      Keyword.fetch!(callbacks, :validate_optional_activity_context),
+      &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_activity_context/4,
       &Orbital.Activity.Contracts.TimelineIntegrityEvidenceContracts.validate/3
     )
   end
 
-  def validate_timeline_transition_application_row(issues, path, row, callbacks) do
+  def validate_timeline_transition_application_row(issues, path, row) do
     Orbital.Timeline.Contracts.TimelineTransitionApplicationRowContracts.validate(
       issues,
       path,
       row,
-      Keyword.fetch!(callbacks, :validate_optional_lifecycle_transition),
-      Keyword.fetch!(callbacks, :validate_optional_protection_decision),
+      &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_lifecycle_transition/4,
+      &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_protection_decision/4,
       &Orbital.Timeline.Contracts.TimelineIdentityCollisionContracts.validate_fields/3,
       &validate_selected_timeline_integrity_fields/3,
       &Orbital.Timeline.Contracts.TimelineDiffRowContracts.validate/3
@@ -150,22 +108,13 @@ defmodule Orbital.Timeline.TransitionApplicationChecks do
     )
   end
 
-  def validate_optional_timeline_transition_application_row(issues, path, row),
-    do:
-      validate_optional_timeline_transition_application_row(
-        issues,
-        path,
-        row,
-        default_callbacks()
-      )
-
-  def validate_optional_timeline_transition_application_row(issues, _path, nil, _callbacks),
+  def validate_optional_timeline_transition_application_row(issues, _path, nil),
     do: issues
 
-  def validate_optional_timeline_transition_application_row(issues, path, %{} = row, callbacks),
-    do: validate_timeline_transition_application_row(issues, path, row, callbacks)
+  def validate_optional_timeline_transition_application_row(issues, path, %{} = row),
+    do: validate_timeline_transition_application_row(issues, path, row)
 
-  def validate_optional_timeline_transition_application_row(issues, path, _row, _callbacks),
+  def validate_optional_timeline_transition_application_row(issues, path, _row),
     do: [error(path, "must be an object") | issues]
 
   def validate_optional_timeline_integrity_source_row(issues, _path, nil), do: issues
@@ -185,16 +134,5 @@ defmodule Orbital.Timeline.TransitionApplicationChecks do
     Orbital.Timeline.capabilities()
     |> Map.fetch!(:known_limits)
     |> Enum.map(&Atom.to_string/1)
-  end
-
-  defp default_callbacks do
-    [
-      validate_optional_activity_context:
-        &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_activity_context/4,
-      validate_optional_lifecycle_transition:
-        &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_lifecycle_transition/4,
-      validate_optional_protection_decision:
-        &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_protection_decision/4
-    ]
   end
 end

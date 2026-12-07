@@ -1,10 +1,10 @@
 defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
   @moduledoc false
 
-  def build(activity, callbacks) when is_list(callbacks) do
+  def build(activity) do
     preconditions =
       activity
-      |> activity_precondition_rows(callbacks)
+      |> activity_precondition_rows()
       |> Enum.sort_by(&{&1["status"], &1["type"], &1["field"]})
 
     blocked = Enum.filter(preconditions, &(&1["status"] == "blocked"))
@@ -20,76 +20,66 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
     }
   end
 
-  defp activity_precondition_rows(activity, callbacks) do
+  defp activity_precondition_rows(activity) do
     []
     |> maybe_add_activity_precondition(
-      first_boolean(activity, ["spacecraft_available"], callbacks) == false,
+      first_boolean(activity, ["spacecraft_available"]) == false,
       "spacecraft_unavailable",
       "blocked",
       "spacecraft_available",
-      "spacecraft availability is explicitly false",
-      callbacks
+      "spacecraft availability is explicitly false"
     )
     |> maybe_add_activity_precondition(
-      first_boolean(activity, ["payload_available"], callbacks) == false,
+      first_boolean(activity, ["payload_available"]) == false,
       "payload_unavailable",
       "blocked",
       "payload_available",
-      "payload availability is explicitly false",
-      callbacks
+      "payload availability is explicitly false"
     )
     |> maybe_add_activity_precondition(
-      first_boolean(activity, ["antenna_available"], callbacks) == false,
+      first_boolean(activity, ["antenna_available"]) == false,
       "antenna_unavailable",
       "blocked",
       "antenna_available",
-      "antenna availability is explicitly false",
-      callbacks
+      "antenna availability is explicitly false"
     )
     |> maybe_add_activity_precondition(
-      first_boolean(activity, ["degraded"], callbacks) == true,
+      first_boolean(activity, ["degraded"]) == true,
       "degraded_mode",
       "review_required",
       "degraded",
-      "activity is explicitly marked degraded",
-      callbacks
+      "activity is explicitly marked degraded"
     )
     |> maybe_add_activity_precondition(
-      not is_nil(first_value(activity, ["resource_blocking_dimension"], callbacks)),
+      not is_nil(first_value(activity, ["resource_blocking_dimension"])),
       "resource_block_declared",
       "blocked",
       "resource_blocking_dimension",
       "resource blocking dimension is explicitly declared",
-      encode_value(
-        first_value(activity, ["resource_blocking_dimension"], callbacks),
-        callbacks
-      ),
-      callbacks
+      encode_value(first_value(activity, ["resource_blocking_dimension"]))
     )
-    |> maybe_add_depleted_margin_preconditions(activity, callbacks)
+    |> maybe_add_depleted_margin_preconditions(activity)
     |> maybe_add_activity_type_membership_precondition(
       activity,
-      first_value(activity, ["incompatible_activity_types"], callbacks),
+      first_value(activity, ["incompatible_activity_types"]),
       "activity_type_incompatible",
       "incompatible_activity_types",
-      "activity type appears in incompatible activity types",
-      callbacks
+      "activity type appears in incompatible activity types"
     )
     |> maybe_add_activity_type_membership_precondition(
       activity,
-      first_value(activity, ["suppressed_activity_types"], callbacks),
+      first_value(activity, ["suppressed_activity_types"]),
       "activity_type_suppressed",
       "suppressed_activity_types",
-      "activity type appears in suppressed activity types",
-      callbacks
+      "activity type appears in suppressed activity types"
     )
-    |> maybe_add_command_authority_precondition(activity, callbacks)
-    |> maybe_add_command_safety_preconditions(activity, callbacks)
-    |> add_activity_template_required_state_preconditions(activity, callbacks)
+    |> maybe_add_command_authority_precondition(activity)
+    |> maybe_add_command_safety_preconditions(activity)
+    |> add_activity_template_required_state_preconditions(activity)
   end
 
-  defp maybe_add_command_authority_precondition(preconditions, activity, callbacks) do
-    case command_authority_precondition_evidence(activity, callbacks) do
+  defp maybe_add_command_authority_precondition(preconditions, activity) do
+    case command_authority_precondition_evidence(activity) do
       nil ->
         preconditions
 
@@ -101,30 +91,27 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
           "review_required",
           field,
           reason,
-          value,
-          callbacks
+          value
         )
     end
   end
 
-  defp command_authority_precondition_evidence(activity, callbacks) do
+  defp command_authority_precondition_evidence(activity) do
     authorized? =
       first_boolean(
         activity,
-        ["command_authorized", "command_authorized?", "authority_granted"],
-        callbacks
+        ["command_authorized", "command_authorized?", "authority_granted"]
       )
 
     status =
       activity
-      |> first_scalar_string(["command_authority_status", "authority_status"], callbacks)
-      |> normalized_token(callbacks)
+      |> first_scalar_string(["command_authority_status", "authority_status"])
+      |> normalized_token()
 
     required_authority =
       first_scalar_string(
         activity,
-        ["required_authority", "required_escalation_authority"],
-        callbacks
+        ["required_authority", "required_escalation_authority"]
       )
 
     cond do
@@ -144,8 +131,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
         {"command_authority_status",
          first_scalar_string(
            activity,
-           ["command_authority_status", "authority_status"],
-           callbacks
+           ["command_authority_status", "authority_status"]
          ), "command authority status requires operator review"}
 
       not is_nil(required_authority) and authorized? != true ->
@@ -156,11 +142,11 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
     end
   end
 
-  defp maybe_add_command_safety_preconditions(preconditions, activity, callbacks) do
+  defp maybe_add_command_safety_preconditions(preconditions, activity) do
     safety_status =
       activity
-      |> first_scalar_string(["command_safety_status", "safety_status"], callbacks)
-      |> normalized_token(callbacks)
+      |> first_scalar_string(["command_safety_status", "safety_status"])
+      |> normalized_token()
 
     safety_checked? =
       first_boolean(
@@ -169,8 +155,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
           "command_safety_checked",
           "command_safety_checked?",
           "safety_checked"
-        ],
-        callbacks
+        ]
       )
 
     preconditions
@@ -180,8 +165,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
       "blocked",
       "command_safety_status",
       "command safety status is explicitly unsafe or failed",
-      first_scalar_string(activity, ["command_safety_status", "safety_status"], callbacks),
-      callbacks
+      first_scalar_string(activity, ["command_safety_status", "safety_status"])
     )
     |> maybe_add_activity_precondition(
       safety_checked? == false or
@@ -192,15 +176,14 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
       "command safety check requires review before command handoff",
       if(safety_checked? == false,
         do: false,
-        else: first_scalar_string(activity, ["command_safety_status", "safety_status"], callbacks)
-      ),
-      callbacks
+        else: first_scalar_string(activity, ["command_safety_status", "safety_status"])
+      )
     )
   end
 
-  defp add_activity_template_required_state_preconditions(preconditions, activity, callbacks) do
+  defp add_activity_template_required_state_preconditions(preconditions, activity) do
     activity
-    |> activity_template_required_states(callbacks)
+    |> activity_template_required_states()
     |> Enum.reduce(preconditions, fn {index, %{"subsystem" => subsystem, "state" => state} = hint},
                                      rows ->
       maybe_add_activity_precondition(
@@ -215,15 +198,14 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
           "state" => state,
           "blocking" => Map.get(hint, "blocking")
         }
-        |> compact_map(callbacks),
-        callbacks
+        |> compact_map()
       )
     end)
   end
 
-  defp activity_template_required_states(activity, callbacks) do
+  defp activity_template_required_states(activity) do
     activity
-    |> activity_template_required_state_sources(callbacks)
+    |> activity_template_required_state_sources()
     |> Enum.find_value([], fn template ->
       template
       |> get_in(["subsystem_state_hints", "required_states"])
@@ -235,18 +217,15 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
     end)
   end
 
-  defp activity_template_required_state_sources(activity, callbacks) do
+  defp activity_template_required_state_sources(activity) do
     [
-      activity_template_provenance(activity, callbacks),
-      activity_template_provenance(
-        %{
-          "activity_template" => get_in(activity, ["activity_context", "activity_template"])
-        },
-        callbacks
-      )
+      activity_template_provenance(activity),
+      activity_template_provenance(%{
+        "activity_template" => get_in(activity, ["activity_context", "activity_template"])
+      })
     ]
     |> Enum.filter(&is_map/1)
-    |> Enum.map(&stringify_keys(&1, callbacks))
+    |> Enum.map(&stringify_keys(&1))
   end
 
   defp valid_required_state_hints(hints) when is_list(hints) do
@@ -264,20 +243,19 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
 
   defp valid_required_state_hints(_hints), do: []
 
-  defp maybe_add_depleted_margin_preconditions(preconditions, activity, callbacks) do
+  defp maybe_add_depleted_margin_preconditions(preconditions, activity) do
     Enum.reduce(
-      Keyword.fetch!(callbacks, :unit_interval_activity_field_aliases),
+      Orbital.Activity.Timeline.Normalize.FieldValuePolicy.unit_interval_field_aliases(),
       preconditions,
       fn {field, aliases}, rows ->
         maybe_add_activity_precondition(
           rows,
-          first_number(activity, aliases, callbacks) == 0.0,
+          first_number(activity, aliases) == 0.0,
           "#{field}_depleted",
           "blocked",
           field,
           "unit-interval resource margin is depleted",
-          0.0,
-          callbacks
+          0.0
         )
       end
     )
@@ -289,11 +267,10 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
          activity_types,
          type,
          field,
-         reason,
-         callbacks
+         reason
        ) do
     activity_type = Map.get(activity, "type")
-    activity_types = normalize_id_list(activity_types, [], callbacks) || []
+    activity_types = normalize_id_list(activity_types, []) || []
 
     maybe_add_activity_precondition(
       preconditions,
@@ -302,8 +279,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
       "blocked",
       field,
       reason,
-      activity_type,
-      callbacks
+      activity_type
     )
   end
 
@@ -313,8 +289,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
          _type,
          _status,
          _field,
-         _reason,
-         _callbacks
+         _reason
        ),
        do: preconditions
 
@@ -324,8 +299,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
          type,
          status,
          field,
-         reason,
-         callbacks
+         reason
        ) do
     maybe_add_activity_precondition(
       preconditions,
@@ -334,8 +308,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
       status,
       field,
       reason,
-      nil,
-      callbacks
+      nil
     )
   end
 
@@ -346,8 +319,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
          _status,
          _field,
          _reason,
-         _value,
-         _callbacks
+         _value
        ),
        do: preconditions
 
@@ -358,8 +330,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
          status,
          field,
          reason,
-         value,
-         callbacks
+         value
        ) do
     row =
       %{
@@ -369,7 +340,7 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
         "reason" => reason,
         "value" => value
       }
-      |> compact_map(callbacks)
+      |> compact_map()
 
     [row | preconditions]
   end
@@ -385,33 +356,36 @@ defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
     |> Enum.sort()
   end
 
-  defp first_boolean(value, fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :first_boolean), [value, fields])
+  defp first_boolean(value, fields),
+    do: Orbital.Activity.Timeline.Normalize.BooleanPolicy.first_boolean(value, fields)
 
-  defp first_value(value, fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :first_value), [value, fields])
+  defp first_value(value, fields),
+    do: Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_value(value, fields)
 
-  defp encode_value(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :encode_value), [value])
+  defp encode_value(value),
+    do: Orbital.Artifact.Encoding.encode_scalar(value)
 
-  defp first_number(value, fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :first_number), [value, fields])
+  defp first_number(value, fields),
+    do: Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_number(value, fields)
 
-  defp first_scalar_string(value, fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :first_scalar_string), [value, fields])
+  defp first_scalar_string(value, fields),
+    do: Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_scalar_string(value, fields)
 
-  defp normalized_token(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :normalized_token), [value])
+  defp normalized_token(value),
+    do: Orbital.Activity.Timeline.CandidateRejectionVocabulary.normalized_token(value)
 
-  defp activity_template_provenance(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :activity_template_provenance), [value])
+  defp activity_template_provenance(value),
+    do:
+      Orbital.Activity.Timeline.Normalize.TemplateProvenancePolicy.activity_template_provenance(
+        value
+      )
 
-  defp stringify_keys(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :stringify_keys), [value])
+  defp stringify_keys(value),
+    do: Orbital.Artifact.Encoding.stringify_keys(value)
 
-  defp normalize_id_list(value, map_keys, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :normalize_id_list), [value, map_keys])
+  defp normalize_id_list(value, map_keys),
+    do: Orbital.Activity.Timeline.Normalize.ReferenceIdPolicy.normalize_stable(value, map_keys)
 
-  defp compact_map(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :compact_map), [value])
+  defp compact_map(value),
+    do: Orbital.Artifact.Encoding.compact_map(value)
 end

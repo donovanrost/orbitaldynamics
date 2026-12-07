@@ -40,30 +40,16 @@ defmodule Orbital.Timeline.Contracts.OperationalTimelineValidation do
   def validate_optional_report(issues, _report, _validate_contract),
     do: [error("$.operational_timeline_report", "must be an object") | issues]
 
-  def validate_row(issues, path, row),
-    do: validate_row(issues, path, row, default_callbacks())
-
-  def validate_row(issues, path, row, callbacks) do
+  def validate_row(issues, path, row) do
     Orbital.Timeline.Contracts.OperationalTimelineRowContracts.validate(
       issues,
       path,
       row,
-      Keyword.fetch!(callbacks, :validate_optional_timeline_preconditions),
-      Keyword.fetch!(callbacks, :validate_optional_activity_context),
+      &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_timeline_preconditions/4,
+      &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_activity_context/4,
       &Orbital.Activity.Contracts.TimelineIntegrityEvidenceContracts.validate/3,
-      Keyword.fetch!(callbacks, :validate_timeline_identity)
+      &Orbital.Timeline.Contracts.TimelineContextValidation.validate_timeline_identity/3
     )
-  end
-
-  defp default_callbacks do
-    [
-      validate_optional_timeline_preconditions:
-        &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_timeline_preconditions/4,
-      validate_optional_activity_context:
-        &Orbital.Timeline.Contracts.TimelineContextValidation.validate_optional_activity_context/4,
-      validate_timeline_identity:
-        &Orbital.Timeline.Contracts.TimelineContextValidation.validate_timeline_identity/3
-    ]
   end
 
   defp required_fields do

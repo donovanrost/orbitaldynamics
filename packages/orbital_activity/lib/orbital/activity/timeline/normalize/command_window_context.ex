@@ -1,15 +1,15 @@
-defmodule Orbital.Activity.Facet.CommandWindowContext do
+defmodule Orbital.Activity.Timeline.Normalize.CommandWindowContext do
   @moduledoc false
 
   @command_window_activity_types ~w(command tracking health_check)
 
-  def build(activity, callbacks) when is_list(callbacks) do
+  def build(activity) do
     if command_window_context_relevant?(activity) do
       %{
-        "command_window_id" => activity_command_window_id(activity, callbacks),
+        "command_window_id" => activity_command_window_id(activity),
         "command_window_type" => activity_command_window_type(activity)
       }
-      |> compact_map(callbacks)
+      |> compact_map()
     else
       %{}
     end
@@ -25,15 +25,15 @@ defmodule Orbital.Activity.Facet.CommandWindowContext do
       is_binary(get_in(activity, ["metadata", "command_window_type"]))
   end
 
-  defp activity_command_window_id(activity, callbacks) do
+  defp activity_command_window_id(activity) do
     activity["command_window_id"] ||
       get_in(activity, ["command_window", "id"]) ||
       get_in(activity, ["metadata", "command_window_id"]) ||
-      inferred_command_window_id(activity, callbacks)
+      inferred_command_window_id(activity)
   end
 
-  defp inferred_command_window_id(activity, callbacks) do
-    case activity_id(activity, callbacks) do
+  defp inferred_command_window_id(activity) do
+    case activity_id(activity) do
       "" -> nil
       activity_id -> "command_window:#{activity_id}"
     end
@@ -56,9 +56,9 @@ defmodule Orbital.Activity.Facet.CommandWindowContext do
   defp infer_command_window_type(%{"direction" => "command"}), do: "command_window"
   defp infer_command_window_type(_activity), do: "command_context_window"
 
-  defp activity_id(activity, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :activity_id), [activity])
+  defp activity_id(activity),
+    do: Orbital.Activity.Timeline.Normalize.IdentityPolicy.activity_id(activity)
 
-  defp compact_map(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :compact_map), [value])
+  defp compact_map(value),
+    do: Orbital.Artifact.Encoding.compact_map(value)
 end

@@ -7,27 +7,9 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts 
 
   alias Orbital.Artifact.StableIdValidation
 
-  import Orbital.Artifact.PrimitiveValidation,
-    only: [
-      error: 2,
-      expect_equal: 5,
-      expect_non_negative_integer: 4,
-      expect_type: 5,
-      require_fields: 4
-    ]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_equal: 5]
 
   @provenance_path "$.operational_feedback_provenance"
-  @provenance_model "deterministic_merge_explicit_overrides_mission_state_overrides_prior_plan"
-  @provenance_fields ~w(
-    model
-    merge_order
-    input_keys
-    effective_sources
-    overridden_sources
-    source_count
-    sources
-    explicit_request_override
-  )
   @operational_feedback_fields ~w(
     contact_success_rate
     observation_success_rate
@@ -3702,16 +3684,6 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts 
 
       %{} = provenance ->
         issues
-        |> require_fields(@provenance_path, provenance, @provenance_fields)
-        |> expect_equal(@provenance_path, provenance, "model", @provenance_model)
-        |> expect_type(@provenance_path, provenance, "merge_order", :list)
-        |> expect_type(@provenance_path, provenance, "input_keys", :list)
-        |> expect_type(@provenance_path, provenance, "effective_sources", :map)
-        |> expect_type(@provenance_path, provenance, "overridden_sources", :map)
-        |> expect_type(@provenance_path, provenance, "source_count", :integer)
-        |> expect_non_negative_integer(@provenance_path, provenance, "source_count")
-        |> expect_type(@provenance_path, provenance, "sources", :list)
-        |> expect_type(@provenance_path, provenance, "explicit_request_override", :boolean)
         |> validate_unique_string_list(
           "#{@provenance_path}.merge_order",
           provenance["merge_order"],
@@ -3740,9 +3712,6 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts 
         path = "#{@provenance_path}.sources[#{index}]"
 
         acc
-        |> require_fields(path, row, ["source", "input_keys"])
-        |> expect_type(path, row, "source", :binary)
-        |> expect_type(path, row, "input_keys", :list)
         |> validate_unique_string_list("#{path}.input_keys", row["input_keys"], true)
 
       {_row, index}, acc ->

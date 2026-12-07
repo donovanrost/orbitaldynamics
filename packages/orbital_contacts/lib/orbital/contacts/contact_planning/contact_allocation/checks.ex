@@ -190,133 +190,92 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.Checks do
   def validate_optional_report_at(issues, path, _report),
     do: [error(path, "must be an object") | issues]
 
-  def validate_report(issues, path, report),
-    do: validate_report(issues, path, report, default_callbacks())
-
-  def validate_report(issues, path, report, callbacks) do
+  def validate_report(issues, path, report) do
     Orbital.Contacts.Contracts.ContactAllocationReportContracts.validate_report(
       issues,
       path,
       report,
-      model_limits(),
-      callbacks
+      model_limits()
     )
   end
 
   def validate_row(issues, path, row),
-    do: validate_row(issues, path, row, default_callbacks())
-
-  def validate_row(issues, path, row, callbacks),
     do:
       Orbital.Contacts.Contracts.ContactAllocationReportContracts.validate_row(
         issues,
         path,
-        row,
-        callbacks
+        row
       )
 
   def validate_capacity_pack_group(issues, path, group),
-    do: validate_capacity_pack_group(issues, path, group, default_callbacks())
-
-  def validate_capacity_pack_group(issues, path, group, callbacks),
     do:
       Orbital.Contacts.Contracts.ContactAllocationReportContracts.validate_capacity_pack_group(
         issues,
         path,
-        group,
-        callbacks
+        group
       )
 
   def validate_counts(issues, path, report),
-    do: validate_counts(issues, path, report, default_callbacks())
-
-  def validate_counts(issues, path, report, callbacks),
     do:
       Orbital.Contacts.Contracts.ContactAllocationReportContracts.validate_counts(
         issues,
         path,
-        report,
-        callbacks
+        report
       )
 
-  def validate_summary(issues, path, summary),
-    do: validate_summary(issues, path, summary, default_callbacks())
-
-  def validate_summary(issues, path, summary, callbacks) do
+  def validate_summary(issues, path, summary) do
     Orbital.Contacts.Contracts.ContactAllocationSummaryContracts.validate_summary(
       issues,
       path,
       summary,
-      row_callback(callbacks),
-      group_callback(callbacks)
+      &validate_row/3,
+      &validate_capacity_pack_group/3
     )
   end
 
   def validate_reservation_conflict_summary(issues, path, summary),
-    do: validate_reservation_conflict_summary(issues, path, summary, default_callbacks())
-
-  def validate_reservation_conflict_summary(issues, path, summary, callbacks),
     do:
       Orbital.Contacts.Contracts.ContactAllocationReservationConflictSummaryContracts.validate_summary(
         issues,
         path,
         summary,
-        row_callback(callbacks)
+        &validate_row/3
       )
 
   def validate_station_pressure_summary(issues, path, summary),
-    do: validate_station_pressure_summary(issues, path, summary, default_callbacks())
-
-  def validate_station_pressure_summary(issues, path, summary, callbacks),
     do:
       Orbital.Contacts.Contracts.ContactAllocationStationPressureSummaryContracts.validate_summary(
         issues,
         path,
         summary,
-        row_callback(callbacks)
+        &validate_row/3
       )
 
-  def validate_capacity_pack_summary(issues, path, summary),
-    do: validate_capacity_pack_summary(issues, path, summary, default_callbacks())
-
-  def validate_capacity_pack_summary(issues, path, summary, callbacks) do
+  def validate_capacity_pack_summary(issues, path, summary) do
     Orbital.Contacts.Contracts.ContactAllocationCapacityPackSummaryContracts.validate_summary(
       issues,
       path,
       summary,
-      row_callback(callbacks),
-      group_callback(callbacks)
+      &validate_row/3,
+      &validate_capacity_pack_group/3
     )
   end
 
   def validate_provider_reservation_request_summary(issues, path, summary),
     do:
-      validate_provider_reservation_request_summary(
-        issues,
-        path,
-        summary,
-        default_callbacks()
-      )
-
-  def validate_provider_reservation_request_summary(issues, path, summary, callbacks),
-    do:
       Orbital.Contacts.Contracts.ContactAllocationProviderReservationRequestSummaryContracts.validate_summary(
         issues,
         path,
         summary,
-        row_callback(callbacks)
+        &validate_row/3
       )
 
   def validate_duplicate_evidence(issues, path, row),
-    do: validate_duplicate_evidence(issues, path, row, default_callbacks())
-
-  def validate_duplicate_evidence(issues, path, row, callbacks),
     do:
       Orbital.Contacts.Contracts.ContactAllocationReportContracts.validate_duplicate_evidence(
         issues,
         path,
-        row,
-        callbacks
+        row
       )
 
   defp validate_registered_artifact(issues, path, artifact, "contact_allocation_report.v2"),
@@ -356,38 +315,6 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.Checks do
          "contact_allocation_provider_reservation_request_summary.v2"
        ),
        do: validate_provider_reservation_request_summary(issues, path, artifact)
-
-  defp default_callbacks do
-    [
-      validate_optional_station_calendar_report:
-        &Orbital.Contacts.GroundNetwork.StationCalendar.Checks.validate_optional_calendar_report/2,
-      validate_optional_contact_filter_report:
-        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_filter_report/2,
-      validate_optional_contact_contention_report:
-        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_contention_report/2,
-      validate_optional_contact_contention_resolution_report:
-        &Orbital.Contacts.ContactPlanning.ContactContention.Checks.validate_optional_contention_resolution_report/2,
-      validate_contact_allocation_report_counts: &validate_counts/3,
-      validate_contact_allocation_row: &validate_row/3,
-      validate_contact_allocation_capacity_pack_group: &validate_capacity_pack_group/3,
-      validate_optional_actual_data_rate_throughput_derivation:
-        &Orbital.Activity.Contracts.ExecutionMetricContracts.validate_optional_actual_data_rate_throughput_derivation/4,
-      validate_contact_contention_deferred_priority:
-        &Orbital.Contacts.Contracts.ContactContentionReportContracts.validate_deferred_priority/3,
-      validate_priority_field_evidence_counts:
-        &Orbital.Contacts.Contracts.PriorityOverrideContracts.validate_field_evidence_counts/3,
-      validate_override_count_matches_ids:
-        &Orbital.Contacts.Contracts.PriorityOverrideContracts.validate_count_matches_ids/5,
-      validate_station_calendar_contact_counts:
-        &Orbital.Contacts.Contracts.StationCalendarContactCountContracts.validate/3
-    ]
-  end
-
-  defp row_callback(callbacks),
-    do: fn issues, path, row -> validate_row(issues, path, row, callbacks) end
-
-  defp group_callback(callbacks),
-    do: fn issues, path, group -> validate_capacity_pack_group(issues, path, group, callbacks) end
 
   defp model_limits do
     Orbital.Contacts.ContactPlanning.ContactAllocation.capabilities()
