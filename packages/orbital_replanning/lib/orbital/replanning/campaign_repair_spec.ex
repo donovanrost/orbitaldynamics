@@ -143,32 +143,82 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
   field :operational_timeline_report, contract("operational_timeline_report.v2")
 
   field :timeline_transition_application_report,
-        nested(Orbital.Replanning.CampaignRepairSpec.TimelineTransitionApplicationReport)
+        nested(Orbital.Replanning.CampaignRepairSpec.TimelineTransitionApplicationReport),
+        check:
+          {Orbital.Timeline.TransitionApplicationChecks,
+           :validate_optional_timeline_transition_application_report}
 
   field :command_window_report, contract("command_window_report.v2")
   field :operator_review_package, contract("operator_review_package.v2")
   field :scheduler_handoff_manifest, contract("scheduler_handoff_manifest.v2")
-  field :source_operational_readiness_report, :map
-  field :source_operational_import_eligibility_summary, :map
-  field :source_operational_readiness_gate_summary, :map
-  field :source_operational_execution_boundary_summary, :map
-  field :source_operational_quality_gate_summary, :map
-  field :source_operational_quality_gate_unavailable_resource_summary, :map
-  field :source_operational_quality_gate_operator_training_summary, :map
-  field :source_operational_quality_gate_schema_validation_summary, :map
-  field :source_operational_quality_gate_import_readiness_summary, :map
-  field :source_quality_gate_report, :map
+
+  field :source_operational_readiness_report, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_readiness_report}
+
+  field :source_operational_import_eligibility_summary, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_import_eligibility_summary}
+
+  field :source_operational_readiness_gate_summary, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_readiness_gate_summary}
+
+  field :source_operational_execution_boundary_summary, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_execution_boundary_summary}
+
+  field :source_operational_quality_gate_summary, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_quality_gate_summary}
+
+  field :source_operational_quality_gate_unavailable_resource_summary, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_quality_gate_unavailable_resource_summary}
+
+  field :source_operational_quality_gate_operator_training_summary, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_quality_gate_operator_training_summary}
+
+  field :source_operational_quality_gate_schema_validation_summary, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_quality_gate_schema_validation_summary}
+
+  field :source_operational_quality_gate_import_readiness_summary, :map,
+    check:
+      {Orbital.Campaign.OperationalReadiness.Checks,
+       :validate_optional_operational_quality_gate_import_readiness_summary}
+
+  field :source_quality_gate_report, :map,
+    check: {Orbital.Campaign.OperationalReadiness.Checks, :validate_optional_quality_gate_report}
+
   field :source_contact_intents, :list
-  field :source_contact_intent_summary, :map
-  field :source_realized_state_snapshot, :map
+
+  field :source_contact_intent_summary, :map,
+    check: {Orbital.Campaign.Contracts.ContactIntentValidation, :validate_optional_summary}
+
+  field :source_realized_state_snapshot, :map,
+    check: {Orbital.Campaign.Contracts.RealizedStateValidation, :validate_optional_snapshot}
+
   field :source_resource_summaries, :list
 
   field :source_suppressed_candidate_activities,
         list_of(nested(Orbital.Replanning.CampaignRepairSpec.SourceCandidateActivities))
 
-  field :source_candidate_diff_report, :map
+  field :source_candidate_diff_report, :map,
+    check: {Orbital.Campaign.CandidateRefresh.DiffChecks, :validate_optional_report}
 
-  field :source_candidate_refresh_provenance, :object do
+  field :source_candidate_refresh_provenance, :object,
+    check:
+      {Orbital.Campaign.Contracts.CandidateRefreshReportContracts, :validate_optional_provenance} do
     field :run_input_sources, map_of(list_of(:string))
     field :source_reports, :json_term, schema: @source_reports_schema
   end
@@ -178,6 +228,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
   # Exported as the exact list (equal to candidate_refresh.v2 `model_limits`); the stale-list
   # check is the semantic `CandidateRefreshModelLimitContracts` call.
   field :source_candidate_refresh_model_limits, list_of(:string),
+    check: {Orbital.Campaign.Contracts.CandidateRefreshModelLimitContracts, :validate},
     schema: %{
       "const" => [
         "requires_precomputed_refreshed_event_results",
@@ -200,14 +251,18 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
       }
     }
 
-  field :source_candidate_refresh_accepted_planning_state, :object do
+  field :source_candidate_refresh_accepted_planning_state, :object,
+    check: {Orbital.Campaign.Contracts.CandidateRefreshAcceptedPlanningStateContracts, :validate} do
     field :snapshot_id, :stable_id, required: true
     field :spacecraft_state_count, :integer, required: true, min: 0
     field :accepted_at, :string
     field :maneuver_execution_delta_count, :integer, min: 0
   end
 
-  field :source_candidate_refresh_remaining_horizon, :object do
+  field :source_candidate_refresh_remaining_horizon, :object,
+    check:
+      {Orbital.Campaign.CandidateRefresh.WindowChecks,
+       :validate_optional_embedded_remaining_horizon} do
     field :starts_at_s, :number, required: true
     field :ends_at_s, :number, required: true
     field :output_step_s, :number, required: true, schema: %{"exclusiveMinimum" => 0}
@@ -217,81 +272,284 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
 
   field :source_candidate_refresh_operational_feedback,
         nested(Orbital.Campaign.Planner.SpecFragments.SourceCandidateRefreshOperationalFeedback),
-        message: "must be an object"
+        message: "must be an object",
+        check: {Orbital.Campaign.Contracts.OperationalFeedbackContracts, :validate_at}
 
   field :source_candidate_refresh_warnings, list_of(:string)
 
   field :source_validation_records,
-        list_of(nested(Orbital.Replanning.CampaignRepairSpec.SourceValidationRecords))
+        list_of(nested(Orbital.Replanning.CampaignRepairSpec.SourceValidationRecords)),
+        check:
+          {Orbital.CampaignEvidence.Contracts.ValidationArtifactValidation,
+           :validate_optional_validation_records}
 
-  field :source_refreshed_windows, :map
-  field :source_window_lineage, :list
-  field :source_freshness_report, :map
-  field :source_refresh_budget_report, :map
-  field :source_contact_allocation_report, :map
-  field :source_contact_allocation_summary, :map
-  field :source_contact_allocation_summaries, :list
-  field :source_contact_allocation_station_pressure_summary, :map
-  field :source_contact_allocation_station_pressure_summaries, :list
-  field :source_contact_allocation_reservation_conflict_summary, :map
-  field :source_contact_allocation_reservation_conflict_summaries, :list
-  field :source_contact_allocation_capacity_pack_summary, :map
-  field :source_contact_allocation_capacity_pack_summaries, :list
+  field :source_refreshed_windows, :map,
+    check: {Orbital.Campaign.CandidateRefresh.WindowChecks, :validate_optional_refreshed_windows}
+
+  field :source_window_lineage, :list,
+    check:
+      {Orbital.Resources.SourceWindowLineage.Checks, :validate_optional_source_window_lineage}
+
+  field :source_freshness_report, :map,
+    check: {Orbital.Campaign.CandidateRefresh.FreshnessReportSpec.Checks, :validate_optional}
+
+  field :source_refresh_budget_report, :map,
+    check: {Orbital.Campaign.CandidateRefresh.RefreshBudgetReportSpec.Checks, :validate_optional}
+
+  field :source_contact_allocation_report, :map,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks, :validate_optional_report_at}
+
+  field :source_contact_allocation_summary, :map,
+    check: {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks, :validate_optional_summary}
+
+  field :source_contact_allocation_summaries, :list,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks, :validate_optional_summaries}
+
+  field :source_contact_allocation_station_pressure_summary, :map,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks,
+       :validate_optional_station_pressure_summary}
+
+  field :source_contact_allocation_station_pressure_summaries, :list,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks,
+       :validate_optional_station_pressure_summaries}
+
+  field :source_contact_allocation_reservation_conflict_summary, :map,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks,
+       :validate_optional_reservation_conflict_summary}
+
+  field :source_contact_allocation_reservation_conflict_summaries, :list,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks,
+       :validate_optional_reservation_conflict_summaries}
+
+  field :source_contact_allocation_capacity_pack_summary, :map,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks,
+       :validate_optional_capacity_pack_summary}
+
+  field :source_contact_allocation_capacity_pack_summaries, :list,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactAllocation.Checks,
+       :validate_optional_capacity_pack_summaries}
+
   field :source_contact_allocation_provider_reservation_request_summary, :map
   field :source_contact_allocation_provider_reservation_request_summaries, :list
-  field :source_contact_contention_report, :map
-  field :source_contact_contention_resolution_report, :map
-  field :source_contact_contention_resolution_summary, :map
-  field :source_link_capacity_report, :map
-  field :source_link_capacity_summary, :map
-  field :source_relay_data_path_summary, :map
-  field :source_station_reservation_report, :map
-  field :source_station_reservation_review_summary, :map
-  field :source_station_reservation_hold_import_readiness_summary, :map
-  field :source_station_reservation_hold_summary, :map
-  field :source_constraint_report, :map
-  field :source_objective_satisfaction_report, :map
-  field :source_objective_tradeoff_report, :map
-  field :source_score_term_report, :map
-  field :source_timeline_diff_report, :map
-  field :source_timeline_diff_summary, :map
-  field :source_timeline_integrity_report, :map
-  field :source_timeline_dependency_impact_summary, :map
-  field :source_timeline_lifecycle_state_summary, :map
-  field :source_timeline_activity_precondition_summaries, :list
-  field :source_timeline_activity_lifecycle_states, :list
-  field :source_timeline_activity_states, :list
-  field :source_timeline_preservation_statuses, :list
-  field :source_timeline_publication_summaries, :list
-  field :source_timeline_preservation_report, :map
-  field :source_timeline_transition_application_report, :map
-  field :source_timeline_transition_application_summary, :map
-  field :source_operational_timeline_report, :map
-  field :source_command_window_report, :map
-  field :source_maneuver_review_report, :map
-  field :source_schema_validation_report, :map
-  field :source_schema_validation_batch_report, :map
-  field :source_model_acceptance_report, :map
-  field :source_validation_safety_case_summary, :map
-  field :source_provider_counteroffer_report, :map
-  field :source_provider_counteroffer_review_summary, :map
-  field :source_provider_counteroffer_plan_impact_summary, :map
-  field :source_provider_counteroffer_import_readiness_summary, :map
-  field :source_station_calendar_provider, :map
-  field :source_station_calendar_report, :map
-  field :source_station_calendar_precedence_summary, :map
+
+  field :source_contact_contention_report, :map,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactContention.Checks,
+       :validate_optional_contention_report}
+
+  field :source_contact_contention_resolution_report, :map,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactContention.Checks,
+       :validate_optional_contention_resolution_report}
+
+  field :source_contact_contention_resolution_summary, :map,
+    check:
+      {Orbital.Contacts.ContactPlanning.ContactContention.Checks,
+       :validate_optional_contention_resolution_summary}
+
+  field :source_link_capacity_report, :map,
+    check: {Orbital.Contacts.ContactPlanning.LinkCapacity.Checks, :validate_optional_report_at}
+
+  field :source_link_capacity_summary, :map,
+    check: {Orbital.Contacts.ContactPlanning.LinkCapacity.Checks, :validate_optional_summary_at}
+
+  field :source_relay_data_path_summary, :map,
+    check:
+      {Orbital.Contacts.ContactPlanning.LinkCapacity.Checks,
+       :validate_optional_relay_data_path_summary_at}
+
+  field :source_station_reservation_report, :map,
+    check: {Orbital.Contacts.GroundNetwork.StationCalendar.Checks, :validate_optional_report}
+
+  field :source_station_reservation_review_summary, :map,
+    check:
+      {Orbital.Contacts.GroundNetwork.StationCalendar.Checks, :validate_optional_review_summary}
+
+  field :source_station_reservation_hold_import_readiness_summary, :map,
+    check:
+      {Orbital.Contacts.GroundNetwork.StationCalendar.Checks,
+       :validate_optional_hold_import_readiness_summary}
+
+  field :source_station_reservation_hold_summary, :map,
+    check:
+      {Orbital.Contacts.GroundNetwork.StationCalendar.Checks, :validate_optional_hold_summary}
+
+  field :source_constraint_report, :map,
+    check:
+      {Orbital.Campaign.Contracts.CampaignDecisionSupportValidation,
+       :validate_optional_constraint_report_at}
+
+  field :source_objective_satisfaction_report, :map,
+    check:
+      {Orbital.Campaign.Contracts.CampaignDecisionSupportValidation,
+       :validate_optional_objective_satisfaction_report_at}
+
+  field :source_objective_tradeoff_report, :map,
+    check:
+      {Orbital.Campaign.Contracts.CampaignDecisionSupportValidation,
+       :validate_optional_objective_tradeoff_report_at}
+
+  field :source_score_term_report, :map,
+    check:
+      {Orbital.Campaign.Contracts.CampaignDecisionSupportValidation,
+       :validate_optional_score_term_report_at}
+
+  field :source_timeline_diff_report, :map,
+    check:
+      {Orbital.Review.Contracts.TimelineArtifactValidation,
+       :validate_optional_timeline_diff_report}
+
+  field :source_timeline_diff_summary, :map,
+    check:
+      {Orbital.Review.Contracts.TimelineArtifactValidation,
+       :validate_optional_timeline_diff_summary}
+
+  field :source_timeline_integrity_report, :map,
+    check:
+      {Orbital.Review.Contracts.TimelineSourceValidation,
+       :validate_optional_timeline_integrity_report}
+
+  field :source_timeline_dependency_impact_summary, :map,
+    check:
+      {Orbital.Review.Contracts.TimelineArtifactValidation,
+       :validate_optional_timeline_dependency_impact_summary}
+
+  field :source_timeline_lifecycle_state_summary, :map,
+    check:
+      {Orbital.Review.Contracts.TimelineArtifactValidation,
+       :validate_optional_timeline_lifecycle_state_summary}
+
+  field :source_timeline_activity_precondition_summaries, :list,
+    check:
+      {Orbital.Review.Contracts.TimelineSourceValidation,
+       :validate_optional_timeline_activity_precondition_summaries}
+
+  field :source_timeline_activity_lifecycle_states, :list,
+    check:
+      {Orbital.Review.Contracts.TimelineSourceValidation,
+       :validate_optional_timeline_activity_lifecycle_states}
+
+  field :source_timeline_activity_states, :list,
+    check:
+      {Orbital.Review.Contracts.TimelineSourceValidation,
+       :validate_optional_timeline_activity_states}
+
+  field :source_timeline_preservation_statuses, :list,
+    check:
+      {Orbital.Review.Contracts.TimelineSourceValidation,
+       :validate_optional_timeline_preservation_statuses}
+
+  field :source_timeline_publication_summaries, :list,
+    check:
+      {Orbital.Review.Contracts.TimelineSourceValidation,
+       :validate_optional_timeline_publication_summaries}
+
+  field :source_timeline_preservation_report, :map,
+    check:
+      {Orbital.Review.Contracts.TimelineSourceValidation,
+       :validate_optional_timeline_preservation_report}
+
+  field :source_timeline_transition_application_report, :map,
+    check:
+      {Orbital.Timeline.TransitionApplicationChecks,
+       :validate_optional_timeline_transition_application_report}
+
+  field :source_timeline_transition_application_summary, :map,
+    check:
+      {Orbital.Timeline.TransitionApplicationChecks,
+       :validate_optional_timeline_transition_application_summary_source}
+
+  field :source_operational_timeline_report, :map,
+    check:
+      {Orbital.Timeline.Contracts.OperationalTimelineValidation,
+       :validate_optional_report_at_path}
+
+  field :source_command_window_report, :map,
+    check: {Orbital.Review.Contracts.CommandWindowValidation, :validate_optional_report_at_path}
+
+  field :source_maneuver_review_report, :map,
+    check:
+      {Orbital.Campaign.Contracts.DecisionSupportValidation,
+       :validate_optional_maneuver_review_artifact}
+
+  field :source_schema_validation_report, :map,
+    check:
+      {Orbital.Replanning.Contracts.SchemaOperationsValidation,
+       :validate_optional_schema_validation_report}
+
+  field :source_schema_validation_batch_report, :map,
+    check:
+      {Orbital.Replanning.Contracts.SchemaOperationsValidation,
+       :validate_optional_schema_validation_batch_report}
+
+  field :source_model_acceptance_report, :map,
+    check:
+      {Orbital.CampaignEvidence.Contracts.ValidationArtifactValidation,
+       :validate_optional_model_acceptance_report}
+
+  field :source_validation_safety_case_summary, :map,
+    check:
+      {Orbital.CampaignEvidence.Contracts.ValidationArtifactValidation,
+       :validate_optional_safety_case_summary}
+
+  field :source_provider_counteroffer_report, :map,
+    check: {Orbital.Review.Contracts.ProviderCounterofferValidation, :validate_optional_report}
+
+  field :source_provider_counteroffer_review_summary, :map,
+    check:
+      {Orbital.Review.Contracts.ProviderCounterofferValidation, :validate_optional_review_summary}
+
+  field :source_provider_counteroffer_plan_impact_summary, :map,
+    check:
+      {Orbital.Review.Contracts.ProviderCounterofferValidation,
+       :validate_optional_plan_impact_summary}
+
+  field :source_provider_counteroffer_import_readiness_summary, :map,
+    check:
+      {Orbital.Review.Contracts.ProviderCounterofferValidation,
+       :validate_optional_import_readiness_summary}
+
+  field :source_station_calendar_provider, :map,
+    check:
+      {Orbital.Contacts.GroundNetwork.StationCalendar.Checks,
+       :validate_optional_calendar_provider}
+
+  field :source_station_calendar_report, :map,
+    check:
+      {Orbital.Contacts.GroundNetwork.StationCalendar.Checks, :validate_optional_calendar_report}
+
+  field :source_station_calendar_precedence_summary, :map,
+    check:
+      {Orbital.Contacts.GroundNetwork.StationCalendar.Checks,
+       :validate_optional_calendar_precedence_summary}
+
   field :source_contact_filter_report, contract("contact_filter_report.v2")
   field :source_resource_filter_report, contract("resource_filter_report.v2")
   field :source_resource_filter_summary, contract("resource_filter_summary.v2")
   field :source_resource_projection_report, contract("resource_projection_report.v2")
   field :source_resource_projection_flow_summary, contract("resource_projection_flow_summary.v2")
-  field :source_timeline_feedback_report, :map
+
+  field :source_timeline_feedback_report, :map,
+    check: {Orbital.Replanning.TimelineFeedback.ReportSpec.Checks, :validate_optional}
+
   field :objective_tradeoff_report, :map
   field :constraint_report, :map
   field :contact_allocation_report, :map
   field :score_term_report, :map
   field :link_capacity_report, :map
-  field :source_candidate_rejection_report, :map
+
+  field :source_candidate_rejection_report, :map,
+    check:
+      {Orbital.Campaign.CandidateRefresh.CandidateRejectionReportSpec.Checks,
+       :validate_optional_report}
 
   # Cross-field and replay checks the declarations cannot express. Embedded artifacts validate
   # through their own contracts, so the checks tolerate invalid ones.
