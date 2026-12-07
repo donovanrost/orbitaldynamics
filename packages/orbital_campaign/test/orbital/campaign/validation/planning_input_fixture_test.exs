@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.PlanningInputFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.PlanningInputFixtures,
+  import Orbital.Campaign.Validation.PlanningInputFixtures,
     only: [
       campaign_request_lint_fixture: 0,
       campaign_request_lint_fixture_observations: 0,

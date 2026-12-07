@@ -5,7 +5,7 @@ defmodule Orbital.Replanning.Validation.CandidateRefreshReadinessReplayFixtureTe
 
   alias Orbital.Review.{HandoffManifest, OperatorReview}
 
-  import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
+  import Orbital.Replanning.Validation.CandidateRefreshReadinessReplayFixtures,
     only: [
       candidate_refresh_candidate_scoped_quality_gate_nonmatching_challenge_fixture: 0,
       candidate_refresh_candidate_scoped_quality_gate_selection_challenge_fixture: 0,

@@ -1,7 +1,7 @@
 defmodule Orbital.Artifact.CapabilityCatalogSpec do
   @moduledoc """
   Contract of `capability_catalog.v1`, the public capability catalogue produced by
-  `OrbitalDynamics.capability_catalog_artifact/0`.
+  the top package's `capability_catalog_artifact/0`.
 
   The semantic checks tie the advertised schema section to the contracts the artifact
   catalogues actually register.

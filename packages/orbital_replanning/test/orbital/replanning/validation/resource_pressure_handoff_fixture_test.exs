@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Validation.ResourcePressureHandoffFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ResourcePressureHandoffFixtures,
+  import Orbital.Replanning.Validation.ResourcePressureHandoffFixtures,
     only: [
       scheduler_handoff_resource_pressure_fixture: 0,
       scheduler_handoff_resource_pressure_fixture_observations: 0,
@@ -13,7 +13,7 @@ defmodule Orbital.Replanning.Validation.ResourcePressureHandoffFixtureTest do
       quality_gate_resource_pressure_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
+  import Orbital.Replanning.Validation.CandidateRefreshReadinessReplayFixtures,
     only: [
       operational_readiness_resource_pressure_fixture: 0,
       quality_gate_resource_pressure_fixture: 0

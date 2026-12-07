@@ -3,7 +3,7 @@ defmodule Orbital.Contacts.Validation.ProviderCapacityPackFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ProviderCapacityPackFixtures,
+  import Orbital.Contacts.Validation.ProviderCapacityPackFixtures,
     only: [
       contact_allocation_provider_reservation_request_summary_fixture_observations: 0,
       contact_allocation_provider_reservation_request_summary_fixture: 0,

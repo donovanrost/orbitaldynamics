@@ -1016,3 +1016,17 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 ## DEC-P5g-4: slow equivalence snapshots get a 2 h module timeout
 - Node: P5g
 - `campaign_equivalence_test` `@moduletag timeout` raised from 30 min to 2 h (the strategy snapshot takes ~30-35 min). The two snapshots remain `slow`-tagged (excluded by default).
+
+## DEC-P5h-1: schema_* report specs go to orbital_assurance, `capability_catalog.v1` to orbital_artifact, identity scopes to orbital_campaign
+- Node: P5h
+- `schema_validation_report.v1`, `schema_validation_batch_report.v1`, `schema_migration_report.v1` (+ the report builders `SchemaReport`, `SchemaMigrationReport`) are `Orbital.Assurance.Validation.Schema*`, registered in `Orbital.Assurance.ArtifactCatalog`: assurance is the lowest package that has both the artifact engine and the `ModelValidation` vocabulary the specs enumerate. `capability_catalog.v1` (`Orbital.Artifact.CapabilityCatalogSpec`, new `Orbital.Artifact.ArtifactCatalog`) only reads the registry, so it sits with the registry. `OrbitalDynamics.SpecCatalog` is deleted; the top package registers no catalogue. `OrbitalDynamics.Schema`/`Validation` keep their functions and delegate.
+- `IdentityScopes` is ordered data (the published order interleaves four owners' scopes: candidate_refresh, accepted_planning_state, contact_contention x2/relay, timeline_publication), so it could not become registry-collected without changing every exported schema. It is now `Orbital.Campaign.IdentityScopes`, the lowest package whose closure holds all four owners; `Schema.identity_policy/0` calls it. Consequence: tests that compare derived JSON Schema with `schemas/` still need the top `Schema` (the generic `JsonExport.json_schema/2` has no scopes) and stay.
+- Follow-up: a `generated_id_scopes/0` catalogue callback plus an explicit order key would let the artifact package own the policy.
+
+## DEC-P5h-2: test-support modules in lower packages are `Orbital.<Pkg>.Validation.*`, files under `test/support/orbital/<pkg>/validation/`
+- Node: P5h
+- 46 modules renamed by `mix orbital.rename --map refactor/renames/p5h_test_support.exs` (the tool left the files in place; `refactor/scripts/P5h/move_support_paths.py` moved them to the path their name implies). Remaining `OrbitalDynamics.` text in lower packages: two test modules named after the `orbital_dynamics.campaign.*` mix tasks, one negative-fixture string, three recorded JSON fixtures, all content that must not change.
+
+## DEC-P5h-3: `scheduler_handoff_manifest.v2` is owned by orbital_review; rows are checked through a `RowCheck` extension point
+- Node: P5h
+- The spec, its manifest-level checks/contracts and `rows.schema.json` moved to `Orbital.Review.HandoffManifest.ManifestSpec*`, registered by the new `Orbital.Review.ArtifactCatalog`, so orbital_cadence (depends on review) validates and dry-runs manifests with no higher package loaded. The only upward part was the per-row content checks (`SchedulerHandoffRowContracts`, which need campaign/replanning contracts): they are contributed through `Orbital.Review.HandoffManifest.RowCheck` modules listed under the `:handoff_row_checks` application key (same pattern as `:artifact_catalogs`); `Orbital.Replanning.HandoffManifest.RowChecks` registers them, in the old order (authority boundary first, then the three row-contract groups). With replanning loaded behaviour is unchanged; with review alone a row is checked for authority boundary and declared shape only.

@@ -5,7 +5,7 @@ defmodule Orbital.Replanning.Validation.QualityGateFixtureTest do
 
   alias Orbital.Review.{HandoffManifest, OperatorReview}
 
-  import OrbitalDynamics.Validation.QualityGateFixtures,
+  import Orbital.Replanning.Validation.QualityGateFixtures,
     only: [
       operational_quality_gate_import_readiness_summary_fixture: 0,
       operational_quality_gate_import_readiness_summary_fixture_observations: 0,

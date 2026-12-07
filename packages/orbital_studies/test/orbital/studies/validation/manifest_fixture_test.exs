@@ -3,7 +3,7 @@ defmodule Orbital.Studies.Validation.ManifestFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ManifestFixtures,
+  import Orbital.Studies.Validation.ManifestFixtures,
     only: [
       manifest_field_reference_fixture: 0,
       manifest_field_reference_fixture_observations: 0,

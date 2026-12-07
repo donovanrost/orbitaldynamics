@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.StateManeuverFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.StateManeuverFixtures,
+  import Orbital.Campaign.Validation.StateManeuverFixtures,
     only: [
       spacecraft_state_estimate_fixture_observations: 0,
       spacecraft_state_estimate_fixture: 0,

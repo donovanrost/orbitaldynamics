@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.CoreRunReportFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CoreRunReportFixtures,
+  import Orbital.Campaign.Validation.CoreRunReportFixtures,
     only: [
       candidate_diff_report_fixture: 0,
       candidate_diff_report_fixture_observations: 0,

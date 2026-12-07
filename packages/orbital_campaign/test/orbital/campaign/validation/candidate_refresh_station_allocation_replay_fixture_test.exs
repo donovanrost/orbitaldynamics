@@ -5,7 +5,7 @@ defmodule Orbital.Campaign.Validation.CandidateRefreshStationAllocationReplayFix
 
   alias Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidenceAuthority
 
-  import OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshStationAllocationReplayFixtures,
     only: [
       candidate_refresh_contact_allocation_contradiction_fixture: 0,
       candidate_refresh_contact_allocation_contradiction_fixture_observations: 0,

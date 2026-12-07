@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.CandidateRefreshFreshnessBudgetReplayFixtu
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshFreshnessBudgetReplayFixtures,
     only: [
       candidate_refresh_freshness_fixture: 0,
       candidate_refresh_freshness_fixture_observations: 0,

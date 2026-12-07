@@ -5,7 +5,7 @@ defmodule Orbital.Campaign.Validation.CandidateRefreshTimelineReplayFixtureTest 
 
   alias Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidenceAuthority
 
-  import OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshTimelineReplayFixtures,
     only: [
       candidate_refresh_timeline_activity_lifecycle_fixture: 0,
       candidate_refresh_timeline_activity_lifecycle_fixture_observations: 0,

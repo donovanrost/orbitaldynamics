@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Validation.ObjectiveScoringFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ObjectiveScoringFixtures,
+  import Orbital.Replanning.Validation.ObjectiveScoringFixtures,
     only: [
       objective_satisfaction_report_fixture_observations: 0,
       objective_satisfaction_report_fixture: 0,

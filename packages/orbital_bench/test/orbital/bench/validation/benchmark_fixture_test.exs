@@ -3,7 +3,7 @@ defmodule Orbital.Bench.Validation.BenchmarkFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.BenchmarkFixtures,
+  import Orbital.Bench.Validation.BenchmarkFixtures,
     only: [
       distributed_chunk_benchmark_fixture: 0,
       distributed_chunk_benchmark_fixture_observations: 0,

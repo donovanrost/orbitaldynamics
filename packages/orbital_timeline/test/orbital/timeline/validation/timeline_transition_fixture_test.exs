@@ -3,7 +3,7 @@ defmodule Orbital.Timeline.Validation.TimelineTransitionFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.TimelineTransitionFixtures,
+  import Orbital.Timeline.Validation.TimelineTransitionFixtures,
     only: [
       timeline_transition_application_summary_fixture_observations: 0,
       timeline_transition_application_summary_fixture: 0,

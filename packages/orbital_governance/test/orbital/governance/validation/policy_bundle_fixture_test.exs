@@ -3,7 +3,7 @@ defmodule Orbital.Governance.Validation.PolicyBundleFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.PolicyBundleFixtures,
+  import Orbital.Governance.Validation.PolicyBundleFixtures,
     only: [
       policy_bundle_fixture_observations: 0,
       policy_bundle_fixture: 0,

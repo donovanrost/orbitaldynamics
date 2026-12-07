@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Validation.ActivityArtifactFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ActivityArtifactFixtures,
+  import Orbital.Replanning.Validation.ActivityArtifactFixtures,
     only: [
       planned_activity_fixture_observations: 0,
       planned_activity_fixture: 0,
