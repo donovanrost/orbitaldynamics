@@ -18,8 +18,8 @@ defmodule Orbital.CampaignEvidence.ObjectiveSatisfactionPressureBranches do
     ObjectivePressure.ScoreTermIdentifiers
   }
 
-  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
-  alias Orbital.CampaignEvidence.TargetObservationObjectiveType
+  alias Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType
+  alias Orbital.CampaignEvidence.Common.TargetObservationObjectiveType
   require CollectionLatencyObjectiveType
   require TargetObservationObjectiveType
 

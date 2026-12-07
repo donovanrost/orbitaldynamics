@@ -6,7 +6,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ObservationObjectives do
 
   alias Orbital.Campaign.CandidateRefresh.ObjectiveMatching
   alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
-  alias Orbital.CampaignEvidence.TargetObservationObjectiveType
+  alias Orbital.CampaignEvidence.Common.TargetObservationObjectiveType
 
   def context(
         refresh,

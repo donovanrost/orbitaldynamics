@@ -7,7 +7,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CollectionLatencyObjectives do
   alias Orbital.Campaign.CandidateRefresh.ObservationObjectives
   alias Orbital.Campaign.CandidateRefresh.ObjectiveMatching
   alias Orbital.CampaignEvidence.Common.SourceReport.EncodedValue
-  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
+  alias Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType
 
   def objectives(refresh, refresh_objectives) do
     refresh

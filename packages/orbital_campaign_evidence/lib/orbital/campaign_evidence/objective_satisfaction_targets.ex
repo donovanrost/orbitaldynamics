@@ -8,7 +8,7 @@ defmodule Orbital.CampaignEvidence.ObjectiveSatisfactionTargets do
   alias Orbital.CampaignEvidence.ObjectiveTargetIdentifiers
   alias Orbital.CampaignEvidence.ScalarValues
   alias Orbital.CampaignEvidence.ScoreTermValues
-  alias Orbital.CampaignEvidence.TargetObservationObjectiveType
+  alias Orbital.CampaignEvidence.Common.TargetObservationObjectiveType
 
   @selected_target_fields [
     "selected_targets",

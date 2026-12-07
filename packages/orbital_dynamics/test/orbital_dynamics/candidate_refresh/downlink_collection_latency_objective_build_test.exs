@@ -2,7 +2,7 @@ defmodule OrbitalDynamics.CandidateRefresh.DownlinkCollectionLatencyObjectiveBui
   use ExUnit.Case, async: true
 
   alias Orbital.Campaign.CandidateRefresh
-  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
+  alias Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema

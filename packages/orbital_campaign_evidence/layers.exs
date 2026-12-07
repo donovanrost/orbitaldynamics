@@ -7,12 +7,8 @@
   {:common,
    [
      paths: [
-       "orbital/campaign_evidence/availability_reasons",
-       "orbital/campaign_evidence/collection_latency_objective_type",
        "orbital/campaign_evidence/common",
-       "orbital/campaign_evidence/feedback",
-       "orbital/campaign_evidence/review_services",
-       "orbital/campaign_evidence/target_observation_objective_type"
+       "orbital/campaign_evidence/feedback"
      ]
    ]},
   # Families, source reports, pressure branches and the rest of the producers.

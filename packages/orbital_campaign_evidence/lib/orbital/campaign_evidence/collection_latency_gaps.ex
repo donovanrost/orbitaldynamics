@@ -16,7 +16,7 @@ defmodule Orbital.CampaignEvidence.CollectionLatencyGaps do
   alias Orbital.CampaignEvidence.RealizedDownlinkEvents
   alias Orbital.CampaignEvidence.RealizedDownlinkDemandFeedback
   alias Orbital.CampaignEvidence.TargetObjectiveRealizedObservations
-  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
+  alias Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType
 
   def gaps(objective, activities, mission_state, prior_plan) do
     max_latency_s = CollectionLatencyObjectives.limit_s(objective)

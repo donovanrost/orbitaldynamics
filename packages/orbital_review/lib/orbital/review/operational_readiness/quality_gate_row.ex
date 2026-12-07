@@ -2,7 +2,7 @@ defmodule Orbital.Review.OperationalReadiness.QualityGateRow do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.CampaignEvidence.AvailabilityReasons
+  alias Orbital.CampaignEvidence.Common.AvailabilityReasons
 
   alias Orbital.Review.OperationalReadiness.AdapterBoundaryGate
   alias Orbital.Review.OperationalReadiness.HandoffGate

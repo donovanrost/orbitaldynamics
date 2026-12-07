@@ -1,4 +1,4 @@
-defmodule Orbital.CampaignEvidence.TargetObservationObjectiveType do
+defmodule Orbital.CampaignEvidence.Common.TargetObservationObjectiveType do
   @moduledoc false
 
   @aliases ["target_observation", "target_commitment"]

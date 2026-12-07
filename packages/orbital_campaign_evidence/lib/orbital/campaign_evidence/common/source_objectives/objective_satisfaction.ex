@@ -4,8 +4,8 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveSatisfaction
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.Common.TokenEncoding
-  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
-  alias Orbital.CampaignEvidence.TargetObservationObjectiveType
+  alias Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType
+  alias Orbital.CampaignEvidence.Common.TargetObservationObjectiveType
   require TargetObservationObjectiveType
 
   @boolean_true_tokens ~w(true 1)

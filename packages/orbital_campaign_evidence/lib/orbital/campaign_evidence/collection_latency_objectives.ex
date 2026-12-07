@@ -3,7 +3,7 @@ defmodule Orbital.CampaignEvidence.CollectionLatencyObjectives do
 
   alias Orbital.CampaignEvidence.ScalarValues
 
-  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
+  alias Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType
 
   @latency_limit_fields [
     "max_latency_s",

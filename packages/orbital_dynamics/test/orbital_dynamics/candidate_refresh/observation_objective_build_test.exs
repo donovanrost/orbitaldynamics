@@ -5,7 +5,7 @@ defmodule OrbitalDynamics.CandidateRefresh.ObservationObjectiveBuildTest do
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
   alias OrbitalDynamics.Schema
-  alias Orbital.CampaignEvidence.TargetObservationObjectiveType
+  alias Orbital.CampaignEvidence.Common.TargetObservationObjectiveType
 
   test "applies target observation objectives to refreshed observation candidates" do
     artifact =

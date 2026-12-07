@@ -1,4 +1,4 @@
-defmodule Orbital.CampaignEvidence.CollectionLatencyObjectiveType do
+defmodule Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType do
   @moduledoc false
 
   @aliases [

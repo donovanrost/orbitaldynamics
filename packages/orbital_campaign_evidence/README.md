@@ -7,7 +7,7 @@ The campaign evidence stages: the family-specific builders (activity, branch, ca
 ## Main modules
 
 - `Orbital.CampaignEvidence.*`: family modules (activity identity, branch event application, candidate refresh normalisation, ...)
-- `Orbital.CampaignEvidence.ReviewServices`: the seam that resolves the registered review services
+- `Orbital.CampaignEvidence.Common.ReviewServices`: the seam that resolves the registered review services
 
 ## Workspace dependencies
 

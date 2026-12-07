@@ -1,4 +1,4 @@
-defmodule Orbital.CampaignEvidence.AvailabilityReasons do
+defmodule Orbital.CampaignEvidence.Common.AvailabilityReasons do
   @moduledoc """
   Reasons a contact or activity was suppressed because a resource was unavailable.
 

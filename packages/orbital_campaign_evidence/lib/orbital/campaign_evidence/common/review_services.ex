@@ -1,4 +1,4 @@
-defmodule Orbital.CampaignEvidence.ReviewServices do
+defmodule Orbital.CampaignEvidence.Common.ReviewServices do
   @moduledoc """
   The two review builders campaign evidence needs but does not own.
 
