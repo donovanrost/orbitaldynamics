@@ -5,7 +5,9 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     only: [
       operator_review_trust_boundary: 1,
       put_if_present: 3,
-      put_operator_review_row_fallback: 4
+      put_operator_review_row_fallback: 4,
+      put_feedback_weight_fields: 2,
+      put_observation_quality_feedback_fields: 2
     ]
 
   alias Orbital.Lineage.Branch
@@ -20,7 +22,6 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     ReplanningEvidence.ManeuverReviewExecutionUncertainty,
     ReplanningEvidence.ManeuverReviewFeedbackRows,
     ReplanningEvidence.ManeuverReviewOperationalFeedback,
-    ReplanningEvidence.ObservationQualityValues,
     ReplanningEvidence.OperatorReviewFeedbackRows,
     CampaignEvidence.ProviderResultValues,
     ReplanningEvidence.RealizedActivitySuccessValues,
@@ -314,37 +315,5 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
     |> Branch.fragment()
-  end
-
-  defp put_feedback_weight_fields(event, source) do
-    [
-      "feedback_weight",
-      "feedback_weight_source",
-      "feedback_sample_weight",
-      "feedback_sample_weight_source",
-      "sample_weight",
-      "sample_weight_source",
-      "confidence_weight",
-      "confidence_weight_source"
-    ]
-    |> Enum.reduce(event, fn field, acc -> put_if_present(acc, field, source[field]) end)
-  end
-
-  defp put_observation_quality_feedback_fields(event, source) do
-    event
-    |> put_if_present("image_quality_score", ObservationQualityValues.image_quality_score(source))
-    |> put_if_present(
-      "image_quality_status",
-      ObservationQualityValues.image_quality_status(source)
-    )
-    |> put_if_present(
-      "image_quality_source",
-      ObservationQualityValues.image_quality_source(source)
-    )
-    |> put_if_present(
-      "cloud_cover_fraction",
-      ObservationQualityValues.cloud_cover_fraction(source)
-    )
-    |> put_if_present("blur_score", ObservationQualityValues.blur_score(source))
   end
 end

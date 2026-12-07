@@ -33,7 +33,7 @@ defmodule Orbital.ReplanningEvidence.DerivedTimelinePressureBranches do
       TimelineSourceReports.prior_plan_timeline_transition_application_reports(prior_plan)
     )
     |> Enum.flat_map(fn {row, source_path, index} ->
-      timeline_diff_pressure_branch(row, source_path, index, policy)
+      TimelineDiffPressureEvents.pressure_branch(row, source_path, index, policy)
     end)
   end
 
@@ -142,7 +142,7 @@ defmodule Orbital.ReplanningEvidence.DerivedTimelinePressureBranches do
       TimelineSourceReports.mission_state_timeline_transition_application_reports(mission_state)
     )
     |> Enum.flat_map(fn {row, source_path, index} ->
-      timeline_diff_pressure_branch(row, source_path, index, policy)
+      TimelineDiffPressureEvents.pressure_branch(row, source_path, index, policy)
     end)
   end
 
@@ -240,14 +240,5 @@ defmodule Orbital.ReplanningEvidence.DerivedTimelinePressureBranches do
         index
       )
     end)
-  end
-
-  defp timeline_diff_pressure_branch(row, source_path, index, policy) do
-    TimelineDiffPressureEvents.pressure_branch(
-      row,
-      source_path,
-      index,
-      policy
-    )
   end
 end

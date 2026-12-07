@@ -2,7 +2,7 @@ defmodule Orbital.ReplanningEvidence.CommandWindowOperationalFeedback do
   @moduledoc false
 
   import Orbital.ReplanningEvidence.PressureSupport,
-    only: [operator_review_trust_boundary: 1, put_if_present: 3]
+    only: [operator_review_trust_boundary: 1, put_feedback_weight_fields: 2]
 
   alias Orbital.Lineage.Branch
 
@@ -125,20 +125,6 @@ defmodule Orbital.ReplanningEvidence.CommandWindowOperationalFeedback do
       existing when existing in [nil, ""] -> Map.put(map, field, value)
       _existing -> map
     end
-  end
-
-  defp put_feedback_weight_fields(event, source) do
-    [
-      "feedback_weight",
-      "feedback_weight_source",
-      "feedback_sample_weight",
-      "feedback_sample_weight_source",
-      "sample_weight",
-      "sample_weight_source",
-      "confidence_weight",
-      "confidence_weight_source"
-    ]
-    |> Enum.reduce(event, fn field, acc -> put_if_present(acc, field, source[field]) end)
   end
 
   def feedback_row?(row) do

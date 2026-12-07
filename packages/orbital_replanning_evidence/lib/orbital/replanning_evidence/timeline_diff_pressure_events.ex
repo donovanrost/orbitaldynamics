@@ -20,7 +20,7 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffPressureEvents do
   alias Orbital.ReplanningEvidence.TimelineDiffRemovedFeedbackEvents, as: Removed
   alias Orbital.ReplanningEvidence.TimelineDiffResourceEvents, as: Resources
 
-  def pressure_branch(row, source_path, index, policy) do
+  def pressure_branch(row, source_path, index, policy \\ %{}) do
     row = normalize_pressure_row(row)
 
     row

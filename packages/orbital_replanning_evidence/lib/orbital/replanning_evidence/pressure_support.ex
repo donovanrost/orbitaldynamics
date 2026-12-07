@@ -12,6 +12,7 @@ defmodule Orbital.ReplanningEvidence.PressureSupport do
   """
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
+  alias Orbital.ReplanningEvidence.ObservationQualityValues
 
   @doc """
   The derived branch of one pressure event: `[]` for `nil`, else a one-event branch whose id and
@@ -83,4 +84,43 @@ defmodule Orbital.ReplanningEvidence.PressureSupport do
     do: factor < threshold
 
   def low_feedback_factor?(_factor, _threshold), do: false
+
+  @feedback_weight_fields [
+    "feedback_weight",
+    "feedback_weight_source",
+    "feedback_sample_weight",
+    "feedback_sample_weight_source",
+    "sample_weight",
+    "sample_weight_source",
+    "confidence_weight",
+    "confidence_weight_source"
+  ]
+
+  @doc "Puts the feedback weight fields `source` carries onto `event`."
+  @spec put_feedback_weight_fields(map(), map()) :: map()
+  def put_feedback_weight_fields(event, source) do
+    Enum.reduce(@feedback_weight_fields, event, fn field, acc ->
+      put_if_present(acc, field, source[field])
+    end)
+  end
+
+  @doc "Puts the observation image-quality fields of `source` onto `event`."
+  @spec put_observation_quality_feedback_fields(map(), map()) :: map()
+  def put_observation_quality_feedback_fields(event, source) do
+    event
+    |> put_if_present("image_quality_score", ObservationQualityValues.image_quality_score(source))
+    |> put_if_present(
+      "image_quality_status",
+      ObservationQualityValues.image_quality_status(source)
+    )
+    |> put_if_present(
+      "image_quality_source",
+      ObservationQualityValues.image_quality_source(source)
+    )
+    |> put_if_present(
+      "cloud_cover_fraction",
+      ObservationQualityValues.cloud_cover_fraction(source)
+    )
+    |> put_if_present("blur_score", ObservationQualityValues.blur_score(source))
+  end
 end
