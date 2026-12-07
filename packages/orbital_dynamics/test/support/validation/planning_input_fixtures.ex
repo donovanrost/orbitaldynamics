@@ -1,4 +1,4 @@
-defmodule Orbital.Campaign.Validation.PlanningInputFixtures do
+defmodule OrbitalDynamics.Validation.PlanningInputFixtures do
   alias Orbital.Evidence
   alias Orbital.Astro.Environment
 

@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       candidate_rejection_report_fixture_observations: 0
     ]
 
-  import Orbital.Campaign.Validation.PlanningInputFixtures,
+  import OrbitalDynamics.Validation.PlanningInputFixtures,
     only: [
       campaign_request_lint_fixture_observations: 0,
       capability_catalog_fixture_observations: 0,

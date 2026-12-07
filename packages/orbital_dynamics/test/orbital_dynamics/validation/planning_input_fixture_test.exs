@@ -1,9 +1,9 @@
-defmodule Orbital.Campaign.Validation.PlanningInputFixtureTest do
+defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Evidence
 
-  import Orbital.Campaign.Validation.PlanningInputFixtures,
+  import OrbitalDynamics.Validation.PlanningInputFixtures,
     only: [
       campaign_request_lint_fixture: 0,
       campaign_request_lint_fixture_observations: 0,
