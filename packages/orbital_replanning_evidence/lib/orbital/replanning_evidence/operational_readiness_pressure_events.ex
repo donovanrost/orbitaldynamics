@@ -1,76 +1,24 @@
 defmodule Orbital.ReplanningEvidence.OperationalReadinessPressureEvents do
   @moduledoc false
 
-  import Orbital.ReplanningEvidence.PressureSupport,
-    only: [operator_review_trust_boundary: 1]
-
-  alias Orbital.ReplanningEvidence.PressureSupport
-
-  alias Orbital.Lineage.Branch
-
-  alias Orbital.Artifact.Encoding
-
   alias Orbital.ReplanningEvidence.Families.OperationalReadiness.SourceReports,
     as: OperationalReadinessSourceReports
 
-  def pressure_branch(row, source_path, index) do
-    row
-    |> pressure_event(source_path)
-    |> PressureSupport.event_branch(
-      {"derived_operational_readiness_pressure_", "Derived operational-readiness review "},
-      source_path,
-      fn -> pressure_identity(row, index) end
-    )
-  end
+  alias Orbital.ReplanningEvidence.PressureEvent
 
-  def pressure_event(row, source_path) do
-    if reviewable?(row) do
-      %{
-        "type" => "operational_readiness_pressure",
-        "report_id" => row["report_id"],
-        "source_artifact_type" => row["source_artifact_type"],
-        "source_artifact_id" => row["source_artifact_id"],
-        "readiness_level" => row["readiness_level"],
-        "import_classification" => row["import_classification"],
-        "operational_readiness_status" => row["operational_readiness_status"],
-        "gate_count" => row["gate_count"],
-        "passed_gate_count" => row["passed_gate_count"],
-        "review_gate_count" => row["review_gate_count"],
-        "analysis_gate_count" => row["analysis_gate_count"],
-        "blocked_gate_count" => row["blocked_gate_count"],
-        "readiness_gate_id" => row["readiness_gate_id"],
-        "readiness_gate_status" => row["readiness_gate_status"],
-        "readiness_gate_classification" => row["readiness_gate_classification"],
-        "readiness_gate_reason" => row["readiness_gate_reason"],
-        "analysis_mode" => row["analysis_mode"],
-        "analysis_mode_source" => row["analysis_mode_source"],
-        "gate_status_counts" => row["gate_status_counts"],
-        "gate_classification_counts" => row["gate_classification_counts"],
-        "passed_gate_ids" => row["passed_gate_ids"],
-        "review_required_gate_ids" => row["review_required_gate_ids"],
-        "analysis_only_gate_ids" => row["analysis_only_gate_ids"],
-        "blocked_gate_ids" => row["blocked_gate_ids"],
-        "non_passed_gate_ids" => row["non_passed_gate_ids"],
-        "evidence" => row["evidence"],
-        "required_operator_action" => row["required_operator_action"],
-        "derivation_reasons" => ["operational_readiness_review"],
-        "feedback_source" => source_path,
-        "feedback_scope" => "operational_readiness",
-        "feedback_key" =>
-          row["readiness_gate_id"] || row["report_id"] || row["source_artifact_id"] ||
-            "operational_readiness",
-        "trust_boundary" => operator_review_trust_boundary(row),
-        "assumptions" => row["assumptions"],
-        "source_operational_readiness_gate" => row["source_operational_readiness_gate"],
-        "source_operational_readiness_report" => row["source_operational_readiness_report"]
-      }
-      |> Map.merge(OperationalReadinessSourceReports.operator_training_context(row))
-      |> Map.merge(OperationalReadinessSourceReports.import_readiness_context(row))
-      |> Map.merge(OperationalReadinessSourceReports.schema_validation_context(row))
-      |> Map.merge(OperationalReadinessSourceReports.resource_availability_context(row))
-      |> Encoding.compact_map()
-    end
-  end
+  @fields ~w(report_id source_artifact_type source_artifact_id readiness_level
+             import_classification operational_readiness_status gate_count passed_gate_count
+             review_gate_count analysis_gate_count blocked_gate_count readiness_gate_id
+             readiness_gate_status readiness_gate_classification readiness_gate_reason
+             analysis_mode analysis_mode_source gate_status_counts gate_classification_counts
+             passed_gate_ids review_required_gate_ids analysis_only_gate_ids blocked_gate_ids
+             non_passed_gate_ids evidence required_operator_action assumptions
+             source_operational_readiness_gate source_operational_readiness_report)
+
+  def pressure_branch(row, source_path, index),
+    do: PressureEvent.branch(spec(), row, source_path, index)
+
+  def pressure_event(row, source_path), do: PressureEvent.event(spec(), row, source_path)
 
   def reviewable?(row) do
     row["required_operator_action"] in [
@@ -83,23 +31,29 @@ defmodule Orbital.ReplanningEvidence.OperationalReadinessPressureEvents do
          row["operational_readiness_status"] in ["review_required", "analysis_only", "blocked"])
   end
 
-  def pressure_branches_from_sources(sources) do
-    PressureSupport.branches_from_sources(
-      sources,
-      &OperationalReadinessSourceReports.pressure_rows/1,
-      &pressure_branch/3
-    )
+  def pressure_branches_from_sources(sources),
+    do: PressureEvent.branches_from_sources(spec(), sources)
+
+  defp spec do
+    %{
+      type: "operational_readiness_pressure",
+      scope: "operational_readiness",
+      reason: "operational_readiness_review",
+      reviewable: &reviewable?/1,
+      fields: @fields,
+      extra: &extra/1,
+      key: ["readiness_gate_id", "report_id", "source_artifact_id"],
+      identity: ["readiness_gate_id", "report_id", "source_artifact_id", "import_classification"],
+      prefixes:
+        {"derived_operational_readiness_pressure_", "Derived operational-readiness review "},
+      rows: &OperationalReadinessSourceReports.pressure_rows/1
+    }
   end
 
-  defp pressure_identity(row, index) do
-    [
-      row["readiness_gate_id"],
-      row["report_id"],
-      row["source_artifact_id"],
-      row["import_classification"],
-      index
-    ]
-    |> Enum.find(&(&1 not in [nil, ""]))
-    |> Branch.fragment()
+  defp extra(row) do
+    OperationalReadinessSourceReports.operator_training_context(row)
+    |> Map.merge(OperationalReadinessSourceReports.import_readiness_context(row))
+    |> Map.merge(OperationalReadinessSourceReports.schema_validation_context(row))
+    |> Map.merge(OperationalReadinessSourceReports.resource_availability_context(row))
   end
 end
