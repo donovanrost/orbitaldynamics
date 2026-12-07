@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.RepairPolicySemantics do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.OperationalFeedback,
+  alias Orbital.ReplanningEvidence.DegradedSpacecraftBranches.OperationalFeedback,
     as: BranchOperationalFeedback
 
   alias Orbital.CampaignEvidence.RepairPolicy

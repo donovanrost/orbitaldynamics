@@ -16,7 +16,7 @@ defmodule Orbital.Review.Families.ContactAllocation.ReviewRows do
   alias Orbital.Lineage.Rows
   alias Orbital.Review.Families.PolicyFields
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation.SummaryReviewRows,
+  alias Orbital.Review.Families.ContactAllocation.SummaryReviewRows,
     as: ContactAllocationSummary
 
   alias Orbital.Review.Families.StationCalendar.OperatorPackage, as: StationCalendar

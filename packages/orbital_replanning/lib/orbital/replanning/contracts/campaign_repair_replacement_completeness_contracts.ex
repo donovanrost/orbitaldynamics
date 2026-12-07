@@ -6,7 +6,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementCompletenessCont
     CampaignEvidence.ActivityTiming,
     Replanning.RepairPolicySemantics,
     Replanning.RepairReplacementIntent,
-    CampaignEvidence.RepairSourceReports
+    ReplanningEvidence.RepairSourceReports
   }
 
   alias Orbital.Replanning.Contracts.CampaignRepairReplacementRankingVersion

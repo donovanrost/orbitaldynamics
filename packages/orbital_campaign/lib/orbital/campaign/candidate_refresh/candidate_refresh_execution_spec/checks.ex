@@ -1,13 +1,13 @@
 defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks do
   @moduledoc false
 
-  alias Orbital.{
-    Campaign.CandidateRefresh.BuildGroundNetwork,
-    Campaign.CandidateRefresh.BuildRefreshId,
-    Campaign.CandidateRefresh.CandidateActivityFields,
-    Campaign.CandidateRefresh.ExecutionPolicy,
-    Campaign.CandidateRefresh.SourceObjectives,
-    CampaignEvidence.CandidateRefresh.SourceWindowLineage
+  alias Orbital.Campaign.{
+    CandidateRefresh.BuildGroundNetwork,
+    CandidateRefresh.BuildRefreshId,
+    CandidateRefresh.CandidateActivityFields,
+    CandidateRefresh.ExecutionPolicy,
+    CandidateRefresh.SourceObjectives,
+    Evidence.CandidateRefresh.SourceWindowLineage
   }
 
   import Orbital.Artifact.PrimitiveValidation,

@@ -17,7 +17,7 @@ defmodule Orbital.Campaign.Contracts.CandidateRefreshReportContracts do
   alias Orbital.Campaign.Contracts.CandidateRefreshTimelineValidationContracts
   alias Orbital.Campaign.Contracts.CandidateRefreshValidationReportContracts
   alias Orbital.Review.Contracts.OperationalReadinessContextContracts
-  alias Orbital.CampaignEvidence.Contracts.ValidationAcceptanceReportContracts
+  alias Orbital.Campaign.Contracts.ValidationAcceptanceReportContracts
 
   import Orbital.Artifact.PrimitiveValidation,
     only: [

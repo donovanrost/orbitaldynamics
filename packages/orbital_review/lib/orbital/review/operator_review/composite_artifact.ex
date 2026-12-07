@@ -47,7 +47,7 @@ defmodule Orbital.Review.OperatorReview.CompositeArtifact do
   alias Orbital.Review.Families.ContactAllocation.ReviewRows,
     as: ContactAllocation
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation.SummaryReviewRows,
+  alias Orbital.Review.Families.ContactAllocation.SummaryReviewRows,
     as: ContactAllocationSummary
 
   alias Orbital.Review.Families.LinkCapacity.ReviewRows, as: LinkCapacity

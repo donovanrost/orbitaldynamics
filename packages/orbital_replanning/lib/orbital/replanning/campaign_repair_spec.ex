@@ -280,7 +280,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
   field :source_validation_records,
         list_of(nested(Orbital.Replanning.CampaignRepairSpec.SourceValidationRecords)),
         check:
-          {Orbital.CampaignEvidence.Contracts.ValidationArtifactValidation,
+          {Orbital.ReplanningEvidence.Contracts.ValidationArtifactValidation,
            :validate_optional_validation_records}
 
   field :source_refreshed_windows, :map,
@@ -492,12 +492,12 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
 
   field :source_model_acceptance_report, :map,
     check:
-      {Orbital.CampaignEvidence.Contracts.ValidationArtifactValidation,
+      {Orbital.ReplanningEvidence.Contracts.ValidationArtifactValidation,
        :validate_optional_model_acceptance_report}
 
   field :source_validation_safety_case_summary, :map,
     check:
-      {Orbital.CampaignEvidence.Contracts.ValidationArtifactValidation,
+      {Orbital.ReplanningEvidence.Contracts.ValidationArtifactValidation,
        :validate_optional_safety_case_summary}
 
   field :source_provider_counteroffer_report, :map,

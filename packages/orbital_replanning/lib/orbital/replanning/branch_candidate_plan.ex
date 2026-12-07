@@ -6,7 +6,7 @@ defmodule Orbital.Replanning.BranchCandidatePlan do
   alias Orbital.{
     CampaignEvidence.ActivityIdentity,
     CampaignEvidence.ActivityTiming,
-    CampaignEvidence.BranchRefreshGroundNetwork,
+    ReplanningEvidence.BranchRefreshGroundNetwork,
     Replanning.CandidateDiffReplacementAddition,
     Campaign.Planner.DownlinkCompletionStaging,
     CampaignEvidence.PriorActivityContext,

@@ -17,12 +17,5 @@
      paths: [
        "orbital"
      ]
-   ]},
-  # Hand-written contract validators; they read producers.
-  {:contracts,
-   [
-     paths: [
-       "orbital/campaign_evidence/contracts"
-     ]
    ]}
 ]

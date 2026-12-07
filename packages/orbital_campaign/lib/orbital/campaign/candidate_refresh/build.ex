@@ -16,19 +16,19 @@ defmodule Orbital.Campaign.CandidateRefresh.Build do
   alias Orbital.Campaign.CandidateRefresh.CandidateActivityContext
   alias Orbital.Campaign.CandidateRefresh.CandidateActivityFields
   alias Orbital.Campaign.CandidateRefresh.CandidateBudget
-  alias Orbital.CampaignEvidence.CandidateRefresh.CandidateDiffReport
+  alias Orbital.Campaign.Evidence.CandidateRefresh.CandidateDiffReport
   alias Orbital.Campaign.CandidateRefresh.ContactGate
   alias Orbital.Campaign.CandidateRefresh.ObjectiveMatching
   alias Orbital.Campaign.CandidateRefresh.RefreshedWindows
   alias Orbital.Campaign.CandidateRefresh.ResourceFiltering
   alias Orbital.Campaign.CandidateRefresh.SourceObjectives
-  alias Orbital.CampaignEvidence.CandidateRefresh.SourceWindowLineage
+  alias Orbital.Campaign.Evidence.CandidateRefresh.SourceWindowLineage
   alias Orbital.Campaign.CandidateRefresh.UnavailableResourceCandidateFilter
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Assembly,
+  alias Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.Assembly,
     as: OperationalFeedbackAssembly
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Provenance,
+  alias Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.Provenance,
     as: OperationalFeedbackProvenance
 
   alias Orbital.Studies.ResultSet

@@ -6,7 +6,7 @@ defmodule Orbital.Replanning.RepairActivityStateTransitions do
   alias Orbital.{
     CampaignEvidence.ActivityIdentity,
     Campaign.Planner.RepairAccumulator,
-    CampaignEvidence.RepairRealizedState
+    ReplanningEvidence.RepairRealizedState
   }
 
   def review_ambiguous(activity, realized_rows, acc) do
