@@ -75,6 +75,7 @@ for s in all_sup:
     u = users[s] - {'STAY'}
     if not u: continue   # used only by staying tests (or unused): stays
     cands = [d for d in pkgs if can_host(d, needs_of(s)) and all(x == d or d in clos[x] for x in u)]
+    if u == {'orbital_bench'}: cands = ['orbital_bench']
     if not cands:
         cands = [d for d in u if len(u) == 1]
     if cands: place[s] = min(cands, key=lambda d: (len(clos[d]), d))
@@ -142,7 +143,7 @@ for rel, d in sorted(res.items()):
                 (pk/dest/'test/fixtures/equivalence').mkdir(parents=True, exist_ok=True)
                 git('mv', str(f), str(pk/dest/'test/fixtures/equivalence'/f.name))
     for q in d['needed']:
-        if q in devonly and dest not in clos[q]: dev_deps.setdefault(dest, set()).add(q)
+        if q != dest and q not in clos[dest] and (q in devonly or dest == 'orbital_bench'): dev_deps.setdefault(dest, set()).add(q)
         # supports a test uses via other placed supports
     for s in d['support']:
         if s in place:

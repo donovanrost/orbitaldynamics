@@ -60,6 +60,7 @@ def can_host(d, needed):
         return False
     return True
 def host(needed):
+    if 'orbital_bench' in needed: return 'orbital_bench'   # dev-only, may depend on any package
     ok = [d for d in pkgs if can_host(d, needed)]
     if not ok: return None
     return min(ok, key=lambda d: (len(clos[d]), d))

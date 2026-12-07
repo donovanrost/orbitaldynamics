@@ -441,7 +441,7 @@
   "why": ""
  },
  "orbital_dynamics/benchmark/study/report_test.exs": {
-  "dest": "orbital_campaign_evidence",
+  "dest": "orbital_bench",
   "fixtures": [
    "studies/leo_dispersion_monte_carlo.json"
   ],
@@ -7266,7 +7266,7 @@
   "why": "top: OrbitalDynamics.Schema"
  },
  "orbital_dynamics/validation/benchmark_fixture_test.exs": {
-  "dest": "orbital_lineage",
+  "dest": "orbital_bench",
   "fixtures": [],
   "needed": [
    "orbital_artifact",
