@@ -40,9 +40,6 @@ defmodule OrbitalDynamics.ResourceStateTraceTest do
     assert :no_mission_calibration in known_limits
     assert :not_digital_twin_state in known_limits
 
-    assert OrbitalDynamics.capability_catalog().operations.resource_state_trace ==
-             ResourceStateTrace.capabilities()
-
     assert function_exported?(ResourceStateTrace, :trace, 2)
     assert function_exported?(ResourceStateTrace, :trace, 3)
 

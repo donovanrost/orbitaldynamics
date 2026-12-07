@@ -35,6 +35,7 @@ defmodule OrbitalStudies.MixProject do
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_events, path: "../orbital_events"},
+      {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_optimization, path: "../orbital_optimization"},
       {:orbital_orbit_data, path: "../orbital_orbit_data"},
@@ -44,6 +45,15 @@ defmodule OrbitalStudies.MixProject do
     ]
   end
 
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(:test),
+    do: [
+      "lib",
+      "test/support",
+      Path.expand("../orbital_governance/test/support", __DIR__),
+      Path.expand("../orbital_link/test/support", __DIR__),
+      Path.expand("../orbital_optimization/test/support", __DIR__),
+      Path.expand("../orbital_resources/test/support", __DIR__)
+    ]
+
   defp elixirc_paths(_env), do: ["lib"]
 end

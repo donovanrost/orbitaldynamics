@@ -1,0 +1,162 @@
+defmodule Orbital.Replanning.Validation.ResourcePressureHandoffFixtureTest do
+  use ExUnit.Case, async: true
+
+  alias Orbital.Evidence
+
+  import OrbitalDynamics.Validation.ResourcePressureHandoffFixtures,
+    only: [
+      scheduler_handoff_resource_pressure_fixture: 0,
+      scheduler_handoff_resource_pressure_fixture_observations: 0,
+      operational_readiness_resource_pressure_fixture_observations: 0,
+      operator_review_resource_pressure_fixture: 0,
+      operator_review_resource_pressure_fixture_observations: 0,
+      quality_gate_resource_pressure_fixture_observations: 0
+    ]
+
+  import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
+    only: [
+      operational_readiness_resource_pressure_fixture: 0,
+      quality_gate_resource_pressure_fixture: 0
+    ]
+
+  test "verifies curated resource pressure handoff reference fixtures" do
+    fixtures = [
+      {
+        "fixture.artifact.quality_gate_report.resource_pressure_v1",
+        "quality_gate_report.v2",
+        quality_gate_resource_pressure_fixture(),
+        quality_gate_resource_pressure_fixture_observations()
+      },
+      {
+        "fixture.artifact.operational_readiness_report.resource_pressure_v1",
+        "operational_readiness_report.v2",
+        operational_readiness_resource_pressure_fixture(),
+        operational_readiness_resource_pressure_fixture_observations()
+      },
+      {
+        "fixture.artifact.operator_review_package.resource_pressure_v1",
+        "operator_review_package.v2",
+        operator_review_resource_pressure_fixture(),
+        operator_review_resource_pressure_fixture_observations()
+      },
+      {
+        "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1",
+        "scheduler_handoff_manifest.v2",
+        scheduler_handoff_resource_pressure_fixture(),
+        scheduler_handoff_resource_pressure_fixture_observations()
+      }
+    ]
+
+    for {fixture_id, contract, artifact, observations} <- fixtures do
+      assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
+      assert fixture["fixture_type"] == "curated_internal_artifact_regression"
+
+      assert {:ok, verification} =
+               Evidence.verify_reference_fixture(fixture_id, observations)
+
+      assert verification["status"] == "pass"
+      assert Enum.all?(verification["checks"], &(&1["status"] == "pass"))
+
+      assert {:ok, _schema_report} =
+               Orbital.Artifact.Catalog.validate(artifact, schema_contract: contract)
+    end
+
+    quality_gate_observations = quality_gate_resource_pressure_fixture_observations()
+
+    assert quality_gate_observations["resource_availability_gate_count"] == 1
+    assert quality_gate_observations["row_derived_resource_availability_pressure_count"] == 2
+
+    assert quality_gate_observations["row_derived_resource_availability_reason_counts"] == %{
+             "antenna_unavailable" => 1,
+             "payload_unavailable" => 1
+           }
+
+    readiness_observations = operational_readiness_resource_pressure_fixture_observations()
+
+    assert readiness_observations["resource_availability_pressure_count"] == 2
+
+    assert readiness_observations["row_derived_resource_availability_reason_keys"] ==
+             "antenna_unavailable|payload_unavailable"
+
+    review_observations = operator_review_resource_pressure_fixture_observations()
+
+    assert review_observations["resource_availability_review_row_count"] == 2
+    assert review_observations["row_derived_resource_availability_pressure_count"] == 4
+
+    import_observations = scheduler_handoff_resource_pressure_fixture_observations()
+
+    assert import_observations["resource_availability_import_row_count"] == 2
+    assert import_observations["row_derived_resource_availability_pressure_count"] == 4
+
+    stale_quality_gate_observations =
+      quality_gate_observations
+      |> Map.put("resource_availability_gate_count", 0)
+
+    assert {:ok, stale_quality_gate_verification} =
+             Evidence.verify_reference_fixture(
+               "fixture.artifact.quality_gate_report.resource_pressure_v1",
+               stale_quality_gate_observations
+             )
+
+    assert stale_quality_gate_verification["status"] == "fail"
+
+    assert Enum.any?(
+             stale_quality_gate_verification["checks"],
+             &(&1["field"] == "resource_availability_gate_count" and &1["status"] == "fail")
+           )
+
+    stale_readiness_observations =
+      readiness_observations
+      |> Map.put("resource_availability_pressure_count", 0)
+
+    assert {:ok, stale_readiness_verification} =
+             Evidence.verify_reference_fixture(
+               "fixture.artifact.operational_readiness_report.resource_pressure_v1",
+               stale_readiness_observations
+             )
+
+    assert stale_readiness_verification["status"] == "fail"
+
+    assert Enum.any?(
+             stale_readiness_verification["checks"],
+             &(&1["field"] == "resource_availability_pressure_count" and
+                 &1["status"] == "fail")
+           )
+
+    stale_review_observations =
+      review_observations
+      |> Map.put("resource_availability_review_row_count", 1)
+
+    assert {:ok, stale_review_verification} =
+             Evidence.verify_reference_fixture(
+               "fixture.artifact.operator_review_package.resource_pressure_v1",
+               stale_review_observations
+             )
+
+    assert stale_review_verification["status"] == "fail"
+
+    assert Enum.any?(
+             stale_review_verification["checks"],
+             &(&1["field"] == "resource_availability_review_row_count" and
+                 &1["status"] == "fail")
+           )
+
+    stale_import_observations =
+      import_observations
+      |> put_in(["row_derived_resource_availability_reason_counts", "antenna_unavailable"], 1)
+
+    assert {:ok, stale_import_verification} =
+             Evidence.verify_reference_fixture(
+               "fixture.artifact.scheduler_handoff_manifest.resource_pressure_v1",
+               stale_import_observations
+             )
+
+    assert stale_import_verification["status"] == "fail"
+
+    assert Enum.any?(
+             stale_import_verification["checks"],
+             &(&1["field"] == "row_derived_resource_availability_reason_counts" and
+                 &1["status"] == "fail")
+           )
+  end
+end

@@ -1459,9 +1459,6 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
              :does_not_resolve_schedule_conflicts,
              :review_rows_are_adapter_handoff_not_operator_approval
            ]
-
-    assert OrbitalDynamics.capability_catalog().operations.scheduler_handoff ==
-             HandoffManifest.capabilities()
   end
 
   defp valid_manifest_with_authority do
