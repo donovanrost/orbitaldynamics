@@ -3,7 +3,7 @@
 Retargets the top package's `Schema` test helpers to the artifact catalogue:
   Schema.validate_artifact(..)                    -> Orbital.Artifact.Catalog.validate(..)
   Schema.identity_policy()["stable_id_pattern"]   -> Orbital.Artifact.StableIdValidation.pattern()
-  Schema.json_schema(name)                        -> Orbital.Artifact.Catalog.json_schema(name)
+  Schema.json_schema(name)                        -> Orbital.Artifact.JsonExport.json_schema(name)
   Schema.contract(name)                           -> Map.fetch(Orbital.Artifact.Catalog.contracts(), name)
 Everything else (bundle, lint_file, validation_report, capabilities, whole-registry
 `contracts()`, compatibility/identity policy) is a top-package job and stays on `Schema`.
@@ -18,12 +18,12 @@ def rewrite(s):
     s = s.replace('OrbitalDynamics.validate_artifact(', 'Orbital.Artifact.Catalog.validate(')
     s = s.replace('OrbitalDynamics.Schema.validate_artifact(', 'Orbital.Artifact.Catalog.validate(')
     s = s.replace('OrbitalDynamics.Schema.identity_policy()["stable_id_pattern"]', 'Orbital.Artifact.StableIdValidation.pattern()')
-    s = re.sub(r'OrbitalDynamics\.Schema\.json_schema\(', 'Orbital.Artifact.Catalog.json_schema(', s)
+    s = re.sub(r'OrbitalDynamics\.Schema\.json_schema\(', 'Orbital.Artifact.JsonExport.json_schema(', s)
     s = re.sub(r'OrbitalDynamics\.Schema\.contract\(' + ARGS + r'\)', r'Map.fetch(Orbital.Artifact.Catalog.contracts(), \1)', s)
     if _has_alias(s):
         s = re.sub(r'(?<![\w.])Schema\.validate_artifact\(', 'Orbital.Artifact.Catalog.validate(', s)
         s = re.sub(r'(?<![\w.])Schema\.identity_policy\(\)\["stable_id_pattern"\]', 'Orbital.Artifact.StableIdValidation.pattern()', s)
-        s = re.sub(r'(?<![\w.])Schema\.json_schema\(', 'Orbital.Artifact.Catalog.json_schema(', s)
+        s = re.sub(r'(?<![\w.])Schema\.json_schema\(', 'Orbital.Artifact.JsonExport.json_schema(', s)
         s = re.sub(r'(?<![\w.])Schema\.contract\(' + ARGS + r'\)', r'Map.fetch(Orbital.Artifact.Catalog.contracts(), \1)', s)
     return s
 def drop_unused_schema_alias(s):

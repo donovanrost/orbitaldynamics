@@ -84,32 +84,6 @@ defmodule Orbital.Artifact.Catalog do
   def fetch(_name), do: :error
 
   @doc """
-  Exports a registered contract as a JSON Schema document (top-level compatibility export), or
-  `:error` for an unknown name. The document carries the generic compatibility and identity
-  policies; a package that publishes more (generated-id scopes, its own id base) builds its own
-  document from `fetch/1` and `Orbital.Artifact.Spec.JsonSchema.document/2`.
-  """
-  @spec json_schema(term(), keyword()) :: {:ok, map()} | :error
-  def json_schema(name, opts \\ []) do
-    with {:ok, _owner, %{"spec_module" => module}} <- fetch(name) do
-      defaults = [
-        json_schema_draft: "https://json-schema.org/draft/2020-12/schema",
-        id_base: "https://orbital-dynamics.local/schemas/",
-        title_prefix: "OrbitalDynamics ",
-        compatibility_policy: Orbital.Artifact.ExportPolicy.compatibility_policy(),
-        identity_policy:
-          Orbital.Artifact.ExportPolicy.identity_policy(
-            Orbital.Artifact.StableIdValidation.pattern(),
-            []
-          )
-      ]
-
-      {:ok,
-       Orbital.Artifact.Spec.JsonSchema.document(module.__spec__(), Keyword.merge(defaults, opts))}
-    end
-  end
-
-  @doc """
   Validates `artifact` against the requested or inferred contract of any
   registered catalogue. Options as `Orbital.Artifact.Contract.run/4`.
   """
