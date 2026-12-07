@@ -98,7 +98,10 @@ fixture_re = re.compile(r'"((?:study_results|studies|schemas)/[^"#{}]*)"')
 def analyze(path):
     s = RW.drop_unused_schema_alias(RW.rewrite(path.read_text()))
     s_nc = re.sub(r'#[^\n]*', '', s)
+    own = re.search(r'defmodule\s+([A-Z][\w.]*)', s_nc)
+    if own: s_nc = s_nc.replace(own.group(1), '_Own')
     s_nc = re.sub(r'defmodule\s+[A-Z][\w.]*', 'defmodule _', s_nc)
+    s_nc = re.sub(r'"[^"\n]*"', '""', s_nc)   # string literals are not module references
     al = {}
     for base, grp, asn in alias_kw.findall(s_nc):
         if grp:

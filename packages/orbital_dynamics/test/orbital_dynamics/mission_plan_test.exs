@@ -34,9 +34,6 @@ defmodule OrbitalDynamics.MissionPlanTest do
     assert :blocked_precondition_types in precondition_row_semantics
     assert :mission_plan_activity_precondition_summary in public_facades
 
-    assert %{planning: %{mission_plan_activity: %{precondition_types: ^precondition_types}}} =
-             OrbitalDynamics.capability_catalog()
-
     summary =
       Orbital.Activity.precondition_summary(
         Orbital.Activity.from_map!(%{

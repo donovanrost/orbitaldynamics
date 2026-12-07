@@ -27,6 +27,6 @@ CAT = ['OrbitalDynamics.capability_catalog']
 for rel in ['activity_test.exs', 'communications/contact_allocation_test.exs', 'communications/downlink_link_budget_test.exs',
             'communications/station_calendar_test.exs', 'force_models/atmospheric_drag_test.exs', 'frame_transform_test.exs',
             'propagators/j2_drag_test.exs', 'resource_projection_test.exs', 'resource_state_trace_test.exs',
-            'cadence_consumer_conformance_test.exs']:
+            'cadence_consumer_conformance_test.exs', 'mission_plan_test.exs']:
     drop(rel, CAT)
 drop('timeline_test.exs', ['assert Code.ensure_loaded?(OrbitalDynamics)'])

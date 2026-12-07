@@ -9,13 +9,12 @@
   "require_file": false,
   "support": [],
   "top": [
-   "OrbitalDynamics",
    "OrbitalDynamics.Schema"
   ],
-  "why": "top: OrbitalDynamics,OrbitalDynamics.Schema"
+  "why": "top: OrbitalDynamics.Schema"
  },
  "mix/tasks/orbital.study.lint_test.exs": {
-  "dest": "STAY",
+  "dest": "orbital_studies",
   "fixtures": [],
   "needed": [
    "orbital_studies"
@@ -23,13 +22,11 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [
-   "OrbitalDynamics"
-  ],
-  "why": "top: OrbitalDynamics"
+  "top": [],
+  "why": ""
  },
  "mix/tasks/orbital_dynamics.campaign.lint_test.exs": {
-  "dest": "STAY",
+  "dest": "orbital_replanning",
   "fixtures": [
    "studies/leo_constellation_campaign_repair_v2.json",
    "studies/leo_constellation_campaign_strategy_v3.json",
@@ -42,13 +39,11 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [
-   "OrbitalDynamics"
-  ],
-  "why": "top: OrbitalDynamics"
+  "top": [],
+  "why": ""
  },
  "mix/tasks/orbital_dynamics.campaign.run_test.exs": {
-  "dest": "STAY",
+  "dest": "orbital_replanning",
   "fixtures": [
    "studies/leo_constellation_campaign_repair_v2.json",
    "studies/leo_constellation_campaign_strategy_v3.json"
@@ -61,10 +56,8 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [
-   "OrbitalDynamics"
-  ],
-  "why": "top: OrbitalDynamics"
+  "top": [],
+  "why": ""
  },
  "mix/tasks/orbital_dynamics.capabilities_test.exs": {
   "dest": "STAY",
@@ -126,12 +119,11 @@
   "require_file": false,
   "support": [],
   "top": [
-   "OrbitalDynamics",
    "OrbitalDynamics.Schema",
    "OrbitalDynamics.Schema.StudyManifest",
    "mix task orbital_dynamics.manifest.reference"
   ],
-  "why": "top: OrbitalDynamics,OrbitalDynamics.Schema,OrbitalDynamics.Schema.StudyManifest"
+  "why": "top: OrbitalDynamics.Schema,OrbitalDynamics.Schema.StudyManifest,mix task orbital_dynamics.manifest.reference"
  },
  "mix/tasks/orbital_dynamics.manifest.schema.export_test.exs": {
   "dest": "STAY",
@@ -145,12 +137,11 @@
   "require_file": false,
   "support": [],
   "top": [
-   "OrbitalDynamics",
    "OrbitalDynamics.Schema",
    "OrbitalDynamics.Schema.StudyManifest",
    "mix task orbital_dynamics.manifest.schema.export"
   ],
-  "why": "top: OrbitalDynamics,OrbitalDynamics.Schema,OrbitalDynamics.Schema.StudyManifest"
+  "why": "top: OrbitalDynamics.Schema,OrbitalDynamics.Schema.StudyManifest,mix task orbital_dynamics.manifest.schema.export"
  },
  "mix/tasks/orbital_dynamics.schema.export_cli_test.exs": {
   "dest": "STAY",
@@ -163,11 +154,10 @@
   "require_file": false,
   "support": [],
   "top": [
-   "OrbitalDynamics",
    "OrbitalDynamics.Schema",
    "mix task orbital_dynamics.schema.export"
   ],
-  "why": "top: OrbitalDynamics,OrbitalDynamics.Schema,mix task orbital_dynamics.schema.export"
+  "why": "top: OrbitalDynamics.Schema,mix task orbital_dynamics.schema.export"
  },
  "mix/tasks/orbital_dynamics.schema.export_maneuver_review_test.exs": {
   "dest": "STAY",
@@ -292,30 +282,13 @@
   "require_file": false,
   "support": [],
   "top": [
-   "OrbitalDynamics",
    "OrbitalDynamics.Schema",
    "OrbitalDynamics.Schema.StudyManifest",
    "contract schema_validation_batch_report.v1",
    "contract schema_validation_report.v1",
    "mix task orbital_dynamics.schema.lint"
   ],
-  "why": "top: OrbitalDynamics,OrbitalDynamics.Schema,OrbitalDynamics.Schema.StudyManifest"
- },
- "orbital_dynamics/activity_test.exs": {
-  "dest": "orbital_replanning",
-  "fixtures": [],
-  "needed": [
-   "orbital_activity",
-   "orbital_campaign",
-   "orbital_foundation",
-   "orbital_replanning",
-   "orbital_timeline"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
+  "why": "top: OrbitalDynamics.Schema,OrbitalDynamics.Schema.StudyManifest,contract schema_validation_batch_report.v1"
  },
  "orbital_dynamics/artifact_spec/c5a_equivalence_test.exs": {
   "dest": "STAY",
@@ -470,10 +443,8 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [
-   "OrbitalDynamics"
-  ],
-  "why": "top: OrbitalDynamics"
+  "top": [],
+  "why": "spans: orbital_artifact,orbital_cadence,orbital_campaign,orbital_contacts,orbital_governance,orbital_optimization,orbital_replanning,orbital_resources,orbital_review,orbital_timeline"
  },
  "orbital_dynamics/campaign_planner/repair_candidate_refresh_source_reports_test.exs": {
   "dest": "STAY",
@@ -794,55 +765,6 @@
   ],
   "why": "top: OrbitalDynamics,contract capability_catalog.v1"
  },
- "orbital_dynamics/communications/contact_allocation_test.exs": {
-  "dest": "orbital_replanning",
-  "fixtures": [],
-  "needed": [
-   "orbital_artifact",
-   "orbital_campaign",
-   "orbital_contacts",
-   "orbital_governance",
-   "orbital_replanning",
-   "orbital_resources",
-   "orbital_review"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
- },
- "orbital_dynamics/communications/downlink_link_budget_test.exs": {
-  "dest": "orbital_contacts",
-  "fixtures": [],
-  "needed": [
-   "orbital_artifact",
-   "orbital_contacts",
-   "orbital_link",
-   "orbital_resources"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
- },
- "orbital_dynamics/communications/station_calendar_test.exs": {
-  "dest": "orbital_replanning",
-  "fixtures": [],
-  "needed": [
-   "orbital_artifact",
-   "orbital_contacts",
-   "orbital_governance",
-   "orbital_replanning",
-   "orbital_review"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
- },
  "orbital_dynamics/distributed_study_runner_test.exs": {
   "dest": "STAY",
   "fixtures": [],
@@ -857,32 +779,6 @@
   "support": [],
   "top": [],
   "why": "spans: orbital_astro,orbital_foundation,orbital_mission_reference,orbital_studies"
- },
- "orbital_dynamics/force_models/atmospheric_drag_test.exs": {
-  "dest": "orbital_astro",
-  "fixtures": [],
-  "needed": [
-   "orbital_astro",
-   "orbital_foundation"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
- },
- "orbital_dynamics/frame_transform_test.exs": {
-  "dest": "orbital_astro",
-  "fixtures": [],
-  "needed": [
-   "orbital_astro",
-   "orbital_foundation"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
  },
  "orbital_dynamics/handoff_manifest_test.exs": {
   "dest": "STAY",
@@ -960,7 +856,7 @@
   "why": "top: contract schema_validation_batch_report.v1,contract schema_validation_report.v1"
  },
  "orbital_dynamics/mission_plan_test.exs": {
-  "dest": "STAY",
+  "dest": "orbital_campaign",
   "fixtures": [],
   "needed": [
    "orbital_activity",
@@ -973,10 +869,8 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [
-   "OrbitalDynamics"
-  ],
-  "why": "top: OrbitalDynamics"
+  "top": [],
+  "why": ""
  },
  "orbital_dynamics/operational_readiness_test.exs": {
   "dest": "STAY",
@@ -1181,35 +1075,6 @@
   ],
   "why": "top: OrbitalDynamics"
  },
- "orbital_dynamics/propagators/j2_drag_test.exs": {
-  "dest": "orbital_astro",
-  "fixtures": [],
-  "needed": [
-   "orbital_astro",
-   "orbital_foundation"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
- },
- "orbital_dynamics/resource_projection_test.exs": {
-  "dest": "orbital_replanning",
-  "fixtures": [],
-  "needed": [
-   "orbital_artifact",
-   "orbital_governance",
-   "orbital_replanning",
-   "orbital_resources",
-   "orbital_review"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
- },
  "orbital_dynamics/resource_state_trace_test.exs": {
   "dest": "STAY",
   "fixtures": [],
@@ -1342,7 +1207,7 @@
   "why": "top: OrbitalDynamics.Validation,contract schema_validation_report.v1"
  },
  "orbital_dynamics/schema/campaign_strategy_produced_surface_contracts_test.exs": {
-  "dest": "STAY",
+  "dest": "orbital_replanning",
   "fixtures": [
    "study_results/leo_constellation_campaign_strategy_v3.json"
   ],
@@ -1360,10 +1225,8 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [
-   "OrbitalDynamics"
-  ],
-  "why": "top: OrbitalDynamics"
+  "top": [],
+  "why": ""
  },
  "orbital_dynamics/schema/candidate_refresh_resource_provenance_contracts_test.exs": {
   "dest": "STAY",
@@ -1719,26 +1582,6 @@
   "support": [],
   "top": [],
   "why": "spans: orbital_artifact,orbital_astro,orbital_campaign,orbital_foundation,orbital_propagators_nx,orbital_studies"
- },
- "orbital_dynamics/timeline_test.exs": {
-  "dest": "orbital_replanning",
-  "fixtures": [
-   "study_results/timeline_dependency_impact_summary_v2.json",
-   "study_results/timeline_diff_summary_v1.json"
-  ],
-  "needed": [
-   "orbital_activity",
-   "orbital_artifact",
-   "orbital_campaign",
-   "orbital_replanning",
-   "orbital_review",
-   "orbital_timeline"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
  },
  "orbital_dynamics/validation/activity_timeline_fixture_coverage_test.exs": {
   "dest": "STAY",
