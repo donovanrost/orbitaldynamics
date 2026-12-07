@@ -141,6 +141,9 @@ for s, d in place.items():
     for u in users[s]:
         tgt = TOP if u == 'STAY' else u
         if tgt != d: extra_paths.setdefault(tgt, set()).add(d)
+for s, d in place.items():
+    for t in sup_refs[s]:
+        if t in place and place[t] != d: extra_paths.setdefault(d, set()).add(place[t])
 used_new = {}
 for rel, d in sorted(res.items()):
     dest = d['dest']
