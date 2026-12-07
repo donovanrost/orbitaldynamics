@@ -1016,3 +1016,12 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 ## DEC-P5g-4: slow equivalence snapshots get a 2 h module timeout
 - Node: P5g
 - `campaign_equivalence_test` `@moduletag timeout` raised from 30 min to 2 h (the strategy snapshot takes ~30-35 min). The two snapshots remain `slow`-tagged (excluded by default).
+
+## DEC-P5i-1: risk-context grid as one table plus a field vocabulary; data-only Risk and Collect families fold into tables, logic families keep their module
+`RiskContext` (34 per-family modules) becomes `Families.RiskContext.Declarations` (+ `.Timeline`) and `RiskContext.Vocabulary`: a field named bare in a declaration resolves to the source the vocabulary gives (names used by two or more families; a differing source stays a `{name, source}` pair). The registry expands before calling the `Orbital.Lineage.Context` engine; order of fields is preserved. Replanning `Risk` (22 of 27) and `Collect` (20 of 46) modules that hold only `declaration/0` become table modules; modules with helper functions (`defp`, attributes, other `def`s) keep their module and are named in the registry, so every family is either wholly in a table or wholly in its module. Equality of the declarations before and after is checked by `refactor/scripts/P5i/check_*.exs` against a snapshot taken before the change.
+
+## DEC-P5i-2: `PressureSupport` for the pressure builders, not a per-family declaration engine
+The `*_pressure_events` builders are mostly bespoke logic (which rows press, event fields, identity); the exact-duplicate parts were the single-event branch wrapper, the sources-to-branches loop and five row helpers. They move to `Orbital.ReplanningEvidence.PressureSupport` (`event_branch/4`, `branches_from_sources/3`, ...); 22 modules converted whole by `refactor/scripts/P5i/dedupe_pressure_helpers.py` (exact textual matches only). A full declaration engine for events was not attempted: the events differ per family beyond what a table can say without moving code into data.
+
+## DEC-P5i-3: governance and resources deps removed from orbital_replanning_evidence; lineage and contacts kept
+Governance (`Policy.normalize_approval_policy`, `ManeuverReview.report`) and resources (`ResourceSummary.to_maps`) have no lower wrapper, but both are in the transitive closure (via campaign_evidence and contacts) and `--strict` accepts that. Lineage is the family engine used by 48 files, so it is not a single-use dep and stays.
