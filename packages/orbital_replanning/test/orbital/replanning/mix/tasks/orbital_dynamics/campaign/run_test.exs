@@ -1,11 +1,9 @@
-defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
+defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
   use ExUnit.Case, async: false
 
   @moduletag :integration
 
   import ExUnit.CaptureIO
-
-  alias OrbitalDynamics.Schema
 
   test "runs a checked-in V2 repair request and writes a schema-valid artifact" do
     output_path =
@@ -44,7 +42,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
              "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z"
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "runs a checked-in V3 strategy request and writes a schema-valid artifact" do
@@ -82,7 +80,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
     assert Enum.any?(artifact["branches"], &(&1["branch_id"] == "operator_station_outage"))
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
-             Schema.validate_artifact(artifact)
+             Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "prints a machine-readable JSON summary" do

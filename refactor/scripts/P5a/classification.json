@@ -14,7 +14,7 @@
   "why": "top: OrbitalDynamics.Schema"
  },
  "mix/tasks/orbital.study.lint_test.exs": {
-  "dest": "orbital_studies",
+  "dest": "STAY",
   "fixtures": [],
   "needed": [
    "orbital_studies"
@@ -23,41 +23,7 @@
   "require_file": false,
   "support": [],
   "top": [],
-  "why": ""
- },
- "mix/tasks/orbital_dynamics.campaign.lint_test.exs": {
-  "dest": "orbital_replanning",
-  "fixtures": [
-   "studies/leo_constellation_campaign_repair_v2.json",
-   "studies/leo_constellation_campaign_strategy_v3.json",
-   "study_results/campaign_request_lint_v1.json"
-  ],
-  "needed": [
-   "orbital_campaign",
-   "orbital_replanning"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
- },
- "mix/tasks/orbital_dynamics.campaign.run_test.exs": {
-  "dest": "orbital_replanning",
-  "fixtures": [
-   "studies/leo_constellation_campaign_repair_v2.json",
-   "studies/leo_constellation_campaign_strategy_v3.json"
-  ],
-  "needed": [
-   "orbital_artifact",
-   "orbital_campaign",
-   "orbital_replanning"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
+  "why": "spans: asserts the supported propagator ids, which include orbital_propagators_nx ids (j2_exla_cpu)"
  },
  "mix/tasks/orbital_dynamics.capabilities_test.exs": {
   "dest": "STAY",
@@ -855,23 +821,6 @@
   ],
   "why": "top: contract schema_validation_batch_report.v1,contract schema_validation_report.v1"
  },
- "orbital_dynamics/mission_plan_test.exs": {
-  "dest": "orbital_campaign",
-  "fixtures": [],
-  "needed": [
-   "orbital_activity",
-   "orbital_artifact",
-   "orbital_astro",
-   "orbital_foundation",
-   "orbital_studies",
-   "orbital_timeline"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
- },
  "orbital_dynamics/operational_readiness_test.exs": {
   "dest": "STAY",
   "fixtures": [
@@ -1205,28 +1154,6 @@
    "contract schema_validation_report.v1"
   ],
   "why": "top: OrbitalDynamics.Validation,contract schema_validation_report.v1"
- },
- "orbital_dynamics/schema/campaign_strategy_produced_surface_contracts_test.exs": {
-  "dest": "orbital_replanning",
-  "fixtures": [
-   "study_results/leo_constellation_campaign_strategy_v3.json"
-  ],
-  "needed": [
-   "orbital_artifact",
-   "orbital_campaign",
-   "orbital_contacts",
-   "orbital_governance",
-   "orbital_optimization",
-   "orbital_replanning",
-   "orbital_resources",
-   "orbital_review",
-   "orbital_timeline"
-  ],
-  "other": [],
-  "require_file": false,
-  "support": [],
-  "top": [],
-  "why": ""
  },
  "orbital_dynamics/schema/candidate_refresh_resource_provenance_contracts_test.exs": {
   "dest": "STAY",

@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
+defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
   use ExUnit.Case, async: false
 
   @moduletag :integration

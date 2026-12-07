@@ -167,9 +167,13 @@ for f in sorted((pk/TOP/'test').rglob('*_test.exs')):
     exs_support = bool(re.search(r'Code\.require_file', d['text']))
     res[rel] = dict(needed=sorted(needed), top=sorted(set(top)), support=sorted(d['sup']), fixtures=d['fixtures'],
                     other=d['other'], require_file=exs_support, dest=None, why='')
+# found by running the moved test: needs a package the static scan cannot see
+FORCE_STAY = {'mix/tasks/orbital.study.lint_test.exs': 'spans: asserts the supported propagator ids, which include orbital_propagators_nx ids (j2_exla_cpu)'}
 for rel, d in res.items():
     needed = set(d['needed'])
-    if d['top']:
+    if rel in FORCE_STAY:
+        d['dest'] = 'STAY'; d['why'] = FORCE_STAY[rel]
+    elif d['top']:
         d['dest'] = 'STAY'; d['why'] = 'top: ' + ','.join(d['top'][:3])
     else:
         h = host(needed) if needed else None

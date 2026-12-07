@@ -1,51 +1,39 @@
 {
  "moved": {
+  "orbital_studies": [
+   [
+    "mix/tasks/orbital.study.lint_test.exs",
+    "test/orbital/studies/mix/tasks/orbital/study/lint_test.exs"
+   ]
+  ],
   "orbital_replanning": [
    [
-    "orbital_dynamics/activity_test.exs",
-    "test/orbital/replanning/activity_test.exs"
+    "mix/tasks/orbital_dynamics.campaign.lint_test.exs",
+    "test/orbital/replanning/mix/tasks/orbital_dynamics/campaign/lint_test.exs"
    ],
    [
-    "orbital_dynamics/communications/contact_allocation_test.exs",
-    "test/orbital/replanning/communications/contact_allocation_test.exs"
+    "mix/tasks/orbital_dynamics.campaign.run_test.exs",
+    "test/orbital/replanning/mix/tasks/orbital_dynamics/campaign/run_test.exs"
    ],
    [
-    "orbital_dynamics/communications/station_calendar_test.exs",
-    "test/orbital/replanning/communications/station_calendar_test.exs"
-   ],
-   [
-    "orbital_dynamics/resource_projection_test.exs",
-    "test/orbital/replanning/resource_projection_test.exs"
-   ],
-   [
-    "orbital_dynamics/timeline_test.exs",
-    "test/orbital/replanning/timeline_test.exs"
+    "orbital_dynamics/schema/campaign_strategy_produced_surface_contracts_test.exs",
+    "test/orbital/replanning/schema/campaign_strategy_produced_surface_contracts_test.exs"
    ]
   ],
-  "orbital_contacts": [
+  "orbital_campaign": [
    [
-    "orbital_dynamics/communications/downlink_link_budget_test.exs",
-    "test/orbital/contacts/communications/downlink_link_budget_test.exs"
-   ]
-  ],
-  "orbital_astro": [
-   [
-    "orbital_dynamics/force_models/atmospheric_drag_test.exs",
-    "test/orbital/astro/force_models/atmospheric_drag_test.exs"
-   ],
-   [
-    "orbital_dynamics/frame_transform_test.exs",
-    "test/orbital/astro/frame_transform_test.exs"
-   ],
-   [
-    "orbital_dynamics/propagators/j2_drag_test.exs",
-    "test/orbital/astro/propagators/j2_drag_test.exs"
+    "orbital_dynamics/mission_plan_test.exs",
+    "test/orbital/campaign/mission_plan_test.exs"
    ]
   ]
  },
  "support": {},
  "links": {
+  "orbital_studies": [
+   "schemas"
+  ],
   "orbital_replanning": [
+   "studies",
    "study_results"
   ]
  },

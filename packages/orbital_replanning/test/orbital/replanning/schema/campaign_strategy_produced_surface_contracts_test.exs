@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
+defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceContractsTest do
   use ExUnit.Case, async: true
 
   # Full-artifact mutation matrices belong to the complete regression run.
@@ -7,7 +7,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   alias Orbital.Review.HandoffManifest
   alias Orbital.Replanning.BranchComparisonReport
   alias Orbital.Review.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts
 
   @produced_fields ~w(
@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   end
 
   test "validates the complete checked V3 produced top-level surface", %{strategy: strategy} do
-    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
+    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("campaign_strategy.v4")
     declared_fields = schema["properties"] |> Map.keys() |> MapSet.new()
 
     assert {:ok, inferred_report} = Orbital.Artifact.Catalog.validate(strategy)
@@ -2706,7 +2706,7 @@ defmodule OrbitalDynamics.Schema.CampaignStrategyProducedSurfaceContractsTest do
   end
 
   test "exports direct schemas for every produced-surface report" do
-    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
+    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("campaign_strategy.v4")
     properties = schema["properties"]
 
     assert properties["source_repair_id"]["type"] == ["string", "null"]

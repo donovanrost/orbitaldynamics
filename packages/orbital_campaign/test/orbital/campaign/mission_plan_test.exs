@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.MissionPlanTest do
+defmodule Orbital.Campaign.MissionPlanTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Studies.MissionPlan
@@ -191,7 +191,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "round trips observation objective context through typed activities" do
@@ -245,7 +245,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "round trips station capacity fraction context through typed activities" do
@@ -287,7 +287,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "round trips station calendar identity and status context through typed activities" do
@@ -341,7 +341,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "round trips station calendar directions and source entry through typed activities" do
@@ -400,7 +400,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "round trips station reservation context through typed activities" do
@@ -450,7 +450,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "round trips station calendar overlap evidence through typed activities" do
@@ -560,7 +560,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "round trips station calendar reservation lists through typed activities" do
@@ -620,7 +620,7 @@ defmodule OrbitalDynamics.MissionPlanTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             OrbitalDynamics.Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "rejects malformed collection latency objective context at typed ingress" do
