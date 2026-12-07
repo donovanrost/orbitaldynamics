@@ -36,6 +36,7 @@ defmodule OrbitalCampaign.MixProject do
   defp deps do
     [
       {:orbital_campaign_evidence, path: "../orbital_campaign_evidence"},
+      {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_optimization, path: "../orbital_optimization"},
       {:orbital_review, path: "../orbital_review"},
       {:orbital_studies, path: "../orbital_studies"},
@@ -44,6 +45,18 @@ defmodule OrbitalCampaign.MixProject do
     ]
   end
 
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(:test),
+    do: [
+      "lib",
+      "test/support",
+      Path.expand("../orbital_contacts/test/support", __DIR__),
+      Path.expand("../orbital_governance/test/support", __DIR__),
+      Path.expand("../orbital_link/test/support", __DIR__),
+      Path.expand("../orbital_optimization/test/support", __DIR__),
+      Path.expand("../orbital_resources/test/support", __DIR__),
+      Path.expand("../orbital_studies/test/support", __DIR__),
+      Path.expand("../orbital_timeline/test/support", __DIR__)
+    ]
+
   defp elixirc_paths(_env), do: ["lib"]
 end

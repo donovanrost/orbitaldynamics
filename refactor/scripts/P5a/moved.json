@@ -1,130 +1,16 @@
 {
  "moved": {
-  "orbital_artifact": [
+  "orbital_bench": [
    [
-    "orbital_dynamics/artifact_spec/c5b_schema_test.exs",
-    "test/orbital/artifact/artifact_spec/c5b_schema_test.exs"
-   ]
-  ],
-  "orbital_campaign": [
-   [
-    "orbital_dynamics/artifact_spec/c5c_equivalence_test.exs",
-    "test/orbital/campaign/artifact_spec/c5c_equivalence_test.exs"
+    "orbital_dynamics/benchmark/study/report_test.exs",
+    "test/orbital/bench/benchmark/study/report_test.exs"
    ],
    [
-    "orbital_dynamics/artifact_spec/pilot_equivalence_test.exs",
-    "test/orbital/campaign/artifact_spec/pilot_equivalence_test.exs"
-   ],
-   [
-    "orbital_dynamics/candidate_refresh/downlink_collection_latency_objective_build_test.exs",
-    "test/orbital/campaign/candidate_refresh/downlink_collection_latency_objective_build_test.exs"
-   ],
-   [
-    "orbital_dynamics/candidate_refresh/observation_objective_build_test.exs",
-    "test/orbital/campaign/candidate_refresh/observation_objective_build_test.exs"
-   ],
-   [
-    "orbital_dynamics/candidate_refresh/observation_objective_priority_build_test.exs",
-    "test/orbital/campaign/candidate_refresh/observation_objective_priority_build_test.exs"
-   ],
-   [
-    "orbital_dynamics/schema/campaign_plan_search_contracts_test.exs",
-    "test/orbital/campaign/schema/campaign_plan_search_contracts_test.exs"
-   ],
-   [
-    "orbital_dynamics/schema/candidate_refresh_execution_contracts_test.exs",
-    "test/orbital/campaign/schema/candidate_refresh_execution_contracts_test.exs"
-   ],
-   [
-    "orbital_dynamics/schema/candidate_rejection_contracts_test.exs",
-    "test/orbital/campaign/schema/candidate_rejection_contracts_test.exs"
-   ],
-   [
-    "orbital_dynamics/schema/communications_contracts_test.exs",
-    "test/orbital/campaign/schema/communications_contracts_test.exs"
-   ],
-   [
-    "orbital_dynamics/schema/execution_reproducibility_contracts_test.exs",
-    "test/orbital/campaign/schema/execution_reproducibility_contracts_test.exs"
-   ],
-   [
-    "orbital_dynamics/schema/result_artifact_contracts_test.exs",
-    "test/orbital/campaign/schema/result_artifact_contracts_test.exs"
-   ],
-   [
-    "orbital_dynamics/schema/scheduler_handoff_row_contracts_test.exs",
-    "test/orbital/campaign/schema/scheduler_handoff_row_contracts_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_refresh_base_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_refresh_base_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_refresh_capacity_filter_replay_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_refresh_capacity_filter_replay_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_refresh_contact_replay_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_refresh_contact_replay_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_refresh_filter_rejection_replay_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_refresh_filter_rejection_replay_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_refresh_freshness_budget_replay_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_refresh_freshness_budget_replay_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_refresh_planning_feedback_replay_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_refresh_planning_feedback_replay_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_refresh_station_allocation_replay_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_refresh_station_allocation_replay_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_refresh_timeline_replay_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_refresh_timeline_replay_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/candidate_state_fixture_test.exs",
-    "test/orbital/campaign/validation/candidate_state_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/contact_window_fixture_test.exs",
-    "test/orbital/campaign/validation/contact_window_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/core_run_report_fixture_test.exs",
-    "test/orbital/campaign/validation/core_run_report_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs",
-    "test/orbital/campaign/validation/local_search_optimization_certificate_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/operational_planning_fixture_test.exs",
-    "test/orbital/campaign/validation/operational_planning_fixture_test.exs"
-   ],
-   [
-    "orbital_dynamics/validation/state_maneuver_fixture_test.exs",
-    "test/orbital/campaign/validation/state_maneuver_fixture_test.exs"
+    "orbital_dynamics/validation/benchmark_fixture_test.exs",
+    "test/orbital/bench/validation/benchmark_fixture_test.exs"
    ]
   ],
   "orbital_replanning": [
-   [
-    "orbital_dynamics/artifact_spec/campaign_equivalence_test.exs",
-    "test/orbital/replanning/artifact_spec/campaign_equivalence_test.exs"
-   ],
-   [
-    "orbital_dynamics/artifact_spec/candidate_refresh_equivalence_test.exs",
-    "test/orbital/replanning/artifact_spec/candidate_refresh_equivalence_test.exs"
-   ],
-   [
-    "orbital_dynamics/artifact_spec/operator_review_equivalence_test.exs",
-    "test/orbital/replanning/artifact_spec/operator_review_equivalence_test.exs"
-   ],
    [
     "orbital_dynamics/campaign_planner/file_backed_facade_test.exs",
     "test/orbital/replanning/campaign_planner/file_backed_facade_test.exs"
@@ -1034,10 +920,6 @@
     "test/orbital/replanning/schema/operator_review_contracts_test.exs"
    ],
    [
-    "orbital_dynamics/schema/operator_review_schema_contracts_test.exs",
-    "test/orbital/replanning/schema/operator_review_schema_contracts_test.exs"
-   ],
-   [
     "orbital_dynamics/schema/optimizer_objective_contracts_test.exs",
     "test/orbital/replanning/schema/optimizer_objective_contracts_test.exs"
    ],
@@ -1048,10 +930,6 @@
    [
     "orbital_dynamics/schema/review_import_handoff_contracts_test.exs",
     "test/orbital/replanning/schema/review_import_handoff_contracts_test.exs"
-   ],
-   [
-    "orbital_dynamics/schema/scheduler_handoff_contracts_test.exs",
-    "test/orbital/replanning/schema/scheduler_handoff_contracts_test.exs"
    ],
    [
     "orbital_dynamics/schema/strategy_recommendation_contracts_test.exs",
@@ -1114,14 +992,102 @@
     "test/orbital/replanning/validation/timeline_handoff_fixture_test.exs"
    ]
   ],
-  "orbital_campaign_evidence": [
+  "orbital_campaign": [
    [
-    "orbital_dynamics/benchmark/study/report_test.exs",
-    "test/orbital/campaign_evidence/benchmark/study/report_test.exs"
+    "orbital_dynamics/candidate_refresh/downlink_collection_latency_objective_build_test.exs",
+    "test/orbital/campaign/candidate_refresh/downlink_collection_latency_objective_build_test.exs"
    ],
    [
-    "orbital_dynamics/schema/default_equality_message_contracts_test.exs",
-    "test/orbital/campaign_evidence/schema/default_equality_message_contracts_test.exs"
+    "orbital_dynamics/candidate_refresh/observation_objective_build_test.exs",
+    "test/orbital/campaign/candidate_refresh/observation_objective_build_test.exs"
+   ],
+   [
+    "orbital_dynamics/candidate_refresh/observation_objective_priority_build_test.exs",
+    "test/orbital/campaign/candidate_refresh/observation_objective_priority_build_test.exs"
+   ],
+   [
+    "orbital_dynamics/schema/campaign_plan_search_contracts_test.exs",
+    "test/orbital/campaign/schema/campaign_plan_search_contracts_test.exs"
+   ],
+   [
+    "orbital_dynamics/schema/candidate_refresh_execution_contracts_test.exs",
+    "test/orbital/campaign/schema/candidate_refresh_execution_contracts_test.exs"
+   ],
+   [
+    "orbital_dynamics/schema/candidate_rejection_contracts_test.exs",
+    "test/orbital/campaign/schema/candidate_rejection_contracts_test.exs"
+   ],
+   [
+    "orbital_dynamics/schema/communications_contracts_test.exs",
+    "test/orbital/campaign/schema/communications_contracts_test.exs"
+   ],
+   [
+    "orbital_dynamics/schema/execution_reproducibility_contracts_test.exs",
+    "test/orbital/campaign/schema/execution_reproducibility_contracts_test.exs"
+   ],
+   [
+    "orbital_dynamics/schema/result_artifact_contracts_test.exs",
+    "test/orbital/campaign/schema/result_artifact_contracts_test.exs"
+   ],
+   [
+    "orbital_dynamics/schema/scheduler_handoff_row_contracts_test.exs",
+    "test/orbital/campaign/schema/scheduler_handoff_row_contracts_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_refresh_base_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_refresh_base_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_refresh_capacity_filter_replay_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_refresh_capacity_filter_replay_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_refresh_contact_replay_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_refresh_contact_replay_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_refresh_filter_rejection_replay_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_refresh_filter_rejection_replay_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_refresh_freshness_budget_replay_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_refresh_freshness_budget_replay_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_refresh_planning_feedback_replay_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_refresh_planning_feedback_replay_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_refresh_station_allocation_replay_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_refresh_station_allocation_replay_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_refresh_timeline_replay_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_refresh_timeline_replay_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/candidate_state_fixture_test.exs",
+    "test/orbital/campaign/validation/candidate_state_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/contact_window_fixture_test.exs",
+    "test/orbital/campaign/validation/contact_window_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/core_run_report_fixture_test.exs",
+    "test/orbital/campaign/validation/core_run_report_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/local_search_optimization_certificate_fixture_test.exs",
+    "test/orbital/campaign/validation/local_search_optimization_certificate_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/operational_planning_fixture_test.exs",
+    "test/orbital/campaign/validation/operational_planning_fixture_test.exs"
+   ],
+   [
+    "orbital_dynamics/validation/state_maneuver_fixture_test.exs",
+    "test/orbital/campaign/validation/state_maneuver_fixture_test.exs"
    ]
   ],
   "orbital_astro": [
@@ -1226,6 +1192,12 @@
     "test/orbital/studies/validation/orbital_reference_fixture_test.exs"
    ]
   ],
+  "orbital_campaign_evidence": [
+   [
+    "orbital_dynamics/schema/default_equality_message_contracts_test.exs",
+    "test/orbital/campaign_evidence/schema/default_equality_message_contracts_test.exs"
+   ]
+  ],
   "orbital_governance": [
    [
     "orbital_dynamics/schema/maneuver_contracts_test.exs",
@@ -1287,17 +1259,11 @@
     "orbital_dynamics/validation/resource_summary_fixture_test.exs",
     "test/orbital/resources/validation/resource_summary_fixture_test.exs"
    ]
-  ],
-  "orbital_lineage": [
-   [
-    "orbital_dynamics/validation/benchmark_fixture_test.exs",
-    "test/orbital/lineage/validation/benchmark_fixture_test.exs"
-   ]
   ]
  },
  "support": {
   "test/support/validation/activity_artifact_fixtures.ex": "orbital_replanning",
-  "test/support/validation/benchmark_fixtures.ex": "orbital_lineage",
+  "test/support/validation/benchmark_fixtures.ex": "orbital_bench",
   "test/support/validation/campaign_artifact_fixtures.ex": "orbital_replanning",
   "test/support/validation/candidate_refresh_base_fixtures.ex": "orbital_campaign",
   "test/support/validation/candidate_refresh_capacity_filter_replay_fixtures.ex": "orbital_campaign",
@@ -1331,7 +1297,10 @@
   "test/support/validation/resource_safety_fixtures.ex": "orbital_replanning",
   "test/support/validation/resource_summary_fixtures.ex": "orbital_resources",
   "test/support/validation/runtime_observations.ex": "orbital_studies",
+  "test/support/validation/runtime_observations/authority_context.ex": "orbital_governance",
+  "test/support/validation/runtime_observations/downlink_link_budget.ex": "orbital_link",
   "test/support/validation/runtime_observations/local_search_optimization_certificate.ex": "orbital_optimization",
+  "test/support/validation/runtime_observations/resource_state_trace.ex": "orbital_resources",
   "test/support/validation/state_maneuver_fixtures.ex": "orbital_campaign",
   "test/support/validation/station_reservation_fixtures.ex": "orbital_contacts",
   "test/support/validation/timeline_activity_state_fixtures.ex": "orbital_timeline",
@@ -1341,15 +1310,14 @@
  },
  "links": {
   "orbital_replanning": [
-   "schemas",
    "studies",
    "study_results"
   ],
-  "orbital_lineage": [
+  "orbital_bench": [
+   "studies",
    "study_results"
   ],
   "orbital_campaign": [
-   "schemas",
    "study_results"
   ],
   "orbital_contacts": [
@@ -1367,11 +1335,10 @@
   "orbital_timeline": [
    "study_results"
   ],
-  "orbital_campaign_evidence": [
-   "studies",
+  "orbital_orbit_data": [
    "study_results"
   ],
-  "orbital_orbit_data": [
+  "orbital_campaign_evidence": [
    "study_results"
   ],
   "orbital_dynamics": [
@@ -1380,17 +1347,16 @@
  },
  "extra_paths": {
   "orbital_dynamics": [
+   "orbital_bench",
    "orbital_campaign",
    "orbital_contacts",
    "orbital_governance",
-   "orbital_lineage",
+   "orbital_link",
+   "orbital_optimization",
    "orbital_replanning",
    "orbital_resources",
    "orbital_studies",
    "orbital_timeline"
-  ],
-  "orbital_campaign_evidence": [
-   "orbital_lineage"
   ],
   "orbital_replanning": [
    "orbital_campaign",
@@ -1398,24 +1364,28 @@
   ],
   "orbital_campaign": [
    "orbital_contacts",
+   "orbital_governance",
+   "orbital_link",
    "orbital_optimization",
+   "orbital_resources",
    "orbital_studies",
    "orbital_timeline"
+  ],
+  "orbital_studies": [
+   "orbital_governance",
+   "orbital_link",
+   "orbital_optimization",
+   "orbital_resources"
   ]
  },
  "dev_deps": {
-  "orbital_campaign_evidence": [
-   "orbital_bench",
+  "orbital_bench": [
    "orbital_evidence"
   ],
   "orbital_campaign": [
    "orbital_evidence"
   ],
   "orbital_replanning": [
-   "orbital_evidence"
-  ],
-  "orbital_lineage": [
-   "orbital_bench",
    "orbital_evidence"
   ],
   "orbital_contacts": [

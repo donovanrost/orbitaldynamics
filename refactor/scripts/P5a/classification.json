@@ -342,7 +342,7 @@
   "why": "top: OrbitalDynamics.Schema.MigrationReportSpec,OrbitalDynamics.Schema.ValidationBatchReportSpec,OrbitalDynamics.Schema.ValidationReportSpec"
  },
  "orbital_dynamics/artifact_spec/c5b_schema_test.exs": {
-  "dest": "orbital_artifact",
+  "dest": "STAY",
   "fixtures": [],
   "needed": [
    "orbital_artifact"
@@ -350,11 +350,13 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [],
-  "why": ""
+  "top": [
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
+  ],
+  "why": "top: golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/artifact_spec/c5c_equivalence_test.exs": {
-  "dest": "orbital_campaign",
+  "dest": "STAY",
   "fixtures": [],
   "needed": [
    "orbital_artifact",
@@ -365,11 +367,13 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [],
-  "why": ""
+  "top": [
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
+  ],
+  "why": "top: golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/artifact_spec/campaign_equivalence_test.exs": {
-  "dest": "orbital_replanning",
+  "dest": "STAY",
   "fixtures": [],
   "needed": [
    "orbital_artifact",
@@ -379,11 +383,13 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [],
-  "why": ""
+  "top": [
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
+  ],
+  "why": "top: golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/artifact_spec/candidate_refresh_equivalence_test.exs": {
-  "dest": "orbital_replanning",
+  "dest": "STAY",
   "fixtures": [],
   "needed": [
    "orbital_artifact",
@@ -393,8 +399,10 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [],
-  "why": ""
+  "top": [
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
+  ],
+  "why": "top: golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/artifact_spec/capability_catalog_contract_test.exs": {
   "dest": "STAY",
@@ -413,7 +421,7 @@
   "why": "top: OrbitalDynamics,OrbitalDynamics.CapabilityCatalogSpec,contract capability_catalog.v1"
  },
  "orbital_dynamics/artifact_spec/operator_review_equivalence_test.exs": {
-  "dest": "orbital_replanning",
+  "dest": "STAY",
   "fixtures": [],
   "needed": [
    "orbital_artifact",
@@ -423,11 +431,13 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [],
-  "why": ""
+  "top": [
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
+  ],
+  "why": "top: golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/artifact_spec/pilot_equivalence_test.exs": {
-  "dest": "orbital_campaign",
+  "dest": "STAY",
   "fixtures": [],
   "needed": [
    "orbital_artifact",
@@ -437,8 +447,10 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [],
-  "why": ""
+  "top": [
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
+  ],
+  "why": "top: golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/benchmark/study/report_test.exs": {
   "dest": "orbital_bench",
@@ -1710,9 +1722,10 @@
   ],
   "top": [
    "OrbitalDynamics",
-   "OrbitalDynamics.Schema"
+   "OrbitalDynamics.Schema",
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
   ],
-  "why": "top: OrbitalDynamics,OrbitalDynamics.Schema"
+  "why": "top: OrbitalDynamics,OrbitalDynamics.Schema,golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/optimizer_local_search_output_budget_test.exs": {
   "dest": "orbital_optimization",
@@ -6617,7 +6630,7 @@
   "why": ""
  },
  "orbital_dynamics/schema/operator_review_schema_contracts_test.exs": {
-  "dest": "orbital_replanning",
+  "dest": "STAY",
   "fixtures": [
    "schemas/operator_review_package.v2.schema.json",
    "study_results/operator_review_resource_pressure_v1.json",
@@ -6632,8 +6645,10 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [],
-  "why": ""
+  "top": [
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
+  ],
+  "why": "top: golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/schema/optimizer_objective_contracts_test.exs": {
   "dest": "orbital_replanning",
@@ -6796,7 +6811,7 @@
   "why": ""
  },
  "orbital_dynamics/schema/scheduler_handoff_contracts_test.exs": {
-  "dest": "orbital_replanning",
+  "dest": "STAY",
   "fixtures": [
    "schemas/scheduler_handoff_manifest.v2.schema.json",
    "study_results/command_window_report_v2.json",
@@ -6824,8 +6839,10 @@
   "other": [],
   "require_file": false,
   "support": [],
-  "top": [],
-  "why": ""
+  "top": [
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
+  ],
+  "why": "top: golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/schema/scheduler_handoff_row_contracts_test.exs": {
   "dest": "orbital_campaign",
@@ -7105,9 +7122,10 @@
   "support": [],
   "top": [
    "OrbitalDynamics.Schema",
-   "OrbitalDynamics.Schema.StudyManifest"
+   "OrbitalDynamics.Schema.StudyManifest",
+   "golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
   ],
-  "why": "top: OrbitalDynamics.Schema,OrbitalDynamics.Schema.StudyManifest"
+  "why": "top: OrbitalDynamics.Schema,OrbitalDynamics.Schema.StudyManifest,golden: derived JSON Schema vs checked-in schemas/ (identity policy lives in the top package)"
  },
  "orbital_dynamics/study_checkpoint_test.exs": {
   "dest": "STAY",

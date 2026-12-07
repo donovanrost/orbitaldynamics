@@ -34,6 +34,7 @@ defmodule OrbitalBench.MixProject do
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_contacts, path: "../orbital_contacts"},
+      {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference"},
@@ -48,7 +49,11 @@ defmodule OrbitalBench.MixProject do
 
   # Cross-check tests reuse the reference app's shared plan fixture.
   defp elixirc_paths(:test),
-    do: ["lib", "test/support", Path.expand("../orbital_mission_reference/test/support", __DIR__)]
+    do: [
+      "lib",
+      "test/support",
+      Path.expand("../orbital_mission_reference/test/support", __DIR__)
+    ]
 
   defp elixirc_paths(_env), do: ["lib"]
 end
