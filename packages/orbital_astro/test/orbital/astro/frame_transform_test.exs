@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.FrameTransformTest do
+defmodule Orbital.Astro.FrameTransformTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Astro.Environment.{
@@ -151,7 +151,6 @@ defmodule OrbitalDynamics.FrameTransformTest do
 
     assert @maximum_earth_rotation_rate_magnitude_rad_s >=
              @retained_quarter_rotation_rate_rad_s
-
   end
 
   test "captures one explicit provider policy with coverage and source revision" do

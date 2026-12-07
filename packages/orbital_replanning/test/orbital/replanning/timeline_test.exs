@@ -1,10 +1,10 @@
-defmodule OrbitalDynamics.TimelineTest do
+defmodule Orbital.Replanning.TimelineTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Activity
   alias Orbital.Review.HandoffManifest
   alias Orbital.Review.OperatorReview
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
   alias Orbital.Timeline.Feedback, as: TimelineFeedback
 
@@ -498,7 +498,8 @@ defmodule OrbitalDynamics.TimelineTest do
     assert :no_schedule_mutation in known_limits
     assert :no_command_execution in known_limits
 
-    assert {:ok, schema} = Schema.json_schema("operational_timeline_report.v2")
+    assert {:ok, schema} =
+             Orbital.Artifact.JsonExport.json_schema("operational_timeline_report.v2")
 
     assert get_in(schema, ["properties", "model_limits", "const"]) == Timeline.model_limits()
 
@@ -590,7 +591,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "properties",
              "station_calendar_provider_id",
              "pattern"
-           ]) == Schema.identity_policy()["stable_id_pattern"]
+           ]) == Orbital.Artifact.StableIdValidation.pattern()
 
     assert get_in(schema, [
              "properties",
@@ -599,9 +600,9 @@ defmodule OrbitalDynamics.TimelineTest do
              "properties",
              "station_calendar_provider_entry_id",
              "pattern"
-           ]) == Schema.identity_policy()["stable_id_pattern"]
+           ]) == Orbital.Artifact.StableIdValidation.pattern()
 
-    assert {:ok, diff_schema} = Schema.json_schema("timeline_diff_report.v2")
+    assert {:ok, diff_schema} = Orbital.Artifact.JsonExport.json_schema("timeline_diff_report.v2")
 
     assert get_in(diff_schema, ["properties", "model_limits", "const"]) == Timeline.model_limits()
 
@@ -638,12 +639,13 @@ defmodule OrbitalDynamics.TimelineTest do
            ]) == %{"type" => "boolean"}
 
     assert {:ok, dependency_impact_schema} =
-             Schema.json_schema("timeline_dependency_impact_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("timeline_dependency_impact_summary.v2")
 
     assert get_in(dependency_impact_schema, ["properties", "dependency_impact_status", "enum"]) ==
              dependency_impact_statuses
 
-    assert {:ok, publication_schema} = Schema.json_schema("timeline_publication_summary.v2")
+    assert {:ok, publication_schema} =
+             Orbital.Artifact.JsonExport.json_schema("timeline_publication_summary.v2")
 
     assert get_in(publication_schema, ["properties", "dependency_impact_status", "enum"]) ==
              publication_dependency_impact_statuses
@@ -670,7 +672,7 @@ defmodule OrbitalDynamics.TimelineTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == Schema.identity_policy()["stable_id_pattern"]
+           ]) == Orbital.Artifact.StableIdValidation.pattern()
   end
 
   test "advertised activity-state facade preserves feedback artifact semantics" do
@@ -725,7 +727,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert Orbital.Timeline.Feedback.activity_state(planned, realized) == state
 
     assert {:ok, %{"schema_contract" => "timeline_activity_state.v2"}} =
-             Schema.validate_artifact(state)
+             Orbital.Artifact.Catalog.validate(state)
   end
 
   test "preserves invalid operational timeline activity inputs for review" do
@@ -781,7 +783,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "missing_activity_id:2"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
 
@@ -912,7 +914,8 @@ defmodule OrbitalDynamics.TimelineTest do
         Map.put(context, "contact_success_factor", 1.2)
       end)
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_activity_context_report)
+    assert {:error, validation_report} =
+             Orbital.Artifact.Catalog.validate(invalid_activity_context_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -921,11 +924,12 @@ defmodule OrbitalDynamics.TimelineTest do
            )
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     stale_model_limits = Map.put(report, "model_limits", ["timeline_model_is_read_only"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -936,7 +940,7 @@ defmodule OrbitalDynamics.TimelineTest do
     invalid_allow_overlap =
       put_in(report, ["rows", Access.at(0), "allow_overlap"], "true")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_allow_overlap)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_allow_overlap)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1089,13 +1093,13 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(import["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_reservation_ids =
       put_in(report, ["rows", Access.at(0), "station_calendar_reservation_ids"], ["bad id"])
 
     assert {:error, invalid_reservation_ids_report} =
-             Schema.validate_artifact(invalid_reservation_ids)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_ids)
 
     assert Enum.any?(
              invalid_reservation_ids_report["errors"],
@@ -1108,7 +1112,7 @@ defmodule OrbitalDynamics.TimelineTest do
       ])
 
     assert {:error, invalid_reservation_expirations_report} =
-             Schema.validate_artifact(invalid_reservation_expirations)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_expirations)
 
     assert Enum.any?(
              invalid_reservation_expirations_report["errors"],
@@ -1119,7 +1123,7 @@ defmodule OrbitalDynamics.TimelineTest do
       put_in(report, ["rows", Access.at(0), "station_reservation_expires_at_s"], "soon")
 
     assert {:error, invalid_reservation_expiration_report} =
-             Schema.validate_artifact(invalid_reservation_expiration)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_expiration)
 
     assert Enum.any?(
              invalid_reservation_expiration_report["errors"],
@@ -1127,10 +1131,10 @@ defmodule OrbitalDynamics.TimelineTest do
            )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "preserves command authority and safety through operational timeline review and import" do
@@ -1218,18 +1222,18 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(import["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
 
     stale_review =
       put_in(review, ["rows", Access.at(0), "command_safety_checked"], false)
 
-    assert {:error, stale_review_report} = Schema.validate_artifact(stale_review)
+    assert {:error, stale_review_report} = Orbital.Artifact.Catalog.validate(stale_review)
 
     assert Enum.any?(
              stale_review_report["errors"],
@@ -1241,7 +1245,7 @@ defmodule OrbitalDynamics.TimelineTest do
     stale_import =
       put_in(import, ["rows", Access.at(0), "command_authority_status"], "stale")
 
-    assert {:error, stale_import_report} = Schema.validate_artifact(stale_import)
+    assert {:error, stale_import_report} = Orbital.Artifact.Catalog.validate(stale_import)
 
     assert Enum.any?(
              stale_import_report["errors"],
@@ -1259,7 +1263,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     invalid_report = put_in(report, ["rows", Access.at(0), "operational_kind"], "provider_custom")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1277,7 +1281,7 @@ defmodule OrbitalDynamics.TimelineTest do
     invalid_report =
       put_in(report, ["rows", Access.at(0), "required_operator_action"], "provider_custom")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1307,7 +1311,7 @@ defmodule OrbitalDynamics.TimelineTest do
       |> put_in(["rows", Access.at(0), "target_id"], "bad target id")
       |> put_in(["rows", Access.at(0), "source_window_id"], "bad source window id")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1335,7 +1339,7 @@ defmodule OrbitalDynamics.TimelineTest do
     invalid_report =
       put_in(report, ["rows", Access.at(0), "required_operator_action"], "provider_custom")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1352,7 +1356,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     invalid_report = put_in(report, ["rows", Access.at(0), "scheduler_handoff_status"], "custom")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1369,7 +1373,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     invalid_report = put_in(report, ["rows", Access.at(0), "execution_boundary"], "commanded")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1398,7 +1402,7 @@ defmodule OrbitalDynamics.TimelineTest do
         "provider_custom"
       ])
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -1427,7 +1431,8 @@ defmodule OrbitalDynamics.TimelineTest do
         %{"missing_dependency_activity_id" => "missing_gate"}
       ])
 
-    assert {:error, missing_type_validation} = Schema.validate_artifact(missing_type_report)
+    assert {:error, missing_type_validation} =
+             Orbital.Artifact.Catalog.validate(missing_type_report)
 
     assert Enum.any?(
              missing_type_validation["errors"],
@@ -1440,7 +1445,7 @@ defmodule OrbitalDynamics.TimelineTest do
         %{"type" => "missing_dependency_activity", "missing_dependency_activity_id" => "bad id"}
       ])
 
-    assert {:error, bad_id_validation} = Schema.validate_artifact(bad_id_report)
+    assert {:error, bad_id_validation} = Orbital.Artifact.Catalog.validate(bad_id_report)
 
     assert Enum.any?(
              bad_id_validation["errors"],
@@ -1455,7 +1460,7 @@ defmodule OrbitalDynamics.TimelineTest do
       ])
 
     assert {:error, missing_evidence_validation} =
-             Schema.validate_artifact(missing_evidence_report)
+             Orbital.Artifact.Catalog.validate(missing_evidence_report)
 
     assert Enum.any?(
              missing_evidence_validation["errors"],
@@ -1472,7 +1477,8 @@ defmodule OrbitalDynamics.TimelineTest do
         }
       ])
 
-    assert {:error, missing_group_validation} = Schema.validate_artifact(missing_group_report)
+    assert {:error, missing_group_validation} =
+             Orbital.Artifact.Catalog.validate(missing_group_report)
 
     assert Enum.any?(
              missing_group_validation["errors"],
@@ -1500,7 +1506,7 @@ defmodule OrbitalDynamics.TimelineTest do
     count_mismatch_report =
       put_in(report, ["rows", Access.at(0), "timeline_integrity_issue_count"], 2)
 
-    assert {:error, count_validation} = Schema.validate_artifact(count_mismatch_report)
+    assert {:error, count_validation} = Orbital.Artifact.Catalog.validate(count_mismatch_report)
 
     assert Enum.any?(
              count_validation["errors"],
@@ -1511,7 +1517,7 @@ defmodule OrbitalDynamics.TimelineTest do
     type_mismatch_report =
       put_in(report, ["rows", Access.at(0), "timeline_integrity_issue_types"], [])
 
-    assert {:error, type_validation} = Schema.validate_artifact(type_mismatch_report)
+    assert {:error, type_validation} = Orbital.Artifact.Catalog.validate(type_mismatch_report)
 
     assert Enum.any?(
              type_validation["errors"],
@@ -1522,7 +1528,7 @@ defmodule OrbitalDynamics.TimelineTest do
     ids_mismatch_report =
       put_in(report, ["rows", Access.at(0), "missing_dependency_activity_ids"], ["other_gate"])
 
-    assert {:error, ids_validation} = Schema.validate_artifact(ids_mismatch_report)
+    assert {:error, ids_validation} = Orbital.Artifact.Catalog.validate(ids_mismatch_report)
 
     assert Enum.any?(
              ids_validation["errors"],
@@ -1652,7 +1658,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves unsupported operational timeline activity status for review" do
@@ -1686,7 +1692,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves malformed operational timeline activity ids for review" do
@@ -1723,7 +1729,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
 
@@ -1835,7 +1841,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = rows_by_id["obs_bad_source_window"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
 
@@ -1998,7 +2004,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = rows_by_id["dl_bad_reservation"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
     manifest = HandoffManifest.from_operator_review_package(review)
@@ -2016,10 +2022,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(manifest["rows"], &(&1["activity_id"] == "obs_bad_product"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "preserves malformed scheduler handoff context for operational timeline review" do
@@ -2062,7 +2068,7 @@ defmodule OrbitalDynamics.TimelineTest do
     refute Map.has_key?(row["activity_context"], "scheduler_handoff")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
 
@@ -2088,10 +2094,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "review-gates scheduler handoff adapter context missing trust boundary" do
@@ -2140,7 +2146,7 @@ defmodule OrbitalDynamics.TimelineTest do
     refute Map.has_key?(row["activity_context"], "scheduler_handoff")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
     manifest = HandoffManifest.from_operator_review_package(review)
@@ -2159,10 +2165,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "review-gates scheduler handoff context with malformed external id" do
@@ -2201,7 +2207,7 @@ defmodule OrbitalDynamics.TimelineTest do
     refute Map.has_key?(row, "scheduler_handoff_id")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves invalid timeline diff source and replacement inputs for review" do
@@ -2265,7 +2271,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = replacement_row
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
 
@@ -2492,7 +2498,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "uplink_contact"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "canonicalizes provider-shaped scheduler handoff aliases in timeline rows" do
@@ -2548,7 +2554,7 @@ defmodule OrbitalDynamics.TimelineTest do
     refute Map.has_key?(row["activity_context"]["scheduler_handoff"], "contract")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves planned and actual data-volume evidence in activity context" do
@@ -2584,7 +2590,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves dependency and exclusivity metadata in timeline rows" do
@@ -2628,7 +2634,7 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes provider scalar dependency and exclusivity id strings in timeline rows" do
@@ -2683,7 +2689,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_execute"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "ignores malformed dependency and exclusivity ids instead of creating phantom links" do
@@ -2739,7 +2745,7 @@ defmodule OrbitalDynamics.TimelineTest do
     refute "bad exclusive timeline id" in row["exclusive_with_timeline_ids"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves station reservation ownership context through timeline review and import" do
@@ -2894,13 +2900,13 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(import["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "ignores malformed station-calendar overlay list ids instead of creating phantom links" do
@@ -2959,7 +2965,7 @@ defmodule OrbitalDynamics.TimelineTest do
     refute "bad nested reservation id" in row["station_calendar_reservation_ids"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "routes timeline dependency and exclusivity integrity issues to review" do
@@ -3062,13 +3068,13 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(import["rows"], &(&1["activity_id"] == "cmd_main"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "preserves timeline-id dependency integrity evidence in review and import handoffs" do
@@ -3165,13 +3171,13 @@ defmodule OrbitalDynamics.TimelineTest do
              expected_dependency_context
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "builds public timeline integrity summaries for dependency and exclusivity review" do
@@ -3289,7 +3295,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert Orbital.Timeline.integrity_report(activities) == integrity_report
 
     assert {:ok, %{"schema_contract" => "timeline_integrity_report.v2"}} =
-             Schema.validate_artifact(integrity_report)
+             Orbital.Artifact.Catalog.validate(integrity_report)
 
     atom_key_integrity_report =
       integrity_report
@@ -3349,7 +3355,9 @@ defmodule OrbitalDynamics.TimelineTest do
              template_hint_row = hd(Timeline.operational_report([template_hint_activity])["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(Timeline.operational_report([template_hint_activity]))
+             Orbital.Artifact.Catalog.validate(
+               Timeline.operational_report([template_hint_activity])
+             )
 
     assert Orbital.Activity.Timeline.Normalize.activity_context(template_hint_activity)
            |> Map.take([
@@ -3410,12 +3418,14 @@ defmodule OrbitalDynamics.TimelineTest do
     refute Map.has_key?(malformed_hint_row["activity_template"], "operational_hints")
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(Timeline.operational_report([malformed_hint_activity]))
+             Orbital.Artifact.Catalog.validate(
+               Timeline.operational_report([malformed_hint_activity])
+             )
 
     stale_review_count = Map.put(integrity_report, "timeline_integrity_review_count", 99)
 
     assert {:error, stale_review_count_validation} =
-             Schema.validate_artifact(stale_review_count)
+             Orbital.Artifact.Catalog.validate(stale_review_count)
 
     assert Enum.any?(
              stale_review_count_validation["errors"],
@@ -3606,12 +3616,12 @@ defmodule OrbitalDynamics.TimelineTest do
     assert summary["dependency_impact_status"] in advertised_statuses
 
     assert {:ok, %{"schema_contract" => "timeline_dependency_impact_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     stale_dependent_count = Map.put(summary, "dependent_activity_count", 3)
 
     assert {:error, stale_dependent_count_report} =
-             Schema.validate_artifact(stale_dependent_count)
+             Orbital.Artifact.Catalog.validate(stale_dependent_count)
 
     assert Enum.any?(
              stale_dependent_count_report["errors"],
@@ -3621,7 +3631,8 @@ defmodule OrbitalDynamics.TimelineTest do
 
     stale_impacted_ids = Map.put(summary, "impacted_dependency_activity_ids", ["wrong_gate"])
 
-    assert {:error, stale_impacted_ids_report} = Schema.validate_artifact(stale_impacted_ids)
+    assert {:error, stale_impacted_ids_report} =
+             Orbital.Artifact.Catalog.validate(stale_impacted_ids)
 
     assert Enum.any?(
              stale_impacted_ids_report["errors"],
@@ -3633,7 +3644,7 @@ defmodule OrbitalDynamics.TimelineTest do
       Map.put(summary, "impacted_exclusive_with_activity_ids", ["wrong_exclusive_activity"])
 
     assert {:error, stale_exclusivity_activity_ids_report} =
-             Schema.validate_artifact(stale_exclusivity_activity_ids)
+             Orbital.Artifact.Catalog.validate(stale_exclusivity_activity_ids)
 
     assert Enum.any?(
              stale_exclusivity_activity_ids_report["errors"],
@@ -3645,7 +3656,7 @@ defmodule OrbitalDynamics.TimelineTest do
       Map.put(summary, "impacted_exclusive_with_timeline_ids", ["timeline:wrong_exclusive"])
 
     assert {:error, stale_exclusivity_timeline_ids_report} =
-             Schema.validate_artifact(stale_exclusivity_timeline_ids)
+             Orbital.Artifact.Catalog.validate(stale_exclusivity_timeline_ids)
 
     assert Enum.any?(
              stale_exclusivity_timeline_ids_report["errors"],
@@ -3863,13 +3874,13 @@ defmodule OrbitalDynamics.TimelineTest do
            ) == summary
 
     assert {:ok, %{"schema_contract" => "timeline_publication_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     stale_impacted_source_ids =
       Map.put(summary, "impacted_source_activity_ids", ["wrong_source"])
 
     assert {:error, stale_impacted_source_ids_report} =
-             Schema.validate_artifact(stale_impacted_source_ids)
+             Orbital.Artifact.Catalog.validate(stale_impacted_source_ids)
 
     assert Enum.any?(
              stale_impacted_source_ids_report["errors"],
@@ -3880,7 +3891,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     stale_status = Map.put(summary, "publication_status", "published")
 
-    assert {:error, stale_status_report} = Schema.validate_artifact(stale_status)
+    assert {:error, stale_status_report} = Orbital.Artifact.Catalog.validate(stale_status)
 
     assert Enum.any?(
              stale_status_report["errors"],
@@ -3893,7 +3904,7 @@ defmodule OrbitalDynamics.TimelineTest do
       Map.put(summary, "downstream_invalidation_status", "clear")
 
     assert {:error, stale_downstream_invalidation_status_report} =
-             Schema.validate_artifact(stale_downstream_invalidation_status)
+             Orbital.Artifact.Catalog.validate(stale_downstream_invalidation_status)
 
     assert Enum.any?(
              stale_downstream_invalidation_status_report["errors"],
@@ -3907,7 +3918,7 @@ defmodule OrbitalDynamics.TimelineTest do
       })
 
     assert {:error, stale_invalidation_reason_counts_report} =
-             Schema.validate_artifact(stale_invalidation_reason_counts)
+             Orbital.Artifact.Catalog.validate(stale_invalidation_reason_counts)
 
     assert Enum.any?(
              stale_invalidation_reason_counts_report["errors"],
@@ -3921,7 +3932,7 @@ defmodule OrbitalDynamics.TimelineTest do
       })
 
     assert {:error, stale_invalidation_ids_by_reason_report} =
-             Schema.validate_artifact(stale_invalidation_ids_by_reason)
+             Orbital.Artifact.Catalog.validate(stale_invalidation_ids_by_reason)
 
     assert Enum.any?(
              stale_invalidation_ids_by_reason_report["errors"],
@@ -3945,7 +3956,7 @@ defmodule OrbitalDynamics.TimelineTest do
     stale_dependency_count = Map.put(no_impact_summary, "dependency_impact_row_count", 1)
 
     assert {:error, stale_dependency_count_report} =
-             Schema.validate_artifact(stale_dependency_count)
+             Orbital.Artifact.Catalog.validate(stale_dependency_count)
 
     assert Enum.any?(
              stale_dependency_count_report["errors"],
@@ -3956,7 +3967,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     stale_diff_count = Map.put(summary, "timeline_diff_changed_count", 2)
 
-    assert {:error, stale_diff_count_report} = Schema.validate_artifact(stale_diff_count)
+    assert {:error, stale_diff_count_report} = Orbital.Artifact.Catalog.validate(stale_diff_count)
 
     assert Enum.any?(
              stale_diff_count_report["errors"],
@@ -4058,14 +4069,14 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = report["rows"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     stale_self_evidence =
       update_in(report, ["rows", Access.at(0)], fn row ->
         Map.put(row, "self_dependency_activity_ids", ["other_activity"])
       end)
 
-    assert {:error, validation_report} = Schema.validate_artifact(stale_self_evidence)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(stale_self_evidence)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -4172,14 +4183,15 @@ defmodule OrbitalDynamics.TimelineTest do
     assert report["duplicate_exclusivity_timeline_ids"] == ["timeline:dl_clear"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     stale_duplicate_evidence =
       update_in(report, ["rows", Access.at(2)], fn row ->
         Map.put(row, "duplicate_dependency_activity_ids", ["other_gate"])
       end)
 
-    assert {:error, validation_report} = Schema.validate_artifact(stale_duplicate_evidence)
+    assert {:error, validation_report} =
+             Orbital.Artifact.Catalog.validate(stale_duplicate_evidence)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -4260,13 +4272,13 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(import["rows"], &(&1["activity_id"] == "cmd_execute"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
 
     assert_rejects_stale_timeline_integrity_evidence(
       report,
@@ -4353,7 +4365,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = row
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "classifies first-class attitude activities as attitude operations" do
@@ -4405,7 +4417,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = row
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves contact success feedback in downlink activity context" do
@@ -4459,7 +4471,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = row
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves command result and success evidence in command activity context" do
@@ -4504,7 +4516,7 @@ defmodule OrbitalDynamics.TimelineTest do
              Orbital.Activity.Timeline.Normalize.normalize_activity(activity)["activity_context"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "activity context preserves explicit command-window provenance for review handoff" do
@@ -4530,7 +4542,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
              [activity]
              |> Timeline.operational_report()
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
   end
 
   test "preserves maneuver execution uncertainty metadata in timeline review and import rows" do
@@ -4593,7 +4605,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "burn_missing"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
 
@@ -4627,10 +4639,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(manifest["rows"], &(&1["activity_id"] == "burn_declared"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "normalizes numeric string activity timing and execution uncertainty" do
@@ -4666,7 +4678,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes numeric string activity context resource throughput and pointing fields" do
@@ -4721,7 +4733,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(report["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves link profile and quality evidence in activity context" do
@@ -4843,13 +4855,13 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "preserves thermal evidence in activity context and import handoff" do
@@ -4921,13 +4933,13 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "preserves maneuver success feedback in burn activity context and diffs" do
@@ -5019,10 +5031,10 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "attitude_status" in changed_fields
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(diff)
+             Orbital.Artifact.Catalog.validate(diff)
   end
 
   test "flags duplicate operational timeline identities for review" do
@@ -5084,7 +5096,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(rows, &(&1["activity_id"] == "cmd_b"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
 
@@ -5126,10 +5138,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(import["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "builds timeline identity from persistent metadata before deriving one" do
@@ -5381,7 +5393,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "direction_only_health_check"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "accepts activity-type-only timeline activity inputs" do
@@ -5441,7 +5453,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "blank_activity_type"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes one typed operational activity outside report rows" do
@@ -5807,7 +5819,7 @@ defmodule OrbitalDynamics.TimelineTest do
              preservation_report
 
     assert {:ok, %{"schema_contract" => "timeline_preservation_report.v1"}} =
-             Schema.validate_artifact(preservation_report)
+             Orbital.Artifact.Catalog.validate(preservation_report)
 
     atom_key_preservation_report =
       preservation_report
@@ -5823,7 +5835,8 @@ defmodule OrbitalDynamics.TimelineTest do
     stale_model_limits =
       Map.put(preservation_report, "model_limits", ["timeline_model_is_read_only"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -5835,7 +5848,7 @@ defmodule OrbitalDynamics.TimelineTest do
       Map.put(preservation_report, "preservation_sensitive_activity_count", 1)
 
     assert {:error, stale_preservation_count_validation} =
-             Schema.validate_artifact(stale_preservation_count)
+             Orbital.Artifact.Catalog.validate(stale_preservation_count)
 
     assert Enum.any?(
              stale_preservation_count_validation["errors"],
@@ -5918,7 +5931,7 @@ defmodule OrbitalDynamics.TimelineTest do
              preservation_status
 
     assert {:ok, %{"schema_contract" => "timeline_preservation_status.v1"}} =
-             Schema.validate_artifact(preservation_status)
+             Orbital.Artifact.Catalog.validate(preservation_status)
 
     atom_key_preservation_status =
       preservation_status
@@ -5934,7 +5947,8 @@ defmodule OrbitalDynamics.TimelineTest do
     stale_model_limits =
       Map.put(preservation_status, "model_limits", ["timeline_model_is_read_only"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -5944,7 +5958,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     stale_status = Map.put(preservation_status, "requires_preservation", false)
 
-    assert {:error, stale_status_validation} = Schema.validate_artifact(stale_status)
+    assert {:error, stale_status_validation} = Orbital.Artifact.Catalog.validate(stale_status)
 
     assert Enum.any?(
              stale_status_validation["errors"],
@@ -6256,13 +6270,13 @@ defmodule OrbitalDynamics.TimelineTest do
              precondition_summary
 
     assert {:ok, %{"schema_contract" => "timeline_activity_precondition_summary.v1"}} =
-             Schema.validate_artifact(precondition_summary)
+             Orbital.Artifact.Catalog.validate(precondition_summary)
 
     invalid_duplicate_id =
       Map.put(precondition_summary, "duplicate_dependency_activity_ids", ["bad dependency id"])
 
     assert {:error, invalid_duplicate_id_validation} =
-             Schema.validate_artifact(invalid_duplicate_id)
+             Orbital.Artifact.Catalog.validate(invalid_duplicate_id)
 
     assert Enum.any?(
              invalid_duplicate_id_validation["errors"],
@@ -6294,7 +6308,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Timeline.activity_precondition_summary(%{id: :bad_missing_type})
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
     import = HandoffManifest.from_operational_timeline_report(report)
@@ -6387,14 +6401,14 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(import["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
 
     invalid_report = put_in(report, ["rows", Access.at(0), "precondition_status"], "custom")
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],
@@ -6405,7 +6419,7 @@ defmodule OrbitalDynamics.TimelineTest do
     stale_review =
       put_in(review, ["rows", Access.at(0), "blocked_precondition_count"], 0)
 
-    assert {:error, stale_review_report} = Schema.validate_artifact(stale_review)
+    assert {:error, stale_review_report} = Orbital.Artifact.Catalog.validate(stale_review)
 
     assert Enum.any?(
              stale_review_report["errors"],
@@ -6417,7 +6431,7 @@ defmodule OrbitalDynamics.TimelineTest do
     stale_import =
       put_in(import, ["rows", Access.at(0), "source_review_row", "precondition_status"], "clear")
 
-    assert {:error, stale_import_report} = Schema.validate_artifact(stale_import)
+    assert {:error, stale_import_report} = Orbital.Artifact.Catalog.validate(stale_import)
 
     assert Enum.any?(
              stale_import_report["errors"],
@@ -6433,7 +6447,7 @@ defmodule OrbitalDynamics.TimelineTest do
       )
 
     assert {:error, stale_import_source_timeline_report} =
-             Schema.validate_artifact(stale_import_source_timeline)
+             Orbital.Artifact.Catalog.validate(stale_import_source_timeline)
 
     assert Enum.any?(
              stale_import_source_timeline_report["errors"],
@@ -6456,7 +6470,7 @@ defmodule OrbitalDynamics.TimelineTest do
       )
 
     assert {:error, stale_import_source_review_timeline_report} =
-             Schema.validate_artifact(stale_import_source_review_timeline)
+             Orbital.Artifact.Catalog.validate(stale_import_source_review_timeline)
 
     assert Enum.any?(
              stale_import_source_review_timeline_report["errors"],
@@ -6561,7 +6575,8 @@ defmodule OrbitalDynamics.TimelineTest do
              "lighting_confidence" => "bounded_by_sampled_eclipse_overlap"
            } = Orbital.Activity.Timeline.Normalize.activity_context(activity)
 
-    assert {:ok, feedback_schema} = Schema.json_schema("timeline_feedback_report.v2")
+    assert {:ok, feedback_schema} =
+             Orbital.Artifact.JsonExport.json_schema("timeline_feedback_report.v2")
 
     assert get_in(feedback_schema, [
              "properties",
@@ -6657,7 +6672,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert report["source_window_lineage_count"] == 1
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "classifies lock approved and executed preservation decisions" do
@@ -7011,11 +7026,12 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["timeline_id"] == "timeline:dl_removed"))
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     stale_model_limits = Map.put(report, "model_limits", ["timeline_model_is_read_only"])
 
-    assert {:error, stale_model_limits_report} = Schema.validate_artifact(stale_model_limits)
+    assert {:error, stale_model_limits_report} =
+             Orbital.Artifact.Catalog.validate(stale_model_limits)
 
     assert Enum.any?(
              stale_model_limits_report["errors"],
@@ -7119,7 +7135,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "artifact_level_only" in model_limits
 
     assert {:ok, %{"schema_contract" => "timeline_diff_summary.v1"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     atom_keyed_summary =
       summary
@@ -7132,7 +7148,8 @@ defmodule OrbitalDynamics.TimelineTest do
 
     stale_review_count = Map.put(summary, "review_required_count", 2)
 
-    assert {:error, stale_review_count_report} = Schema.validate_artifact(stale_review_count)
+    assert {:error, stale_review_count_report} =
+             Orbital.Artifact.Catalog.validate(stale_review_count)
 
     assert Enum.any?(
              stale_review_count_report["errors"],
@@ -7142,7 +7159,7 @@ defmodule OrbitalDynamics.TimelineTest do
 
     stale_review_ids = Map.put(summary, "review_timeline_ids", ["timeline:obs_1"])
 
-    assert {:error, stale_review_ids_report} = Schema.validate_artifact(stale_review_ids)
+    assert {:error, stale_review_ids_report} = Orbital.Artifact.Catalog.validate(stale_review_ids)
 
     assert Enum.any?(
              stale_review_ids_report["errors"],
@@ -7230,7 +7247,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert reason =~ "matches 2 source and 1 replacement activities"
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
 
@@ -7256,10 +7273,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(import["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
 
     application_report = Timeline.transition_application_report(source, replacement)
 
@@ -7322,13 +7339,13 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(application_import["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_transition_application_report.v2"}} =
-             Schema.validate_artifact(application_report)
+             Orbital.Artifact.Catalog.validate(application_report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(application_review)
+             Orbital.Artifact.Catalog.validate(application_review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(application_import)
+             Orbital.Artifact.Catalog.validate(application_import)
   end
 
   test "routes source and replacement dependency cycles through timeline diff review" do
@@ -7375,7 +7392,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["timeline_id"] == "timeline:cmd_prepare"))
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
     import = HandoffManifest.from_timeline_diff_report(report)
@@ -7395,10 +7412,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(import["rows"], &(&1["timeline_id"] == "timeline:cmd_prepare"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "public facade builds timeline diff reports" do
@@ -7459,7 +7476,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "allow_overlap" in changed_fields
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff treats station reservation ownership changes as reviewable" do
@@ -7512,7 +7529,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "station_reservation_match_status" in changed_fields
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff gives changed protected and executed activities specific review actions" do
@@ -7630,13 +7647,13 @@ defmodule OrbitalDynamics.TimelineTest do
            )
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline diff requires review for unprotected command contact direction changes" do
@@ -7686,7 +7703,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for observation lighting evidence changes" do
@@ -7740,7 +7757,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert source_activity_context["eclipse_overlap_fraction"] == 0.0
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for source-window type changes" do
@@ -7786,7 +7803,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for command-window provenance changes" do
@@ -7837,7 +7854,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for nested source-window evidence changes" do
@@ -7897,7 +7914,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for station-calendar reservation context changes" do
@@ -7962,7 +7979,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for station-calendar trust evidence changes" do
@@ -8042,7 +8059,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "source_station_calendar_overlaps" in changed_fields
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
     import = HandoffManifest.from_timeline_diff_report(report)
@@ -8157,13 +8174,13 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline diff requires review for changed data-volume evidence" do
@@ -8262,7 +8279,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "latency_margin_s" in changed_fields
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for changed throughput evidence" do
@@ -8329,7 +8346,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert "throughput_completion_fraction" in changed_fields
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for changed downlink completion evidence" do
@@ -8436,7 +8453,7 @@ defmodule OrbitalDynamics.TimelineTest do
     refute "candidate_downlink_mb" in changed_fields
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
     import = HandoffManifest.from_timeline_diff_report(report)
@@ -8477,10 +8494,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(import["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline diff preserves provider data-volume aliases for downlink completion review" do
@@ -8583,16 +8600,16 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(import["rows"])
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(operational_report)
+             Orbital.Artifact.Catalog.validate(operational_report)
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline diff requires review for changed resource assignment" do
@@ -8719,13 +8736,13 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline diff requires review for changed thermal evidence" do
@@ -8800,7 +8817,7 @@ defmodule OrbitalDynamics.TimelineTest do
            ]
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff requires review for changed spacecraft assignment" do
@@ -8890,13 +8907,13 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline diff requires review for changed execution uncertainty evidence" do
@@ -8982,13 +8999,13 @@ defmodule OrbitalDynamics.TimelineTest do
            ] = import["rows"]
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "timeline diff gives removed protected and executed activities specific review actions" do
@@ -9047,10 +9064,10 @@ defmodule OrbitalDynamics.TimelineTest do
            )
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
   end
 
   test "reports contact conflict and terminal activity operator actions" do
@@ -9210,7 +9227,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert report["terminal_exception_count"] == 1
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
 
@@ -9330,10 +9347,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(import["rows"], &(&1["activity_id"] == "dl_missed"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(import)
+             Orbital.Artifact.Catalog.validate(import)
   end
 
   test "routes cancelled and rejected provider statuses to terminal exception review" do
@@ -9387,7 +9404,7 @@ defmodule OrbitalDynamics.TimelineTest do
              )
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes provider status aliases in raw timeline activity maps" do
@@ -9466,7 +9483,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "dl_provider_partial"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes provider approval aliases in raw timeline activity maps" do
@@ -9550,7 +9567,7 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(report["rows"], &(&1["activity_id"] == "cmd_provider_under_review"))
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "treats JSON string truthy protection flags as locked or approved" do
@@ -9662,13 +9679,13 @@ defmodule OrbitalDynamics.TimelineTest do
            )
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "routes provider failure result maps to terminal exception review" do
@@ -9741,13 +9758,13 @@ defmodule OrbitalDynamics.TimelineTest do
            )
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "does not hide rejected or blocked approval states behind terminal status" do
@@ -9817,7 +9834,7 @@ defmodule OrbitalDynamics.TimelineTest do
            }
 
     assert {:ok, %{"schema_contract" => "operational_timeline_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_operational_timeline_report(report)
     manifest = HandoffManifest.from_operational_timeline_report(report)
@@ -9847,10 +9864,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = Enum.find(manifest["rows"], &(&1["activity_id"] == "obs_status_blocked"))
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "timeline diff treats blocked approval transitions as review-required approval blocks" do
@@ -9893,7 +9910,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert report["transition_decision_counts"] == %{"review" => 1}
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "timeline diff treats blocked activity statuses as review-required status blocks" do
@@ -9938,7 +9955,7 @@ defmodule OrbitalDynamics.TimelineTest do
     assert report["transition_decision_counts"] == %{"review" => 1}
 
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_timeline_diff_report(report)
     manifest = HandoffManifest.from_timeline_diff_report(report)
@@ -9977,10 +9994,10 @@ defmodule OrbitalDynamics.TimelineTest do
            } = List.first(manifest["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "rejects non-list activities" do
@@ -10005,7 +10022,7 @@ defmodule OrbitalDynamics.TimelineTest do
         Map.put(row, field, [replacement_id])
       end)
 
-    assert {:error, validation_report} = Schema.validate_artifact(invalid_report)
+    assert {:error, validation_report} = Orbital.Artifact.Catalog.validate(invalid_report)
 
     assert Enum.any?(
              validation_report["errors"],

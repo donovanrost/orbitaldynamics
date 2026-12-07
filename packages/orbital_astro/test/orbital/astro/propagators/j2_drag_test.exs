@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Propagators.J2DragTest do
+defmodule Orbital.Astro.Propagators.J2DragTest do
   use ExUnit.Case, async: true
 
   defmodule CountingAtmosphereProvider do

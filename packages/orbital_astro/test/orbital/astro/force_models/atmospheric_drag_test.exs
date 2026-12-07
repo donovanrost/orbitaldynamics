@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.ForceModels.AtmosphericDragTest do
+defmodule Orbital.Astro.ForceModels.AtmosphericDragTest do
   use ExUnit.Case, async: true
 
   defmodule MismatchedDensityProvider do
@@ -225,7 +225,6 @@ defmodule OrbitalDynamics.ForceModels.AtmosphericDragTest do
 
     assert :standalone_evaluator_two_body_drag_and_j2_drag_propagators_only in known_limits
     assert :not_integrated_by_accelerated_propagators in known_limits
-
   end
 
   defp state_at_altitude(earth, altitude_km, velocity_km_s) do

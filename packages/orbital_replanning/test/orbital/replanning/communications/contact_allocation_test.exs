@@ -1,10 +1,9 @@
-defmodule OrbitalDynamics.Communications.ContactAllocationTest do
+defmodule Orbital.Replanning.Communications.ContactAllocationTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Review.OperatorReview
   alias Orbital.Review.HandoffManifest
   alias Orbital.Contacts.ContactPlanning.{ContactAllocation, ContactContention}
-  alias OrbitalDynamics.Schema
 
   test "declares contact allocation capabilities" do
     capabilities = ContactAllocation.capabilities()
@@ -369,7 +368,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "review_provider_reservation_request",
              "review_station_reservation"
            ]
-
   end
 
   test "allocates available contacts, defers contention, and blocks reserved contacts" do
@@ -513,7 +511,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, contact_allocation_report_schema} =
-             Schema.json_schema("contact_allocation_report.v2")
+             Orbital.Artifact.JsonExport.json_schema("contact_allocation_report.v2")
 
     assert get_in(contact_allocation_report_schema, ["properties", "model", "const"]) ==
              "deterministic_station_contact_allocation"
@@ -678,7 +676,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, contact_allocation_summary_schema} =
-             Schema.json_schema("contact_allocation_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("contact_allocation_summary.v2")
 
     assert get_in(contact_allocation_summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_contact_allocation_summary"
@@ -872,7 +870,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Orbital.Artifact.Catalog.validate(station_pressure_summary)
 
     assert {:ok, station_pressure_schema} =
-             Schema.json_schema("contact_allocation_station_pressure_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "contact_allocation_station_pressure_summary.v2"
+             )
 
     assert get_in(station_pressure_schema, ["properties", "model", "const"]) ==
              "artifact_only_contact_allocation_station_pressure_summary"
@@ -2507,7 +2507,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, reservation_conflict_schema} =
-             Schema.json_schema("contact_allocation_reservation_conflict_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "contact_allocation_reservation_conflict_summary.v2"
+             )
 
     assert get_in(reservation_conflict_schema, ["properties", "model", "const"]) ==
              "artifact_only_contact_allocation_reservation_conflict_summary"
@@ -2840,7 +2842,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, provider_reservation_request_schema} =
-             Schema.json_schema("contact_allocation_provider_reservation_request_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "contact_allocation_provider_reservation_request_summary.v2"
+             )
 
     assert get_in(provider_reservation_request_schema, ["properties", "model", "const"]) ==
              "artifact_only_contact_allocation_provider_reservation_request_summary"
@@ -8175,7 +8179,9 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              Orbital.Artifact.Catalog.validate(capacity_pack_summary)
 
     assert {:ok, capacity_pack_schema} =
-             Schema.json_schema("contact_allocation_capacity_pack_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "contact_allocation_capacity_pack_summary.v2"
+             )
 
     assert get_in(capacity_pack_schema, ["properties", "model", "const"]) ==
              "artifact_only_contact_allocation_capacity_pack_summary"
@@ -8199,7 +8205,7 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == Schema.identity_policy()["stable_id_pattern"]
+           ]) == Orbital.Artifact.StableIdValidation.pattern()
 
     assert get_in(capacity_pack_schema, [
              "properties",

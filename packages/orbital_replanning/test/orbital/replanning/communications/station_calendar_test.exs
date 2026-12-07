@@ -1,10 +1,9 @@
-defmodule OrbitalDynamics.Communications.StationCalendarTest do
+defmodule Orbital.Replanning.Communications.StationCalendarTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Contacts.GroundNetwork.StationCalendar
   alias Orbital.Review.HandoffManifest
   alias Orbital.Review.OperatorReview
-  alias OrbitalDynamics.Schema
 
   test "declares station calendar provider capabilities" do
     assert %{
@@ -260,7 +259,6 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ]
 
     refute Map.has_key?(StationCalendar.capabilities(), :handoff_artifacts)
-
   end
 
   test "builds station calendar reports and annotated contacts" do
@@ -384,14 +382,15 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert model_limits == expected_model_limits
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_trust_ids =
       Map.put(report, "affected_contact_ids_by_station_calendar_trust_boundary_status", %{
         "declared" => ["stale_contact"]
       })
 
-    assert {:error, invalid_trust_ids_report} = Schema.validate_artifact(invalid_trust_ids)
+    assert {:error, invalid_trust_ids_report} =
+             Orbital.Artifact.Catalog.validate(invalid_trust_ids)
 
     assert Enum.any?(
              invalid_trust_ids_report["errors"],
@@ -405,7 +404,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       Map.put(report, "station_calendar_status_counts", %{"reserved" => 1})
 
     assert {:error, invalid_status_counts_report} =
-             Schema.validate_artifact(invalid_status_counts)
+             Orbital.Artifact.Catalog.validate(invalid_status_counts)
 
     assert Enum.any?(
              invalid_status_counts_report["errors"],
@@ -522,13 +521,13 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            }
 
     assert {:ok, %{"schema_contract" => "station_reservation_report.v2"}} =
-             Schema.validate_artifact(reservation_report)
+             Orbital.Artifact.Catalog.validate(reservation_report)
 
     invalid_match_counts =
       put_in(reservation_report, ["station_reservation_match_status_counts", "ambiguous"], 99)
 
     assert {:error, invalid_match_counts_report} =
-             Schema.validate_artifact(invalid_match_counts)
+             Orbital.Artifact.Catalog.validate(invalid_match_counts)
 
     assert Enum.any?(
              invalid_match_counts_report["errors"],
@@ -538,7 +537,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     invalid_review_count = Map.put(reservation_report, "reservation_review_count", 99)
 
     assert {:error, invalid_review_count_report} =
-             Schema.validate_artifact(invalid_review_count)
+             Orbital.Artifact.Catalog.validate(invalid_review_count)
 
     assert Enum.any?(
              invalid_review_count_report["errors"],
@@ -555,7 +554,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       put_in(reservation_report, ["reservation_status_counts", "confirmed"], 99)
 
     assert {:error, invalid_status_counts_report} =
-             Schema.validate_artifact(invalid_status_counts)
+             Orbital.Artifact.Catalog.validate(invalid_status_counts)
 
     assert Enum.any?(
              invalid_status_counts_report["errors"],
@@ -565,7 +564,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     invalid_reservation_ids = Map.put(reservation_report, "reservation_ids", ["reservation_b"])
 
     assert {:error, invalid_reservation_ids_report} =
-             Schema.validate_artifact(invalid_reservation_ids)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_ids)
 
     assert Enum.any?(
              invalid_reservation_ids_report["errors"],
@@ -576,7 +575,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       Map.put(reservation_report, "reservation_ids_by_status", %{"confirmed" => []})
 
     assert {:error, invalid_reservation_ids_by_status_report} =
-             Schema.validate_artifact(invalid_reservation_ids_by_status)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_ids_by_status)
 
     assert Enum.any?(
              invalid_reservation_ids_by_status_report["errors"],
@@ -587,7 +586,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       Map.put(reservation_report, "reservation_ids_by_match_status", %{"ambiguous" => []})
 
     assert {:error, invalid_reservation_ids_by_match_status_report} =
-             Schema.validate_artifact(invalid_reservation_ids_by_match_status)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_ids_by_match_status)
 
     assert Enum.any?(
              invalid_reservation_ids_by_match_status_report["errors"],
@@ -597,7 +596,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     invalid_model = Map.put(reservation_report, "model", "custom_station_reservation_summary")
 
     assert {:error, invalid_model_report} =
-             Schema.validate_artifact(invalid_model)
+             Orbital.Artifact.Catalog.validate(invalid_model)
 
     assert Enum.any?(
              invalid_model_report["errors"],
@@ -688,7 +687,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = reservation_report
 
     assert {:ok, %{"schema_contract" => "station_reservation_report.v2"}} =
-             Schema.validate_artifact(reservation_report)
+             Orbital.Artifact.Catalog.validate(reservation_report)
   end
 
   test "reservation review summary classifies hold expiration evidence without provider writes" do
@@ -812,10 +811,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = StationCalendar.reservation_review_summary(reservation_report)
 
     assert {:ok, %{"schema_contract" => "station_reservation_review_summary.v2"}} =
-             Schema.validate_artifact(summary)
+             Orbital.Artifact.Catalog.validate(summary)
 
     assert {:ok, reservation_review_schema} =
-             Schema.json_schema("station_reservation_review_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("station_reservation_review_summary.v2")
 
     assert get_in(reservation_review_schema, ["properties", "model", "const"]) ==
              "artifact_only_station_reservation_review_summary"
@@ -835,7 +834,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_review_model_limits = Map.put(summary, "model_limits", ["declared_data_only"])
 
     assert {:error, stale_review_model_limits_report} =
-             Schema.validate_artifact(stale_review_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_review_model_limits)
 
     assert Enum.any?(
              stale_review_model_limits_report["errors"],
@@ -845,7 +844,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     stale_count_summary = Map.put(summary, "reservation_count", 2)
 
-    assert {:error, stale_count_report} = Schema.validate_artifact(stale_count_summary)
+    assert {:error, stale_count_report} = Orbital.Artifact.Catalog.validate(stale_count_summary)
 
     assert Enum.any?(
              stale_count_report["errors"],
@@ -857,7 +856,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
         Map.put(row, "reservation_ids", [])
       end)
 
-    assert {:error, stale_rows_report} = Schema.validate_artifact(stale_rows_summary)
+    assert {:error, stale_rows_report} = Orbital.Artifact.Catalog.validate(stale_rows_summary)
 
     assert Enum.any?(
              stale_rows_report["errors"],
@@ -950,10 +949,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              })
 
     assert {:ok, %{"schema_contract" => "station_reservation_hold_summary.v2"}} =
-             Schema.validate_artifact(hold_summary)
+             Orbital.Artifact.Catalog.validate(hold_summary)
 
     assert {:ok, hold_summary_schema} =
-             Schema.json_schema("station_reservation_hold_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("station_reservation_hold_summary.v2")
 
     assert get_in(hold_summary_schema, ["properties", "model", "const"]) ==
              "artifact_only_station_reservation_hold_summary"
@@ -967,7 +966,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_hold_model_limits = Map.put(hold_summary, "model_limits", ["declared_data_only"])
 
     assert {:error, stale_hold_model_limits_report} =
-             Schema.validate_artifact(stale_hold_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_hold_model_limits)
 
     assert Enum.any?(
              stale_hold_model_limits_report["errors"],
@@ -977,7 +976,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     stale_hold_count_summary = Map.put(hold_summary, "reservation_hold_count", 1)
 
-    assert {:error, stale_hold_count_report} = Schema.validate_artifact(stale_hold_count_summary)
+    assert {:error, stale_hold_count_report} =
+             Orbital.Artifact.Catalog.validate(stale_hold_count_summary)
 
     assert Enum.any?(
              stale_hold_count_report["errors"],
@@ -989,7 +989,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
         Map.put(row, "reservation_statuses", ["confirmed"])
       end)
 
-    assert {:error, stale_hold_rows_report} = Schema.validate_artifact(stale_hold_rows_summary)
+    assert {:error, stale_hold_rows_report} =
+             Orbital.Artifact.Catalog.validate(stale_hold_rows_summary)
 
     assert Enum.any?(
              stale_hold_rows_report["errors"],
@@ -1114,10 +1115,12 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              })
 
     assert {:ok, %{"schema_contract" => "station_reservation_hold_import_readiness_summary.v2"}} =
-             Schema.validate_artifact(hold_import_readiness_summary)
+             Orbital.Artifact.Catalog.validate(hold_import_readiness_summary)
 
     assert {:ok, hold_import_readiness_schema} =
-             Schema.json_schema("station_reservation_hold_import_readiness_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "station_reservation_hold_import_readiness_summary.v2"
+             )
 
     assert get_in(hold_import_readiness_schema, ["properties", "model", "const"]) ==
              "artifact_only_station_reservation_hold_import_readiness_summary"
@@ -1136,7 +1139,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       Map.put(hold_import_readiness_summary, "model_limits", ["declared_data_only"])
 
     assert {:error, stale_import_model_limits_report} =
-             Schema.validate_artifact(stale_import_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_import_model_limits)
 
     assert Enum.any?(
              stale_import_model_limits_report["errors"],
@@ -1147,7 +1150,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_count_summary =
       Map.put(hold_import_readiness_summary, "review_required_before_import_count", 1)
 
-    assert {:error, stale_count_report} = Schema.validate_artifact(stale_count_summary)
+    assert {:error, stale_count_report} = Orbital.Artifact.Catalog.validate(stale_count_summary)
 
     assert Enum.any?(
              stale_count_report["errors"],
@@ -1161,7 +1164,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       })
 
     assert {:error, stale_direction_report} =
-             Schema.validate_artifact(stale_direction_summary)
+             Orbital.Artifact.Catalog.validate(stale_direction_summary)
 
     assert Enum.any?(
              stale_direction_report["errors"],
@@ -1174,7 +1177,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
         Map.put(row, "station_reservation_hold_import_status", "ready_for_import")
       end)
 
-    assert {:error, stale_row_report} = Schema.validate_artifact(stale_row_summary)
+    assert {:error, stale_row_report} = Orbital.Artifact.Catalog.validate(stale_row_summary)
 
     assert Enum.any?(
              stale_row_report["errors"],
@@ -1270,7 +1273,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes direct station calendar numeric string capacity fields" do
@@ -1320,7 +1323,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "rejects out-of-range direct station calendar capacity fields" do
@@ -1412,7 +1415,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "scopes provider station calendar entries by station-calendar direction aliases" do
@@ -1474,7 +1477,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes whitespace and hyphenated provider direction aliases" do
@@ -1554,7 +1557,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes numeric provider availability as reduced station capacity" do
@@ -1609,7 +1612,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes numeric raw station-calendar availability as reduced capacity" do
@@ -1660,7 +1663,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "overlays station-id-only provider contacts" do
@@ -1719,7 +1722,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "applies direction-scoped station calendar entries only to matching contacts" do
@@ -1792,7 +1795,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "treats command and uplink station-calendar directions as the same command boundary" do
@@ -1877,7 +1880,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "infers tracking and health-check directions from typed contacts" do
@@ -1964,7 +1967,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "reserved station calendar entries take precedence over reduced capacity overlaps" do
@@ -2058,7 +2061,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert report["station_calendar_trust_boundary_status_counts"] == %{"missing" => 1}
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "unavailable station entries take precedence while preserving reservation overlap evidence" do
@@ -2143,7 +2146,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert %{
              "applied_availability_counts" => %{"unavailable" => 1},
@@ -2163,7 +2166,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = precedence_summary = StationCalendar.precedence_summary(report)
 
     assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v2"}} =
-             Schema.validate_artifact(precedence_summary)
+             Orbital.Artifact.Catalog.validate(precedence_summary)
   end
 
   test "marks same-priority station calendar ambiguity without choosing capacity metadata" do
@@ -2242,7 +2245,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     refute Map.has_key?(List.first(report["affected_contacts"]), "capacity_fraction")
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "marks ambiguous reserved station entries without choosing singular reservation metadata" do
@@ -2342,7 +2345,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     refute Map.has_key?(affected, "station_reservation_status")
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "routes provider calendar reservation owner and status lists through approval policy" do
@@ -2429,7 +2432,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "routes provider calendar contention groups through schema review and import contracts" do
@@ -2530,11 +2533,11 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = group["approval_requirements"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_count = Map.put(report, "provider_calendar_contention_group_count", 2)
 
-    assert {:error, validation} = Schema.validate_artifact(invalid_count)
+    assert {:error, validation} = Orbital.Artifact.Catalog.validate(invalid_count)
 
     assert Enum.any?(
              validation["errors"],
@@ -2549,7 +2552,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
         ["soon"]
       )
 
-    assert {:error, validation} = Schema.validate_artifact(invalid_expiration)
+    assert {:error, validation} = Orbital.Artifact.Catalog.validate(invalid_expiration)
 
     assert Enum.any?(
              validation["errors"],
@@ -2561,7 +2564,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     review = OperatorReview.from_station_calendar_report(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert [
              %{
@@ -2592,7 +2595,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     manifest = HandoffManifest.from_station_calendar_report(report)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert [
              %{
@@ -2627,7 +2630,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
         Map.put(row, "provider_calendar_contention_entry_count", 1)
       end)
 
-    assert {:error, validation} = Schema.validate_artifact(invalid_manifest)
+    assert {:error, validation} = Orbital.Artifact.Catalog.validate(invalid_manifest)
 
     assert Enum.any?(
              validation["errors"],
@@ -2675,7 +2678,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "preserves reservation overlaps when an outage is the applied station event" do
@@ -2749,7 +2752,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              |> List.first()
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "canonicalizes provider outage aliases before applying availability precedence" do
@@ -2810,7 +2813,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert {:ok, %{"schema_contract" => "station_calendar_provider.v1"}} =
              schema_provider
              |> stringify_keys()
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert %{"availability" => "unavailable", "status" => "unavailable"} =
              provider
@@ -2931,13 +2934,13 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              })
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "station_calendar_precedence_summary.v2"}} =
-             Schema.validate_artifact(precedence_summary)
+             Orbital.Artifact.Catalog.validate(precedence_summary)
 
     assert {:ok, precedence_schema} =
-             Schema.json_schema("station_calendar_precedence_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("station_calendar_precedence_summary.v2")
 
     assert get_in(precedence_schema, ["properties", "model", "const"]) ==
              "artifact_only_station_calendar_precedence_summary"
@@ -2966,7 +2969,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_precedence_source = Map.put(precedence_summary, "source", %{"id" => "ops_calendar"})
 
     assert {:error, stale_precedence_source_report} =
-             Schema.validate_artifact(stale_precedence_source)
+             Orbital.Artifact.Catalog.validate(stale_precedence_source)
 
     assert Enum.any?(
              stale_precedence_source_report["errors"],
@@ -2977,7 +2980,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       Map.put(precedence_summary, "model_limits", ["declared_data_only"])
 
     assert {:error, stale_precedence_model_limits_report} =
-             Schema.validate_artifact(stale_precedence_model_limits)
+             Orbital.Artifact.Catalog.validate(stale_precedence_model_limits)
 
     assert Enum.any?(
              stale_precedence_model_limits_report["errors"],
@@ -2989,7 +2992,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       Map.put(precedence_summary, "reserved_under_higher_precedence_contact_count", 0)
 
     assert {:error, stale_precedence_count_report} =
-             Schema.validate_artifact(stale_precedence_count)
+             Orbital.Artifact.Catalog.validate(stale_precedence_count)
 
     assert Enum.any?(
              stale_precedence_count_report["errors"],
@@ -3001,7 +3004,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       put_in(precedence_summary, ["affected_contact_ids_by_overlap_availability", "reserved"], [])
 
     assert {:error, stale_overlap_routing_report} =
-             Schema.validate_artifact(stale_overlap_routing)
+             Orbital.Artifact.Catalog.validate(stale_overlap_routing)
 
     assert Enum.any?(
              stale_overlap_routing_report["errors"],
@@ -3012,7 +3015,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_status_count = Map.put(precedence_summary, "applied_status_counts", %{})
 
     assert {:error, stale_status_count_report} =
-             Schema.validate_artifact(stale_status_count)
+             Orbital.Artifact.Catalog.validate(stale_status_count)
 
     assert Enum.any?(
              stale_status_count_report["errors"],
@@ -3028,7 +3031,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       )
 
     assert {:error, stale_reserved_status_routing_report} =
-             Schema.validate_artifact(stale_reserved_status_routing)
+             Orbital.Artifact.Catalog.validate(stale_reserved_status_routing)
 
     assert Enum.any?(
              stale_reserved_status_routing_report["errors"],
@@ -3102,7 +3105,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert Enum.all?(affected_contacts, &(&1["duplicate_station_calendar_row_count"] == 2))
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     fractional_duplicate_row_index =
       put_in(
@@ -3112,7 +3115,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       )
 
     assert {:error, fractional_duplicate_row_index_report} =
-             Schema.validate_artifact(fractional_duplicate_row_index)
+             Orbital.Artifact.Catalog.validate(fractional_duplicate_row_index)
 
     assert Enum.any?(
              fractional_duplicate_row_index_report["errors"],
@@ -3128,7 +3131,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       )
 
     assert {:error, missing_duplicate_row_evidence_report} =
-             Schema.validate_artifact(missing_duplicate_row_evidence)
+             Orbital.Artifact.Catalog.validate(missing_duplicate_row_evidence)
 
     assert Enum.any?(
              missing_duplicate_row_evidence_report["errors"],
@@ -3144,7 +3147,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       )
 
     assert {:error, duplicate_row_count_report} =
-             Schema.validate_artifact(invalid_duplicate_row_count)
+             Orbital.Artifact.Catalog.validate(invalid_duplicate_row_count)
 
     assert Enum.any?(
              duplicate_row_count_report["errors"],
@@ -3160,7 +3163,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       )
 
     assert {:error, duplicate_row_index_report} =
-             Schema.validate_artifact(duplicate_row_index_collision)
+             Orbital.Artifact.Catalog.validate(duplicate_row_index_collision)
 
     assert Enum.any?(
              duplicate_row_index_report["errors"],
@@ -3317,7 +3320,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            )
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "classifies uplink station-calendar requirements as command review" do
@@ -3379,7 +3382,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_station_calendar_report(report)
 
@@ -3496,7 +3499,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            )
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     review = OperatorReview.from_station_calendar_report(report)
 
@@ -3617,13 +3620,13 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            )
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
   end
 
   test "public facade builds station calendar reports" do
@@ -3729,10 +3732,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert {:ok, %{"schema_contract" => "station_calendar_provider.v1"}} =
              provider
              |> stringify_keys()
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "marks contacts that match declared station reservation identity" do
@@ -3778,7 +3781,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "marks contacts that match declared station reservation owner" do
@@ -3827,7 +3830,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "does not treat provider-derived reservation annotations as reservation ownership" do
@@ -3875,7 +3878,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes declared provider entries into ground-network intervals" do
@@ -4005,7 +4008,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = report
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
   end
 
   test "normalizes provider reservation holds into reserved-station evidence" do
@@ -4088,12 +4091,13 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            ] = report["affected_contacts"]
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_match_counts =
       Map.put(report, "station_reservation_match_status_counts", %{"matched" => 1})
 
-    assert {:error, invalid_match_count_report} = Schema.validate_artifact(invalid_match_counts)
+    assert {:error, invalid_match_count_report} =
+             Orbital.Artifact.Catalog.validate(invalid_match_counts)
 
     assert Enum.any?(
              invalid_match_count_report["errors"],
@@ -4107,7 +4111,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
         "overlap" => ["stale_contact"]
       })
 
-    assert {:error, invalid_match_ids_report} = Schema.validate_artifact(invalid_match_ids)
+    assert {:error, invalid_match_ids_report} =
+             Orbital.Artifact.Catalog.validate(invalid_match_ids)
 
     assert Enum.any?(
              invalid_match_ids_report["errors"],
@@ -4151,7 +4156,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
         "240"
       )
 
-    assert {:error, invalid_expiration_report} = Schema.validate_artifact(invalid_expiration)
+    assert {:error, invalid_expiration_report} =
+             Orbital.Artifact.Catalog.validate(invalid_expiration)
 
     assert Enum.any?(
              invalid_expiration_report["errors"],
@@ -4210,7 +4216,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert {:ok, %{"schema_contract" => "station_calendar_provider.v1"}} =
              schema_provider
              |> stringify_keys()
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert [
              %{
@@ -4286,7 +4292,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert {:ok, %{"schema_contract" => "station_calendar_provider.v1"}} =
              provider
              |> stringify_keys()
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     {annotated, report} =
       StationCalendar.overlay_contacts(contacts, provider, source: "provider_counteroffers")
@@ -4336,11 +4342,11 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert affected_counteroffer["provider_counteroffer_duration_delta_s"] == 0.0
 
     assert {:ok, %{"schema_contract" => "station_calendar_report.v2"}} =
-             Schema.validate_artifact(report)
+             Orbital.Artifact.Catalog.validate(report)
 
     invalid_count = Map.put(report, "provider_counteroffer_count", 2)
 
-    assert {:error, invalid_count_report} = Schema.validate_artifact(invalid_count)
+    assert {:error, invalid_count_report} = Orbital.Artifact.Catalog.validate(invalid_count)
 
     assert Enum.any?(
              invalid_count_report["errors"],
@@ -4455,13 +4461,13 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert counteroffer_row["provider_counteroffer_duration_delta_s"] == 0.0
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_report.v2"}} =
-             Schema.validate_artifact(counteroffer_report)
+             Orbital.Artifact.Catalog.validate(counteroffer_report)
 
     stale_counteroffer_model =
       Map.put(counteroffer_report, "model", "custom_provider_counteroffer_review")
 
     assert {:error, stale_counteroffer_model_report} =
-             Schema.validate_artifact(stale_counteroffer_model)
+             Orbital.Artifact.Catalog.validate(stale_counteroffer_model)
 
     assert Enum.any?(
              stale_counteroffer_model_report["errors"],
@@ -4517,10 +4523,10 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = review_summary
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_review_summary.v1"}} =
-             Schema.validate_artifact(review_summary)
+             Orbital.Artifact.Catalog.validate(review_summary)
 
     assert {:ok, counteroffer_review_schema} =
-             Schema.json_schema("provider_counteroffer_review_summary.v1")
+             Orbital.Artifact.JsonExport.json_schema("provider_counteroffer_review_summary.v1")
 
     assert get_in(counteroffer_review_schema, ["properties", "model", "const"]) ==
              "artifact_only_provider_counteroffer_review_summary"
@@ -4528,7 +4534,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_review_count = Map.put(review_summary, "reviewable_count", 0)
 
     assert {:error, stale_review_count_report} =
-             Schema.validate_artifact(stale_review_count)
+             Orbital.Artifact.Catalog.validate(stale_review_count)
 
     assert Enum.any?(
              stale_review_count_report["errors"],
@@ -4538,7 +4544,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_review_rows = Map.put(review_summary, "review_rows", [])
 
     assert {:error, stale_review_rows_report} =
-             Schema.validate_artifact(stale_review_rows)
+             Orbital.Artifact.Catalog.validate(stale_review_rows)
 
     assert Enum.any?(
              stale_review_rows_report["errors"],
@@ -4610,10 +4616,12 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = import_readiness_summary
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_import_readiness_summary.v1"}} =
-             Schema.validate_artifact(import_readiness_summary)
+             Orbital.Artifact.Catalog.validate(import_readiness_summary)
 
     assert {:ok, counteroffer_import_readiness_schema} =
-             Schema.json_schema("provider_counteroffer_import_readiness_summary.v1")
+             Orbital.Artifact.JsonExport.json_schema(
+               "provider_counteroffer_import_readiness_summary.v1"
+             )
 
     assert get_in(counteroffer_import_readiness_schema, ["properties", "model", "const"]) ==
              "artifact_only_provider_counteroffer_import_readiness_summary"
@@ -4622,7 +4630,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       Map.put(import_readiness_summary, "review_required_before_import_count", 0)
 
     assert {:error, stale_import_count_report} =
-             Schema.validate_artifact(stale_import_count)
+             Orbital.Artifact.Catalog.validate(stale_import_count)
 
     assert Enum.any?(
              stale_import_count_report["errors"],
@@ -4634,7 +4642,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_import_rows = Map.put(import_readiness_summary, "import_readiness_rows", [])
 
     assert {:error, stale_import_rows_report} =
-             Schema.validate_artifact(stale_import_rows)
+             Orbital.Artifact.Catalog.validate(stale_import_rows)
 
     assert Enum.any?(
              stale_import_rows_report["errors"],
@@ -4707,10 +4715,12 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert impact_row["provider_counteroffer_duration_delta_s"] == 0.0
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_plan_impact_summary.v1"}} =
-             Schema.validate_artifact(impact_summary)
+             Orbital.Artifact.Catalog.validate(impact_summary)
 
     assert {:ok, counteroffer_plan_impact_schema} =
-             Schema.json_schema("provider_counteroffer_plan_impact_summary.v1")
+             Orbital.Artifact.JsonExport.json_schema(
+               "provider_counteroffer_plan_impact_summary.v1"
+             )
 
     assert get_in(counteroffer_plan_impact_schema, ["properties", "model", "const"]) ==
              "artifact_only_provider_counteroffer_plan_impact_summary"
@@ -4718,7 +4728,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_impact_count = Map.put(impact_summary, "timing_shift_counteroffer_count", 0)
 
     assert {:error, stale_impact_count_report} =
-             Schema.validate_artifact(stale_impact_count)
+             Orbital.Artifact.Catalog.validate(stale_impact_count)
 
     assert Enum.any?(
              stale_impact_count_report["errors"],
@@ -4729,7 +4739,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     stale_impact_rows = Map.put(impact_summary, "impact_rows", [])
 
     assert {:error, stale_impact_rows_report} =
-             Schema.validate_artifact(stale_impact_rows)
+             Orbital.Artifact.Catalog.validate(stale_impact_rows)
 
     assert Enum.any?(
              stale_impact_rows_report["errors"],
@@ -4837,7 +4847,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              )
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_review_summary.v1"}} =
-             Schema.validate_artifact(direct_review_summary)
+             Orbital.Artifact.Catalog.validate(direct_review_summary)
 
     assert %{
              "review_required_before_import_count" => 1,
@@ -4859,7 +4869,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              )
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_import_readiness_summary.v1"}} =
-             Schema.validate_artifact(direct_import_summary)
+             Orbital.Artifact.Catalog.validate(direct_import_summary)
 
     assert %{
              "timing_shift_counteroffer_count" => 1,
@@ -4884,7 +4894,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert direct_impact_row["provider_counteroffer_duration_delta_s"] == 0.0
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_plan_impact_summary.v1"}} =
-             Schema.validate_artifact(direct_impact_summary)
+             Orbital.Artifact.Catalog.validate(direct_impact_summary)
 
     malformed_direct_counteroffer_report =
       Map.put(direct_counteroffer_report, "rows", [
@@ -4920,7 +4930,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert malformed_review_row["required_operator_action"] == "none"
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_review_summary.v1"}} =
-             Schema.validate_artifact(malformed_review_summary)
+             Orbital.Artifact.Catalog.validate(malformed_review_summary)
 
     assert %{
              "review_required_before_import_count" => 0,
@@ -4935,7 +4945,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              )
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_import_readiness_summary.v1"}} =
-             Schema.validate_artifact(malformed_import_summary)
+             Orbital.Artifact.Catalog.validate(malformed_import_summary)
 
     assert %{
              "timing_shift_counteroffer_count" => 0,
@@ -4951,12 +4961,12 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
              )
 
     assert {:ok, %{"schema_contract" => "provider_counteroffer_plan_impact_summary.v1"}} =
-             Schema.validate_artifact(malformed_impact_summary)
+             Orbital.Artifact.Catalog.validate(malformed_impact_summary)
 
     invalid_counteroffer_count = Map.put(counteroffer_report, "counteroffer_count", 2)
 
     assert {:error, invalid_counteroffer_count_report} =
-             Schema.validate_artifact(invalid_counteroffer_count)
+             Orbital.Artifact.Catalog.validate(invalid_counteroffer_count)
 
     assert Enum.any?(
              invalid_counteroffer_count_report["errors"],
@@ -4965,7 +4975,8 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     invalid_cost_total = Map.put(counteroffer_report, "counteroffer_cost_delta_total", 126.5)
 
-    assert {:error, invalid_cost_total_report} = Schema.validate_artifact(invalid_cost_total)
+    assert {:error, invalid_cost_total_report} =
+             Orbital.Artifact.Catalog.validate(invalid_cost_total)
 
     assert Enum.any?(
              invalid_cost_total_report["errors"],
@@ -4976,7 +4987,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       put_in(counteroffer_report, ["counteroffer_negotiation_state_counts", "proposed"], 2)
 
     assert {:error, invalid_state_counts_report} =
-             Schema.validate_artifact(invalid_state_counts)
+             Orbital.Artifact.Catalog.validate(invalid_state_counts)
 
     assert Enum.any?(
              invalid_state_counts_report["errors"],
@@ -5054,16 +5065,16 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
            } = counteroffer_manifest
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(review)
+             Orbital.Artifact.Catalog.validate(review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(manifest)
+             Orbital.Artifact.Catalog.validate(manifest)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
-             Schema.validate_artifact(counteroffer_review)
+             Orbital.Artifact.Catalog.validate(counteroffer_review)
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2"}} =
-             Schema.validate_artifact(counteroffer_manifest)
+             Orbital.Artifact.Catalog.validate(counteroffer_manifest)
 
     invalid_provider =
       put_in(provider, [:entries, Access.at(0), :counteroffer_id], "bad offer id")
@@ -5071,7 +5082,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert {:error, invalid_provider_report} =
              invalid_provider
              |> stringify_keys()
-             |> Schema.validate_artifact()
+             |> Orbital.Artifact.Catalog.validate()
 
     assert Enum.any?(
              invalid_provider_report["errors"],
@@ -5085,7 +5096,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
   test "rejects invalid provider calendars" do
     assert {:error, report} =
-             Schema.validate_artifact(%{
+             Orbital.Artifact.Catalog.validate(%{
                "schema_contract" => "station_calendar_provider.v1",
                "id" => "ops_calendar",
                "entries" => [
@@ -5101,7 +5112,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     assert Enum.any?(report["errors"], &(&1["path"] == "$.entries[0].ends_at_s"))
 
     assert {:error, report} =
-             Schema.validate_artifact(%{
+             Orbital.Artifact.Catalog.validate(%{
                "schema_contract" => "station_calendar_provider.v1",
                "id" => "ops_calendar",
                "entries" => [
@@ -5136,7 +5147,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
     }
 
     assert {:error, invalid_reservation_hold_id_report} =
-             Schema.validate_artifact(invalid_reservation_hold_id)
+             Orbital.Artifact.Catalog.validate(invalid_reservation_hold_id)
 
     assert Enum.any?(
              invalid_reservation_hold_id_report["errors"],
@@ -5148,7 +5159,7 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
       put_in(invalid_reservation_hold_id, ["entries", Access.at(0), "hold_id"], "bad hold id")
       |> put_in(["entries", Access.at(0), "reservation_hold_id"], "provider_hold_1")
 
-    assert {:error, invalid_hold_id_report} = Schema.validate_artifact(invalid_hold_id)
+    assert {:error, invalid_hold_id_report} = Orbital.Artifact.Catalog.validate(invalid_hold_id)
 
     assert Enum.any?(
              invalid_hold_id_report["errors"],

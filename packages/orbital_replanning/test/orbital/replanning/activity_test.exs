@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.ActivityTest do
+defmodule Orbital.Replanning.ActivityTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Foundation.Frame

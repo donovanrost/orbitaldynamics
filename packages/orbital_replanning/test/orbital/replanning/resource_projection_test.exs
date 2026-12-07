@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.ResourceProjectionTest do
+defmodule Orbital.Replanning.ResourceProjectionTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Review.HandoffManifest
@@ -260,7 +260,6 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert "ground_station_id" in activity_stable_identity_fields
     assert "target_id" in activity_stable_identity_fields
     assert "source_window_id" in activity_stable_identity_fields
-
   end
 
   test "preserves invalid external resource summaries for review" do

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
+defmodule Orbital.Contacts.Communications.DownlinkLinkBudgetTest do
   use ExUnit.Case, async: true
 
   alias Orbital.{
@@ -9,7 +9,6 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
 
   alias Orbital.Resources.ResourceProjection
   alias Orbital.Resources.ResourceStateTrace
-  alias OrbitalDynamics.Schema
 
   test "publishes a schema-backed one-way fixed-mode capability" do
     assert %{
@@ -32,10 +31,12 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     assert function_exported?(Orbital.Link.DownlinkLinkBudget, :build, 2)
     assert function_exported?(LinkCapacity, :downlink_link_budget, 2)
 
-    assert {:ok, contract} = Schema.contract("downlink_link_budget.v1")
+    assert {:ok, contract} =
+             Map.fetch(Orbital.Artifact.Catalog.contracts(), "downlink_link_budget.v1")
+
     assert contract["artifact_family"] == "downlink_link_budget"
 
-    assert {:ok, schema} = Schema.json_schema("downlink_link_budget.v1")
+    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("downlink_link_budget.v1")
     assert schema["required"] == contract["required_fields"]
 
     assert get_in(schema, ["properties", "geometry", "properties", "slant_range"]) == %{
@@ -139,7 +140,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     assert budget["model_limits"] == DownlinkLinkBudget.model_limits()
 
     json = budget |> :json.encode() |> IO.iodata_to_binary()
-    assert {:ok, report} = json |> :json.decode() |> Schema.validate_artifact()
+    assert {:ok, report} = json |> :json.decode() |> Orbital.Artifact.Catalog.validate()
     assert report["status"] == "pass"
   end
 
@@ -271,7 +272,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
       |> then(&DownlinkLinkBudget.build(contact(), &1))
 
     assert minimum["derived"]["free_space_path_loss_db"] > 0.0
-    assert {:ok, _validation} = Schema.validate_artifact(minimum)
+    assert {:ok, _validation} = Orbital.Artifact.Catalog.validate(minimum)
 
     maximum =
       parameters()
@@ -292,7 +293,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
       |> then(&DownlinkLinkBudget.build(contact(), &1))
 
     assert maximum["derived"]["free_space_path_loss_db"] > 0.0
-    assert {:ok, _validation} = Schema.validate_artifact(maximum)
+    assert {:ok, _validation} = Orbital.Artifact.Catalog.validate(maximum)
   end
 
   test "rejects stale or mismatched contact and access-window identity" do
@@ -358,7 +359,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     refute "no_link_budget_model" in report["model_limits"]
     refute "no_modulation_or_coding_model" in report["model_limits"]
 
-    assert {:ok, link_schema} = Schema.json_schema("link_capacity_report.v2")
+    assert {:ok, link_schema} = Orbital.Artifact.JsonExport.json_schema("link_capacity_report.v2")
 
     schema_model_limits =
       link_schema
@@ -378,7 +379,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     assert report["assumptions"]["link_budget_model"] =~
              "supported_volume_overrides_fixed_rate"
 
-    assert {:ok, _validation} = Schema.validate_artifact(report)
+    assert {:ok, _validation} = Orbital.Artifact.Catalog.validate(report)
 
     {allocated, allocation_report} = ContactAllocation.allocate_contacts([budgeted_contact], [])
 
@@ -390,7 +391,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     assert allocation_row["downlink_link_budget_id"] == budget["id"]
     assert allocation_row["source_window_revision"] == "window-r7"
     assert allocation_row["candidate_downlink_mb"] == 7.5
-    assert {:ok, _validation} = Schema.validate_artifact(allocation_report)
+    assert {:ok, _validation} = Orbital.Artifact.Catalog.validate(allocation_report)
   end
 
   test "budget override recomputes completion evidence before approval policy evaluation" do
@@ -426,7 +427,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     assert context["selected_downlink_shortfall_mb"] == 2.5
     assert context["downlink_requirement_status"] == "shortfall"
     assert context["downlink_link_budget_id"] == budget["id"]
-    assert {:ok, _validation} = Schema.validate_artifact(report)
+    assert {:ok, _validation} = Orbital.Artifact.Catalog.validate(report)
 
     for {field, value} <- [
           {"candidate_downlink_mb", 8.0},
@@ -471,7 +472,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     assert flow_row["downlink_link_budget_id"] == budget["id"]
     assert flow_row["source_window_revision"] == "window-r7"
     assert flow_row["contact_mode"] == "fixed_single_carrier"
-    assert {:ok, _validation} = Schema.validate_artifact(report)
+    assert {:ok, _validation} = Orbital.Artifact.Catalog.validate(report)
   end
 
   test "legacy fixed-rate contacts remain byte-for-byte free of budget evidence" do
@@ -504,7 +505,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
                [legacy_contact]
              )
 
-    assert {:ok, _validation} = Schema.validate_artifact(report)
+    assert {:ok, _validation} = Orbital.Artifact.Catalog.validate(report)
 
     {_allocated, allocation_report} = ContactAllocation.allocate_contacts([contact()], [])
     assert [allocation_row] = allocation_report["rows"]
@@ -616,14 +617,14 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
                }
              )
 
-    assert {:ok, _validation} = Schema.validate_artifact(trace)
+    assert {:ok, _validation} = Orbital.Artifact.Catalog.validate(trace)
 
     forged =
       trace
       |> put_in(["trace_rows", Access.at(0), "applied_effects", "data_removed_mb"], 8.0)
       |> reidentify_trace()
 
-    assert {:error, _validation} = Schema.validate_artifact(forged)
+    assert {:error, _validation} = Orbital.Artifact.Catalog.validate(forged)
   end
 
   test "runtime validators reject valid re-ID'd budgets that are stale for enclosing rows" do
@@ -789,7 +790,8 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
 
     trace = ResourceStateTrace.trace([activity], initial_resource_summary(), as_of_s: 0.0)
 
-    assert {:ok, trace_schema} = Schema.json_schema("resource_state_trace.v1")
+    assert {:ok, trace_schema} =
+             Orbital.Artifact.JsonExport.json_schema("resource_state_trace.v1")
 
     conditional =
       get_in(trace_schema, [
@@ -875,8 +877,8 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
     tampered = update_in(budget, ["derived", "supported_volume_mb"], &(&1 + 1.0))
     unexpected = Map.put(budget, "unexpected", true)
 
-    assert {:error, _validation} = Schema.validate_artifact(tampered)
-    assert {:error, _validation} = Schema.validate_artifact(unexpected)
+    assert {:error, _validation} = Orbital.Artifact.Catalog.validate(tampered)
+    assert {:error, _validation} = Orbital.Artifact.Catalog.validate(unexpected)
 
     tampered_contact = Map.put(contact(), :downlink_link_budget, tampered)
 
@@ -932,7 +934,7 @@ defmodule OrbitalDynamics.Communications.DownlinkLinkBudgetTest do
   end
 
   defp assert_schema_rejects(artifact) do
-    assert {:error, %{"errors" => errors}} = Schema.validate_artifact(artifact)
+    assert {:error, %{"errors" => errors}} = Orbital.Artifact.Catalog.validate(artifact)
     assert errors != []
   end
 
