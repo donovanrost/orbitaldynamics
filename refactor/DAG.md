@@ -958,3 +958,20 @@ The orchestrator creates these after milestones from BUGS.md triage.
 - Scope: a list of bug ids.
 - Gate: the standard gate, plus the tests named in those bugs.
 - Each fixed bug's entry is updated to `Status: fixed in BF-n`.
+
+
+## P5h: Top-package data and test-support names · M · deps: M5 (closes the M5 "remaining ideas")
+1. Move `IdentityScopes` and the `schema_validation_report.v1`, `schema_validation_batch_report.v1`,
+   `schema_migration_report.v1` and `capability_catalog.v1` contracts below the top package, where
+   their consumers allow. Then move the tests this frees (about 35, P5a).
+2. Rename test-support modules in lower packages that still carry `OrbitalDynamics.*` names.
+3. Register `scheduler_handoff_manifest.v2` where cadence's validation can see it without an upward
+   runtime dependency.
+
+## P5i: Evidence grid shrink and dep trim · M · deps: M5
+1. Shrink the evidence family×stage grid by declarations (P5d section 4, about 8–12K lines). Behaviour
+   and artifacts stay unchanged.
+2. Trim orbital_replanning_evidence's single-use deps (lineage, governance, resources) where cheap.
+
+## M5b: Re-verify · deps: P5h, P5i
+Full suites, the oracle, `--strict`, and an M5 addendum.
