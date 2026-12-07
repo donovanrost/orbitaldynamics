@@ -1,0 +1,5 @@
+# file-level reference lines from other packages into evidence files, by the package the file is assigned to
+orbital_campaign_evidence: orbital_campaign/lib=513, orbital_campaign/test=31, orbital_dynamics/test=19, orbital_replanning/lib=443, orbital_replanning/test=125, orbital_review/lib=48
+orbital_campaign: orbital_campaign/lib=43, orbital_dynamics/test=1
+orbital_replanning: orbital_campaign/test=9, orbital_dynamics/test=3, orbital_replanning/lib=359, orbital_replanning/test=6
+orbital_review: orbital_review/lib=14

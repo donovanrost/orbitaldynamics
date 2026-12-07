@@ -1,0 +1,37 @@
+non-trivial lines 56608
+lines whose text appears in >=2 files 21575 =38%
+lines whose text appears in >=3 files 14914 =26%
+lines whose text appears in >=5 files 10238 =18%
+families 64
+  role provenance: 41 files 6708 lines
+  role report: 24 files 6561 lines
+  role summary: 37 files 4951 lines
+  role collect: 46 files 3164 lines
+  role branches: 7 files 2171 lines
+  role risk_context: 34 files 1681 lines
+  role risk: 27 files 1676 lines
+  role summary_review_rows: 1 files 1037 lines
+  role summaries: 2 files 920 lines
+  role capacity_pack_report: 1 files 421 lines
+  role provider_reservation_report: 1 files 393 lines
+  role station_pressure_report: 1 files 364 lines
+  role rows: 1 files 317 lines
+  role correlation: 2 files 311 lines
+  role direction_routing: 2 files 296 lines
+  role provider_contention: 1 files 295 lines
+  role station_reservation_report: 1 files 285 lines
+  role station_pressure_routing_correlation: 1 files 274 lines
+  role pressure_rows: 1 files 274 lines
+  role reservation_conflict_correlation: 1 files 263 lines
+  role hold_summary: 1 files 192 lines
+  role reservation_conflict_report: 1 files 167 lines
+  role context: 1 files 129 lines
+  role fanout: 1 files 124 lines
+  role input: 1 files 105 lines
+
+per assigned package: non-trivial lines, % of lines whose text occurs in >=3 files
+  orbital_campaign_evidence: 28126 lines, 24%
+  orbital_replanning: 26083 lines, 30%
+  orbital_campaign: 1799 lines, 17%
+  orbital_review: 600 lines, 11%
+  families/ only: 21060 lines, 22%
