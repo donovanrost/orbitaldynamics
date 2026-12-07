@@ -201,7 +201,7 @@ defmodule Orbital.Artifact.Spec.Validator do
   defp quick_valid?({:integer, opts}, value), do: simple?(opts) and is_integer(value)
   defp quick_valid?({:number, opts}, value), do: simple?(opts) and is_number(value)
   defp quick_valid?({:boolean, opts}, value), do: simple?(opts) and is_boolean(value)
-  defp quick_valid?({:json_term, _opts}, _value), do: true
+  defp quick_valid?({:json_term, opts}, _value), do: simple?(opts)
 
   defp quick_valid?({:enum, source, opts}, value),
     do: simple?(opts) and is_binary(value) and is_list(source) and value in source

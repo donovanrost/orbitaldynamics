@@ -6,7 +6,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec.RankedTimelines do
   field :scenario_id, :stable_id, required: true
   field :score, :number, required: true
 
-  field :score_terms, :json_term,
+  field :score_terms, :map,
     required: true,
     schema: %{
       "additionalProperties" => %{"type" => "number"},

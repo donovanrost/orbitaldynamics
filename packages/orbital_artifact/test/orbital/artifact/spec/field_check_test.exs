@@ -21,6 +21,7 @@ defmodule Orbital.Artifact.Spec.FieldCheckTest do
     field :n, :integer, check: {Checks, :odd}
     field :m, :integer, check: {Checks, :below, [10]}
     field :plain, :integer
+    field :flag, :json_term, const: false
 
     def semantic_checks(_artifact, path), do: [issue(path, "own semantic")]
   end
@@ -41,5 +42,12 @@ defmodule Orbital.Artifact.Spec.FieldCheckTest do
   test "field checks wait for the primitive checks and do not change the schema" do
     assert [{"$.n", "must be an integer"}] = messages(%{"n" => "x", "m" => 1})
     refute inspect(Checked.json_schema()) =~ "check"
+  end
+
+  test "a json_term constant is enforced and exported" do
+    assert [{"$.flag", "must equal false"}] =
+             messages(%{"flag" => true})
+
+    assert %{"const" => false} = Checked.json_schema()["properties"]["flag"]
   end
 end
