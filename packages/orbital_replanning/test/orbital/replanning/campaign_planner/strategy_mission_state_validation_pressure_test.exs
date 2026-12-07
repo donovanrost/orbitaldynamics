@@ -1,6 +1,5 @@
-Code.require_file("support.exs", __DIR__)
 
-defmodule OrbitalDynamics.CampaignPlanner.StrategyMissionStateValidationPressureTest do
+defmodule Orbital.Replanning.CampaignPlanner.StrategyMissionStateValidationPressureTest do
   use ExUnit.Case, async: true
 
   import Orbital.Campaign.Planner.TestSupport

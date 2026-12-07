@@ -106,7 +106,7 @@ defmodule OrbitalDynamics.Validation do
   rewrite artifacts or grant backward-compatibility guarantees by itself.
   """
   def schema_migration_report(opts \\ []) do
-    OrbitalDynamics.Schema.MigrationReport.build(opts, %{
+    Orbital.Assurance.Validation.SchemaMigrationReport.build(opts, %{
       schema_contract: @vocabulary.schema_migration_schema_contract,
       contracts: &Orbital.Artifact.Catalog.contracts/0,
       compatibility_policy: &Orbital.Artifact.ExportPolicy.compatibility_policy/0

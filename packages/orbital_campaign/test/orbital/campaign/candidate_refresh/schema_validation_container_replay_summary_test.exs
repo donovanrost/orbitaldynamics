@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CandidateRefresh.SchemaValidationContainerReplaySummaryTest do
+defmodule Orbital.Campaign.CandidateRefresh.SchemaValidationContainerReplaySummaryTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Review.HandoffManifest

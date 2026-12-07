@@ -1,6 +1,5 @@
-Code.require_file("support.exs", __DIR__)
 
-defmodule OrbitalDynamics.CampaignPlanner.StrategyBranchGeneratedCandidateRefreshTest do
+defmodule Orbital.Replanning.CampaignPlanner.StrategyBranchGeneratedCandidateRefreshTest do
   use ExUnit.Case, async: true
 
   import Orbital.Campaign.Planner.TestSupport

@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.ArtifactSpec.C5aEquivalenceTest do
+defmodule Orbital.Bench.ArtifactSpec.C5aEquivalenceTest do
   @moduledoc """
   Spec validators of the artifacts whose producer lives in orbital_dynamics against the recorded
   outcomes of the hand-written validators they replaced (C5a). Base artifacts are the real ones
@@ -13,16 +13,16 @@ defmodule OrbitalDynamics.ArtifactSpec.C5aEquivalenceTest do
 
   alias Orbital.Artifact.Spec.Equivalence
 
-  @fixtures Path.expand("../../fixtures/equivalence", __DIR__)
-  @study_results Path.expand("../../../study_results", __DIR__)
+  @fixtures Path.expand("../../../fixtures/equivalence", __DIR__)
+  @study_results Path.expand("../../../../study_results", __DIR__)
   @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs [
     {"manifest_field_reference.v1", Orbital.Studies.Manifest.FieldReferenceSpec},
     {"study_benchmark.v1", Orbital.Bench.Benchmark.Study.ReportSpec},
-    {"schema_validation_report.v1", OrbitalDynamics.Schema.ValidationReportSpec},
-    {"schema_validation_batch_report.v1", OrbitalDynamics.Schema.ValidationBatchReportSpec},
-    {"schema_migration_report.v1", OrbitalDynamics.Schema.MigrationReportSpec},
+    {"schema_validation_report.v1", Orbital.Assurance.Validation.SchemaValidationReportSpec},
+    {"schema_validation_batch_report.v1", Orbital.Assurance.Validation.SchemaValidationBatchReportSpec},
+    {"schema_migration_report.v1", Orbital.Assurance.Validation.SchemaMigrationReportSpec},
     {"validation_reference_fixture_report.v1",
      Orbital.Assurance.Validation.ReferenceFixtureReportSpec},
     {"validation_reference_report.v1", Orbital.Assurance.Validation.ReferenceReportSpec},

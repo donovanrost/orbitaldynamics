@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.IdentityScopes do
+defmodule Orbital.Campaign.IdentityScopes do
   @moduledoc """
   Generated-identifier scopes published in the schema identity policy.
 

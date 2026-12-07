@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.CapabilityCatalogSpec do
+defmodule Orbital.Artifact.CapabilityCatalogSpec do
   @moduledoc """
   Contract of `capability_catalog.v1`, the public capability catalogue produced by
   `OrbitalDynamics.capability_catalog_artifact/0`.

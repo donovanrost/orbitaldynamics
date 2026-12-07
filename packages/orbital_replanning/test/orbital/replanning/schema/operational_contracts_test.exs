@@ -1,7 +1,5 @@
-defmodule OrbitalDynamics.Schema.OperationalContractsTest do
+defmodule Orbital.Replanning.Schema.OperationalContractsTest do
   use ExUnit.Case, async: true
-
-  alias OrbitalDynamics.Schema
 
   test "validates checked-in operational import eligibility summary fixture" do
     report = read_json!("study_results/operational_readiness_report_v2.json")
@@ -44,7 +42,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, import_eligibility_schema} =
-             Schema.json_schema("operational_import_eligibility_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("operational_import_eligibility_summary.v2")
 
     assert get_in(import_eligibility_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -129,7 +127,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, gate_summary_schema} =
-             Schema.json_schema("operational_readiness_gate_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("operational_readiness_gate_summary.v2")
 
     assert get_in(gate_summary_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -191,7 +189,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, execution_boundary_schema} =
-             Schema.json_schema("operational_execution_boundary_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("operational_execution_boundary_summary.v2")
 
     assert get_in(execution_boundary_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -314,7 +312,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, quality_gate_summary_schema} =
-             Schema.json_schema("operational_quality_gate_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_summary.v2")
 
     assert get_in(quality_gate_summary_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -391,7 +389,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, unavailable_resource_schema} =
-             Schema.json_schema("operational_quality_gate_unavailable_resource_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_unavailable_resource_summary.v2")
 
     assert get_in(unavailable_resource_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -496,7 +494,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, operator_training_schema} =
-             Schema.json_schema("operational_quality_gate_operator_training_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_operator_training_summary.v2")
 
     assert get_in(operator_training_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -607,7 +605,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, schema_validation_schema} =
-             Schema.json_schema("operational_quality_gate_schema_validation_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_schema_validation_summary.v2")
 
     assert get_in(schema_validation_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -720,7 +718,7 @@ defmodule OrbitalDynamics.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, import_readiness_schema} =
-             Schema.json_schema("operational_quality_gate_import_readiness_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_import_readiness_summary.v2")
 
     assert get_in(import_readiness_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]

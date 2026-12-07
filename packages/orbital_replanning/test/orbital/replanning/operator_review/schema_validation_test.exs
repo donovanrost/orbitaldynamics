@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.OperatorReview.SchemaValidationTest do
+defmodule Orbital.Replanning.OperatorReview.SchemaValidationTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Review.{OperatorReview}

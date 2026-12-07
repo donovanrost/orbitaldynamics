@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.Report do
+defmodule Orbital.Assurance.Validation.SchemaReport do
   @moduledoc false
 
   alias Orbital.Artifact.ValidationEnvelope

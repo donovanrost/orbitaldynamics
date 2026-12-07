@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.ValidationBatchReportSpec do
+defmodule Orbital.Assurance.Validation.SchemaValidationBatchReportSpec do
   @moduledoc """
   Contract of `schema_validation_batch_report.v1`: the outcome of validating every artifact
   of a directory (`mix orbital_dynamics.schema.lint`).
@@ -15,7 +15,7 @@ defmodule OrbitalDynamics.Schema.ValidationBatchReportSpec do
 
   import Orbital.Artifact.PrimitiveValidation, only: [expect_field_equals: 6]
 
-  alias OrbitalDynamics.Schema.ValidationReportSpec
+  alias Orbital.Assurance.Validation.SchemaValidationReportSpec
 
   @model_limits {Orbital.Artifact.ContractRegistryCapability, :model_limits, []}
 
@@ -37,7 +37,7 @@ defmodule OrbitalDynamics.Schema.ValidationBatchReportSpec do
 
   field :reports, list_of(:object), required: true do
     field :path, :string, required: true
-    field :report, nested(ValidationReportSpec), required: true
+    field :report, nested(SchemaValidationReportSpec), required: true
   end
 
   field :model, :string, const: "executable_artifact_contract_batch_validation"

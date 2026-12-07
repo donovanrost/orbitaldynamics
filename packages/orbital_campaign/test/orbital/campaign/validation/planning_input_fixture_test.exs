@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
+defmodule Orbital.Campaign.Validation.PlanningInputFixtureTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Evidence

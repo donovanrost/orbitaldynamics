@@ -1,6 +1,6 @@
-defmodule OrbitalDynamics.Schema.MigrationReportSpec do
+defmodule Orbital.Assurance.Validation.SchemaMigrationReportSpec do
   @moduledoc """
-  Contract of `schema_migration_report.v1` (`OrbitalDynamics.Schema.MigrationReport`).
+  Contract of `schema_migration_report.v1` (`Orbital.Assurance.Validation.SchemaMigrationReport`).
 
   Shapes and vocabularies are derived; the semantic checks replay the row-derived status and
   counts and require a replacement for deprecated rows.
@@ -14,7 +14,7 @@ defmodule OrbitalDynamics.Schema.MigrationReportSpec do
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
 
-  @model_limits {OrbitalDynamics.Schema.MigrationReport, :model_limits, []}
+  @model_limits {Orbital.Assurance.Validation.SchemaMigrationReport, :model_limits, []}
   @row_statuses {Orbital.Assurance.ModelValidation, :capabilities, [],
                  :schema_migration_row_statuses}
   @actions {Orbital.Assurance.ModelValidation, :capabilities, [], :schema_migration_actions}

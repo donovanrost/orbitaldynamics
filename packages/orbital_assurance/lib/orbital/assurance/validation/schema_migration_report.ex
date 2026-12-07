@@ -1,4 +1,4 @@
-defmodule OrbitalDynamics.Schema.MigrationReport do
+defmodule Orbital.Assurance.Validation.SchemaMigrationReport do
   @moduledoc false
 
   def build(opts, context) when is_list(opts) and is_map(context) do

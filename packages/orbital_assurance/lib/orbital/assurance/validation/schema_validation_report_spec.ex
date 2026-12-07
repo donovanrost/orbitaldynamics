@@ -1,7 +1,7 @@
-defmodule OrbitalDynamics.Schema.ValidationReportSpec do
+defmodule Orbital.Assurance.Validation.SchemaValidationReportSpec do
   @moduledoc """
   Contract of `schema_validation_report.v1`: the outcome of validating one artifact
-  against its executable contract (`OrbitalDynamics.Schema.validate_artifact/2`).
+  against its executable contract (`Orbital.Artifact.Catalog.validate/2`).
 
   Shapes and vocabularies are derived; the semantic checks replay the status and counts from
   the diagnostic lists.

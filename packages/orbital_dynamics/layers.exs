@@ -12,8 +12,6 @@
      paths: [
        "mix",
        "orbital_dynamics.ex",
-       "orbital_dynamics/capability_catalog_spec",
-       "orbital_dynamics/spec_catalog",
        "orbital_dynamics/schema",
        "orbital_dynamics/validation"
      ]

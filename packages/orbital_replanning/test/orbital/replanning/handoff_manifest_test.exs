@@ -1,9 +1,9 @@
-defmodule OrbitalDynamics.HandoffManifestTest do
+defmodule Orbital.Replanning.HandoffManifestTest do
   use ExUnit.Case, async: true
 
   alias Orbital.Review.HandoffManifest
   alias Orbital.Governance.Policy
-  alias OrbitalDynamics.Schema
+
   alias Orbital.Timeline
 
   test "declares artifact-only import manifest capabilities" do
@@ -197,7 +197,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
     assert :does_not_write_scheduler in known_limits
     assert :review_rows_are_adapter_handoff_not_operator_approval in known_limits
 
-    assert {:ok, schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
+    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
     expected_model_limits = Enum.map(known_limits, &Atom.to_string/1)
 
     assert get_in(schema, ["properties", "model_limits", "const"]) ==
@@ -10764,7 +10764,7 @@ defmodule OrbitalDynamics.HandoffManifestTest do
            } = manifest
 
     assert {:ok, scheduler_handoff_manifest_schema} =
-             Schema.json_schema("scheduler_handoff_manifest.v2")
+             Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
 
     assert get_in(scheduler_handoff_manifest_schema, ["properties", "model", "const"]) ==
              "artifact_only_scheduler_handoff_manifest"
