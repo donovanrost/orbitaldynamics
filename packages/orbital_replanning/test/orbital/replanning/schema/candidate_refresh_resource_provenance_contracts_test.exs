@@ -48,7 +48,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
              "import_action_counts" => %{"review_resource_projection" => 1}
            } = operational_readiness_summary
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     candidate_refresh_properties = candidate_refresh_schema["properties"]
 
@@ -1455,7 +1456,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Orbital.Artifact.Catalog.validate(artifact_with_station_calendar_summary)
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     station_calendar_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -1608,7 +1610,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Orbital.Artifact.Catalog.validate(artifact_with_contact_intent_summary)
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     contact_intent_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -2303,7 +2306,9 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
 
   test "validates quality, timeline, resource, and feedback source-report provenance contracts" do
     artifact = read_json!("study_results/candidate_refresh_resource_provenance_v1.json")
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     artifact_with_timeline_transition_application_summary =
       put_in(
@@ -3741,7 +3746,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
                artifact_with_timeline_activity_lifecycle_state_summary
              )
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     timeline_activity_lifecycle_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -3957,7 +3963,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
                artifact_with_timeline_activity_precondition_summary
              )
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     timeline_activity_precondition_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4116,7 +4123,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Orbital.Artifact.Catalog.validate(artifact_with_timeline_lifecycle_state_summary)
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     timeline_lifecycle_state_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4306,7 +4314,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Orbital.Artifact.Catalog.validate(artifact_with_timeline_integrity_summary)
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     timeline_integrity_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4433,7 +4442,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Orbital.Artifact.Catalog.validate(artifact_with_timeline_dependency_impact_summary)
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     timeline_dependency_impact_source_report_properties =
       get_in(candidate_refresh_schema, [
@@ -4565,7 +4575,8 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
     assert {:ok, %{"schema_contract" => "candidate_refresh.v2"}} =
              Orbital.Artifact.Catalog.validate(artifact_with_timeline_publication_summary)
 
-    assert {:ok, candidate_refresh_schema} = Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
+    assert {:ok, candidate_refresh_schema} =
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh.v2")
 
     timeline_publication_source_report_properties =
       get_in(candidate_refresh_schema, [

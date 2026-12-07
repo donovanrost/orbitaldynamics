@@ -1,4 +1,3 @@
-
 defmodule Orbital.Replanning.CampaignPlanner.StrategySchemaValidationSourceReportTest do
   use ExUnit.Case, async: true
 

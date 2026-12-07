@@ -389,7 +389,9 @@ defmodule Orbital.Replanning.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, unavailable_resource_schema} =
-             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_unavailable_resource_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "operational_quality_gate_unavailable_resource_summary.v2"
+             )
 
     assert get_in(unavailable_resource_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -494,7 +496,9 @@ defmodule Orbital.Replanning.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, operator_training_schema} =
-             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_operator_training_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "operational_quality_gate_operator_training_summary.v2"
+             )
 
     assert get_in(operator_training_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -605,7 +609,9 @@ defmodule Orbital.Replanning.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, schema_validation_schema} =
-             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_schema_validation_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "operational_quality_gate_schema_validation_summary.v2"
+             )
 
     assert get_in(schema_validation_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]
@@ -718,7 +724,9 @@ defmodule Orbital.Replanning.Schema.OperationalContractsTest do
            ]
 
     assert {:ok, import_readiness_schema} =
-             Orbital.Artifact.JsonExport.json_schema("operational_quality_gate_import_readiness_summary.v2")
+             Orbital.Artifact.JsonExport.json_schema(
+               "operational_quality_gate_import_readiness_summary.v2"
+             )
 
     assert get_in(import_readiness_schema, ["properties", "model_limits", "const"]) ==
              summary["model_limits"]

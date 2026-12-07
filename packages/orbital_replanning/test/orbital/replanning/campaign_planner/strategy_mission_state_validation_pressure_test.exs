@@ -1,4 +1,3 @@
-
 defmodule Orbital.Replanning.CampaignPlanner.StrategyMissionStateValidationPressureTest do
   use ExUnit.Case, async: true
 

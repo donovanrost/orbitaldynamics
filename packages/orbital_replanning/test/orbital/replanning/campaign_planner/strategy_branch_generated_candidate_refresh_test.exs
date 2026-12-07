@@ -1,4 +1,3 @@
-
 defmodule Orbital.Replanning.CampaignPlanner.StrategyBranchGeneratedCandidateRefreshTest do
   use ExUnit.Case, async: true
 
