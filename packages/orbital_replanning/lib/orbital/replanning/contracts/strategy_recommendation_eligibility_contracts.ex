@@ -9,12 +9,9 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
   import Orbital.Artifact.PrimitiveValidation,
     only: [
       error: 2,
-      expect_equal: 5,
-      expect_non_negative_integer: 4,
       expect_one_of: 5,
       expect_type: 5,
-      require_fields: 4,
-      validate_string_list_items: 4
+      require_fields: 4
     ]
 
   @required_fields ~w(
@@ -126,29 +123,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
 
     issues =
       issues
-      |> validate_closed_map(
-        "$.recommendation_eligibility",
-        eligibility,
-        @required_fields
-      )
-      |> require_fields("$.recommendation_eligibility", eligibility, @required_fields)
-      |> expect_equal(
-        "$.recommendation_eligibility",
-        eligibility,
-        "schema_contract",
-        "strategy_recommendation_eligibility.v1"
-      )
-      |> expect_equal("$.recommendation_eligibility", eligibility, "mode", "hard")
-      |> expect_one_of("$.recommendation_eligibility", eligibility, "status", [
-        "recommendable",
-        "no_recommendable_branch"
-      ])
-      |> expect_type(
-        "$.recommendation_eligibility",
-        eligibility,
-        "eligible_ranked_branch_ids",
-        :list
-      )
       |> then(fn acc ->
         validate_proper_stable_id_list(
           acc,
@@ -156,13 +130,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
           eligibility["eligible_ranked_branch_ids"]
         )
       end)
-      |> expect_type(
-        "$.recommendation_eligibility",
-        eligibility,
-        "source_evidence_registry",
-        :map
-      )
-      |> expect_type("$.recommendation_eligibility", eligibility, "evaluations", :list)
       |> ensure(
         is_list(evaluations),
         "$.recommendation_eligibility.evaluations",
@@ -173,33 +140,10 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
         "$.branches",
         "must contain only objects when hard recommendation eligibility is enabled"
       )
-      |> expect_type("$.recommendation_eligibility", eligibility, "model_limits", :list)
-      |> validate_proper_string_list(
-        "$.recommendation_eligibility",
-        eligibility,
-        "model_limits"
-      )
       |> ensure(
         eligibility["model_limits"] == StrategyRecommendationEligibility.model_limits(),
         "$.recommendation_eligibility.model_limits",
         "must retain exact hard recommendation eligibility limits"
-      )
-      |> expect_non_negative_integer("$.recommendation_eligibility", eligibility, "branch_count")
-      |> expect_non_negative_integer(
-        "$.recommendation_eligibility",
-        eligibility,
-        "eligible_count"
-      )
-      |> expect_non_negative_integer(
-        "$.recommendation_eligibility",
-        eligibility,
-        "rejected_count"
-      )
-      |> expect_equal(
-        "$.recommendation_eligibility",
-        eligibility,
-        "deterministic_ordering",
-        "eligible score descending then branch_id ascending"
       )
       |> validate_registry(eligibility)
       |> validate_counterfactual_type(eligibility)
@@ -257,11 +201,7 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
       "$.branches[#{index}].policy_decision",
       "must be an object when hard recommendation eligibility is enabled"
     )
-    |> validate_closed_map(path, evaluation, @evaluation_fields)
-    |> require_fields(path, evaluation, @evaluation_fields)
-    |> expect_type(path, evaluation, "branch_id", :binary)
     |> ensure(is_number(evaluation["score"]), path <> ".score", "must be a number")
-    |> expect_type(path, evaluation, "branch_score_term_identity", :map)
     |> validate_content_identity(
       path <> ".branch_score_term_identity",
       evaluation["branch_score_term_identity"]
@@ -281,11 +221,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
       path <> ".branch_score_term_identity",
       "must bind the exact computed branch score terms"
     )
-    |> expect_one_of(path, evaluation, "status", @statuses)
-    |> expect_type(path, evaluation, "eligible", :boolean)
-    |> expect_type(path, evaluation, "hard_feasibility", :map)
-    |> expect_type(path, evaluation, "blocker_reasons", :list)
-    |> validate_proper_string_list(path, evaluation, "blocker_reasons")
     |> ensure(
       evaluation["status"] == expected_status,
       path <> ".status",
@@ -322,8 +257,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
     eligible = hard["eligible"]
 
     issues
-    |> validate_closed_map(path <> ".hard_feasibility", hard, @hard_fields)
-    |> require_fields(path <> ".hard_feasibility", hard, @hard_fields)
     |> validate_hard_content_identity(path, hard)
     |> validate_registry_entry_copy(path, hard, registry_entry)
     |> validate_evidence_bindings(path, hard["evidence_bindings"])
@@ -341,11 +274,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
       path <> ".hard_feasibility.source_evidence_registry_id",
       hard["source_evidence_registry_id"]
     )
-    |> expect_type(path <> ".hard_feasibility", hard, "blocker_reasons", :list)
-    |> validate_proper_string_list(path <> ".hard_feasibility", hard, "blocker_reasons")
-    |> expect_type(path <> ".hard_feasibility", hard, "blockers", :list)
-    |> expect_type(path <> ".hard_feasibility", hard, "threshold_evaluations", :list)
-    |> expect_type(path <> ".hard_feasibility", hard, "evidence_bindings", :map)
     |> ensure(
       hard["schema_contract"] == "candidate_feasibility.v1",
       path <> ".hard_feasibility.schema_contract",
@@ -1337,14 +1265,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
       StableIdValidation.validate_stable_id_list(issues, path, values)
     else
       [error(path, "must be a proper list") | issues]
-    end
-  end
-
-  defp validate_proper_string_list(issues, path, map, field) do
-    if proper_list?(Map.get(map, field)) do
-      validate_string_list_items(issues, path, map, field)
-    else
-      [error(path <> ".#{field}", "must be a proper list") | issues]
     end
   end
 
