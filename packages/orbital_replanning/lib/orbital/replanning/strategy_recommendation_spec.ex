@@ -293,25 +293,9 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec do
       field :alternative_id, :stable_id, required: true
       field :parameter_revision, :stable_id, required: true, nullable: true
 
-      field :parameter_content_identity, :json_term,
-        required: true,
-        schema: %{
-          "oneOf" => [
-            %{"type" => "null"},
-            %{
-              "additionalProperties" => false,
-              "properties" => %{
-                "algorithm" => %{
-                  "const" => "erlang_term_to_binary_deterministic_sha256.v1",
-                  "type" => "string"
-                },
-                "sha256" => %{"pattern" => "^[0-9a-f]{64}$", "type" => "string"}
-              },
-              "required" => ["algorithm", "sha256"],
-              "type" => "object"
-            }
-          ]
-        }
+      field :parameter_content_identity,
+            one_of([:null, nested(Orbital.Replanning.CampaignStrategySpec.ContentIdentity)]),
+            required: true
 
       field :source_evidence_registry_id, :stable_id, required: true
       field :spacecraft_id, :stable_id, required: true, nullable: true
@@ -319,59 +303,13 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec do
       field :eligible, :boolean, required: true
 
       field :evidence_bindings, :object, required: true, closed: true do
-        field :resource_state_trace, :json_term,
-          required: true,
-          schema: %{
-            "oneOf" => [
-              %{"type" => "null"},
-              %{
-                "additionalProperties" => false,
-                "properties" => %{
-                  "expected_id" => %{
-                    "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
-                    "type" => ["string", "null"]
-                  },
-                  "id" => %{
-                    "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
-                    "type" => ["string", "null"]
-                  },
-                  "revision" => %{
-                    "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
-                    "type" => ["string", "null"]
-                  }
-                },
-                "required" => ["id", "expected_id"],
-                "type" => "object"
-              }
-            ]
-          }
+        field :resource_state_trace,
+              one_of([:null, nested(Orbital.Replanning.CampaignStrategySpec.EvidenceBinding)]),
+              required: true
 
-        field :downlink_link_budget, :json_term,
-          required: true,
-          schema: %{
-            "oneOf" => [
-              %{"type" => "null"},
-              %{
-                "additionalProperties" => false,
-                "properties" => %{
-                  "expected_id" => %{
-                    "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
-                    "type" => ["string", "null"]
-                  },
-                  "id" => %{
-                    "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
-                    "type" => ["string", "null"]
-                  },
-                  "revision" => %{
-                    "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
-                    "type" => ["string", "null"]
-                  }
-                },
-                "required" => ["id", "expected_id"],
-                "type" => "object"
-              }
-            ]
-          }
+        field :downlink_link_budget,
+              one_of([:null, nested(Orbital.Replanning.CampaignStrategySpec.EvidenceBinding)]),
+              required: true
       end
 
       field :threshold_evaluations,

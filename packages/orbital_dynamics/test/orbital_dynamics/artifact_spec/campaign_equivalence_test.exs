@@ -13,7 +13,10 @@ defmodule OrbitalDynamics.ArtifactSpec.CampaignEquivalenceTest do
 
   use ExUnit.Case, async: true
 
-  @moduletag timeout: 1_800_000
+  # The two `slow`-tagged snapshots (campaign_repair.v3 ~8 min, campaign_strategy.v4 ~30 min on a
+  # development machine, longer under load) need far more than ExUnit's default; two hours is
+  # generous headroom. They stay excluded unless `mix test --include slow`.
+  @moduletag timeout: 7_200_000
 
   alias Orbital.Artifact.Spec.Equivalence
 

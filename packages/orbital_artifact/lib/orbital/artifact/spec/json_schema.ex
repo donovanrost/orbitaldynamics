@@ -186,6 +186,7 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
   def type_schema({:map, opts}), do: %{"type" => "object"} |> constraints(opts, :none)
   def type_schema({:list, opts}), do: %{"type" => "array"} |> constraints(opts, :none)
   def type_schema({:json_term, opts}), do: constraints(%{}, opts, :none)
+  def type_schema({:null, opts}), do: %{"type" => "null"} |> constraints(opts, :none)
 
   def type_schema({:enum, source, opts}),
     do:
@@ -204,7 +205,11 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
     %{"type" => "object", "additionalProperties" => type_schema(item)}
     |> put_present(
       "propertyNames",
-      if(opts[:keys], do: %{"enum" => Types.resolve_vocabulary(opts[:keys])})
+      cond do
+        opts[:keys] -> %{"enum" => Types.resolve_vocabulary(opts[:keys])}
+        opts[:key_pattern] -> %{"pattern" => opts[:key_pattern]}
+        true -> nil
+      end
     )
     |> constraints(opts, :none)
   end

@@ -208,6 +208,7 @@ defmodule Orbital.Artifact.Spec.Equivalence do
   defp bad_values({kind, _, _}) when kind in [:object, :nested, :contract], do: [{"type", []}]
   defp bad_values({:one_of, _, _}), do: [{"type", []}]
   defp bad_values({:json_term, _}), do: []
+  defp bad_values({:null, _}), do: [{"type", "not_null"}]
 
   defp item_values({:enum, _, _}), do: [{"enum", ["__out_of_enum__"]}]
   defp item_values({:stable_id, _}), do: [{"pattern", ["not a stable id"]}]
