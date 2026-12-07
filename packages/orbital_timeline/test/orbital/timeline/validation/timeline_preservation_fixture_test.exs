@@ -3,7 +3,7 @@ defmodule Orbital.Timeline.Validation.TimelinePreservationFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.TimelinePreservationFixtures,
+  import Orbital.Timeline.Validation.TimelinePreservationFixtures,
     only: [
       timeline_preservation_report_fixture_observations: 0,
       timeline_preservation_report_fixture: 0,

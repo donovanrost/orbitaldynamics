@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Schema do
     do:
       Orbital.Artifact.ExportPolicy.identity_policy(
         @stable_id_pattern,
-        OrbitalDynamics.Schema.IdentityScopes.all()
+        Orbital.Campaign.IdentityScopes.all()
       )
 
   @doc """
@@ -146,7 +146,7 @@ defmodule OrbitalDynamics.Schema do
   Wraps artifact validation in a `schema_validation_report.v1` artifact.
   """
   def validation_report(artifact, opts \\ []) do
-    OrbitalDynamics.Schema.Report.validation_report_for_artifact(
+    Orbital.Assurance.Validation.SchemaReport.validation_report_for_artifact(
       artifact,
       opts,
       &validate_artifact/2,

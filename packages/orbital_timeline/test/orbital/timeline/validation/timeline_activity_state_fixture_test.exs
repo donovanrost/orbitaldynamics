@@ -3,7 +3,7 @@ defmodule Orbital.Timeline.Validation.TimelineActivityStateFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.TimelineActivityStateFixtures,
+  import Orbital.Timeline.Validation.TimelineActivityStateFixtures,
     only: [
       timeline_activity_precondition_summary_fixture_observations: 0,
       timeline_activity_precondition_summary_fixture: 0,

@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CampaignArtifactFixtures,
+  import Orbital.Replanning.Validation.CampaignArtifactFixtures,
     only: [
       campaign_plan_fixture_observations: 0,
       result_artifact_fixture_observations: 0,

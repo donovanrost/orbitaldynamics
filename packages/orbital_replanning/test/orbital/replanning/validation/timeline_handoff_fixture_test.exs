@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Validation.TimelineHandoffFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.TimelineHandoffFixtures,
+  import Orbital.Replanning.Validation.TimelineHandoffFixtures,
     only: [
       timeline_diff_report_fixture_observations: 0,
       timeline_diff_report_fixture: 0,

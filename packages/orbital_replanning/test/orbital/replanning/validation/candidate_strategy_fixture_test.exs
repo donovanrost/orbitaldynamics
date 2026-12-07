@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Validation.CandidateStrategyFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CandidateStrategyFixtures,
+  import Orbital.Replanning.Validation.CandidateStrategyFixtures,
     only: [
       branch_comparison_report_fixture: 0,
       branch_comparison_report_fixture_observations: 0,

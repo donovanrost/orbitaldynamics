@@ -3,7 +3,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.OrbitalReferenceFixtures,
+  import Orbital.Studies.Validation.OrbitalReferenceFixtures,
     only: [
       access_fixture_observations: 0,
       atmospheric_drag_fixture_observations: 0,
@@ -16,7 +16,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       two_body_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CampaignArtifactFixtures,
+  import Orbital.Replanning.Validation.CampaignArtifactFixtures,
     only: [
       campaign_plan_fixture_observations: 0,
       campaign_repair_fixture_observations: 0,
@@ -32,7 +32,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       result_artifact_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.PolicyBundleFixtures,
+  import Orbital.Governance.Validation.PolicyBundleFixtures,
     only: [
       command_contact_policy_bundle_fixture_observations: 0,
       conservative_policy_bundle_fixture_observations: 0,
@@ -48,7 +48,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       timeline_protection_policy_bundle_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ActivityArtifactFixtures,
+  import Orbital.Replanning.Validation.ActivityArtifactFixtures,
     only: [
       activity_template_fixture_observations: 0,
       candidate_activity_fixture_observations: 0,
@@ -59,7 +59,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       subsystem_model_capability_storage_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ContactWindowFixtures,
+  import Orbital.Campaign.Validation.ContactWindowFixtures,
     only: [
       contact_intent_fixture_observations: 0,
       contact_intent_summary_fixture_observations: 0,
@@ -67,7 +67,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       source_window_lineage_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.StateManeuverFixtures,
+  import Orbital.Campaign.Validation.StateManeuverFixtures,
     only: [
       maneuver_execution_delta_fixture_observations: 0,
       maneuver_recommendation_fixture_observations: 0,
@@ -84,7 +84,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       validation_tolerance_policy_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.TimelineActivityStateFixtures,
+  import Orbital.Timeline.Validation.TimelineActivityStateFixtures,
     only: [
       timeline_activity_approval_state_fixture_observations: 0,
       timeline_activity_lifecycle_state_fixture_observations: 0,
@@ -94,7 +94,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       timeline_lifecycle_state_summary_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.TimelinePreservationFixtures,
+  import Orbital.Timeline.Validation.TimelinePreservationFixtures,
     only: [
       timeline_dependency_impact_summary_fixture_observations: 0,
       timeline_diff_summary_fixture_observations: 0,
@@ -104,7 +104,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       timeline_publication_summary_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.TimelineTransitionFixtures,
+  import Orbital.Timeline.Validation.TimelineTransitionFixtures,
     only: [
       timeline_transition_application_report_fixture_observations: 0,
       timeline_transition_application_selected_integrity_fixture_observations: 0,
@@ -112,27 +112,27 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       timeline_transition_application_summary_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.TimelineHandoffFixtures,
+  import Orbital.Replanning.Validation.TimelineHandoffFixtures,
     only: [
       scheduler_handoff_manifest_fixture_observations: 0,
       timeline_diff_report_fixture_observations: 0,
       timeline_feedback_report_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.OperationalPlanningFixtures,
+  import Orbital.Campaign.Validation.OperationalPlanningFixtures,
     only: [
       command_window_report_fixture_observations: 0,
       constraint_report_fixture_observations: 0,
       operational_timeline_report_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ProviderCapacityPackFixtures,
+  import Orbital.Contacts.Validation.ProviderCapacityPackFixtures,
     only: [
       contact_allocation_capacity_pack_report_fixture_observations: 0,
       contact_allocation_provider_reservation_request_summary_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ContactContentionFixtures,
+  import Orbital.Contacts.Validation.ContactContentionFixtures,
     only: [
       contact_contention_cross_station_fixture_observations: 0,
       contact_contention_report_fixture_observations: 0,
@@ -141,27 +141,27 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       contact_filter_report_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.LinkCapacityFixtures,
+  import Orbital.Contacts.Validation.LinkCapacityFixtures,
     only: [
       link_capacity_report_fixture_observations: 0,
       link_capacity_summary_fixture_observations: 0,
       relay_data_path_summary_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.DecisionSupportFixtures,
+  import Orbital.Studies.Validation.DecisionSupportFixtures,
     only: [
       maneuver_review_report_fixture_observations: 0,
       monte_carlo_reproducibility_report_fixture_observations: 0,
       pareto_frontier_report_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ResourceProjectionFixtures,
+  import Orbital.Resources.Validation.ResourceProjectionFixtures,
     only: [
       resource_projection_flow_summary_fixture_observations: 0,
       resource_projection_report_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ResourceSafetyFixtures,
+  import Orbital.Replanning.Validation.ResourceSafetyFixtures,
     only: [
       scheduler_handoff_resource_projection_battery_handoff_fixture_observations: 0,
       operator_review_resource_projection_battery_handoff_fixture_observations: 0,
@@ -170,14 +170,14 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       resource_projection_stale_margin_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ResourceSummaryFixtures,
+  import Orbital.Resources.Validation.ResourceSummaryFixtures,
     only: [
       resource_filter_report_fixture_observations: 0,
       resource_filter_summary_fixture_observations: 0,
       resource_summary_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ObjectiveScoringFixtures,
+  import Orbital.Replanning.Validation.ObjectiveScoringFixtures,
     only: [
       objective_satisfaction_report_fixture_observations: 0,
       objective_tradeoff_report_fixture_observations: 0,
@@ -193,7 +193,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       schema_validation_report_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.StationReservationFixtures,
+  import Orbital.Contacts.Validation.StationReservationFixtures,
     only: [
       checked_in_station_calendar_report_fixture_observations: 0,
       provider_counteroffer_import_readiness_summary_fixture_observations: 0,
@@ -215,19 +215,19 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       validation_safety_case_summary_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshBaseFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshBaseFixtures,
     only: [
       candidate_refresh_fixture_observations: 0,
       candidate_refresh_resource_provenance_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshContactReplayFixtures,
     only: [
       candidate_refresh_contact_contention_challenge_fixture_observations: 0,
       candidate_refresh_contact_intent_direction_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshReadinessReplayFixtures,
+  import Orbital.Replanning.Validation.CandidateRefreshReadinessReplayFixtures,
     only: [
       candidate_refresh_candidate_scoped_quality_gate_selection_challenge_fixture_observations: 0,
       candidate_refresh_candidate_scoped_readiness_selection_challenge_fixture_observations: 0,
@@ -239,7 +239,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       candidate_refresh_resource_projection_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshTimelineReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshTimelineReplayFixtures,
     only: [
       candidate_refresh_timeline_activity_lifecycle_fixture_observations: 0,
       candidate_refresh_timeline_activity_precondition_fixture_observations: 0,
@@ -247,38 +247,38 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       candidate_refresh_timeline_transition_application_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshPlanningFeedbackReplayFixtures,
     only: [
       candidate_refresh_constraint_fixture_observations: 0,
       candidate_refresh_objective_gap_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshCapacityFilterReplayFixtures,
     only: [
       candidate_refresh_link_capacity_fixture_observations: 0,
       candidate_refresh_resource_filter_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshFilterRejectionReplayFixtures,
     only: [
       candidate_refresh_candidate_rejection_fixture_observations: 0,
       candidate_refresh_contact_filter_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshFreshnessBudgetReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshFreshnessBudgetReplayFixtures,
     only: [
       candidate_refresh_freshness_fixture_observations: 0,
       candidate_refresh_refresh_budget_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateRefreshStationAllocationReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshStationAllocationReplayFixtures,
     only: [
       candidate_refresh_contact_allocation_contradiction_fixture_observations: 0,
       candidate_refresh_contact_allocation_resource_selection_challenge_fixture_observations: 0,
       candidate_refresh_station_calendar_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateStateFixtures,
+  import Orbital.Campaign.Validation.CandidateStateFixtures,
     only: [
       accepted_planning_state_fixture_observations: 0,
       accepted_planning_state_oem_fixture_observations: 0,
@@ -299,7 +299,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       environment_provider_capability_tabular_earth_orientation_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CandidateStrategyFixtures,
+  import Orbital.Replanning.Validation.CandidateStrategyFixtures,
     only: [
       branch_comparison_report_fixture_observations: 0,
       invalidated_candidate_fixture_observations: 0,
@@ -309,7 +309,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       strategy_recommendation_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.BenchmarkFixtures,
+  import Orbital.Bench.Validation.BenchmarkFixtures,
     only: [
       distributed_chunk_benchmark_fixture_observations: 0,
       distributed_concurrency_benchmark_fixture_observations: 0,
@@ -321,7 +321,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       study_benchmark_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.CoreRunReportFixtures,
+  import Orbital.Campaign.Validation.CoreRunReportFixtures,
     only: [
       candidate_diff_report_fixture_observations: 0,
       execution_report_fixture_observations: 0,
@@ -330,19 +330,19 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       validation_reference_report_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ManifestFixtures,
+  import Orbital.Studies.Validation.ManifestFixtures,
     only: [
       manifest_field_reference_fixture_observations: 0,
       study_manifest_lint_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.PolicyDecisionFixtures,
+  import Orbital.Governance.Validation.PolicyDecisionFixtures,
     only: [
       approval_requirement_fixture_observations: 0,
       policy_decision_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ResourcePressureHandoffFixtures,
+  import Orbital.Replanning.Validation.ResourcePressureHandoffFixtures,
     only: [
       scheduler_handoff_resource_pressure_fixture_observations: 0,
       operational_readiness_resource_pressure_fixture_observations: 0,
@@ -350,7 +350,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       quality_gate_resource_pressure_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.ContactAllocationFixtures,
+  import Orbital.Contacts.Validation.ContactAllocationFixtures,
     only: [
       contact_allocation_capacity_pack_summary_fixture_observations: 0,
       contact_allocation_report_fixture_observations: 0,
@@ -359,7 +359,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       contact_allocation_summary_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.OperationalReadinessFixtures,
+  import Orbital.Replanning.Validation.OperationalReadinessFixtures,
     only: [
       operational_execution_boundary_summary_fixture_observations: 0,
       operational_import_eligibility_summary_fixture_observations: 0,
@@ -368,7 +368,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       operator_review_package_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.QualityGateFixtures,
+  import Orbital.Replanning.Validation.QualityGateFixtures,
     only: [
       operational_quality_gate_import_readiness_summary_fixture_observations: 0,
       operational_quality_gate_operator_training_summary_fixture_observations: 0,
@@ -379,7 +379,7 @@ defmodule OrbitalDynamics.Validation.DeterministicReferenceFixtureReport do
       quality_gate_report_fixture_observations: 0
     ]
 
-  import OrbitalDynamics.Validation.Level5ContractFixtures,
+  import Orbital.Campaign.Validation.Level5ContractFixtures,
     only: [
       authority_context_fixture_observations: 0,
       campaign_plan_search_trace_fixture_observations: 0,

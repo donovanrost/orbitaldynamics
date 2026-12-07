@@ -6,7 +6,7 @@ defmodule OrbitalDynamics do
   lower owner: artifact validation, the schema export entry points, the capability catalogue
   that aggregates every package's capabilities, and the study entry point. The catalogue
   aggregation itself is `Orbital.Artifact.Catalog` over the `:artifact_catalogs` registered by
-  every package, including `OrbitalDynamics.SpecCatalog` of this package.
+  every package.
   """
 
   alias Orbital.Activity

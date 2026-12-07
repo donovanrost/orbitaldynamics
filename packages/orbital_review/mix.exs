@@ -20,7 +20,10 @@ defmodule OrbitalReview.MixProject do
   def application do
     [
       extra_applications: [:logger],
-      env: [campaign_evidence_review_services: [Orbital.Review.ReviewServices]]
+      env: [
+        artifact_catalogs: [Orbital.Review.ArtifactCatalog],
+        campaign_evidence_review_services: [Orbital.Review.ReviewServices]
+      ]
     ]
   end
 

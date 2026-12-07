@@ -5,12 +5,12 @@ defmodule Orbital.Campaign.Validation.LocalSearchOptimizationCertificateFixtureT
   alias Orbital.Artifact.JsonSafety
 
   alias Orbital.Evidence
-  alias OrbitalDynamics.Validation.RuntimeObservations
+  alias Orbital.Studies.Validation.RuntimeObservations
 
-  alias OrbitalDynamics.Validation.RuntimeObservations.LocalSearchOptimizationCertificate,
+  alias Orbital.Optimization.Validation.RuntimeObservations.LocalSearchOptimizationCertificate,
     as: CertificateObservations
 
-  import OrbitalDynamics.Validation.Level5ContractFixtures,
+  import Orbital.Campaign.Validation.Level5ContractFixtures,
     only: [
       local_search_optimization_certificate_fixture: 0,
       local_search_optimization_certificate_fixture_observations: 0

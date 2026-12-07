@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.CandidateRefreshPlanningFeedbackReplayFixt
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CandidateRefreshPlanningFeedbackReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshPlanningFeedbackReplayFixtures,
     only: [
       candidate_refresh_constraint_fixture: 0,
       candidate_refresh_constraint_fixture_observations: 0,

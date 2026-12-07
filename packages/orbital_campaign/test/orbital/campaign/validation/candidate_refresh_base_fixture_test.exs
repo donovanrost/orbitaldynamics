@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.CandidateRefreshBaseFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CandidateRefreshBaseFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshBaseFixtures,
     only: [
       candidate_refresh_fixture: 0,
       candidate_refresh_fixture_observations: 0,

@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.ContactWindowFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ContactWindowFixtures,
+  import Orbital.Campaign.Validation.ContactWindowFixtures,
     only: [
       contact_intent_fixture_observations: 0,
       contact_intent_fixture: 0,

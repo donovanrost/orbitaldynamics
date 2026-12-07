@@ -3,7 +3,7 @@ defmodule Orbital.Studies.Validation.DecisionSupportFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.DecisionSupportFixtures,
+  import Orbital.Studies.Validation.DecisionSupportFixtures,
     only: [
       maneuver_review_report_fixture_observations: 0,
       maneuver_review_report_fixture: 0,

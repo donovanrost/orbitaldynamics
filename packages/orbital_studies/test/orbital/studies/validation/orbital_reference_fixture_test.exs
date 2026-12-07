@@ -3,7 +3,7 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.OrbitalReferenceFixtures,
+  import Orbital.Studies.Validation.OrbitalReferenceFixtures,
     only: [
       access_fixture_observations: 0,
       atmospheric_drag_fixture_observations: 0,
