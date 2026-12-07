@@ -10,7 +10,7 @@ Status: PARTIAL (items a, b and the deps done; item c converted only the duplica
 - orbital_replanning_evidence: 41,520 -> 41,225 (-295, including the new 90-line PressureSupport)
 - total -1,029 (P5d estimate 8-12K was optimistic; the grid is data plus per-family logic, not boilerplate)
 ## Gate and tests
-`tools/gate orbital_artifact` PASS (117 steps). Full suites: campaign_evidence 13, replanning_evidence 156, campaign 904, review 101 passed; replanning see below. `tools/oracle check` identical to integration (399 files, 32 jobs, 0 errors) after the table batches. `mix orbital.packages --strict` OK.
+`tools/gate orbital_artifact` PASS (117 steps). Full suites: campaign_evidence 13, replanning_evidence 156, campaign 904, review 101 passed; replanning 3872 passed. `tools/oracle check` identical to integration (399 files, 32 jobs, 0 errors) after the table batches and again at the end. `mix orbital.packages --strict` OK.
 ## Scripts
 `refactor/scripts/P5i/`: gen_risk_context.exs, check_risk_context.exs, gen_risk_table.py, check_risk_table.exs, gen_collect_table.py (its multi-line alias regex needed a manual fix of one alias), check_collect.exs, dedupe_pressure_helpers.py.
 ## Decisions logged
