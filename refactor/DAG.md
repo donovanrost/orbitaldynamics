@@ -887,6 +887,50 @@ The orchestrator split M4 into two parallel nodes. **M4a** covers steps 1, 2 and
 `M4.md`, with no code changes. **M4b** covers steps 3 and 4: the strict package check (drop the legacy and transitional
 entries) and the READMEs.
 
+
+---
+
+# Phase 5: post-M4 follow-ups (added by the orchestrator, 2026-12-06)
+
+These are the follow-ups DEC-ORCH-2, DEC-ORCH-3 and the M4 report deferred (`refactor/milestones/M4.md`,
+"Follow-ups after the merge"). P5a, P5b, P5c and P5d run in parallel; P5e runs alone.
+
+## P5a: G4c, test fixture relocation · L · deps: M4
+1. Move the shared `study_results` / `studies` / `schemas` test fixtures into a dev/test-only location
+   that lower packages can read.
+2. Retarget the `Schema.*` test helpers to `Orbital.Artifact.Catalog` and the spec modules.
+3. Move the remaining `Contracts.Inference` rules (the execution_report and result_artifact wrappers,
+   candidate_refresh, accepted_planning_state, proposed_contact, study_benchmark,
+   manifest_field_reference) to their owners' `ArtifactCatalog.infer/2`.
+4. Move the STAY-MINE rows of the `G4b*_test_classification` files to their lowest packages.
+   **Done when** orbital_dynamics' test dir holds only tests of top-package modules.
+
+## P5b: Spec-engine per-field checks · L · deps: M4
+1. Add a per-field semantic check facility to the `Orbital.Artifact.Spec` engine. Turn the campaign
+   repair `source_*` table (BF5d) into spec fields, keeping the exported schemas.
+2. Declare the nested row shapes in the plan and repair specs, then prune the score,
+   target-commitment and replacement-ranking Checks (C6u2 method).
+3. Prune the strategy Checks.
+4. Remove `package_callbacks/0` and the function-argument injection in the manifest and package
+   contracts.
+
+## P5c: Small leftovers · S · deps: M4
+1. Add smoke tests to orbital_link, orbital_cadence and orbital_contacts.
+2. Rewrite the top-package README for its post-decomposition role.
+3. Move the four campaign_evidence top-level helpers under `Common` (BF5c).
+
+## P5d: ◆ campaign_evidence split analysis · M · deps: M4
+Read-only. Propose a split of orbital_campaign_evidence (about 94K lines) into cohesive packages, like
+G1 did: a module-to-package map, the dependency order, the expected sizes and the risks. Output goes to
+`refactor/analysis/P5d_*`. The orchestrator reviews it and accepts or rejects it.
+
+## P5e: campaign_evidence split ■ · L · deps: P5a, P5b, P5c, P5d (accepted)
+Execute the accepted map, with renames applied directly, since nothing else runs alongside it.
+
+## M5: Phase-5 milestone · deps: P5e
+Full suites; the oracle against integration from before phase 5 and against the baseline; `--strict`;
+the READMEs of new packages; `refactor/milestones/M5.md`.
+
 ---
 
 # Bug-fix batches (BF-n)
