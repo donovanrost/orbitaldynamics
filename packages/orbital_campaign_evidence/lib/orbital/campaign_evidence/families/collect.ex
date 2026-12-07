@@ -3,7 +3,8 @@ defmodule Orbital.CampaignEvidence.Families.Collect do
   The collect stage's registry: where each upstream report family lives in a candidate refresh
   request, a mission state and a prior plan, and how a value becomes one of its reports.
 
-  The declarations are in `Families.<Family>.Collect.declaration/0` (see
+  The declarations are in `Collect.Declarations` (families with nothing but a declaration) and
+  `Families.<Family>.Collect.declaration/0` (see
   `Orbital.Lineage.Collect` for the format) and are registered in `@families`. A declaration has
   two parts:
 
@@ -24,42 +25,39 @@ defmodule Orbital.CampaignEvidence.Families.Collect do
   source-input modules.
   """
 
+  alias Orbital.CampaignEvidence.Families.Collect.Declarations
   alias Orbital.Lineage.{Collect, Profile}
   alias Orbital.CampaignEvidence.Common.ResultArtifactTrustBoundary
 
   @families %{
-    scheduler_handoff_manifest:
-      Orbital.CampaignEvidence.Families.SchedulerHandoffManifest.Collect,
-    candidate_diff: Orbital.CampaignEvidence.Families.CandidateDiff.Collect,
-    candidate_rejection: Orbital.CampaignEvidence.Families.CandidateRejection.Collect,
+    scheduler_handoff_manifest: Declarations,
+    candidate_diff: Declarations,
+    candidate_rejection: Declarations,
     command_window: Orbital.CampaignEvidence.Families.CommandWindow.Collect,
-    constraint: Orbital.CampaignEvidence.Families.Constraint.Collect,
-    contact_allocation: Orbital.CampaignEvidence.Families.ContactAllocation.Collect,
+    constraint: Declarations,
+    contact_allocation: Declarations,
     contact_contention: Orbital.CampaignEvidence.Families.ContactContention.Collect,
     contact_contention_resolution:
       Orbital.CampaignEvidence.Families.ContactContentionResolution.Collect,
     contact_filter: Orbital.CampaignEvidence.Families.ContactFilter.Collect,
     contact_intent: Orbital.CampaignEvidence.Families.ContactIntent.Collect,
-    contact_intent_summary: Orbital.CampaignEvidence.Families.ContactIntentSummary.Collect,
-    freshness: Orbital.CampaignEvidence.Families.Freshness.Collect,
-    link_capacity: Orbital.CampaignEvidence.Families.LinkCapacity.Collect,
+    contact_intent_summary: Declarations,
+    freshness: Declarations,
+    link_capacity: Declarations,
     maneuver_review: Orbital.CampaignEvidence.Families.ManeuverReview.Collect,
-    model_acceptance: Orbital.CampaignEvidence.Families.ModelAcceptance.Collect,
+    model_acceptance: Declarations,
     objective_satisfaction: Orbital.CampaignEvidence.Families.ObjectiveSatisfaction.Collect,
     objective_tradeoff: Orbital.CampaignEvidence.Families.ObjectiveTradeoff.Collect,
     operational_readiness: Orbital.CampaignEvidence.Families.OperationalReadiness.Collect,
-    operational_readiness_gate_summary:
-      Orbital.CampaignEvidence.Families.OperationalReadinessGateSummary.Collect,
+    operational_readiness_gate_summary: Declarations,
     operational_timeline: Orbital.CampaignEvidence.Families.OperationalTimeline.Collect,
-    operator_review_package: Orbital.CampaignEvidence.Families.OperatorReviewPackage.Collect,
+    operator_review_package: Declarations,
     provider_counteroffer: Orbital.CampaignEvidence.Families.ProviderCounteroffer.Collect,
-    provider_counteroffer_import_readiness:
-      Orbital.CampaignEvidence.Families.ProviderCounterofferImportReadiness.Collect,
-    provider_counteroffer_plan_impact:
-      Orbital.CampaignEvidence.Families.ProviderCounterofferPlanImpact.Collect,
+    provider_counteroffer_import_readiness: Declarations,
+    provider_counteroffer_plan_impact: Declarations,
     quality_gate: Orbital.CampaignEvidence.Families.QualityGate.Collect,
-    quality_gate_summary: Orbital.CampaignEvidence.Families.QualityGateSummary.Collect,
-    refresh_budget: Orbital.CampaignEvidence.Families.RefreshBudget.Collect,
+    quality_gate_summary: Declarations,
+    refresh_budget: Declarations,
     resource_filter: Orbital.CampaignEvidence.Families.ResourceFilter.Collect,
     resource_projection: Orbital.CampaignEvidence.Families.ResourceProjection.Collect,
     schema_validation: Orbital.CampaignEvidence.Families.SchemaValidation.Collect,
@@ -70,21 +68,19 @@ defmodule Orbital.CampaignEvidence.Families.Collect do
       Orbital.CampaignEvidence.Families.TimelineActivityLifecycleState.Collect,
     timeline_activity_precondition:
       Orbital.CampaignEvidence.Families.TimelineActivityPrecondition.Collect,
-    timeline_activity_state: Orbital.CampaignEvidence.Families.TimelineActivityState.Collect,
+    timeline_activity_state: Declarations,
     timeline_dependency_impact:
       Orbital.CampaignEvidence.Families.TimelineDependencyImpact.Collect,
     timeline_diff: Orbital.CampaignEvidence.Families.TimelineDiff.Collect,
     timeline_feedback: Orbital.CampaignEvidence.Families.TimelineFeedback.Collect,
-    timeline_integrity: Orbital.CampaignEvidence.Families.TimelineIntegrity.Collect,
+    timeline_integrity: Declarations,
     timeline_lifecycle_state: Orbital.CampaignEvidence.Families.TimelineLifecycleState.Collect,
-    timeline_preservation_report:
-      Orbital.CampaignEvidence.Families.TimelinePreservationReport.Collect,
-    timeline_preservation_status:
-      Orbital.CampaignEvidence.Families.TimelinePreservationStatus.Collect,
+    timeline_preservation_report: Declarations,
+    timeline_preservation_status: Declarations,
     timeline_publication: Orbital.CampaignEvidence.Families.TimelinePublication.Collect,
     timeline_transition_application:
       Orbital.CampaignEvidence.Families.TimelineTransitionApplication.Collect,
-    validation_safety_case: Orbital.CampaignEvidence.Families.ValidationSafetyCase.Collect
+    validation_safety_case: Declarations
   }
 
   @type family :: atom()
@@ -289,10 +285,13 @@ defmodule Orbital.CampaignEvidence.Families.Collect do
     Map.put_new(planner, :report_keys, planner.keys)
   end
 
-  defp declaration!(family), do: Map.fetch!(@families, family).declaration()
+  defp declaration!(family), do: declaration_of(family, Map.fetch!(@families, family))
+
+  defp declaration_of(family, Declarations), do: Declarations.declaration(family)
+  defp declaration_of(_family, module), do: module.declaration()
 
   @doc "The declarations, by family."
   @spec declarations() :: %{family() => map()}
   def declarations,
-    do: Map.new(@families, fn {family, module} -> {family, module.declaration()} end)
+    do: Map.new(@families, fn {family, module} -> {family, declaration_of(family, module)} end)
 end
