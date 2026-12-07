@@ -6,6 +6,9 @@ defmodule Orbital.Artifact.Spec.Types do
 
     * scalars: `:string`, `:stable_id`, `:integer`, `:number`, `:boolean`
     * free-form: `:map` (any object), `:list` (any array), `:json_term` (anything)
+    * `:null`: JSON null (`nil` or `:null`), exported as `{"type": "null"}`; the alternative
+      in `one_of([:null, nested(Spec)])`, which exports as `oneOf` (a nullable object with a
+      `oneOf` schema instead of `"type": [t, "null"]`)
     * `enum(values)`: a string from a closed vocabulary
     * `list_of(type)`, `map_of(type)`, `vector(n)`, `one_of([type])`
     * `nested(SpecModule)`: an object described by another spec or fragment
@@ -28,7 +31,7 @@ defmodule Orbital.Artifact.Spec.Types do
   @doc "A list whose items all have `type`. Options: `min:`, `max:` (item count)."
   def list_of(type, opts \\ []), do: {:list_of, type, opts}
 
-  @doc "An object whose values all have `type`. Option `keys:` is a vocabulary for the keys."
+  @doc "An object whose values all have `type`. Option `keys:` is a vocabulary for the keys; `key_pattern:` a regex every key must match."
   def map_of(type, opts \\ []), do: {:map_of, type, opts}
 
   @doc "A fixed-length list of numbers."
@@ -54,7 +57,17 @@ defmodule Orbital.Artifact.Spec.Types do
 
   @doc "Normalises shorthand atoms to `{kind, opts}`."
   def normalize(kind)
-      when kind in [:string, :stable_id, :integer, :number, :boolean, :map, :list, :json_term],
+      when kind in [
+             :string,
+             :stable_id,
+             :integer,
+             :number,
+             :boolean,
+             :map,
+             :list,
+             :json_term,
+             :null
+           ],
       do: {kind, []}
 
   def normalize(:object), do: {:object, [], []}
@@ -63,7 +76,17 @@ defmodule Orbital.Artifact.Spec.Types do
   def normalize({:one_of, types, opts}), do: {:one_of, Enum.map(types, &normalize/1), opts}
 
   def normalize({kind, opts})
-      when kind in [:string, :stable_id, :integer, :number, :boolean, :map, :list, :json_term] and
+      when kind in [
+             :string,
+             :stable_id,
+             :integer,
+             :number,
+             :boolean,
+             :map,
+             :list,
+             :json_term,
+             :null
+           ] and
              is_list(opts),
       do: {kind, opts}
 
@@ -83,7 +106,17 @@ defmodule Orbital.Artifact.Spec.Types do
   @doc "Merges field-level constraint options into the outermost type."
   def with_constraints(type, opts) do
     constraints =
-      Keyword.take(opts, [:min, :max, :pattern, :const, :const_message, :message, :closed, :keys])
+      Keyword.take(opts, [
+        :min,
+        :max,
+        :pattern,
+        :const,
+        :const_message,
+        :message,
+        :closed,
+        :keys,
+        :key_pattern
+      ])
 
     case type do
       {kind, o} when is_list(o) ->

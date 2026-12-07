@@ -300,6 +300,9 @@ defmodule Orbital.Artifact.Spec.Validator do
   defp base_issues({:list, _opts}, value, path, _context, _catalog), do: list_issues(value, path)
   defp base_issues({:json_term, _opts}, _value, _path, _context, _catalog), do: []
 
+  defp base_issues({:null, _opts}, value, path, _context, _catalog),
+    do: if(value in [nil, :null], do: [], else: [Spec.issue(path, "must be null")])
+
   defp base_issues({:enum, source, _opts}, value, path, _context, _catalog) do
     # A literal list of strings needs no resolution when the value is one of them.
     if is_binary(value) and is_list(source) and value in source do
@@ -339,7 +342,7 @@ defmodule Orbital.Artifact.Spec.Validator do
 
   defp base_issues({:map_of, item_type, opts}, value, path, _context, catalog) do
     if is_map(value) do
-      key_issues = key_issues(opts[:keys], value, path)
+      key_issues = key_issues(opts[:keys], value, path) ++ key_pattern_issues(opts, value, path)
 
       key_issues ++
         (value
@@ -424,6 +427,23 @@ defmodule Orbital.Artifact.Spec.Validator do
     |> Enum.reject(&(&1 in allowed))
     |> Enum.sort()
     |> Enum.map(&Spec.issue("#{path}.#{&1}", "must be one of #{inspect(allowed)}"))
+  end
+
+  defp key_pattern_issues(opts, map, path) do
+    case opts[:key_pattern] do
+      nil ->
+        []
+
+      pattern ->
+        regex = regex(pattern)
+
+        map
+        |> Map.keys()
+        |> Enum.reject(&(is_binary(&1) and Regex.match?(regex, &1)))
+        |> Enum.map(&to_string/1)
+        |> Enum.sort()
+        |> Enum.map(&Spec.issue("#{path}.#{&1}", "key must match pattern #{pattern}"))
+    end
   end
 
   # A constant replaces the type checks: any other value is "must equal <const>".

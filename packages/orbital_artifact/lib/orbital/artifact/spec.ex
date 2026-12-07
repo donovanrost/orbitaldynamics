@@ -391,8 +391,17 @@ defmodule Orbital.Artifact.Spec do
       |> then(&if(children == [], do: &1, else: Types.fill_object(&1, children)))
 
     {const_opts, field_opts} =
-      {Keyword.take(opts, [:min, :max, :pattern, :const, :const_message, :message, :closed, :keys]),
-       opts}
+      {Keyword.take(opts, [
+         :min,
+         :max,
+         :pattern,
+         :const,
+         :const_message,
+         :message,
+         :closed,
+         :keys,
+         :key_pattern
+       ]), opts}
 
     type = Types.with_constraints(type, const_opts)
     required? = Keyword.get(field_opts, :required, false)

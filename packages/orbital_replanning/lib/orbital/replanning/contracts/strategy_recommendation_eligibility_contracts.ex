@@ -1,48 +1,17 @@
 defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContracts do
-  @moduledoc false
+  @moduledoc """
+  Replay rules of `recommendation_eligibility` in `campaign_strategy.v4`: the evaluations must
+  re-derive from the enclosing branches, policy decisions and source evidence registry. Shape
+  (types, closed objects, patterns, enums, constants) is declared in
+  `Orbital.Replanning.CampaignStrategySpec`, not checked here.
+  """
 
   alias Orbital.Replanning.StrategyRecommendationEligibility
   alias Orbital.Campaign.Planner.HardFeasibility
   alias Orbital.CampaignEvidence.SourceEvidenceRegistry
   alias Orbital.Artifact.{JsonSafety, StableIdValidation}
 
-  import Orbital.Artifact.PrimitiveValidation,
-    only: [
-      error: 2,
-      expect_one_of: 5,
-      expect_type: 5,
-      require_fields: 4
-    ]
-
-  @required_fields ~w(
-    schema_contract mode status selected_branch_id eligible_ranked_branch_ids
-    branch_count eligible_count rejected_count source_evidence_registry evaluations
-    counterfactual deterministic_ordering model_limits
-  )
-  @evaluation_fields ~w(
-    branch_id score branch_score_term_identity status eligible hard_feasibility
-    policy_blocker blocker_reasons
-  )
-  @counterfactual_fields @evaluation_fields ++ ~w(review_only importable)
-  @registry_fields ~w(schema_contract id trust_boundary entries)
-  @registry_entry_fields ~w(
-    parameter_revision parameter_content_identity resource_state_trace_id
-    downlink_link_budget_id
-  )
-  @identity_fields ~w(algorithm sha256)
-  @hard_fields ~w(
-    schema_contract mode alternative_id parameter_revision parameter_content_identity
-    source_evidence_registry_id spacecraft_id status eligible evidence_bindings
-    threshold_evaluations blocker_reasons blockers model_limits
-  )
-  @evidence_bindings_fields ~w(resource_state_trace downlink_link_budget)
-  @binding_fields ~w(id expected_id revision)
-  @threshold_evaluation_fields ~w(
-    type source_contract metric operator actual threshold status required_volume_mb
-    supported_volume_mb
-  )
-  @blocker_fields ~w(reason metric actual operator threshold)
-  @statuses ~w(eligible infeasible policy_blocked infeasible_and_policy_blocked)
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   def validate(issues, artifact) do
     case Map.get(artifact, "recommendation_eligibility") do
@@ -55,59 +24,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
       _eligibility ->
         [error("$.recommendation_eligibility", "must be an object") | issues]
     end
-  end
-
-  def json_schema(stable_id_pattern) do
-    nullable_id = %{"type" => ["string", "null"], "pattern" => stable_id_pattern}
-
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => @required_fields,
-      "properties" => %{
-        "schema_contract" => %{
-          "type" => "string",
-          "const" => "strategy_recommendation_eligibility.v1"
-        },
-        "mode" => %{"type" => "string", "const" => "hard"},
-        "status" => %{
-          "type" => "string",
-          "enum" => ["recommendable", "no_recommendable_branch"]
-        },
-        "selected_branch_id" => nullable_id,
-        "eligible_ranked_branch_ids" => %{
-          "type" => "array",
-          "items" => %{"type" => "string", "pattern" => stable_id_pattern}
-        },
-        "branch_count" => count_schema(),
-        "eligible_count" => count_schema(),
-        "rejected_count" => count_schema(),
-        "source_evidence_registry" => registry_json_schema(stable_id_pattern),
-        "evaluations" => %{
-          "type" => "array",
-          "items" => evaluation_json_schema(stable_id_pattern)
-        },
-        "counterfactual" => %{
-          "oneOf" => [
-            %{"type" => "null"},
-            evaluation_json_schema(stable_id_pattern, counterfactual?: true)
-          ]
-        },
-        "deterministic_ordering" => %{
-          "type" => "string",
-          "const" => "eligible score descending then branch_id ascending"
-        },
-        "model_limits" => %{"type" => "array", "items" => %{"type" => "string"}}
-      }
-    }
-  end
-
-  def counterfactual_json_schema(stable_id_pattern) do
-    evaluation_json_schema(stable_id_pattern, counterfactual?: true)
-  end
-
-  def evaluation_json_schema(stable_id_pattern) do
-    evaluation_json_schema(stable_id_pattern, [])
   end
 
   defp validate_hard(issues, artifact, eligibility) do
@@ -146,9 +62,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
         "must retain exact hard recommendation eligibility limits"
       )
       |> validate_registry(eligibility)
-      |> validate_counterfactual_type(eligibility)
-      |> validate_counterfactual_shape(eligibility)
-      |> validate_selected_id(eligibility)
       |> validate_evaluations(branches, evaluations, eligibility)
 
     validate_artifact_bindings(issues, artifact, eligibility, evaluations)
@@ -201,11 +114,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
       "$.branches[#{index}].policy_decision",
       "must be an object when hard recommendation eligibility is enabled"
     )
-    |> ensure(is_number(evaluation["score"]), path <> ".score", "must be a number")
-    |> validate_content_identity(
-      path <> ".branch_score_term_identity",
-      evaluation["branch_score_term_identity"]
-    )
     |> ensure(
       evaluation["branch_id"] == branch["branch_id"],
       path <> ".branch_id",
@@ -252,38 +160,11 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
 
     expected_identity = parameter_identity(branch["score_terms"])
     blockers = proper_map_list(hard["blockers"])
-    threshold_evaluations = proper_map_list(hard["threshold_evaluations"])
     blocker_reasons = if is_list(blockers), do: Enum.map(blockers, & &1["reason"]), else: nil
     eligible = hard["eligible"]
 
     issues
-    |> validate_hard_content_identity(path, hard)
     |> validate_registry_entry_copy(path, hard, registry_entry)
-    |> validate_evidence_bindings(path, hard["evidence_bindings"])
-    |> validate_threshold_evaluations(path, threshold_evaluations)
-    |> validate_blockers(path, blockers)
-    |> validate_nullable_stable_id(
-      path <> ".hard_feasibility.parameter_revision",
-      hard["parameter_revision"]
-    )
-    |> validate_nullable_stable_id(
-      path <> ".hard_feasibility.spacecraft_id",
-      hard["spacecraft_id"]
-    )
-    |> StableIdValidation.validate_stable_id(
-      path <> ".hard_feasibility.source_evidence_registry_id",
-      hard["source_evidence_registry_id"]
-    )
-    |> ensure(
-      hard["schema_contract"] == "candidate_feasibility.v1",
-      path <> ".hard_feasibility.schema_contract",
-      "must retain candidate_feasibility.v1"
-    )
-    |> ensure(
-      hard["mode"] == "hard",
-      path <> ".hard_feasibility.mode",
-      "must retain hard mode"
-    )
     |> ensure(
       hard["alternative_id"] == branch["branch_id"],
       path <> ".hard_feasibility.alternative_id",
@@ -603,109 +484,12 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
 
   defp validate_comparison_bindings(issues, _rows, _evaluations), do: issues
 
-  defp validate_selected_id(issues, eligibility) do
-    case eligibility["selected_branch_id"] do
-      value when value in [nil, :null] ->
-        issues
-
-      value when is_binary(value) ->
-        StableIdValidation.validate_stable_id(
-          issues,
-          "$.recommendation_eligibility.selected_branch_id",
-          value
-        )
-
-      _value ->
-        [
-          error(
-            "$.recommendation_eligibility.selected_branch_id",
-            "must be a stable ID string or JSON null"
-          )
-          | issues
-        ]
-    end
-  end
-
   defp validate_registry(issues, eligibility) do
-    registry = map_or_empty(eligibility["source_evidence_registry"])
-    entries = map_or_empty(registry["entries"])
-
-    issues
-    |> validate_closed_map(
-      "$.recommendation_eligibility.source_evidence_registry",
-      registry,
-      @registry_fields
-    )
-    |> require_fields(
-      "$.recommendation_eligibility.source_evidence_registry",
-      registry,
-      @registry_fields
-    )
-    |> ensure(
-      registry["schema_contract"] == SourceEvidenceRegistry.schema_contract(),
-      "$.recommendation_eligibility.source_evidence_registry.schema_contract",
-      "must retain the typed source evidence registry contract"
-    )
-    |> ensure(
-      registry["trust_boundary"] == SourceEvidenceRegistry.trust_boundary(),
-      "$.recommendation_eligibility.source_evidence_registry.trust_boundary",
-      "must retain the source evidence registry trust boundary"
-    )
-    |> StableIdValidation.validate_stable_id(
-      "$.recommendation_eligibility.source_evidence_registry.id",
-      registry["id"]
-    )
-    |> expect_type(
-      "$.recommendation_eligibility.source_evidence_registry",
-      registry,
-      "entries",
-      :map
-    )
-    |> validate_registry_entries(entries)
-    |> ensure(
-      canonical_registry?(registry),
+    ensure(
+      issues,
+      canonical_registry?(map_or_empty(eligibility["source_evidence_registry"])),
       "$.recommendation_eligibility.source_evidence_registry.id",
       "must be recomputable from the exact canonical source evidence registry entries"
-    )
-  end
-
-  defp validate_registry_entries(issues, entries) when is_map(entries) do
-    entries
-    |> Enum.sort_by(fn {key, _entry} -> safe_sort_key(key) end)
-    |> Enum.reduce(issues, fn {branch_id, entry}, acc ->
-      path = "$.recommendation_eligibility.source_evidence_registry.entries"
-
-      acc =
-        if is_binary(branch_id) do
-          StableIdValidation.validate_stable_id(acc, path <> ".#{branch_id}", branch_id)
-        else
-          [error(path, "entry keys must be stable ID strings") | acc]
-        end
-
-      if is_map(entry) do
-        entry_path = if is_binary(branch_id), do: path <> ".#{branch_id}", else: path
-
-        acc
-        |> validate_closed_map(entry_path, entry, @registry_entry_fields)
-        |> require_fields(entry_path, entry, @registry_entry_fields)
-        |> validate_content_identity(
-          entry_path <> ".parameter_content_identity",
-          entry["parameter_content_identity"]
-        )
-        |> validate_registry_entry_ids(entry_path, entry)
-      else
-        [error(path, "entries must contain only objects") | acc]
-      end
-    end)
-  end
-
-  defp validate_registry_entry_ids(issues, path, entry) do
-    Enum.reduce(
-      ~w(parameter_revision resource_state_trace_id downlink_link_budget_id),
-      issues,
-      fn field, acc ->
-        StableIdValidation.validate_stable_id(acc, path <> ".#{field}", entry[field])
-      end
     )
   end
 
@@ -714,88 +498,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
   rescue
     _error -> false
   end
-
-  defp validate_counterfactual_type(issues, eligibility) do
-    case eligibility["counterfactual"] do
-      value when value in [nil, :null] ->
-        issues
-
-      %{} ->
-        issues
-
-      _value ->
-        [
-          error(
-            "$.recommendation_eligibility.counterfactual",
-            "must be an object or JSON null"
-          )
-          | issues
-        ]
-    end
-  end
-
-  defp validate_counterfactual_shape(issues, eligibility) do
-    case eligibility["counterfactual"] do
-      %{} = counterfactual ->
-        issues
-        |> validate_closed_map(
-          "$.recommendation_eligibility.counterfactual",
-          counterfactual,
-          @counterfactual_fields
-        )
-        |> require_fields(
-          "$.recommendation_eligibility.counterfactual",
-          counterfactual,
-          @counterfactual_fields
-        )
-        |> ensure(
-          counterfactual["review_only"] == true,
-          "$.recommendation_eligibility.counterfactual.review_only",
-          "must remain explicitly review-only"
-        )
-        |> ensure(
-          counterfactual["importable"] == false,
-          "$.recommendation_eligibility.counterfactual.importable",
-          "must remain explicitly non-importable"
-        )
-
-      _counterfactual ->
-        issues
-    end
-  end
-
-  defp validate_hard_content_identity(issues, path, hard) do
-    case hard["parameter_content_identity"] do
-      value when value in [nil, :null] ->
-        issues
-
-      identity ->
-        validate_content_identity(
-          issues,
-          path <> ".hard_feasibility.parameter_content_identity",
-          identity
-        )
-    end
-  end
-
-  defp validate_content_identity(issues, path, %{} = identity) do
-    issues
-    |> validate_closed_map(path, identity, @identity_fields)
-    |> require_fields(path, identity, @identity_fields)
-    |> ensure(
-      identity["algorithm"] == SourceEvidenceRegistry.algorithm(),
-      path <> ".algorithm",
-      "must declare the supported deterministic identity algorithm"
-    )
-    |> ensure(
-      is_binary(identity["sha256"]) and Regex.match?(~r/^[0-9a-f]{64}$/, identity["sha256"]),
-      path <> ".sha256",
-      "must be a lowercase hexadecimal SHA-256 digest"
-    )
-  end
-
-  defp validate_content_identity(issues, path, _identity),
-    do: [error(path, "must be a content identity object") | issues]
 
   defp validate_registry_entry_copy(issues, path, hard, %{} = entry) do
     issues
@@ -849,119 +551,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
 
       _binding ->
         issues
-    end
-  end
-
-  defp validate_evidence_bindings(issues, path, %{} = bindings) do
-    binding_path = path <> ".hard_feasibility.evidence_bindings"
-
-    issues
-    |> validate_closed_map(binding_path, bindings, @evidence_bindings_fields)
-    |> require_fields(binding_path, bindings, @evidence_bindings_fields)
-    |> validate_evidence_binding(binding_path, "resource_state_trace", bindings)
-    |> validate_evidence_binding(binding_path, "downlink_link_budget", bindings)
-  end
-
-  defp validate_evidence_bindings(issues, _path, _bindings), do: issues
-
-  defp validate_evidence_binding(issues, path, field, bindings) do
-    case bindings[field] do
-      value when value in [nil, :null] ->
-        issues
-
-      %{} = binding ->
-        binding_path = path <> ".#{field}"
-
-        issues
-        |> validate_closed_map(binding_path, binding, @binding_fields)
-        |> ensure(
-          Map.has_key?(binding, "id") and Map.has_key?(binding, "expected_id"),
-          binding_path,
-          "must retain id and expected_id bindings"
-        )
-        |> validate_nullable_stable_id(binding_path <> ".id", binding["id"])
-        |> validate_nullable_stable_id(binding_path <> ".expected_id", binding["expected_id"])
-        |> validate_optional_stable_id(binding_path <> ".revision", binding, "revision")
-
-      _binding ->
-        [error(path <> ".#{field}", "must be an object or JSON null") | issues]
-    end
-  end
-
-  defp validate_threshold_evaluations(issues, path, rows) when is_list(rows) do
-    rows
-    |> Enum.with_index()
-    |> Enum.reduce(issues, fn {row, index}, acc ->
-      row_path = path <> ".hard_feasibility.threshold_evaluations[#{index}]"
-
-      acc
-      |> validate_closed_map(row_path, row, @threshold_evaluation_fields)
-      |> require_fields(
-        row_path,
-        row,
-        ~w(type source_contract metric operator actual threshold status)
-      )
-      |> validate_threshold_evaluation_types(row_path, row)
-    end)
-  end
-
-  defp validate_threshold_evaluations(issues, _path, _rows), do: issues
-
-  defp validate_threshold_evaluation_types(issues, path, row) do
-    issues
-    |> expect_type(path, row, "type", :binary)
-    |> expect_type(path, row, "source_contract", :binary)
-    |> expect_type(path, row, "metric", :binary)
-    |> expect_type(path, row, "operator", :binary)
-    |> ensure(is_number(row["actual"]), path <> ".actual", "must be a number")
-    |> ensure(is_number(row["threshold"]), path <> ".threshold", "must be a number")
-    |> expect_one_of(path, row, "status", ["pass", "fail"])
-    |> validate_optional_number(path, row, "required_volume_mb")
-    |> validate_optional_number(path, row, "supported_volume_mb")
-  end
-
-  defp validate_optional_number(issues, path, map, field) do
-    case Map.fetch(map, field) do
-      :error -> issues
-      {:ok, value} -> ensure(issues, is_number(value), path <> ".#{field}", "must be a number")
-    end
-  end
-
-  defp validate_blockers(issues, path, blockers) when is_list(blockers) do
-    blockers
-    |> Enum.with_index()
-    |> Enum.reduce(issues, fn {blocker, index}, acc ->
-      blocker_path = path <> ".hard_feasibility.blockers[#{index}]"
-
-      acc
-      |> validate_closed_map(blocker_path, blocker, @blocker_fields)
-      |> require_fields(blocker_path, blocker, ["reason"])
-      |> expect_type(blocker_path, blocker, "reason", :binary)
-      |> validate_optional_binary(blocker_path, blocker, "metric")
-      |> validate_optional_binary(blocker_path, blocker, "operator")
-      |> validate_optional_number(blocker_path, blocker, "actual")
-      |> validate_optional_number(blocker_path, blocker, "threshold")
-    end)
-  end
-
-  defp validate_blockers(issues, _path, _blockers), do: issues
-
-  defp validate_optional_binary(issues, path, map, field) do
-    case Map.fetch(map, field) do
-      :error -> issues
-      {:ok, _value} -> expect_type(issues, path, map, field, :binary)
-    end
-  end
-
-  defp validate_nullable_stable_id(issues, _path, value) when value in [nil, :null], do: issues
-
-  defp validate_nullable_stable_id(issues, path, value),
-    do: StableIdValidation.validate_stable_id(issues, path, value)
-
-  defp validate_optional_stable_id(issues, path, map, field) do
-    case Map.fetch(map, field) do
-      :error -> issues
-      {:ok, value} -> validate_nullable_stable_id(issues, path, value)
     end
   end
 
@@ -1026,199 +615,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
     |> Map.put("importable", false)
   end
 
-  defp alternative_properties(stable_id_pattern) do
-    %{
-      "branch_id" => %{"type" => "string", "pattern" => stable_id_pattern},
-      "score" => %{"type" => "number"},
-      "branch_score_term_identity" => content_identity_json_schema(),
-      "status" => %{"type" => "string", "enum" => @statuses},
-      "eligible" => %{"type" => "boolean"},
-      "hard_feasibility" => hard_feasibility_json_schema(stable_id_pattern),
-      "policy_blocker" => %{"type" => ["object", "null"]},
-      "blocker_reasons" => %{"type" => "array", "items" => %{"type" => "string"}}
-    }
-  end
-
-  defp evaluation_json_schema(stable_id_pattern, opts) do
-    counterfactual? = Keyword.get(opts, :counterfactual?, false)
-    required = @evaluation_fields ++ if(counterfactual?, do: ~w(review_only importable), else: [])
-
-    properties =
-      alternative_properties(stable_id_pattern)
-      |> maybe_put_counterfactual_properties(counterfactual?)
-
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => required,
-      "properties" => properties
-    }
-  end
-
-  defp maybe_put_counterfactual_properties(properties, false), do: properties
-
-  defp maybe_put_counterfactual_properties(properties, true) do
-    properties
-    |> Map.put("review_only", %{"type" => "boolean", "const" => true})
-    |> Map.put("importable", %{"type" => "boolean", "const" => false})
-  end
-
-  defp registry_json_schema(stable_id_pattern) do
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => @registry_fields,
-      "properties" => %{
-        "schema_contract" => %{
-          "type" => "string",
-          "const" => SourceEvidenceRegistry.schema_contract()
-        },
-        "id" => %{"type" => "string", "pattern" => stable_id_pattern},
-        "trust_boundary" => %{
-          "type" => "string",
-          "const" => SourceEvidenceRegistry.trust_boundary()
-        },
-        "entries" => %{
-          "type" => "object",
-          "propertyNames" => %{"pattern" => stable_id_pattern},
-          "additionalProperties" => registry_entry_json_schema(stable_id_pattern)
-        }
-      }
-    }
-  end
-
-  defp registry_entry_json_schema(stable_id_pattern) do
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => @registry_entry_fields,
-      "properties" => %{
-        "parameter_revision" => %{"type" => "string", "pattern" => stable_id_pattern},
-        "parameter_content_identity" => content_identity_json_schema(),
-        "resource_state_trace_id" => %{"type" => "string", "pattern" => stable_id_pattern},
-        "downlink_link_budget_id" => %{"type" => "string", "pattern" => stable_id_pattern}
-      }
-    }
-  end
-
-  defp content_identity_json_schema do
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => @identity_fields,
-      "properties" => %{
-        "algorithm" => %{
-          "type" => "string",
-          "const" => SourceEvidenceRegistry.algorithm()
-        },
-        "sha256" => %{"type" => "string", "pattern" => "^[0-9a-f]{64}$"}
-      }
-    }
-  end
-
-  defp hard_feasibility_json_schema(stable_id_pattern) do
-    nullable_stable_id = %{"type" => ["string", "null"], "pattern" => stable_id_pattern}
-
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => @hard_fields,
-      "properties" => %{
-        "schema_contract" => %{"type" => "string", "const" => "candidate_feasibility.v1"},
-        "mode" => %{"type" => "string", "const" => "hard"},
-        "alternative_id" => %{"type" => "string", "pattern" => stable_id_pattern},
-        "parameter_revision" => nullable_stable_id,
-        "parameter_content_identity" => %{
-          "oneOf" => [%{"type" => "null"}, content_identity_json_schema()]
-        },
-        "source_evidence_registry_id" => %{"type" => "string", "pattern" => stable_id_pattern},
-        "spacecraft_id" => nullable_stable_id,
-        "status" => %{"type" => "string", "enum" => ["feasible", "infeasible"]},
-        "eligible" => %{"type" => "boolean"},
-        "evidence_bindings" => evidence_bindings_json_schema(stable_id_pattern),
-        "threshold_evaluations" => %{
-          "type" => "array",
-          "items" => threshold_evaluation_json_schema()
-        },
-        "blocker_reasons" => %{"type" => "array", "items" => %{"type" => "string"}},
-        "blockers" => %{"type" => "array", "items" => blocker_json_schema()},
-        "model_limits" => %{
-          "type" => "array",
-          "items" => %{"type" => "string", "enum" => HardFeasibility.evaluation_model_limits()}
-        }
-      }
-    }
-  end
-
-  defp evidence_bindings_json_schema(stable_id_pattern) do
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => @evidence_bindings_fields,
-      "properties" =>
-        Map.new(@evidence_bindings_fields, fn field ->
-          {field,
-           %{
-             "oneOf" => [
-               %{"type" => "null"},
-               binding_json_schema(stable_id_pattern)
-             ]
-           }}
-        end)
-    }
-  end
-
-  defp binding_json_schema(stable_id_pattern) do
-    nullable_stable_id = %{"type" => ["string", "null"], "pattern" => stable_id_pattern}
-
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => ~w(id expected_id),
-      "properties" => %{
-        "id" => nullable_stable_id,
-        "expected_id" => nullable_stable_id,
-        "revision" => nullable_stable_id
-      }
-    }
-  end
-
-  defp threshold_evaluation_json_schema do
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => ~w(type source_contract metric operator actual threshold status),
-      "properties" => %{
-        "type" => %{"type" => "string"},
-        "source_contract" => %{"type" => "string"},
-        "metric" => %{"type" => "string"},
-        "operator" => %{"type" => "string"},
-        "actual" => %{"type" => "number"},
-        "threshold" => %{"type" => "number"},
-        "status" => %{"type" => "string", "enum" => ["pass", "fail"]},
-        "required_volume_mb" => %{"type" => "number"},
-        "supported_volume_mb" => %{"type" => "number"}
-      }
-    }
-  end
-
-  defp blocker_json_schema do
-    %{
-      "type" => "object",
-      "additionalProperties" => false,
-      "required" => ["reason"],
-      "properties" => %{
-        "reason" => %{"type" => "string"},
-        "metric" => %{"type" => "string"},
-        "actual" => %{"type" => "number"},
-        "operator" => %{"type" => "string"},
-        "threshold" => %{"type" => "number"}
-      }
-    }
-  end
-
-  defp count_schema, do: %{"type" => "integer", "minimum" => 0}
-
   defp proper_map_list(values) when is_list(values) do
     if proper_list?(values) and Enum.all?(values, &is_map/1), do: values
   end
@@ -1276,26 +672,6 @@ defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContract
   end
 
   defp proper_list?(_values), do: false
-
-  defp validate_closed_map(issues, path, %{} = map, allowed_fields) do
-    map
-    |> Map.keys()
-    |> Enum.reject(&(&1 in allowed_fields))
-    |> Enum.sort_by(&safe_sort_key/1)
-    |> Enum.reduce(issues, fn
-      field, acc when is_binary(field) ->
-        [error(path <> ".#{field}", "is not an allowed field") | acc]
-
-      _field, acc ->
-        [error(path, "must contain only declared string keys") | acc]
-    end)
-  end
-
-  defp validate_closed_map(issues, _path, _map, _allowed_fields), do: issues
-
-  defp safe_sort_key(value) when is_binary(value), do: {0, value}
-  defp safe_sort_key(value) when is_atom(value), do: {1, Atom.to_string(value)}
-  defp safe_sort_key(_value), do: {2, "non_string_key"}
 
   defp ensure(issues, true, _path, _message), do: issues
   defp ensure(issues, false, path, message), do: [error(path, message) | issues]
