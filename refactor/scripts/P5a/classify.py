@@ -150,6 +150,7 @@ def sup_needs(rel, seen=None):
         needed |= n2; top += t2
     sup_info[rel] = (needed, top)
     return sup_info[rel]
+for f in (pk/TOP/'test/support').rglob('*.ex'): sup_needs(f.relative_to(pk/TOP).as_posix())
 res = {}
 for f in sorted((pk/TOP/'test').rglob('*_test.exs')):
     rel = f.relative_to(pk/TOP/'test').as_posix()

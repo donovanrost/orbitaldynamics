@@ -46,16 +46,41 @@ mod_re = re.compile(r'^\s*defmodule\s+([A-Z][\w.]*)', re.M)
 sup_mod2file = {}
 for f in (dyn/'test/support').rglob('*.ex'):
     for m in mod_re.findall(f.read_text()): sup_mod2file[m] = f.relative_to(dyn).as_posix()
-# support -> supports it references (via the classifier's needs we only have packages; re-scan names)
+# support -> supports it references (alias/import/use resolved like classify.py; a file X.ex owns the files under X/)
+alias_kw = re.compile(r'^\s*(?:alias|import|use|require)\s+([A-Z]\w*(?:\.[A-Z]\w*)*)(?:\.\{([^}]*)\})?(?:,\s*as:\s*([A-Z]\w*))?', re.M)
+tok = re.compile(r'(?<![\w.:])([A-Z]\w*(?:\.[A-Z]\w*)*)')
+def sup_of(m):
+    while m:
+        if m in sup_mod2file: return sup_mod2file[m]
+        if '.' not in m: return None
+        m = m.rsplit('.', 1)[0]
+def refs_of(t):
+    t = re.sub(r'#[^\n]*', '', t)
+    t = re.sub(r'defmodule\s+[A-Z][\w.]*', 'defmodule _', t)
+    al = {}
+    for base, grp, asn in alias_kw.findall(t):
+        if grp:
+            for g in grp.split(','):
+                g = g.strip()
+                if g: al[g.split('.')[-1]] = base + '.' + g
+        else:
+            al[asn or base.split('.')[-1]] = base
+    out = set()
+    for x in tok.findall(t):
+        head, _, rest = x.partition('.')
+        full = al[head] + ('.' + rest if rest else '') if head in al else x
+        r = sup_of(full)
+        if r: out.add(r)
+    return out
 sup_refs = {}
-for s in list(sup_users) + [f.relative_to(dyn).as_posix() for f in (dyn/'test/support').rglob('*.ex')]:
-    t = text(s)
-    sup_refs[s] = {sup_mod2file[m] for m in set(re.findall(r'(?<![\w.])(OrbitalDynamics(?:\.[A-Z]\w*)+)', t)) if m in sup_mod2file and sup_mod2file[m] != s}
-    # prefix matches (alias groups)
-    for m in set(re.findall(r'(?<![\w.])(OrbitalDynamics(?:\.[A-Z]\w*)+)', t)):
-        mm = m
-        while '.' in mm and mm not in sup_mod2file: mm = mm.rsplit('.', 1)[0]
-        if mm in sup_mod2file and sup_mod2file[mm] != s: sup_refs[s].add(sup_mod2file[mm])
+for f in (dyn/'test/support').rglob('*.ex'):
+    sup_refs[f.relative_to(dyn).as_posix()] = None
+for s_ in list(sup_refs):
+    sup_refs[s_] = refs_of(text(s_)) - {s_}
+    d_ = s_[:-3] + '/'
+    sup_refs[s_] |= {o for o in sup_refs if o.startswith(d_)}
+all_sup = sorted(sup_refs)
+for s_ in all_sup: sup_users.setdefault(s_, set())
 # users of a support: tests + other supports (transitively)
 all_sup = sorted(sup_refs)
 users = {s: set(sup_users.get(s, ())) for s in all_sup}
