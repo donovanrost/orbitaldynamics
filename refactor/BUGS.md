@@ -391,3 +391,11 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Files: the test above
 - Status: open
 - Status: fixed in BF5c. Same fix as BUG-M4-1.
+
+## BUG-M5-1: Level5WorkflowTest failed because the rewritten top-package README dropped the level5_workflow.md link
+- Node: M5  | Tags: orbital_dynamics, test
+- Symptom: `Mix.Tasks.OrbitalDynamics.Level5WorkflowTest` "checked JSON index links ..." assertion `File.read!(source) =~ "](docs/feature_set/level5_workflow.md)"` fails; README is a documentation_links source in the workflow index.
+- Suspected cause: P5c rewrote `packages/orbital_dynamics/README.md` and missed that the workflow index lists it.
+- Files: packages/orbital_dynamics/README.md
+- Status: open
+- Status: fixed in M5 (orchestrator): README "Documentation" section restores the link; test passes (3).

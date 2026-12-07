@@ -51,6 +51,13 @@ Use `--run-id` and `--generated-at` together when refreshing checked-in artifact
 golden tests identify by stable IDs. `--resume`, `--checkpoint` and `--resume-checkpoint` are
 documented in the task moduledoc (`mix help orbital.studies.run`).
 
+## Documentation
+
+- [docs/README.md](docs/README.md): artifact, mission-planning and feature-set documentation.
+- [Feature set](docs/feature_set/README.md): product thesis, capability map, roadmap.
+- [Level 5 workflow](docs/feature_set/level5_workflow.md): the bounded V1 → V2 → V3 workflow and its
+  checked JSON index (validated by `Mix.Tasks.OrbitalDynamics.Level5WorkflowTest`).
+
 ## Tests
 
 ```bash
