@@ -1,6 +1,11 @@
 defmodule Orbital.ReplanningEvidence.SchemaValidationPressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [operator_review_trust_boundary: 1]
+
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -8,22 +13,13 @@ defmodule Orbital.ReplanningEvidence.SchemaValidationPressureEvents do
   alias Orbital.ReplanningEvidence.SchemaValidationSourceReports
 
   def pressure_branch(row, source_path, index) do
-    case pressure_event(row, source_path) do
-      nil ->
-        []
-
-      event ->
-        identity = pressure_identity(row, index)
-
-        [
-          %{
-            "id" => "derived_schema_validation_pressure_#{identity}",
-            "label" => "Derived schema-validation review #{identity}",
-            "events" => [event],
-            "metadata" => %{"derived_source" => source_path}
-          }
-        ]
-    end
+    row
+    |> pressure_event(source_path)
+    |> PressureSupport.event_branch(
+      {"derived_schema_validation_pressure_", "Derived schema-validation review "},
+      source_path,
+      fn -> pressure_identity(row, index) end
+    )
   end
 
   def pressure_event(row, source_path) do
@@ -63,11 +59,11 @@ defmodule Orbital.ReplanningEvidence.SchemaValidationPressureEvents do
   end
 
   def pressure_branches_from_sources(sources) do
-    sources
-    |> SchemaValidationSourceReports.pressure_rows()
-    |> Enum.flat_map(fn {row, source_path, index} ->
-      pressure_branch(row, source_path, index)
-    end)
+    PressureSupport.branches_from_sources(
+      sources,
+      &SchemaValidationSourceReports.pressure_rows/1,
+      &pressure_branch/3
+    )
   end
 
   defp pressure_identity(row, index) do
@@ -79,11 +75,5 @@ defmodule Orbital.ReplanningEvidence.SchemaValidationPressureEvents do
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
     |> Branch.fragment()
-  end
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
   end
 end

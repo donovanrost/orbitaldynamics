@@ -13,7 +13,7 @@ The evidence code only replanning reads: the repair and strategy source reports,
 
 ## Workspace dependencies
 
-`orbital_campaign_evidence`, `orbital_contacts`, `orbital_governance`, `orbital_lineage`, `orbital_resources`
+`orbital_campaign_evidence`, `orbital_contacts`, `orbital_lineage`. Governance (`Orbital.Governance.Policy`, `ManeuverReview`) and resources (`ResourceSummary`) are reached through the campaign-evidence and contacts dependency chains (one use each, no lower wrapper exists).
 
 The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`. Its only consumer is `orbital_replanning`.
 

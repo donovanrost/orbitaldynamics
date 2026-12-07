@@ -29,9 +29,7 @@ defmodule OrbitalReplanningEvidence.MixProject do
     [
       {:orbital_campaign_evidence, path: "../orbital_campaign_evidence"},
       {:orbital_contacts, path: "../orbital_contacts"},
-      {:orbital_governance, path: "../orbital_governance"},
       {:orbital_lineage, path: "../orbital_lineage"},
-      {:orbital_resources, path: "../orbital_resources"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

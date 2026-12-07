@@ -1,9 +1,10 @@
 defmodule Orbital.ReplanningEvidence.ActivitySuccessFeedbackEvents do
   @moduledoc false
 
-  alias Orbital.Artifact.Encoding
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [feedback_event_trust_boundary: 3, low_feedback_factor?: 2]
 
-  alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
+  alias Orbital.Artifact.Encoding
 
   alias Orbital.ReplanningEvidence.OperationalFeedbackPlanningContext
 
@@ -89,11 +90,6 @@ defmodule Orbital.ReplanningEvidence.ActivitySuccessFeedbackEvents do
     |> Enum.sort_by(&{&1["activity_id"], &1["feedback_key"], &1["command_success_factor"]})
   end
 
-  defp low_feedback_factor?(factor, threshold) when is_number(factor) and is_number(threshold),
-    do: factor < threshold
-
-  defp low_feedback_factor?(_factor, _threshold), do: false
-
   defp command_success_event(
          activity,
          factor,
@@ -164,9 +160,5 @@ defmodule Orbital.ReplanningEvidence.ActivitySuccessFeedbackEvents do
 
   defp maneuver_feedback_scope(activity, feedback_key) do
     OperationalFeedbackPlanningContext.maneuver_feedback_scope(activity, feedback_key)
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key) do
-    TrustBoundaries.event_boundary(trust_boundary, field, key)
   end
 end

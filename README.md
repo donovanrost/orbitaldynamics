@@ -136,9 +136,7 @@ graph TD
   orbital_replanning --> orbital_replanning_evidence
   orbital_replanning_evidence --> orbital_campaign_evidence
   orbital_replanning_evidence --> orbital_contacts
-  orbital_replanning_evidence --> orbital_governance
   orbital_replanning_evidence --> orbital_lineage
-  orbital_replanning_evidence --> orbital_resources
   orbital_resources --> orbital_activity
   orbital_resources -.-> orbital_evidence
   orbital_resources --> orbital_governance

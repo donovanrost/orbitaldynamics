@@ -1,6 +1,11 @@
 defmodule Orbital.ReplanningEvidence.ModelAcceptancePressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [operator_review_trust_boundary: 1]
+
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -8,22 +13,13 @@ defmodule Orbital.ReplanningEvidence.ModelAcceptancePressureEvents do
   alias Orbital.ReplanningEvidence.ModelAcceptanceSourceReports
 
   def pressure_branch(row, source_path, index) do
-    case pressure_event(row, source_path) do
-      nil ->
-        []
-
-      event ->
-        identity = pressure_identity(row, index)
-
-        [
-          %{
-            "id" => "derived_model_acceptance_pressure_#{identity}",
-            "label" => "Derived model-acceptance review #{identity}",
-            "events" => [event],
-            "metadata" => %{"derived_source" => source_path}
-          }
-        ]
-    end
+    row
+    |> pressure_event(source_path)
+    |> PressureSupport.event_branch(
+      {"derived_model_acceptance_pressure_", "Derived model-acceptance review "},
+      source_path,
+      fn -> pressure_identity(row, index) end
+    )
   end
 
   def pressure_event(row, source_path) do
@@ -66,11 +62,11 @@ defmodule Orbital.ReplanningEvidence.ModelAcceptancePressureEvents do
         row["validation_level"] == "unknown"
 
   def pressure_branches_from_sources(sources) do
-    sources
-    |> ModelAcceptanceSourceReports.pressure_rows()
-    |> Enum.flat_map(fn {row, source_path, index} ->
-      pressure_branch(row, source_path, index)
-    end)
+    PressureSupport.branches_from_sources(
+      sources,
+      &ModelAcceptanceSourceReports.pressure_rows/1,
+      &pressure_branch/3
+    )
   end
 
   defp pressure_identity(row, index) do
@@ -87,10 +83,4 @@ defmodule Orbital.ReplanningEvidence.ModelAcceptancePressureEvents do
 
   defp pressure_action(%{"model_status" => "blocked"}), do: "review_blocked_model_acceptance"
   defp pressure_action(_row), do: "review_model_acceptance"
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
-  end
 end

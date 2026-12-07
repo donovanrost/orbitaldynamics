@@ -1,6 +1,9 @@
 defmodule Orbital.ReplanningEvidence.OperatorReviewFeedbackRows do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [put_if_present: 3, put_operator_review_row_fallback: 4]
+
   alias Orbital.Artifact.Encoding
 
   def operational_timeline_rows(rows) do
@@ -167,16 +170,4 @@ defmodule Orbital.ReplanningEvidence.OperatorReviewFeedbackRows do
 
   defp put_fallback(source, row, field, row_field \\ nil),
     do: put_operator_review_row_fallback(source, row, field, row_field)
-
-  defp put_operator_review_row_fallback(source, row, field, row_field) do
-    row_field = row_field || field
-
-    case Map.get(source, field) do
-      value when value in [nil, ""] -> put_if_present(source, field, row[row_field])
-      _value -> source
-    end
-  end
-
-  defp put_if_present(map, _key, value) when value in [nil, ""], do: map
-  defp put_if_present(map, key, value), do: Map.put(map, key, value)
 end
