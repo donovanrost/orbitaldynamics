@@ -19,7 +19,7 @@ defmodule Orbital.Artifact.Spec.Validator do
     * `semantic_checks/2` (when the module defines it) runs only if the primitive
       checks found nothing, so it may assume the declared types. Issues that come from a
       `nested/1` or `contract/1` field (below the field itself) are tagged internally as
-      `:nested`; a spec declared with `semantic_checks: :after_own_primitives` still runs its
+      `:nested`; fields declared with `check:` run their check after `semantic_checks/2`; a spec declared with `semantic_checks: :after_own_primitives` still runs its
       `semantic_checks/2` when only nested issues exist (the checks must then tolerate
       invalid nested values). The tag never leaves `issues/3`.
   """
@@ -122,11 +122,24 @@ defmodule Orbital.Artifact.Spec.Validator do
   # Marks issues found inside a nested/contract value (not the "must be a map" on the field).
   defp tag_nested(issues), do: Enum.map(issues, &Map.put(&1, @nested_tag, true))
 
-  defp semantic(%Spec{module: module}, artifact, path) do
-    if function_exported?(module, :semantic_checks, 2),
-      do: module.semantic_checks(artifact, path),
-      else: []
+  defp semantic(%Spec{module: module, fields: fields}, artifact, path) do
+    own =
+      if function_exported?(module, :semantic_checks, 2),
+        do: module.semantic_checks(artifact, path),
+        else: []
+
+    own ++ field_checks(fields, artifact, path)
   end
+
+  # Per-field semantic checks (`check: {module, function, args}`): the function receives the
+  # issue accumulator, the field path, the value (`nil` when absent) and the declared args.
+  defp field_checks(fields, artifact, path) when is_map(artifact) do
+    for %{check: {module, function, args}, name: name} <- fields,
+        issue <- apply(module, function, [[], "#{path}.#{name}", Map.get(artifact, name) | args]),
+        do: issue
+  end
+
+  defp field_checks(_fields, _artifact, _path), do: []
 
   # A struct is a carrier, not a JSON object: report it once at its own path instead of listing
   # its `__struct__` and fields as undeclared keys.
