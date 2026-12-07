@@ -104,7 +104,7 @@ defmodule Orbital.ReplanningEvidence.OperatorReviewPressureBranches do
     source
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
-    |> timeline_diff_pressure_branch("#{source_prefix}.#{source_suffix}", index)
+    |> TimelineDiffPressureEvents.pressure_branch("#{source_prefix}.#{source_suffix}", index)
   end
 
   def from_row(
@@ -186,7 +186,7 @@ defmodule Orbital.ReplanningEvidence.OperatorReviewPressureBranches do
     source
     |> Map.put_new("approval_status", row["approval_status"])
     |> OperatorReviewSourceReports.Rows.put_source_report_trust_boundary(row)
-    |> timeline_diff_pressure_branch("#{source_prefix}.#{source_suffix}", index)
+    |> TimelineDiffPressureEvents.pressure_branch("#{source_prefix}.#{source_suffix}", index)
   end
 
   def from_row(
@@ -403,15 +403,6 @@ defmodule Orbital.ReplanningEvidence.OperatorReviewPressureBranches do
 
   defp contact_contention_recommendation_source(row),
     do: {row, "contact_contention_recommendation"}
-
-  defp timeline_diff_pressure_branch(row, source_path, index) do
-    TimelineDiffPressureEvents.pressure_branch(
-      row,
-      source_path,
-      index,
-      %{}
-    )
-  end
 
   defp contact_allocation_pressure_branch(row, source_path) do
     ContactAllocationFanout.branches(row, source_path)

@@ -5,10 +5,12 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     only: [
       operator_review_trust_boundary: 1,
       put_if_present: 3,
-      put_operator_review_row_fallback: 4
+      put_feedback_weight_fields: 2,
+      put_observation_quality_feedback_fields: 2
     ]
 
   alias Orbital.Lineage.Branch
+  alias Orbital.ReplanningEvidence.PressureSupport
 
   alias Orbital.Artifact.Encoding
 
@@ -20,13 +22,23 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     ReplanningEvidence.ManeuverReviewExecutionUncertainty,
     ReplanningEvidence.ManeuverReviewFeedbackRows,
     ReplanningEvidence.ManeuverReviewOperationalFeedback,
-    ReplanningEvidence.ObservationQualityValues,
     ReplanningEvidence.OperatorReviewFeedbackRows,
     CampaignEvidence.ProviderResultValues,
     ReplanningEvidence.RealizedActivitySuccessValues,
     CampaignEvidence.RealizedFeedbackContext,
     ReplanningEvidence.RealizedFeedbackRows
   }
+
+  # Row fields a realized-feedback review row fills from the row when its source report lacks them.
+  @row_fallbacks ~w(activity_id scenario_id ground_station_id target_id contact_success contact_success_factor contact_result observation_success observation_success_factor observation_result command_success command_success_factor command_result maneuver_success maneuver_success_factor maneuver_result execution_uncertainty execution_uncertainty_status timing_3sigma_s delta_v_3sigma_km_s delta_v_3sigma_magnitude_km_s execution_uncertainty_source actual_throughput_mb estimated_throughput_mb required_downlink_mb completed_fraction) ++
+                   [
+                     {"id", "activity_id"},
+                     {"timeline_id", "timeline_identity"},
+                     {"ground_station_id", "planned_ground_station_id"},
+                     {"ground_station_id", "realized_ground_station_id"},
+                     {"target_id", "planned_target_id"},
+                     {"target_id", "realized_target_id"}
+                   ]
 
   def source(%{"source_feedback" => %{} = source} = row) when map_size(source) > 0 do
     {review_row(source, row), "source_feedback"}
@@ -39,38 +51,7 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     |> Encoding.stringify_keys()
     |> put_if_present("feedback_status", row["feedback_status"])
     |> put_if_present("status", row["realized_status"] || row["status"])
-    |> put_operator_review_row_fallback(row, "activity_id", nil)
-    |> put_operator_review_row_fallback(row, "id", "activity_id")
-    |> put_operator_review_row_fallback(row, "timeline_id", "timeline_identity")
-    |> put_operator_review_row_fallback(row, "scenario_id", nil)
-    |> put_operator_review_row_fallback(row, "ground_station_id", nil)
-    |> put_operator_review_row_fallback(row, "ground_station_id", "planned_ground_station_id")
-    |> put_operator_review_row_fallback(row, "ground_station_id", "realized_ground_station_id")
-    |> put_operator_review_row_fallback(row, "target_id", nil)
-    |> put_operator_review_row_fallback(row, "target_id", "planned_target_id")
-    |> put_operator_review_row_fallback(row, "target_id", "realized_target_id")
-    |> put_operator_review_row_fallback(row, "contact_success", nil)
-    |> put_operator_review_row_fallback(row, "contact_success_factor", nil)
-    |> put_operator_review_row_fallback(row, "contact_result", nil)
-    |> put_operator_review_row_fallback(row, "observation_success", nil)
-    |> put_operator_review_row_fallback(row, "observation_success_factor", nil)
-    |> put_operator_review_row_fallback(row, "observation_result", nil)
-    |> put_operator_review_row_fallback(row, "command_success", nil)
-    |> put_operator_review_row_fallback(row, "command_success_factor", nil)
-    |> put_operator_review_row_fallback(row, "command_result", nil)
-    |> put_operator_review_row_fallback(row, "maneuver_success", nil)
-    |> put_operator_review_row_fallback(row, "maneuver_success_factor", nil)
-    |> put_operator_review_row_fallback(row, "maneuver_result", nil)
-    |> put_operator_review_row_fallback(row, "execution_uncertainty", nil)
-    |> put_operator_review_row_fallback(row, "execution_uncertainty_status", nil)
-    |> put_operator_review_row_fallback(row, "timing_3sigma_s", nil)
-    |> put_operator_review_row_fallback(row, "delta_v_3sigma_km_s", nil)
-    |> put_operator_review_row_fallback(row, "delta_v_3sigma_magnitude_km_s", nil)
-    |> put_operator_review_row_fallback(row, "execution_uncertainty_source", nil)
-    |> put_operator_review_row_fallback(row, "actual_throughput_mb", nil)
-    |> put_operator_review_row_fallback(row, "estimated_throughput_mb", nil)
-    |> put_operator_review_row_fallback(row, "required_downlink_mb", nil)
-    |> put_operator_review_row_fallback(row, "completed_fraction", nil)
+    |> PressureSupport.put_row_fallbacks(row, @row_fallbacks)
     |> put_feedback_weight_fields(row)
     |> put_if_present("type", OperatorReviewFeedbackRows.realized_feedback_type(row, source))
     |> put_if_present("_operator_review_feedback_status", row["feedback_status"])
@@ -314,37 +295,5 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
     |> Branch.fragment()
-  end
-
-  defp put_feedback_weight_fields(event, source) do
-    [
-      "feedback_weight",
-      "feedback_weight_source",
-      "feedback_sample_weight",
-      "feedback_sample_weight_source",
-      "sample_weight",
-      "sample_weight_source",
-      "confidence_weight",
-      "confidence_weight_source"
-    ]
-    |> Enum.reduce(event, fn field, acc -> put_if_present(acc, field, source[field]) end)
-  end
-
-  defp put_observation_quality_feedback_fields(event, source) do
-    event
-    |> put_if_present("image_quality_score", ObservationQualityValues.image_quality_score(source))
-    |> put_if_present(
-      "image_quality_status",
-      ObservationQualityValues.image_quality_status(source)
-    )
-    |> put_if_present(
-      "image_quality_source",
-      ObservationQualityValues.image_quality_source(source)
-    )
-    |> put_if_present(
-      "cloud_cover_fraction",
-      ObservationQualityValues.cloud_cover_fraction(source)
-    )
-    |> put_if_present("blur_score", ObservationQualityValues.blur_score(source))
   end
 end

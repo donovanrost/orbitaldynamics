@@ -38,21 +38,12 @@ defmodule Orbital.ReplanningEvidence.ConstraintResourceMarginPressureEvents do
     end
   end
 
-  defp resource_margin_field("projected_storage_margin"), do: "storage_margin"
-  defp resource_margin_field("min_projected_storage_margin"), do: "storage_margin"
-  defp resource_margin_field("storage_margin"), do: "storage_margin"
-  defp resource_margin_field("projected_fuel_margin"), do: "fuel_margin"
-  defp resource_margin_field("min_projected_fuel_margin"), do: "fuel_margin"
-  defp resource_margin_field("fuel_margin"), do: "fuel_margin"
-  defp resource_margin_field("projected_downlink_margin"), do: "downlink_margin"
-  defp resource_margin_field("min_projected_downlink_margin"), do: "downlink_margin"
-  defp resource_margin_field("downlink_margin"), do: "downlink_margin"
-  defp resource_margin_field("projected_power_margin"), do: "power_margin"
-  defp resource_margin_field("min_projected_power_margin"), do: "power_margin"
-  defp resource_margin_field("power_margin"), do: "power_margin"
-  defp resource_margin_field("projected_thermal_margin_c"), do: "thermal_margin_c"
-  defp resource_margin_field("min_projected_thermal_margin_c"), do: "thermal_margin_c"
-  defp resource_margin_field("thermal_margin_c"), do: "thermal_margin_c"
+  # metric name (plain or `projected_`/`min_projected_` prefixed) -> resource margin field
+  for field <- ~w(storage_margin fuel_margin downlink_margin power_margin thermal_margin_c),
+      metric <- [field, "projected_" <> field, "min_projected_" <> field] do
+    defp resource_margin_field(unquote(metric)), do: unquote(field)
+  end
+
   defp resource_margin_field(_metric), do: nil
 
   defp resource_margin_value(row, field) do

@@ -67,7 +67,7 @@ defmodule Orbital.ReplanningEvidence.SchedulerHandoffDirectPressureBranches do
         |> TimelineDiffReviewRows.review_row(row)
         |> Map.put_new("approval_status", row["approval_status"])
         |> SchedulerHandoffSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> timeline_diff_pressure_branch(
+        |> TimelineDiffPressureEvents.pressure_branch(
           "#{source_prefix}.#{TimelineDiffReviewRows.application_source_suffix(row)}",
           index
         )
@@ -82,7 +82,7 @@ defmodule Orbital.ReplanningEvidence.SchedulerHandoffDirectPressureBranches do
           row["approval_status"] || source_review_row["approval_status"]
         )
         |> SchedulerHandoffSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> timeline_diff_pressure_branch(
+        |> TimelineDiffPressureEvents.pressure_branch(
           "#{source_prefix}.source_review_row.#{TimelineDiffReviewRows.application_source_suffix(source_review_row)}",
           index
         )
@@ -93,7 +93,7 @@ defmodule Orbital.ReplanningEvidence.SchedulerHandoffDirectPressureBranches do
         |> TimelineDiffReviewRows.review_row(row)
         |> Map.put_new("approval_status", row["approval_status"])
         |> SchedulerHandoffSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> timeline_diff_pressure_branch(
+        |> TimelineDiffPressureEvents.pressure_branch(
           "#{source_prefix}.source_timeline_diff",
           index
         )
@@ -107,7 +107,7 @@ defmodule Orbital.ReplanningEvidence.SchedulerHandoffDirectPressureBranches do
           row["approval_status"] || source_review_row["approval_status"]
         )
         |> SchedulerHandoffSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> timeline_diff_pressure_branch(
+        |> TimelineDiffPressureEvents.pressure_branch(
           "#{source_prefix}.source_review_row.source_timeline_diff",
           index
         )
@@ -117,7 +117,7 @@ defmodule Orbital.ReplanningEvidence.SchedulerHandoffDirectPressureBranches do
         |> Encoding.stringify_keys()
         |> Map.put_new("approval_status", row["approval_status"])
         |> SchedulerHandoffSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> timeline_diff_pressure_branch(
+        |> TimelineDiffPressureEvents.pressure_branch(
           "#{source_prefix}.timeline_diff_review",
           index
         )
@@ -216,7 +216,7 @@ defmodule Orbital.ReplanningEvidence.SchedulerHandoffDirectPressureBranches do
         |> elem(0)
         |> Map.put_new("approval_status", row["approval_status"])
         |> SchedulerHandoffSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> timeline_diff_pressure_branch(
+        |> TimelineDiffPressureEvents.pressure_branch(
           "#{source_prefix}.source_delta",
           index
         )
@@ -227,7 +227,7 @@ defmodule Orbital.ReplanningEvidence.SchedulerHandoffDirectPressureBranches do
         |> elem(0)
         |> Map.put_new("approval_status", row["approval_status"])
         |> SchedulerHandoffSourceReports.Rows.put_source_report_trust_boundary(row)
-        |> timeline_diff_pressure_branch(
+        |> TimelineDiffPressureEvents.pressure_branch(
           "#{source_prefix}.plan_delta_review",
           index
         )
@@ -618,15 +618,6 @@ defmodule Orbital.ReplanningEvidence.SchedulerHandoffDirectPressureBranches do
     values
     |> List.wrap()
     |> Enum.find(&ScalarValues.stable_id_string?/1)
-  end
-
-  defp timeline_diff_pressure_branch(row, source_path, index) do
-    TimelineDiffPressureEvents.pressure_branch(
-      row,
-      source_path,
-      index,
-      %{}
-    )
   end
 
   defp contact_allocation_pressure_branch(row, source_path) do

@@ -12,6 +12,7 @@ defmodule Orbital.ReplanningEvidence.PressureSupport do
   """
 
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
+  alias Orbital.ReplanningEvidence.ObservationQualityValues
 
   @doc """
   The derived branch of one pressure event: `[]` for `nil`, else a one-event branch whose id and
@@ -66,6 +67,19 @@ defmodule Orbital.ReplanningEvidence.PressureSupport do
     end
   end
 
+  @doc """
+  `source` with each of `fields` filled from `row` when `source` lacks it
+  (`put_operator_review_row_fallback/4`); an entry is a field name or a `{field, row_field}` pair
+  that reads a differently named row field.
+  """
+  @spec put_row_fallbacks(map(), map(), [String.t() | {String.t(), String.t()}]) :: map()
+  def put_row_fallbacks(source, row, fields) do
+    Enum.reduce(fields, source, fn
+      {field, row_field}, acc -> put_operator_review_row_fallback(acc, row, field, row_field)
+      field, acc -> put_operator_review_row_fallback(acc, row, field, nil)
+    end)
+  end
+
   @doc "Puts `key` unless the value is `nil` or the empty string."
   @spec put_if_present(map(), term(), term()) :: map()
   def put_if_present(map, _key, value) when value in [nil, ""], do: map
@@ -83,4 +97,43 @@ defmodule Orbital.ReplanningEvidence.PressureSupport do
     do: factor < threshold
 
   def low_feedback_factor?(_factor, _threshold), do: false
+
+  @feedback_weight_fields [
+    "feedback_weight",
+    "feedback_weight_source",
+    "feedback_sample_weight",
+    "feedback_sample_weight_source",
+    "sample_weight",
+    "sample_weight_source",
+    "confidence_weight",
+    "confidence_weight_source"
+  ]
+
+  @doc "Puts the feedback weight fields `source` carries onto `event`."
+  @spec put_feedback_weight_fields(map(), map()) :: map()
+  def put_feedback_weight_fields(event, source) do
+    Enum.reduce(@feedback_weight_fields, event, fn field, acc ->
+      put_if_present(acc, field, source[field])
+    end)
+  end
+
+  @doc "Puts the observation image-quality fields of `source` onto `event`."
+  @spec put_observation_quality_feedback_fields(map(), map()) :: map()
+  def put_observation_quality_feedback_fields(event, source) do
+    event
+    |> put_if_present("image_quality_score", ObservationQualityValues.image_quality_score(source))
+    |> put_if_present(
+      "image_quality_status",
+      ObservationQualityValues.image_quality_status(source)
+    )
+    |> put_if_present(
+      "image_quality_source",
+      ObservationQualityValues.image_quality_source(source)
+    )
+    |> put_if_present(
+      "cloud_cover_fraction",
+      ObservationQualityValues.cloud_cover_fraction(source)
+    )
+    |> put_if_present("blur_score", ObservationQualityValues.blur_score(source))
+  end
 end
