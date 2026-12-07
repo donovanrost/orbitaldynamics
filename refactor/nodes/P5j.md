@@ -1,5 +1,5 @@
 # P5j pressure-event tables
-Status: DONE (gate, tests and oracle results at the end)
+Status: DONE. After merging integration (P5h): `tools/gate orbital_artifact` PASS (117 steps); orbital_replanning_evidence 156 passed; orbital_replanning 3997 passed; `tools/oracle check` identical to integration (399 files, 32 jobs, 0 errors); also identical after each batch.
 ## What changed
 - 1. Merged the repeated helpers into `PressureSupport`: `put_feedback_weight_fields/2` (4 copies), `put_observation_quality_feedback_fields/2` (2 copies). The two private `timeline_diff_pressure_branch/3` wrappers (and the 4-arity one) are gone: `TimelineDiffPressureEvents.pressure_branch/4` takes `policy \\ %{}`.
 - 2. New `Orbital.ReplanningEvidence.PressureEvent` engine (spec map: type, scope, reason, reviewable, fields, extra, key, identity, prefixes, rows). Converted whole, ten families: quality gate, model acceptance, schema validation, operational readiness, validation safety case (batch A); candidate diff, candidate rejection, provider counteroffer, refresh freshness, refresh budget (batch B). Public API of each module unchanged.
