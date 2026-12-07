@@ -1,4 +1,4 @@
-defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Contracts do
+defmodule Orbital.Review.HandoffManifest.ManifestSpec.Contracts do
   @moduledoc false
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
@@ -80,11 +80,7 @@ defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Contracts do
     )
     |> validate_assumptions(path, manifest)
     |> expect_type(path, manifest, "rows", :list)
-    |> validate_rows(
-      path <> ".rows",
-      rows,
-      &Orbital.Replanning.HandoffManifest.ManifestSpec.Checks.validate_row/3
-    )
+    |> validate_rows(path <> ".rows", rows, row_validator())
     |> SuppressionHandoffContracts.validate_duplicate_groups(path, rows)
     |> validate_count_maps(path, manifest)
     |> validate_derived_counts(path, manifest, rows)
@@ -94,6 +90,20 @@ defmodule Orbital.Replanning.HandoffManifest.ManifestSpec.Contracts do
       "source_artifact_type",
       supported_sources
     )
+  end
+
+  # The registered row checks are resolved once per manifest, not once per row.
+  defp row_validator do
+    row_checks = Orbital.Review.HandoffManifest.RowCheck.registered()
+
+    fn issues, path, row ->
+      Orbital.Review.HandoffManifest.ManifestSpec.Checks.validate_row(
+        issues,
+        path,
+        row,
+        row_checks
+      )
+    end
   end
 
   defp validate_scalar_counts(issues, path, manifest, scalar_fields) do

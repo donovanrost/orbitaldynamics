@@ -1,4 +1,4 @@
-defmodule Orbital.Replanning.HandoffManifest.ManifestSpec do
+defmodule Orbital.Review.HandoffManifest.ManifestSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
@@ -550,7 +550,7 @@ defmodule Orbital.Replanning.HandoffManifest.ManifestSpec do
   # Cross-field and replay checks the declarations above cannot express.
   def semantic_checks(artifact, path),
     do:
-      Orbital.Replanning.HandoffManifest.ManifestSpec.Checks.validate_manifest_semantics(
+      Orbital.Review.HandoffManifest.ManifestSpec.Checks.validate_manifest_semantics(
         [],
         path,
         artifact

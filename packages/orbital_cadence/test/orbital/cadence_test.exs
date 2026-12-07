@@ -78,14 +78,64 @@ defmodule Orbital.CadenceTest do
     assert "scheduler_handoff_manifest.v2" in capability.supported_sources
   end
 
-  test "dry-run validates the manifest through the artifact catalogue before touching the adapter" do
-    # The scheduler_handoff_manifest.v2 spec is registered by the top package's catalogue, not by
-    # this package, so here the manifest is an unknown contract. The error is typed and the
-    # adapter (which would raise) is never called. The full dry-run lives in orbital_dynamics.
-    assert {:error, %{"code" => "invalid_artifact", "type" => type}} =
-             Cadence.dry_run(manifest(), WritingAdapter)
+  defmodule EchoAdapter do
+    @moduledoc false
+    @behaviour Orbital.Cadence.Adapter
 
-    assert type == "cadence_consumer_conformance_error.v1"
+    @impl true
+    def capabilities do
+      %{
+        "contract" => "cadence_consumer_dry_run_adapter.v1",
+        "operations" => ["dry_run"],
+        "writes" => false
+      }
+    end
+
+    @impl true
+    def dry_run(request, _opts) do
+      {:ok,
+       %{
+         "status" => "conformant",
+         "source_identity" => request["source_identity"],
+         "authority_evidence" => request["authority_evidence"],
+         "manifest_semantic_sha256" => request["manifest_semantic_sha256"],
+         "idempotency_identity" => request["idempotency_identity"]
+       }}
+    end
+  end
+
+  test "the manifest contract is registered by orbital_review, below this package" do
+    assert {:ok, Orbital.Review.HandoffManifest.ManifestSpec, _spec} =
+             Orbital.Artifact.Catalog.fetch("scheduler_handoff_manifest.v2")
+
+    assert {:ok, _report} =
+             Orbital.Artifact.Catalog.validate(manifest(),
+               contract: "scheduler_handoff_manifest.v2"
+             )
+  end
+
+  test "dry-run validates a manifest through the catalogue and delegates to the adapter" do
+    manifest = manifest()
+
+    assert {:ok, result} = Cadence.dry_run(manifest, EchoAdapter)
+    assert result["manifest_evidence"]["row_count"] == 0
+    assert result["type"] == "cadence_consumer_conformance.v1"
+    assert result["status"] == "conformant"
+    assert result["source_identity"]["manifest_id"] == manifest["manifest_id"]
+    assert result["conformance"]["writes_permitted"] == false
+    assert byte_size(result["manifest_evidence"]["semantic_sha256"]) == 64
+    assert result["idempotency"]["identity"] =~ "cadence_consumer_dry_run"
+
+    assert {:ok, ^result} = Cadence.dry_run(manifest, EchoAdapter)
+  end
+
+  test "dry-run rejects an invalid manifest with a typed error before the adapter is called" do
+    invalid = Map.put(manifest(), "row_count", -1)
+
+    assert {:error, %{"type" => "cadence_consumer_conformance_error.v1", "code" => code}} =
+             Cadence.dry_run(invalid, WritingAdapter)
+
+    assert code =~ "invalid"
   end
 
   test "bounded dry-run requires exactly one positive timeout" do

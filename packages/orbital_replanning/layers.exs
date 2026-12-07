@@ -14,7 +14,8 @@
   {:contracts,
    [
      paths: [
-       "orbital/replanning/contracts"
+       "orbital/replanning/contracts",
+       "orbital/replanning/handoff_manifest/row_checks"
      ]
    ]},
   # Spec check modules; they read the contract validators.
@@ -38,8 +39,6 @@
        "orbital/replanning/contracts/campaign_repair_spec/checks",
        "orbital/replanning/contracts/campaign_strategy_produced_surface_contracts",
        "orbital/replanning/contracts/campaign_strategy_spec/checks",
-       "orbital/replanning/handoff_manifest/manifest_spec",
-       "orbital/replanning/handoff_manifest/manifest_spec/checks",
        "orbital/replanning/operator_review/package_spec",
        "orbital/replanning/operator_review/package_spec/checks",
        "orbital/replanning/plan_delta_spec",

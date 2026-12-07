@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.ArtifactSpec.OperatorReviewEquivalenceTest do
 
   alias Orbital.Artifact.Spec.Equivalence
 
-  alias Orbital.Replanning.HandoffManifest.ManifestSpec
+  alias Orbital.Review.HandoffManifest.ManifestSpec
 
   alias Orbital.Replanning.StrategyRecommendationSpec
 
