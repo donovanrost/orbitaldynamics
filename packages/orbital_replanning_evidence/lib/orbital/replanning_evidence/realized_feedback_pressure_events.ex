@@ -1,6 +1,13 @@
 defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [
+      operator_review_trust_boundary: 1,
+      put_if_present: 3,
+      put_operator_review_row_fallback: 4
+    ]
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -340,22 +347,4 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     )
     |> put_if_present("blur_score", ObservationQualityValues.blur_score(source))
   end
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
-  end
-
-  defp put_operator_review_row_fallback(source, row, field, row_field) do
-    row_field = row_field || field
-
-    case Map.get(source, field) do
-      value when value in [nil, ""] -> put_if_present(source, field, row[row_field])
-      _value -> source
-    end
-  end
-
-  defp put_if_present(map, _key, value) when value in [nil, ""], do: map
-  defp put_if_present(map, key, value), do: Map.put(map, key, value)
 end

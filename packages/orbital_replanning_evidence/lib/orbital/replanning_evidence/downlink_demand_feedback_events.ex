@@ -1,9 +1,10 @@
 defmodule Orbital.ReplanningEvidence.DownlinkDemandFeedbackEvents do
   @moduledoc false
 
-  alias Orbital.Artifact.Encoding
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [feedback_event_trust_boundary: 3]
 
-  alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
+  alias Orbital.Artifact.Encoding
 
   def events(
         demands,
@@ -108,9 +109,5 @@ defmodule Orbital.ReplanningEvidence.DownlinkDemandFeedbackEvents do
         )
     }
     |> Encoding.compact_map()
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key) do
-    TrustBoundaries.event_boundary(trust_boundary, field, key)
   end
 end

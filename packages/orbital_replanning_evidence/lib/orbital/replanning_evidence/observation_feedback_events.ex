@@ -1,9 +1,10 @@
 defmodule Orbital.ReplanningEvidence.ObservationFeedbackEvents do
   @moduledoc false
 
-  alias Orbital.Artifact.Encoding
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [feedback_event_trust_boundary: 3, low_feedback_factor?: 2]
 
-  alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
+  alias Orbital.Artifact.Encoding
 
   alias Orbital.{
     ReplanningEvidence.FeedbackNumericValues,
@@ -271,12 +272,6 @@ defmodule Orbital.ReplanningEvidence.ObservationFeedbackEvents do
     end)
   end
 
-  defp low_feedback_factor?(factor, threshold)
-       when is_number(factor) and is_number(threshold),
-       do: factor < threshold
-
-  defp low_feedback_factor?(_factor, _threshold), do: false
-
   defp normalized_status_token(status) do
     ScalarValues.normalized_status_token(status)
   end
@@ -287,10 +282,6 @@ defmodule Orbital.ReplanningEvidence.ObservationFeedbackEvents do
 
   defp clamp_unit_interval(value) do
     FeedbackNumericValues.clamp_unit_interval(value)
-  end
-
-  defp feedback_event_trust_boundary(trust_boundary, field, key) do
-    TrustBoundaries.event_boundary(trust_boundary, field, key)
   end
 
   defp put_optional_number(map, _field, value) when not is_number(value), do: map

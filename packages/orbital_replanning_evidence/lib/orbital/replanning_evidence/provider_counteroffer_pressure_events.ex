@@ -1,6 +1,11 @@
 defmodule Orbital.ReplanningEvidence.ProviderCounterofferPressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [operator_review_trust_boundary: 1]
+
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -8,22 +13,13 @@ defmodule Orbital.ReplanningEvidence.ProviderCounterofferPressureEvents do
   alias Orbital.CampaignEvidence.ScalarValues
 
   def pressure_branch(row, source_path, index) do
-    case pressure_event(row, source_path) do
-      nil ->
-        []
-
-      event ->
-        identity = pressure_identity(row, index)
-
-        [
-          %{
-            "id" => "derived_provider_counteroffer_pressure_#{identity}",
-            "label" => "Derived provider-counteroffer review #{identity}",
-            "events" => [event],
-            "metadata" => %{"derived_source" => source_path}
-          }
-        ]
-    end
+    row
+    |> pressure_event(source_path)
+    |> PressureSupport.event_branch(
+      {"derived_provider_counteroffer_pressure_", "Derived provider-counteroffer review "},
+      source_path,
+      fn -> pressure_identity(row, index) end
+    )
   end
 
   def pressure_event(row, source_path) do
@@ -131,11 +127,5 @@ defmodule Orbital.ReplanningEvidence.ProviderCounterofferPressureEvents do
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
     |> Branch.fragment()
-  end
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
   end
 end

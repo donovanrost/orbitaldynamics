@@ -1,6 +1,11 @@
 defmodule Orbital.ReplanningEvidence.QualityGatePressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [operator_review_trust_boundary: 1]
+
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -11,22 +16,13 @@ defmodule Orbital.ReplanningEvidence.QualityGatePressureEvents do
   alias Orbital.ReplanningEvidence.QualityGateSourceReports
 
   def pressure_branch(row, source_path, index) do
-    case pressure_event(row, source_path) do
-      nil ->
-        []
-
-      event ->
-        identity = pressure_identity(row, index)
-
-        [
-          %{
-            "id" => "derived_quality_gate_pressure_#{identity}",
-            "label" => "Derived quality-gate review #{identity}",
-            "events" => [event],
-            "metadata" => %{"derived_source" => source_path}
-          }
-        ]
-    end
+    row
+    |> pressure_event(source_path)
+    |> PressureSupport.event_branch(
+      {"derived_quality_gate_pressure_", "Derived quality-gate review "},
+      source_path,
+      fn -> pressure_identity(row, index) end
+    )
   end
 
   def pressure_event(row, source_path) do
@@ -72,11 +68,11 @@ defmodule Orbital.ReplanningEvidence.QualityGatePressureEvents do
   def reviewable?(row), do: row["gate_status"] not in [nil, "passed"]
 
   def pressure_branches_from_sources(sources) do
-    sources
-    |> QualityGateSourceReports.pressure_rows()
-    |> Enum.flat_map(fn {row, source_path, index} ->
-      pressure_branch(row, source_path, index)
-    end)
+    PressureSupport.branches_from_sources(
+      sources,
+      &QualityGateSourceReports.pressure_rows/1,
+      &pressure_branch/3
+    )
   end
 
   defp pressure_identity(row, index) do
@@ -94,10 +90,4 @@ defmodule Orbital.ReplanningEvidence.QualityGatePressureEvents do
   defp pressure_action("analysis_only"), do: "record_operational_readiness_analysis_only"
   defp pressure_action("blocked"), do: "review_blocked_operational_readiness"
   defp pressure_action(_classification), do: "review_operational_readiness"
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
-  end
 end

@@ -1,6 +1,11 @@
 defmodule Orbital.ReplanningEvidence.ValidationSafetyCasePressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [operator_review_trust_boundary: 1]
+
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -8,22 +13,13 @@ defmodule Orbital.ReplanningEvidence.ValidationSafetyCasePressureEvents do
   alias Orbital.ReplanningEvidence.ValidationSafetyCaseSourceReports
 
   def pressure_branch(row, source_path, index) do
-    case pressure_event(row, source_path) do
-      nil ->
-        []
-
-      event ->
-        identity = pressure_identity(row, index)
-
-        [
-          %{
-            "id" => "derived_validation_safety_case_pressure_#{identity}",
-            "label" => "Derived validation safety-case review #{identity}",
-            "events" => [event],
-            "metadata" => %{"derived_source" => source_path}
-          }
-        ]
-    end
+    row
+    |> pressure_event(source_path)
+    |> PressureSupport.event_branch(
+      {"derived_validation_safety_case_pressure_", "Derived validation safety-case review "},
+      source_path,
+      fn -> pressure_identity(row, index) end
+    )
   end
 
   def pressure_event(row, source_path) do
@@ -69,11 +65,11 @@ defmodule Orbital.ReplanningEvidence.ValidationSafetyCasePressureEvents do
         row["validation_safety_case_status"] in ["review_required", "blocked"]
 
   def pressure_branches_from_sources(sources) do
-    sources
-    |> ValidationSafetyCaseSourceReports.pressure_rows()
-    |> Enum.flat_map(fn {row, source_path, index} ->
-      pressure_branch(row, source_path, index)
-    end)
+    PressureSupport.branches_from_sources(
+      sources,
+      &ValidationSafetyCaseSourceReports.pressure_rows/1,
+      &pressure_branch/3
+    )
   end
 
   defp pressure_identity(row, index) do
@@ -95,10 +91,4 @@ defmodule Orbital.ReplanningEvidence.ValidationSafetyCasePressureEvents do
     do: "review_blocked_validation_safety_case"
 
   defp pressure_action(_row), do: "review_validation_safety_case"
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
-  end
 end

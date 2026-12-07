@@ -1,6 +1,9 @@
 defmodule Orbital.ReplanningEvidence.ManeuverReviewOperationalFeedback do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [operator_review_trust_boundary: 1, put_if_present: 3]
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -119,9 +122,6 @@ defmodule Orbital.ReplanningEvidence.ManeuverReviewOperationalFeedback do
     |> Enum.reduce(event, fn field, acc -> put_if_present(acc, field, source[field]) end)
   end
 
-  defp put_if_present(map, _key, value) when value in [nil, ""], do: map
-  defp put_if_present(map, key, value), do: Map.put(map, key, value)
-
   def review_row?(row) do
     (row["source_review_type"] == "maneuver_review" or row["review_type"] == "maneuver_review" or
        row["import_action"] == "review_maneuver") and
@@ -224,12 +224,6 @@ defmodule Orbital.ReplanningEvidence.ManeuverReviewOperationalFeedback do
   defp put_feedback_map(feedback, _field, values) when values in [%{}, nil], do: feedback
 
   defp put_feedback_map(feedback, field, %{} = values), do: Map.put(feedback, field, values)
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
-  end
 
   defp pressure_branch_id(row, index),
     do: "derived_maneuver_review_feedback_#{pressure_identity(row, index)}"

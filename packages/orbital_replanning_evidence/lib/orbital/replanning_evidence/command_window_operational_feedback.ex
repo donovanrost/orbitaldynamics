@@ -1,6 +1,9 @@
 defmodule Orbital.ReplanningEvidence.CommandWindowOperationalFeedback do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [operator_review_trust_boundary: 1, put_if_present: 3]
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -138,9 +141,6 @@ defmodule Orbital.ReplanningEvidence.CommandWindowOperationalFeedback do
     |> Enum.reduce(event, fn field, acc -> put_if_present(acc, field, source[field]) end)
   end
 
-  defp put_if_present(map, _key, value) when value in [nil, ""], do: map
-  defp put_if_present(map, key, value), do: Map.put(map, key, value)
-
   def feedback_row?(row) do
     CommandActivityClassification.command?(row) and
       RealizedFeedbackContext.activity_id(row) not in [nil, ""] and
@@ -242,12 +242,6 @@ defmodule Orbital.ReplanningEvidence.CommandWindowOperationalFeedback do
 
   defp put_feedback_trust_boundary(boundaries, field, key, trust_boundaries) do
     TrustBoundaries.put_boundary(boundaries, field, key, trust_boundaries)
-  end
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
   end
 
   defp feedback_trust_boundary(row) do

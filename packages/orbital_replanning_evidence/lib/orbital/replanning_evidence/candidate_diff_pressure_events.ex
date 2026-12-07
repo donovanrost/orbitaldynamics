@@ -1,6 +1,15 @@
 defmodule Orbital.ReplanningEvidence.CandidateDiffPressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [
+      operator_review_trust_boundary: 1,
+      put_if_present: 3,
+      put_operator_review_row_fallback: 4
+    ]
+
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -69,22 +78,13 @@ defmodule Orbital.ReplanningEvidence.CandidateDiffPressureEvents do
   end
 
   def pressure_branch(row, source_path, index) do
-    case pressure_event(row, source_path) do
-      nil ->
-        []
-
-      event ->
-        identity = pressure_identity(row, index)
-
-        [
-          %{
-            "id" => "derived_candidate_diff_replacement_#{identity}",
-            "label" => "Derived candidate-diff replacement #{identity}",
-            "events" => [event],
-            "metadata" => %{"derived_source" => source_path}
-          }
-        ]
-    end
+    row
+    |> pressure_event(source_path)
+    |> PressureSupport.event_branch(
+      {"derived_candidate_diff_replacement_", "Derived candidate-diff replacement "},
+      source_path,
+      fn -> pressure_identity(row, index) end
+    )
   end
 
   def pressure_event(row, source_path) do
@@ -150,24 +150,6 @@ defmodule Orbital.ReplanningEvidence.CandidateDiffPressureEvents do
   defp put_row_fallback(source, row, field, row_field) do
     put_operator_review_row_fallback(source, row, field, row_field)
   end
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
-  end
-
-  defp put_operator_review_row_fallback(source, row, field, row_field) do
-    row_field = row_field || field
-
-    case Map.get(source, field) do
-      value when value in [nil, ""] -> put_if_present(source, field, row[row_field])
-      _value -> source
-    end
-  end
-
-  defp put_if_present(map, _key, value) when value in [nil, ""], do: map
-  defp put_if_present(map, key, value), do: Map.put(map, key, value)
 
   defp enriched_source_candidate_diff(%{} = source_candidate_diff, candidate_diff) do
     source_candidate_diff

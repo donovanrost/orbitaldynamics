@@ -1,6 +1,15 @@
 defmodule Orbital.ReplanningEvidence.RefreshFreshnessPressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [
+      operator_review_trust_boundary: 1,
+      put_if_present: 3,
+      put_operator_review_row_fallback: 4
+    ]
+
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -39,22 +48,13 @@ defmodule Orbital.ReplanningEvidence.RefreshFreshnessPressureEvents do
   end
 
   def pressure_branch(row, source_path, index) do
-    case pressure_event(row, source_path) do
-      nil ->
-        []
-
-      event ->
-        identity = pressure_identity(row, index)
-
-        [
-          %{
-            "id" => "derived_refresh_freshness_pressure_#{identity}",
-            "label" => "Derived refresh-freshness pressure #{identity}",
-            "events" => [event],
-            "metadata" => %{"derived_source" => source_path}
-          }
-        ]
-    end
+    row
+    |> pressure_event(source_path)
+    |> PressureSupport.event_branch(
+      {"derived_refresh_freshness_pressure_", "Derived refresh-freshness pressure "},
+      source_path,
+      fn -> pressure_identity(row, index) end
+    )
   end
 
   def pressure_event(row, source_path) do
@@ -93,11 +93,11 @@ defmodule Orbital.ReplanningEvidence.RefreshFreshnessPressureEvents do
   end
 
   def pressure_branches_from_sources(sources) do
-    sources
-    |> RefreshSourceReports.pressure_rows()
-    |> Enum.flat_map(fn {row, source_path, index} ->
-      pressure_branch(row, source_path, index)
-    end)
+    PressureSupport.branches_from_sources(
+      sources,
+      &RefreshSourceReports.pressure_rows/1,
+      &pressure_branch/3
+    )
   end
 
   defp pressure_identity(row, index) do
@@ -110,22 +110,4 @@ defmodule Orbital.ReplanningEvidence.RefreshFreshnessPressureEvents do
     |> Enum.find(&(&1 not in [nil, ""]))
     |> Branch.fragment()
   end
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
-  end
-
-  defp put_operator_review_row_fallback(source, row, field, row_field) do
-    row_field = row_field || field
-
-    case Map.get(source, field) do
-      value when value in [nil, ""] -> put_if_present(source, field, row[row_field])
-      _value -> source
-    end
-  end
-
-  defp put_if_present(map, _key, value) when value in [nil, ""], do: map
-  defp put_if_present(map, key, value), do: Map.put(map, key, value)
 end

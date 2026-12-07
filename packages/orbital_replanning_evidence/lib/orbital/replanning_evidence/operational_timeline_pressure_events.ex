@@ -1,6 +1,9 @@
 defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
   @moduledoc false
 
+  import Orbital.ReplanningEvidence.PressureSupport,
+    only: [operator_review_trust_boundary: 1, put_if_present: 3]
+
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
@@ -335,14 +338,5 @@ defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
       ObservationQualityValues.cloud_cover_fraction(source)
     )
     |> put_if_present("blur_score", ObservationQualityValues.blur_score(source))
-  end
-
-  defp put_if_present(map, _key, value) when value in [nil, ""], do: map
-  defp put_if_present(map, key, value), do: Map.put(map, key, value)
-
-  defp operator_review_trust_boundary(row) do
-    Map.get(row, "trust_boundary") ||
-      get_in(row, ["provenance", "trust_boundary"]) ||
-      row["_source_report_trust_boundary"]
   end
 end
