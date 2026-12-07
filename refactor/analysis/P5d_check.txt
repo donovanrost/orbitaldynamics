@@ -1,0 +1,17 @@
+modules in evidence: 598 mapped: 598 unmapped: 0
+duplicate new names: 0
+collisions with existing modules in other packages: 0 []
+internal file edges pointing upward: 0 []
+external lib edges pointing upward (consumer package below target package): 0
+package dependency cycle in packages.exs (unchanged by the proposal): none
+roots used by files assigned to orbital_campaign_evidence: {'orbital_campaign_evidence': 950, 'orbital_artifact': 115, 'orbital_orbit_data': 23, 'orbital_timeline': 4, 'orbital_lineage': 137, 'orbital_activity': 2, 'orbital_contacts': 4}
+  not in the transitive closure of orbital_campaign_evidence deps (['orbital_activity', 'orbital_artifact', 'orbital_assurance', 'orbital_astro', 'orbital_campaign_evidence', 'orbital_contacts', 'orbital_foundation', 'orbital_governance', 'orbital_lineage', 'orbital_link', 'orbital_orbit_data', 'orbital_resources', 'orbital_timeline']): none
+roots used by files assigned to orbital_review: {'orbital_campaign_evidence': 1}
+  not in the transitive closure of orbital_review deps (['orbital_activity', 'orbital_artifact', 'orbital_assurance', 'orbital_astro', 'orbital_campaign_evidence', 'orbital_contacts', 'orbital_foundation', 'orbital_governance', 'orbital_lineage', 'orbital_link', 'orbital_optimization', 'orbital_orbit_data', 'orbital_resources', 'orbital_review', 'orbital_timeline']): none
+roots used by files assigned to orbital_campaign: {'orbital_campaign_evidence': 79, 'orbital_artifact': 6, 'orbital_timeline': 3, 'orbital_lineage': 4, 'orbital_assurance': 3}
+  not in the transitive closure of orbital_campaign deps (['orbital_activity', 'orbital_artifact', 'orbital_assurance', 'orbital_astro', 'orbital_campaign', 'orbital_campaign_evidence', 'orbital_contacts', 'orbital_events', 'orbital_foundation', 'orbital_governance', 'orbital_lineage', 'orbital_link', 'orbital_optimization', 'orbital_orbit_data', 'orbital_resources', 'orbital_review', 'orbital_studies', 'orbital_timeline']): none
+roots used by files assigned to orbital_replanning: {'orbital_campaign_evidence': 781, 'orbital_artifact': 143, 'orbital_lineage': 99, 'orbital_governance': 2, 'orbital_contacts': 1, 'orbital_resources': 1}
+  not in the transitive closure of orbital_replanning deps (['orbital_activity', 'orbital_artifact', 'orbital_assurance', 'orbital_astro', 'orbital_campaign', 'orbital_campaign_evidence', 'orbital_contacts', 'orbital_events', 'orbital_foundation', 'orbital_governance', 'orbital_lineage', 'orbital_link', 'orbital_optimization', 'orbital_orbit_data', 'orbital_replanning', 'orbital_resources', 'orbital_review', 'orbital_studies', 'orbital_timeline']): none
+closure orbital_replanning -> ['orbital_activity', 'orbital_artifact', 'orbital_assurance', 'orbital_astro', 'orbital_campaign', 'orbital_campaign_evidence', 'orbital_contacts', 'orbital_events', 'orbital_foundation', 'orbital_governance', 'orbital_lineage', 'orbital_link', 'orbital_optimization', 'orbital_orbit_data', 'orbital_resources', 'orbital_review', 'orbital_studies', 'orbital_timeline']
+staying core by group (files, lines): {'top': (41, 4132), 'candidate_refresh': (11, 6721), 'common+feedback': (45, 7671), 'families': (216, 29533)}
+cross-group file edges in the staying core (from -> to): {('top', 'families'): 3, ('common+feedback', 'top'): 4, ('families', 'common+feedback'): 162, ('families', 'top'): 5}
