@@ -38,7 +38,7 @@ Proposed end state (no new package, no new dependency edge):
 
 Evidence drops from 93.6K to 48.1K (PLAN estimated 30-45K); the shared core has two consumers, so it has a reason to be its own package. Replanning grows from about 9.6K to about 51K code lines (plus its 37K of contracts); see "Alternatives" for why that is acceptable and what the fallback is.
 
-Moved tests: 68 evidence tests to replanning, 2 campaign tests (`campaign/planner/repair_candidate_refresh_model_limits_source_test.exs`, `strategy_source_report_registry_test.exs`, they call replanning-only modules) to replanning; `risk_stage_test.exs` stays. 4 dynamics test files retarget by rename.
+Moved tests: 68 evidence tests to replanning, 2 campaign tests (`campaign/planner/repair_candidate_refresh_model_limits_source_test.exs`, `strategy_source_report_registry_test.exs`, they call replanning-only modules) to replanning; `risk_stage_test.exs` stays. dynamics tests (4 reference lines into moved modules) retarget by rename.
 
 ## 1. Inventory
 
@@ -46,7 +46,7 @@ Lib: 587 files, 93,607 lines, 598 modules. Already package-aligned (`Orbital.Cam
 
 | namespace dir | files | lines | note |
 |---|---|---|---|
-| top-level flat files (`campaign_evidence/*.ex`) | 203 | 32.8K (+7.6K in dirs `*_source_reports`, `degraded_spacecraft_branches`, `timeline_*`, ...) | pressure branches, feedback events, repair/strategy support; 36.9K of the 41.0K top-level-tree lines are replanning-only |
+| flat files `campaign_evidence/*.ex` plus their helper dirs (`*_source_reports`, `degraded_spacecraft_branches`, `timeline_*`, ...) | 203 + 38 | 32.8K + 8.2K = 41.0K | pressure branches, feedback events, repair/strategy support; 36.9K of the 41.0K is replanning-only |
 | `families/` | 262 | 35.4K | 64 families, stages `provenance` 41 files / 6.7K, `report` 24 / 6.6K, `summary` 37 / 5.0K, `collect` 46 / 3.2K, `risk_context` 34 / 1.7K, `risk` 27 / 1.7K, `branches` 7 / 2.2K |
 | `candidate_refresh/` | 27 | 9.2K | `accepted_state_evidence` 6.1K (shared), `feedback_sources` 1.4K and `candidate_diff_report` 0.9K (campaign-only) |
 | `common/` + `feedback/` | 45 | 7.7K | shared |
@@ -56,7 +56,7 @@ Largest single areas: `families/contact_allocation` 6.7K (26 files), `accepted_s
 
 ## 2. Dependency structure
 
-- File graph: 6,970 lines of `graph_dump` output (587 files, about 6,380 file-to-file edges). Cycles: none beyond what BF5c already removed; the evidence package compiles standalone.
+- File graph: 587 files, 1,508 unique file-to-file edges (6,383 reference lines). There are file-level strongly connected components (12 of 2-45 files, the largest 45 files); none is cut by the proposed assignment (0 upward edges), so each moves as a unit. BF5c removed the namespace-level cycles. The package compiles standalone.
 - External callers (`P5d_external_callers.txt`): 155 distinct evidence modules are referenced from other packages' lib code: campaign 75, replanning 88, review 7 (review reaches 41 files transitively). Campaign lib makes 556 references, replanning lib 802, review lib 62; dynamics lib none, dynamics tests 23.
 - Heaviest shared entry points: `ScalarValues` (116), `ActivityIdentity` (98), `ActivityTiming` (60), `Families.RiskKinds` (49), `RowFields` (47), `DownlinkActivityNormalization` (40), `Families.Provenance` (39), `DownlinkObjectiveRequirements` (36). All are shared core.
 - Replanning-only entry points: `RepairSourceReports` (104), `PlanBranch` (34), `StrategyPolicyNormalization` (19), `Feedback.Normalization` (16), `ResourceProjectionRisk` (15), `RepairActivityIdentity`, `RepairRealizedState`, the `Repair*Pressure` modules.
@@ -95,7 +95,7 @@ New names: `Orbital.CampaignEvidence.X` becomes `Orbital.Replanning.Evidence.X` 
 
 1. **Static analysis blind spots.** Runtime registries (`Module.concat`, app-env keys, `:artifact_catalogs`) are not seen. Evidence owns no spec modules (DEC-G2-2) and no mix.exs registrations other than the `:campaign_evidence_review_services` consumer, so exposure is small; `mix compile --force --warnings-as-errors` per package is the backstop, plus the oracle.
 2. **Replanning becomes the largest code package** (about 51K code, 88K with contracts). Mitigated by a dedicated bottom `evidence` layer in `layers.exs` (rules keep it from reading the engines above it) and by the fallback in section 3.4.
-3. **`Families.*` directories split across packages** (about 60 families have a replanning-only `Branches`/`Risk`/`Collect` fragment beside shared stages). Namespaces stay distinct (`Orbital.Replanning.Evidence.Families.LinkCapacity.Branches` vs `Orbital.CampaignEvidence.Families.LinkCapacity.Provenance`), but readers see one family in two packages. Acceptable; the alternative is the same size in the core with a second consumer.
+3. **`Families.*` directories split across packages** (31 of the 64 families have a replanning-only `Branches`/`Risk`/`Collect` fragment beside shared stages). Namespaces stay distinct (`Orbital.Replanning.Evidence.Families.LinkCapacity.Branches` vs `Orbital.CampaignEvidence.Families.LinkCapacity.Provenance`), but readers see one family in two packages. Acceptable; the alternative is the same size in the core with a second consumer.
 4. **Call-site churn.** About 360 replanning-lib, 150 test and 9 campaign-test references to the moved modules, rewritten by the rename tool. Report shape does not change (no module names in artifact content since A1).
 5. **Contracts.** Four campaign-only contract helper files move; if contract placement changes concurrently (P5a), re-run `build_map.py`.
 6. **The reach assignment is conservative about tests and dynamics.** Dynamics lib has no references; dynamics tests (19+3+1 lines) retarget by rename.
