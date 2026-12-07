@@ -6,8 +6,8 @@ defmodule Orbital.CampaignEvidence.MissionStateNormalization do
   alias Orbital.CampaignEvidence.{MissionState, ObjectivePressureRows, RepairRealizedState}
 
   alias Orbital.Contacts.GroundNetwork.StationCalendar
-  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
-  alias Orbital.CampaignEvidence.TargetObservationObjectiveType
+  alias Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType
+  alias Orbital.CampaignEvidence.Common.TargetObservationObjectiveType
 
   def normalize(nil),
     do: normalize(%{"snapshot_id" => "unspecified"})

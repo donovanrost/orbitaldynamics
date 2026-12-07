@@ -1,12 +1,12 @@
 defmodule Orbital.Review.ReviewServices do
   @moduledoc """
-  The review services campaign evidence calls (`Orbital.CampaignEvidence.ReviewServices`),
+  The review services campaign evidence calls (`Orbital.CampaignEvidence.Common.ReviewServices`),
   implemented with the operational readiness and timeline feedback report builders.
 
   Registered under `:campaign_evidence_review_services` in orbital_review's `mix.exs`.
   """
 
-  @behaviour Orbital.CampaignEvidence.ReviewServices
+  @behaviour Orbital.CampaignEvidence.Common.ReviewServices
 
   alias Orbital.Review.OperationalReadiness
   alias Orbital.Review.TimelineFeedbackReport

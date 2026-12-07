@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.Common.SourceReport.StationAvailability do
   """
 
   alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
-  alias Orbital.CampaignEvidence.AvailabilityReasons
+  alias Orbital.CampaignEvidence.Common.AvailabilityReasons
 
   @station_availability_reasons AvailabilityReasons.station_availability()
 

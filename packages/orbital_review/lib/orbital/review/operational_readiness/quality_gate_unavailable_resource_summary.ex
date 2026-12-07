@@ -2,7 +2,7 @@ defmodule Orbital.Review.OperationalReadiness.QualityGateUnavailableResourceSumm
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.CampaignEvidence.AvailabilityReasons
+  alias Orbital.CampaignEvidence.Common.AvailabilityReasons
 
   alias Orbital.Review.OperationalReadiness.EvidenceNormalization
   alias Orbital.Review.OperationalReadiness.ResourceAvailabilityEvidence

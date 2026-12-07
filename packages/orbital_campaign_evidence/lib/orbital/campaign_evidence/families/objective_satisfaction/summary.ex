@@ -9,8 +9,8 @@ defmodule Orbital.CampaignEvidence.Families.ObjectiveSatisfaction.Summary do
   alias Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveSatisfaction
   alias Orbital.CampaignEvidence.Common.SourceReport.NormalizedToken
   alias Orbital.CampaignEvidence.Common.SourceReport.Counts
-  alias Orbital.CampaignEvidence.CollectionLatencyObjectiveType
-  alias Orbital.CampaignEvidence.TargetObservationObjectiveType
+  alias Orbital.CampaignEvidence.Common.CollectionLatencyObjectiveType
+  alias Orbital.CampaignEvidence.Common.TargetObservationObjectiveType
 
   # Objective satisfaction statuses counted under each status category.
   @status_groups [

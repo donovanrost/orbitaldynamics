@@ -1,7 +1,7 @@
 defmodule Orbital.CampaignEvidence.Families.QualityGate.Summary.Report do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.AvailabilityReasons
+  alias Orbital.CampaignEvidence.Common.AvailabilityReasons
   alias Orbital.CampaignEvidence.Common.SourceReport.StationAvailability
   # Values read from one `quality_gate_report.v2`. Most values come from the
   # report's map rows when it has any, and from the report's own aggregate fields

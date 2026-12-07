@@ -7,7 +7,7 @@ defmodule Orbital.CampaignEvidence.Families.OperationalReadiness.Collect do
   alias Orbital.Artifact.Encoding
   alias Orbital.Lineage.Collect, as: Engine
   alias Orbital.CampaignEvidence.Families.Collect
-  alias Orbital.CampaignEvidence.ReviewServices
+  alias Orbital.CampaignEvidence.Common.ReviewServices
 
   @summaries [
     {"artifact_only_import_eligibility_summary", "operational_import_eligibility_summary.v2"},

@@ -4,7 +4,7 @@ defmodule Orbital.CampaignEvidence.Common.OperationalFeedback.RealizedActivityRo
   alias Orbital.CampaignEvidence.Feedback.Validation
   alias Orbital.Artifact.Encoding
   alias Orbital.Timeline.Feedback, as: TimelineFeedback
-  alias Orbital.CampaignEvidence.ReviewServices
+  alias Orbital.CampaignEvidence.Common.ReviewServices
 
   def sanitize_realized_activity_rows(rows) do
     Enum.map(rows, &sanitize_realized_activity_row/1)
