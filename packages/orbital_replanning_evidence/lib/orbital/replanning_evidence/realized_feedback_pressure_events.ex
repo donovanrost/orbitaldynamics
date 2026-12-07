@@ -5,12 +5,12 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     only: [
       operator_review_trust_boundary: 1,
       put_if_present: 3,
-      put_operator_review_row_fallback: 4,
       put_feedback_weight_fields: 2,
       put_observation_quality_feedback_fields: 2
     ]
 
   alias Orbital.Lineage.Branch
+  alias Orbital.ReplanningEvidence.PressureSupport
 
   alias Orbital.Artifact.Encoding
 
@@ -29,6 +29,17 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     ReplanningEvidence.RealizedFeedbackRows
   }
 
+  # Row fields a realized-feedback review row fills from the row when its source report lacks them.
+  @row_fallbacks ~w(activity_id scenario_id ground_station_id target_id contact_success contact_success_factor contact_result observation_success observation_success_factor observation_result command_success command_success_factor command_result maneuver_success maneuver_success_factor maneuver_result execution_uncertainty execution_uncertainty_status timing_3sigma_s delta_v_3sigma_km_s delta_v_3sigma_magnitude_km_s execution_uncertainty_source actual_throughput_mb estimated_throughput_mb required_downlink_mb completed_fraction) ++
+                   [
+                     {"id", "activity_id"},
+                     {"timeline_id", "timeline_identity"},
+                     {"ground_station_id", "planned_ground_station_id"},
+                     {"ground_station_id", "realized_ground_station_id"},
+                     {"target_id", "planned_target_id"},
+                     {"target_id", "realized_target_id"}
+                   ]
+
   def source(%{"source_feedback" => %{} = source} = row) when map_size(source) > 0 do
     {review_row(source, row), "source_feedback"}
   end
@@ -40,38 +51,7 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
     |> Encoding.stringify_keys()
     |> put_if_present("feedback_status", row["feedback_status"])
     |> put_if_present("status", row["realized_status"] || row["status"])
-    |> put_operator_review_row_fallback(row, "activity_id", nil)
-    |> put_operator_review_row_fallback(row, "id", "activity_id")
-    |> put_operator_review_row_fallback(row, "timeline_id", "timeline_identity")
-    |> put_operator_review_row_fallback(row, "scenario_id", nil)
-    |> put_operator_review_row_fallback(row, "ground_station_id", nil)
-    |> put_operator_review_row_fallback(row, "ground_station_id", "planned_ground_station_id")
-    |> put_operator_review_row_fallback(row, "ground_station_id", "realized_ground_station_id")
-    |> put_operator_review_row_fallback(row, "target_id", nil)
-    |> put_operator_review_row_fallback(row, "target_id", "planned_target_id")
-    |> put_operator_review_row_fallback(row, "target_id", "realized_target_id")
-    |> put_operator_review_row_fallback(row, "contact_success", nil)
-    |> put_operator_review_row_fallback(row, "contact_success_factor", nil)
-    |> put_operator_review_row_fallback(row, "contact_result", nil)
-    |> put_operator_review_row_fallback(row, "observation_success", nil)
-    |> put_operator_review_row_fallback(row, "observation_success_factor", nil)
-    |> put_operator_review_row_fallback(row, "observation_result", nil)
-    |> put_operator_review_row_fallback(row, "command_success", nil)
-    |> put_operator_review_row_fallback(row, "command_success_factor", nil)
-    |> put_operator_review_row_fallback(row, "command_result", nil)
-    |> put_operator_review_row_fallback(row, "maneuver_success", nil)
-    |> put_operator_review_row_fallback(row, "maneuver_success_factor", nil)
-    |> put_operator_review_row_fallback(row, "maneuver_result", nil)
-    |> put_operator_review_row_fallback(row, "execution_uncertainty", nil)
-    |> put_operator_review_row_fallback(row, "execution_uncertainty_status", nil)
-    |> put_operator_review_row_fallback(row, "timing_3sigma_s", nil)
-    |> put_operator_review_row_fallback(row, "delta_v_3sigma_km_s", nil)
-    |> put_operator_review_row_fallback(row, "delta_v_3sigma_magnitude_km_s", nil)
-    |> put_operator_review_row_fallback(row, "execution_uncertainty_source", nil)
-    |> put_operator_review_row_fallback(row, "actual_throughput_mb", nil)
-    |> put_operator_review_row_fallback(row, "estimated_throughput_mb", nil)
-    |> put_operator_review_row_fallback(row, "required_downlink_mb", nil)
-    |> put_operator_review_row_fallback(row, "completed_fraction", nil)
+    |> PressureSupport.put_row_fallbacks(row, @row_fallbacks)
     |> put_feedback_weight_fields(row)
     |> put_if_present("type", OperatorReviewFeedbackRows.realized_feedback_type(row, source))
     |> put_if_present("_operator_review_feedback_status", row["feedback_status"])

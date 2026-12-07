@@ -7,6 +7,20 @@ defmodule Orbital.ReplanningEvidence.ConstraintDownlinkShortfallPressureEvents d
   alias Orbital.CampaignEvidence.ScalarValues
   alias Orbital.CampaignEvidence.ObjectivePressure.ScoreTermIdentifiers
 
+  @contexts [
+    [],
+    ["throughput_model"],
+    ["activity_context"],
+    ["source_contact"],
+    ["source_contact", "throughput_model"],
+    ["source_contact", "activity_context"]
+  ]
+
+  @shortfall_fields ~w(selected_downlink_shortfall_mb downlink_shortfall_mb
+                       actual_downlink_shortfall_mb selected_data_volume_shortfall_mb
+                       data_volume_shortfall_mb actual_data_volume_shortfall_mb
+                       missing_data_volume_mb required_data_volume_gap_mb)
+
   def events(row, source_path) do
     if shortfall_metric?(row["metric"]) do
       shortfall = shortfall(row)
@@ -70,71 +84,10 @@ defmodule Orbital.ReplanningEvidence.ConstraintDownlinkShortfallPressureEvents d
   defp shortfall_metric?(_metric), do: false
 
   defp shortfall(row) do
-    [
-      row["value"],
-      row["selected_downlink_shortfall_mb"],
-      row["downlink_shortfall_mb"],
-      row["actual_downlink_shortfall_mb"],
-      row["selected_data_volume_shortfall_mb"],
-      row["data_volume_shortfall_mb"],
-      row["actual_data_volume_shortfall_mb"],
-      row["missing_data_volume_mb"],
-      row["required_data_volume_gap_mb"],
-      get_in(row, ["throughput_model", "selected_downlink_shortfall_mb"]),
-      get_in(row, ["throughput_model", "downlink_shortfall_mb"]),
-      get_in(row, ["throughput_model", "actual_downlink_shortfall_mb"]),
-      get_in(row, ["throughput_model", "selected_data_volume_shortfall_mb"]),
-      get_in(row, ["throughput_model", "data_volume_shortfall_mb"]),
-      get_in(row, ["throughput_model", "actual_data_volume_shortfall_mb"]),
-      get_in(row, ["throughput_model", "missing_data_volume_mb"]),
-      get_in(row, ["throughput_model", "required_data_volume_gap_mb"]),
-      get_in(row, ["activity_context", "selected_downlink_shortfall_mb"]),
-      get_in(row, ["activity_context", "downlink_shortfall_mb"]),
-      get_in(row, ["activity_context", "actual_downlink_shortfall_mb"]),
-      get_in(row, ["activity_context", "selected_data_volume_shortfall_mb"]),
-      get_in(row, ["activity_context", "data_volume_shortfall_mb"]),
-      get_in(row, ["activity_context", "actual_data_volume_shortfall_mb"]),
-      get_in(row, ["activity_context", "missing_data_volume_mb"]),
-      get_in(row, ["activity_context", "required_data_volume_gap_mb"]),
-      get_in(row, ["source_contact", "selected_downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "actual_downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "selected_data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "actual_data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "missing_data_volume_mb"]),
-      get_in(row, ["source_contact", "required_data_volume_gap_mb"]),
-      get_in(row, ["source_contact", "throughput_model", "selected_downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "throughput_model", "downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "throughput_model", "actual_downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "throughput_model", "selected_data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "throughput_model", "data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "throughput_model", "actual_data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "throughput_model", "missing_data_volume_mb"]),
-      get_in(row, ["source_contact", "throughput_model", "required_data_volume_gap_mb"]),
-      get_in(row, ["source_contact", "activity_context", "selected_downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "activity_context", "downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "activity_context", "actual_downlink_shortfall_mb"]),
-      get_in(row, ["source_contact", "activity_context", "selected_data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "activity_context", "data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "activity_context", "actual_data_volume_shortfall_mb"]),
-      get_in(row, ["source_contact", "activity_context", "missing_data_volume_mb"]),
-      get_in(row, ["source_contact", "activity_context", "required_data_volume_gap_mb"])
-    ]
-    |> Kernel.++(
-      ConstraintPressureContext.contact_downlink_field_values(row, [
-        "selected_downlink_shortfall_mb",
-        "downlink_shortfall_mb",
-        "actual_downlink_shortfall_mb",
-        "selected_data_volume_shortfall_mb",
-        "data_volume_shortfall_mb",
-        "actual_data_volume_shortfall_mb",
-        "missing_data_volume_mb",
-        "required_data_volume_gap_mb"
-      ])
-    )
-    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
-    |> Enum.find(&is_number/1)
+    ([row["value"]] ++
+       scoped_values(row, @contexts, @shortfall_fields, :context_major) ++
+       ConstraintPressureContext.contact_downlink_field_values(row, @shortfall_fields))
+    |> first_numeric()
   end
 
   defp planned_downlink_mb(row) do
@@ -181,20 +134,9 @@ defmodule Orbital.ReplanningEvidence.ConstraintDownlinkShortfallPressureEvents d
   end
 
   defp downlink_number(row, fields) do
-    fields
-    |> Enum.flat_map(fn field ->
-      [
-        row[field],
-        get_in(row, ["throughput_model", field]),
-        get_in(row, ["activity_context", field]),
-        get_in(row, ["source_contact", field]),
-        get_in(row, ["source_contact", "throughput_model", field]),
-        get_in(row, ["source_contact", "activity_context", field])
-      ]
-    end)
-    |> Kernel.++(ConstraintPressureContext.contact_downlink_field_values(row, fields))
-    |> Enum.map(&ScalarValues.numeric_or_nil(&1))
-    |> Enum.find(&is_number/1)
+    (scoped_values(row, @contexts, fields, :field_major) ++
+       ConstraintPressureContext.contact_downlink_field_values(row, fields))
+    |> first_numeric()
   end
 
   defp downlink_sources(row) do
@@ -205,14 +147,8 @@ defmodule Orbital.ReplanningEvidence.ConstraintDownlinkShortfallPressureEvents d
       "downlink_completion_sources"
     ]
 
-    fields
-    |> Enum.flat_map(fn field ->
-      [
-        row[field],
-        get_in(row, ["throughput_model", field]),
-        get_in(row, ["activity_context", field])
-      ]
-    end)
+    row
+    |> scoped_values(Enum.take(@contexts, 3), fields, :field_major)
     |> Kernel.++(ConstraintPressureContext.contact_downlink_field_values(row, fields))
     |> List.flatten()
     |> Enum.map(&Encoding.encode_value(&1))
@@ -222,37 +158,25 @@ defmodule Orbital.ReplanningEvidence.ConstraintDownlinkShortfallPressureEvents d
   end
 
   defp ground_station_id(row) do
-    [
-      row["ground_station_id"],
-      row["station_id"],
-      row["source_ground_station_id"],
-      row["selected_ground_station_id"],
-      ScoreTermIdentifiers.entity_id(row["ground_station"], [
-        "ground_station_id",
-        "station_id",
-        "id"
-      ]),
-      ScoreTermIdentifiers.entity_id(row["station"], ["ground_station_id", "station_id", "id"]),
-      ScoreTermIdentifiers.entity_id(row["source_ground_station"], [
-        "ground_station_id",
-        "station_id",
-        "id"
-      ]),
-      ScoreTermIdentifiers.entity_id(row["selected_ground_station"], [
-        "ground_station_id",
-        "station_id",
-        "id"
-      ]),
-      ConstraintPressureContext.contact_downlink_field_values(row, [
-        "ground_station_id",
-        "station_id"
-      ]),
-      ConstraintPressureContext.contact_entity_ids(row, ["ground_station", "station"], [
-        "ground_station_id",
-        "station_id",
-        "id"
-      ])
-    ]
+    (Enum.map(
+       ~w(ground_station_id station_id source_ground_station_id selected_ground_station_id),
+       &row[&1]
+     ) ++
+       Enum.map(
+         ~w(ground_station station source_ground_station selected_ground_station),
+         &ScoreTermIdentifiers.entity_id(row[&1], ["ground_station_id", "station_id", "id"])
+       ) ++
+       [
+         ConstraintPressureContext.contact_downlink_field_values(row, [
+           "ground_station_id",
+           "station_id"
+         ]),
+         ConstraintPressureContext.contact_entity_ids(row, ["ground_station", "station"], [
+           "ground_station_id",
+           "station_id",
+           "id"
+         ])
+       ])
     |> List.flatten()
     |> Enum.find(&ScalarValues.stable_id_string?(&1))
   end
@@ -278,11 +202,24 @@ defmodule Orbital.ReplanningEvidence.ConstraintDownlinkShortfallPressureEvents d
   end
 
   defp first_number(row, fields) do
-    fields
-    |> Enum.map(&row[&1])
-    |> Kernel.++(ConstraintPressureContext.contact_downlink_field_values(row, fields))
+    (Enum.map(fields, &row[&1]) ++
+       ConstraintPressureContext.contact_downlink_field_values(row, fields))
     |> List.flatten()
+    |> first_numeric()
+  end
+
+  defp first_numeric(values) do
+    values
     |> Enum.map(&ScalarValues.numeric_or_nil(&1))
     |> Enum.find(&is_number/1)
+  end
+
+  # The nested maps a row's downlink fields may sit in, in precedence order.
+  defp scoped_values(row, contexts, fields, :context_major) do
+    for context <- contexts, field <- fields, do: get_in(row, context ++ [field])
+  end
+
+  defp scoped_values(row, contexts, fields, :field_major) do
+    for field <- fields, context <- contexts, do: get_in(row, context ++ [field])
   end
 end
