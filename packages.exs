@@ -68,13 +68,7 @@
   {:orbital_reflector, deps: [:orbital_mission_analysis]},
   {:orbital_replanning, deps: [:orbital_campaign, :orbital_replanning_evidence]},
   {:orbital_replanning_evidence,
-   deps: [
-     :orbital_campaign_evidence,
-     :orbital_contacts,
-     :orbital_governance,
-     :orbital_lineage,
-     :orbital_resources
-   ]},
+   deps: [:orbital_campaign_evidence, :orbital_contacts, :orbital_lineage]},
   {:orbital_resources, deps: [:orbital_activity, :orbital_governance, :orbital_link]},
   {:orbital_review, deps: [:orbital_campaign_evidence, :orbital_optimization]},
   {:orbital_studies,
