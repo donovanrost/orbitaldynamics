@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+  alias Orbital.ReplanningEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   alias Orbital.Contacts.ContactPlanning.LinkCapacity
   alias Orbital.Resources.ResourceProjection

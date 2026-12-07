@@ -3,10 +3,10 @@ defmodule Orbital.Replanning.BranchRefreshResourceSummaries do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.EventApplication,
+  alias Orbital.ReplanningEvidence.DegradedSpacecraftBranches.EventApplication,
     as: BranchEventApplication
 
-  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.OperationalFeedback,
+  alias Orbital.ReplanningEvidence.DegradedSpacecraftBranches.OperationalFeedback,
     as: BranchOperationalFeedback
 
   def build(branch, base_summaries) do

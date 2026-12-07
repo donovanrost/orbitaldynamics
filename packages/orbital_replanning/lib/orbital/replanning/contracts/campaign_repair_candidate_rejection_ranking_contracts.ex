@@ -1,7 +1,7 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairCandidateRejectionRankingContracts do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.RepairSourceReports
+  alias Orbital.ReplanningEvidence.RepairSourceReports
   alias Orbital.Replanning.Contracts.CampaignRepairReplacementRankingVersion
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]

@@ -1,7 +1,7 @@
 defmodule Orbital.Replanning.Contracts.CampaignRepairStationPressureContracts do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.{RepairStationPressure, ScalarValues}
+  alias Orbital.{ReplanningEvidence.RepairStationPressure, CampaignEvidence.ScalarValues}
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 

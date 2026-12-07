@@ -11,16 +11,16 @@ defmodule Orbital.Replanning.RepairRequestNormalization do
 
   alias Orbital.{
     CampaignEvidence.ActivityTiming,
-    CampaignEvidence.CandidateRefreshNormalization,
+    ReplanningEvidence.CandidateRefreshNormalization,
     Campaign.Planner.CandidateRefreshRequest,
-    CampaignEvidence.MissionStateNormalization,
+    ReplanningEvidence.MissionStateNormalization,
     Replanning.RepairCandidateRefreshInheritance,
     Replanning.RepairMetadata,
     Replanning.RepairPolicySemantics,
-    CampaignEvidence.RepairRealizedState,
+    ReplanningEvidence.RepairRealizedState,
     CampaignEvidence.ReplanRequest,
     CampaignEvidence.ScalarValues,
-    CampaignEvidence.StrategyPolicyNormalization
+    ReplanningEvidence.StrategyPolicyNormalization
   }
 
   alias Orbital.Campaign.CandidateRefresh

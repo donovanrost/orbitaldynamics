@@ -6,7 +6,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildRefreshId do
   alias Orbital.{
     Campaign.CandidateRefresh.BuildContext,
     Campaign.CandidateRefresh.ExecutionPolicy,
-    CampaignEvidence.CandidateRefresh.FeedbackSources.Input,
+    Campaign.Evidence.CandidateRefresh.FeedbackSources.Input,
     Campaign.CandidateRefresh.ResourceFiltering,
     CampaignEvidence.Common.SourceReport.EncodedValue,
     Campaign.CandidateRefresh.TargetLookup

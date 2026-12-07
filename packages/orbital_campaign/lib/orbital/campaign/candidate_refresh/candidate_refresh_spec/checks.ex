@@ -9,7 +9,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.Checks do
   alias Orbital.Campaign.Contracts.CandidateRefreshReportContracts
   alias Orbital.Campaign.Contracts.ContactIntentContracts
   alias Orbital.Campaign.Contracts.OperationalFeedbackContracts
-  alias Orbital.CampaignEvidence.Contracts.ValidationRecordContracts
+  alias Orbital.Campaign.Contracts.ValidationRecordContracts
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 

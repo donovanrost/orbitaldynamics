@@ -2,7 +2,9 @@
 
 Namespace `Orbital.CampaignEvidence`.
 
-The campaign evidence stages: the family-specific builders (activity, branch, candidate, collection-latency and other source reports) that feed the generic `orbital_lineage` engine, plus the review-service seam through which `orbital_review` supplies review behaviour. Most of its modules declare one report family each as data over the engine.
+The shared core of the campaign evidence stages: the family declarations (provenance, summary, risk context, collect) that feed the generic `orbital_lineage` engine, the `Common` and `Feedback` helpers, accepted-state evidence, the review kernel read by `orbital_review`, and the review-service seam through which `orbital_review` supplies review behaviour. Most of its modules declare one report family each as data over the engine.
+
+It is consumed by `orbital_review`, `orbital_campaign` and (through `orbital_replanning_evidence`) `orbital_replanning`. Code only one of them uses lives with it: the replanning-only body in `orbital_replanning_evidence` (`Orbital.ReplanningEvidence.*`), the campaign-only files in `orbital_campaign` (`Orbital.Campaign.Evidence.*`) and `SummaryReviewRows` in `orbital_review`.
 
 ## Main modules
 

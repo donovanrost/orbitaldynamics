@@ -3,24 +3,24 @@ defmodule Orbital.Replanning.RepairScoreTerms do
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.CampaignEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+  alias Orbital.ReplanningEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   alias Orbital.CampaignEvidence.ActivityIdentity
 
-  alias Orbital.CampaignEvidence.ContactIntentRows.PressureBranches,
+  alias Orbital.ReplanningEvidence.ContactIntentRows.PressureBranches,
     as: ContactIntentPressureBranches
 
   alias Orbital.CampaignEvidence.DownlinkActivityNormalization
-  alias Orbital.CampaignEvidence.OperationalReadinessPressureEvents
-  alias Orbital.CampaignEvidence.QualityGatePressureEvents
-  alias Orbital.CampaignEvidence.RepairContactAllocationPressure
-  alias Orbital.CampaignEvidence.RepairContactContentionResolutionPressure
-  alias Orbital.CampaignEvidence.RepairReadinessPressure
-  alias Orbital.CampaignEvidence.RepairRefreshPressure
-  alias Orbital.CampaignEvidence.RepairSourceFilterPressure
+  alias Orbital.ReplanningEvidence.OperationalReadinessPressureEvents
+  alias Orbital.ReplanningEvidence.QualityGatePressureEvents
+  alias Orbital.ReplanningEvidence.RepairContactAllocationPressure
+  alias Orbital.ReplanningEvidence.RepairContactContentionResolutionPressure
+  alias Orbital.ReplanningEvidence.RepairReadinessPressure
+  alias Orbital.ReplanningEvidence.RepairRefreshPressure
+  alias Orbital.ReplanningEvidence.RepairSourceFilterPressure
   alias Orbital.CampaignEvidence.ResourceProjectionRisk
   alias Orbital.CampaignEvidence.ScalarValues
-  alias Orbital.CampaignEvidence.StationCalendarPressureBranches
+  alias Orbital.ReplanningEvidence.StationCalendarPressureBranches
 
   def build(
         activities,

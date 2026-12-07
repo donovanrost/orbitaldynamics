@@ -10,7 +10,7 @@ defmodule Orbital.Replanning.StrategyOrchestration do
     Replanning.RepairOrchestration,
     Replanning.StrategyArtifact,
     Replanning.StrategyBranchEvaluation,
-    CampaignEvidence.StrategyPolicyNormalization,
+    ReplanningEvidence.StrategyPolicyNormalization,
     Replanning.StrategyRecommendationEligibility,
     Replanning.StrategyRecommendationBuilder,
     Replanning.StrategyReport

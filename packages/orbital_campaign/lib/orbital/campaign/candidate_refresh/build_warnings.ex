@@ -5,15 +5,15 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildWarnings do
   alias Orbital.Campaign.CandidateRefresh.BuildContext
   alias Orbital.CampaignEvidence.Common.OperationalFeedback
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Assembly,
+  alias Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.Assembly,
     as: OperationalFeedbackAssembly
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Input
+  alias Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.Input
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.Provenance,
+  alias Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.Provenance,
     as: OperationalFeedbackProvenance
 
-  alias Orbital.CampaignEvidence.CandidateRefresh.FeedbackSources.SourceReports
+  alias Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.SourceReports
 
   alias Orbital.Campaign.CandidateRefresh.ResourceFiltering
 

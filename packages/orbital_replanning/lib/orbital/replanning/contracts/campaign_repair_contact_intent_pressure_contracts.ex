@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairContactIntentPressureContra
 
   alias Orbital.CampaignEvidence.ActivityIdentity
 
-  alias Orbital.CampaignEvidence.ContactIntentRows.PressureBranches,
+  alias Orbital.ReplanningEvidence.ContactIntentRows.PressureBranches,
     as: ContactIntentPressureBranches
 
   alias Orbital.CampaignEvidence.DownlinkActivityNormalization

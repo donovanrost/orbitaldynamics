@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.CampaignPlanner.RepairContactContentionResolutionPr
 
   import Orbital.Campaign.Planner.TestSupport
 
-  alias Orbital.CampaignEvidence.RepairContactContentionResolutionPressure
+  alias Orbital.ReplanningEvidence.RepairContactContentionResolutionPressure
 
   test "maps deferred candidates to sorted unique resolution group IDs" do
     report = %{

@@ -1,31 +1,31 @@
 defmodule Orbital.Replanning.DerivedBranchCollection do
   @moduledoc false
 
-  alias Orbital.CampaignEvidence.Families.ContactAllocation.Branches,
+  alias Orbital.ReplanningEvidence.Families.ContactAllocation.Branches,
     as: ContactAllocationBranches
 
   alias Orbital.Replanning.BranchCollection
-  alias Orbital.CampaignEvidence.DerivedCombinedBranches
+  alias Orbital.ReplanningEvidence.DerivedCombinedBranches
 
-  alias Orbital.CampaignEvidence.DegradedSpacecraftBranches.Derived,
+  alias Orbital.ReplanningEvidence.DegradedSpacecraftBranches.Derived,
     as: DerivedDegradedSpacecraftBranches
 
-  alias Orbital.CampaignEvidence.DerivedGroundNetworkBranches
-  alias Orbital.CampaignEvidence.MissionStateResourceConstraintBranches
-  alias Orbital.CampaignEvidence.ObjectivePressureBranchIds
-  alias Orbital.CampaignEvidence.StrategyBranchNormalization
-  alias Orbital.CampaignEvidence.TimelinePressureBranchIds
+  alias Orbital.ReplanningEvidence.DerivedGroundNetworkBranches
+  alias Orbital.ReplanningEvidence.MissionStateResourceConstraintBranches
+  alias Orbital.ReplanningEvidence.ObjectivePressureBranchIds
+  alias Orbital.ReplanningEvidence.StrategyBranchNormalization
+  alias Orbital.ReplanningEvidence.TimelinePressureBranchIds
 
-  alias Orbital.CampaignEvidence.Families.ContactFilter.Branches,
+  alias Orbital.ReplanningEvidence.Families.ContactFilter.Branches,
     as: ContactFilterBranches
 
-  alias Orbital.CampaignEvidence.Families.ResourceFilter.Branches,
+  alias Orbital.ReplanningEvidence.Families.ResourceFilter.Branches,
     as: ResourceFilterBranches
 
-  alias Orbital.CampaignEvidence.Families.ContactContention.Branches,
+  alias Orbital.ReplanningEvidence.Families.ContactContention.Branches,
     as: ContactContentionBranches
 
-  alias Orbital.CampaignEvidence.Families.ResourceProjection.Branches,
+  alias Orbital.ReplanningEvidence.Families.ResourceProjection.Branches,
     as: ResourceProjectionBranches
 
   def merge(branches, individual_derived, policy) do
