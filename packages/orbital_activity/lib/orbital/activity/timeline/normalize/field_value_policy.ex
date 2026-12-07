@@ -1,6 +1,22 @@
 defmodule Orbital.Activity.Timeline.Normalize.FieldValuePolicy do
   @moduledoc false
 
+  @unit_interval_field_aliases [
+    {"contact_success_factor", ["contact_success_factor"]},
+    {"command_success_factor", ["command_success_factor"]},
+    {"observation_success_factor", ["observation_success_factor"]},
+    {"maneuver_success_factor", ["maneuver_success_factor"]},
+    {"cloud_cover_fraction", ["cloud_cover_fraction", "cloud_fraction", "cloud_cover"]},
+    {"blur_score", ["blur_score", "image_blur_score", "sharpness_loss_fraction"]},
+    {"fuel_margin", ["fuel_margin"]},
+    {"power_margin", ["power_margin"]},
+    {"storage_margin", ["storage_margin", "storage_capacity_margin"]},
+    {"downlink_margin", ["downlink_margin"]},
+    {"battery_state_of_charge", ["battery_state_of_charge", "battery_soc"]}
+  ]
+
+  def unit_interval_field_aliases, do: @unit_interval_field_aliases
+
   def first_present_value(activity, keys) do
     Enum.find_value(keys, :error, fn key ->
       metadata = Map.get(activity, "metadata") || Map.get(activity, :metadata) || %{}

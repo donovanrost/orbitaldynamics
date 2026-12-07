@@ -1,37 +1,36 @@
 defmodule Orbital.Activity.Facet.ThroughputContext do
   @moduledoc false
 
-  def build(activity, callbacks) when is_list(callbacks) do
-    planned = planned_estimated_throughput_mb(activity, callbacks)
-    derivation = actual_data_rate_throughput_derivation(activity, callbacks)
+  def build(activity) do
+    planned = planned_estimated_throughput_mb(activity)
+    derivation = actual_data_rate_throughput_derivation(activity)
 
     actual =
-      actual_throughput_mb(activity, callbacks) ||
+      actual_throughput_mb(activity) ||
         get_in(derivation || %{}, ["actual_throughput_mb"])
 
     %{
       "planned_estimated_throughput_mb" => planned,
       "actual_throughput_mb" => actual,
       "actual_data_rate_throughput_derivation" => derivation,
-      "throughput_delta_mb" => delta(actual, planned, callbacks),
-      "throughput_completion_fraction" => completion_fraction(actual, planned, callbacks)
+      "throughput_delta_mb" => delta(actual, planned),
+      "throughput_completion_fraction" => completion_fraction(actual, planned)
     }
-    |> compact_map(callbacks)
+    |> compact_map()
   end
 
-  defp planned_estimated_throughput_mb(activity, callbacks) do
+  defp planned_estimated_throughput_mb(activity) do
     first_number(
       activity,
       [
         "planned_estimated_throughput_mb",
         "estimated_throughput_mb",
         "estimated_downlink_mb"
-      ],
-      callbacks
+      ]
     )
   end
 
-  defp actual_throughput_mb(activity, callbacks) do
+  defp actual_throughput_mb(activity) do
     first_number(
       activity,
       [
@@ -39,34 +38,33 @@ defmodule Orbital.Activity.Facet.ThroughputContext do
         "actual_downlink_mb",
         "delivered_throughput_mb",
         "received_throughput_mb"
-      ],
-      callbacks
+      ]
     )
   end
 
-  defp actual_data_rate_throughput_derivation(activity, callbacks) do
+  defp actual_data_rate_throughput_derivation(activity) do
     cond do
-      is_map(first_value(activity, ["actual_data_rate_throughput_derivation"], callbacks)) ->
+      is_map(first_value(activity, ["actual_data_rate_throughput_derivation"])) ->
         activity
-        |> first_value(["actual_data_rate_throughput_derivation"], callbacks)
-        |> stringify_keys(callbacks)
+        |> first_value(["actual_data_rate_throughput_derivation"])
+        |> stringify_keys()
 
-      not is_nil(actual_throughput_mb(activity, callbacks)) ->
+      not is_nil(actual_throughput_mb(activity)) ->
         nil
 
       true ->
-        derive_actual_data_rate_throughput(activity, callbacks)
+        derive_actual_data_rate_throughput(activity)
     end
   end
 
-  defp derive_actual_data_rate_throughput(activity, callbacks) do
-    duration_s = actual_data_rate_duration_s(activity, callbacks)
+  defp derive_actual_data_rate_throughput(activity) do
+    duration_s = actual_data_rate_duration_s(activity)
 
     cond do
-      rate_mb_s = actual_data_rate_mb_s(activity, callbacks) ->
+      rate_mb_s = actual_data_rate_mb_s(activity) ->
         actual_data_rate_derivation("actual_data_rate_mb_s", rate_mb_s, duration_s)
 
-      rate_mbps = actual_data_rate_mbps(activity, callbacks) ->
+      rate_mbps = actual_data_rate_mbps(activity) ->
         actual_data_rate_derivation("actual_data_rate_mbps", rate_mbps, duration_s)
 
       true ->
@@ -99,7 +97,7 @@ defmodule Orbital.Activity.Facet.ThroughputContext do
     }
   end
 
-  defp actual_data_rate_mb_s(activity, callbacks) do
+  defp actual_data_rate_mb_s(activity) do
     first_number(
       activity,
       [
@@ -107,12 +105,11 @@ defmodule Orbital.Activity.Facet.ThroughputContext do
         "actual_downlink_rate_mb_s",
         "delivered_rate_mb_s",
         "received_rate_mb_s"
-      ],
-      callbacks
+      ]
     )
   end
 
-  defp actual_data_rate_mbps(activity, callbacks) do
+  defp actual_data_rate_mbps(activity) do
     first_number(
       activity,
       [
@@ -120,38 +117,40 @@ defmodule Orbital.Activity.Facet.ThroughputContext do
         "actual_downlink_rate_mbps",
         "delivered_rate_mbps",
         "received_rate_mbps"
-      ],
-      callbacks
+      ]
     )
   end
 
-  defp actual_data_rate_duration_s(activity, callbacks) do
+  defp actual_data_rate_duration_s(activity) do
     first_number(
       activity,
       [
         "actual_duration_s",
         "actual_contact_duration_s",
         "contact_duration_s"
-      ],
-      callbacks
+      ]
     )
   end
 
-  defp first_number(value, fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :first_number), [value, fields])
+  defp first_number(value, fields),
+    do: Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_number(value, fields)
 
-  defp first_value(value, fields, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :first_value), [value, fields])
+  defp first_value(value, fields),
+    do: Orbital.Activity.Timeline.Normalize.FieldValuePolicy.first_value(value, fields)
 
-  defp stringify_keys(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :stringify_keys), [value])
+  defp stringify_keys(value),
+    do: Orbital.Artifact.Encoding.stringify_keys(value)
 
-  defp delta(actual, planned, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :delta), [actual, planned])
+  defp delta(actual, planned),
+    do: Orbital.Activity.Timeline.Normalize.MetricCalculationPolicy.delta(actual, planned)
 
-  defp completion_fraction(actual, planned, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :completion_fraction), [actual, planned])
+  defp completion_fraction(actual, planned),
+    do:
+      Orbital.Activity.Timeline.Normalize.MetricCalculationPolicy.completion_fraction(
+        actual,
+        planned
+      )
 
-  defp compact_map(value, callbacks),
-    do: apply(Keyword.fetch!(callbacks, :compact_map), [value])
+  defp compact_map(value),
+    do: Orbital.Artifact.Encoding.compact_map(value)
 end

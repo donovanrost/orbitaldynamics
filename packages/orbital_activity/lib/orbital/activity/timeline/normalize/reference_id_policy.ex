@@ -124,4 +124,16 @@ defmodule Orbital.Activity.Timeline.Normalize.ReferenceIdPolicy do
   end
 
   def stable_id_value(_value, _stable_activity_id?), do: []
+
+  @stable_id_validation Orbital.Artifact.StableIdValidation
+
+  @doc "`normalize/3` with the stable-activity-id predicate."
+  def normalize_stable(value, map_keys),
+    do: normalize(value, map_keys, &stable_activity_id?/1)
+
+  @doc "`stable_id_value/2` with the stable-activity-id predicate."
+  def stable_id_value_of(value), do: stable_id_value(value, &stable_activity_id?/1)
+
+  def stable_activity_id?(id),
+    do: Orbital.Activity.Timeline.Rows.valid?(id, @stable_id_validation)
 end

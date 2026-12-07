@@ -53,7 +53,7 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
       validate_stable_ids: 4
     ]
 
-  def validate_report(issues, path, report, model_limits, callbacks) when is_list(callbacks) do
+  def validate_report(issues, path, report, model_limits) do
     rows = Map.get(report, "rows", [])
     reduced_capacity_pack_groups = Map.get(report, "reduced_capacity_pack_groups", [])
 
@@ -310,35 +310,25 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
     |> validate_string_list_items(path, report, "station_reservation_statuses")
     |> expect_type(path, report, "rows", :list)
     |> validate_rows(path <> ".rows", rows, fn acc, row_path, row ->
-      validate_contact_allocation_row(callbacks, acc, row_path, row)
+      validate_contact_allocation_row(acc, row_path, row)
     end)
     |> validate_optional_rows(
       path <> ".reduced_capacity_pack_groups",
       reduced_capacity_pack_groups,
       fn acc, group_path, group ->
-        validate_contact_allocation_capacity_pack_group(callbacks, acc, group_path, group)
+        validate_contact_allocation_capacity_pack_group(acc, group_path, group)
       end
     )
-    |> validate_optional_station_calendar_report(
-      callbacks,
-      Map.get(report, "station_calendar_report")
-    )
-    |> validate_optional_contact_filter_report(
-      callbacks,
-      Map.get(report, "contact_filter_report")
-    )
-    |> validate_optional_contact_contention_report(
-      callbacks,
-      Map.get(report, "contact_contention_report")
-    )
+    |> validate_optional_station_calendar_report(Map.get(report, "station_calendar_report"))
+    |> validate_optional_contact_filter_report(Map.get(report, "contact_filter_report"))
+    |> validate_optional_contact_contention_report(Map.get(report, "contact_contention_report"))
     |> validate_optional_contact_contention_resolution_report(
-      callbacks,
       Map.get(report, "contact_contention_resolution_report")
     )
-    |> validate_contact_allocation_report_counts(callbacks, path, report)
+    |> validate_contact_allocation_report_counts(path, report)
   end
 
-  def validate_row(issues, path, row, callbacks) when is_list(callbacks) do
+  def validate_row(issues, path, row) do
     issues
     |> require_fields(path, row, [
       "id",
@@ -371,7 +361,6 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
     |> expect_optional_number(path, row, "actual_throughput_mb")
     |> expect_optional_type(path, row, "actual_data_rate_throughput_derivation", :map)
     |> validate_optional_actual_data_rate_throughput_derivation(
-      callbacks,
       path,
       row,
       "actual_data_rate_throughput_derivation"
@@ -537,14 +526,13 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
       path <> ".deferred_contact_priorities",
       Map.get(row, "deferred_contact_priorities"),
       fn acc, row_path, deferred_row ->
-        validate_contact_contention_deferred_priority(callbacks, acc, row_path, deferred_row)
+        validate_contact_contention_deferred_priority(acc, row_path, deferred_row)
       end
     )
     |> expect_optional_type(path, row, "requested_priority_fields", :list)
     |> validate_string_list_items(path, row, "requested_priority_fields")
     |> expect_optional_type(path, row, "priority_field_evidence_counts", :map)
     |> validate_priority_field_evidence_counts(
-      callbacks,
       path <> ".priority_field_evidence_counts",
       Map.get(row, "priority_field_evidence_counts")
     )
@@ -584,17 +572,16 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
       "resolution_priority_override_contact_ids"
     )
     |> validate_override_count_matches_ids(
-      callbacks,
       path,
       row,
       "resolution_priority_override_count",
       "resolution_priority_override_contact_ids"
     )
-    |> validate_station_calendar_contact_counts(callbacks, path, row)
-    |> validate_duplicate_evidence(path, row, callbacks)
+    |> validate_station_calendar_contact_counts(path, row)
+    |> validate_duplicate_evidence(path, row)
   end
 
-  def validate_capacity_pack_group(issues, path, group, callbacks) when is_list(callbacks) do
+  def validate_capacity_pack_group(issues, path, group) do
     issues
     |> validate_stable_ids(path, group, ["contention_group_id", "ground_station_id"])
     |> expect_optional_probability(path, group, "capacity_fraction")
@@ -692,7 +679,7 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
     )
   end
 
-  def validate_counts(issues, path, report, callbacks) when is_list(callbacks) do
+  def validate_counts(issues, path, report) do
     rows =
       report
       |> Map.get("rows", [])
@@ -1132,7 +1119,7 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
     )
   end
 
-  def validate_duplicate_evidence(issues, path, row, callbacks) when is_list(callbacks) do
+  def validate_duplicate_evidence(issues, path, row) do
     if Map.get(row, "allocation_reason") == "duplicate_contact_id" do
       ids = Map.get(row, "duplicate_contact_candidate_ids")
 
@@ -1572,8 +1559,6 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
     |> Map.fetch!(:provider_counteroffer_negotiation_states)
   end
 
-  defp require_callback(callbacks, name), do: Keyword.fetch!(callbacks, name)
-
   defp expect_field_equals(issues, path, map, field, nil),
     do: expect_field_equals(issues, path, map, field, nil, nil)
 
@@ -1586,49 +1571,55 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
     |> validate_stable_id_array_map("#{path}.#{field}", Map.get(map, field))
   end
 
-  defp validate_optional_station_calendar_report(issues, callbacks, report),
+  defp validate_optional_station_calendar_report(issues, report),
     do:
-      apply(require_callback(callbacks, :validate_optional_station_calendar_report), [
+      validate_optional_embedded(
         issues,
+        "$.station_calendar_report",
+        "station_calendar_report.v2",
         report
-      ])
-
-  defp validate_optional_contact_filter_report(issues, callbacks, report),
-    do:
-      apply(require_callback(callbacks, :validate_optional_contact_filter_report), [
-        issues,
-        report
-      ])
-
-  defp validate_optional_contact_contention_report(issues, callbacks, report),
-    do:
-      apply(require_callback(callbacks, :validate_optional_contact_contention_report), [
-        issues,
-        report
-      ])
-
-  defp validate_optional_contact_contention_resolution_report(issues, callbacks, report),
-    do:
-      apply(
-        require_callback(callbacks, :validate_optional_contact_contention_resolution_report),
-        [issues, report]
       )
 
-  defp validate_contact_allocation_report_counts(issues, callbacks, path, report),
+  defp validate_optional_contact_filter_report(issues, report),
     do:
-      apply(require_callback(callbacks, :validate_contact_allocation_report_counts), [
+      validate_optional_embedded(
         issues,
-        path,
+        "$.contact_filter_report",
+        "contact_filter_report.v2",
         report
-      ])
+      )
 
-  defp validate_contact_allocation_row(callbacks, issues, path, row),
+  defp validate_optional_contact_contention_report(issues, report),
     do:
-      apply(require_callback(callbacks, :validate_contact_allocation_row), [
+      validate_optional_embedded(
         issues,
-        path,
-        row
-      ])
+        "$.contact_contention_report",
+        "contact_contention_report.v2",
+        report
+      )
+
+  defp validate_optional_contact_contention_resolution_report(issues, report),
+    do:
+      validate_optional_embedded(
+        issues,
+        "$.contact_contention_resolution_report",
+        "contact_contention_resolution_report.v2",
+        report
+      )
+
+  defp validate_contact_allocation_report_counts(issues, path, report),
+    do: validate_counts(issues, path, report)
+
+  defp validate_optional_embedded(issues, _path, _contract, nil), do: issues
+
+  defp validate_optional_embedded(issues, path, contract, %{} = value),
+    do: Orbital.Artifact.Catalog.validate_embedded(issues, path, contract, value)
+
+  defp validate_optional_embedded(issues, path, _contract, _value),
+    do: [error(path, "must be an object") | issues]
+
+  defp validate_contact_allocation_row(issues, path, row),
+    do: validate_row(issues, path, row)
 
   defp validate_optional_link_budget(issues, path, row) do
     case Map.get(row, "downlink_link_budget") do
@@ -1753,60 +1744,47 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
     end
   end
 
-  defp validate_contact_allocation_capacity_pack_group(callbacks, issues, path, group),
+  defp validate_contact_allocation_capacity_pack_group(issues, path, group),
+    do: validate_capacity_pack_group(issues, path, group)
+
+  defp validate_optional_actual_data_rate_throughput_derivation(issues, path, map, field),
     do:
-      apply(require_callback(callbacks, :validate_contact_allocation_capacity_pack_group), [
+      Orbital.Activity.Contracts.ExecutionMetricContracts.validate_optional_actual_data_rate_throughput_derivation(
         issues,
         path,
-        group
-      ])
+        map,
+        field
+      )
 
-  defp validate_optional_actual_data_rate_throughput_derivation(
-         issues,
-         callbacks,
-         path,
-         map,
-         field
-       ),
-       do:
-         apply(
-           require_callback(callbacks, :validate_optional_actual_data_rate_throughput_derivation),
-           [issues, path, map, field]
-         )
-
-  defp validate_contact_contention_deferred_priority(callbacks, issues, path, row),
+  defp validate_contact_contention_deferred_priority(issues, path, row),
     do:
-      apply(require_callback(callbacks, :validate_contact_contention_deferred_priority), [
+      Orbital.Contacts.Contracts.ContactContentionReportContracts.validate_deferred_priority(
         issues,
         path,
         row
-      ])
+      )
 
-  defp validate_priority_field_evidence_counts(issues, callbacks, path, counts),
+  defp validate_priority_field_evidence_counts(issues, path, counts),
     do:
-      apply(require_callback(callbacks, :validate_priority_field_evidence_counts), [
+      Orbital.Contacts.Contracts.PriorityOverrideContracts.validate_field_evidence_counts(
         issues,
         path,
         counts
-      ])
+      )
 
-  defp validate_override_count_matches_ids(issues, callbacks, path, map, count_field, ids_field),
+  defp validate_override_count_matches_ids(issues, path, map, count_field, ids_field),
     do:
-      apply(require_callback(callbacks, :validate_override_count_matches_ids), [
+      Orbital.Contacts.Contracts.PriorityOverrideContracts.validate_count_matches_ids(
         issues,
         path,
         map,
         count_field,
         ids_field
-      ])
+      )
 
-  defp validate_station_calendar_contact_counts(issues, callbacks, path, row),
+  defp validate_station_calendar_contact_counts(issues, path, row),
     do:
-      apply(require_callback(callbacks, :validate_station_calendar_contact_counts), [
-        issues,
-        path,
-        row
-      ])
+      Orbital.Contacts.Contracts.StationCalendarContactCountContracts.validate(issues, path, row)
 
   defp error(path, message) do
     %{"severity" => "error", "path" => path, "message" => message}
