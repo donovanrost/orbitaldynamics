@@ -925,7 +925,9 @@ G1 did: a module-to-package map, the dependency order, the expected sizes and th
 `refactor/analysis/P5d_*`. The orchestrator reviews it and accepts or rejects it.
 
 ## P5e: campaign_evidence split ■ · L · deps: P5a, P5b, P5c, P5d (accepted)
-Execute the accepted map, with renames applied directly, since nothing else runs alongside it.
+Execute P5d's map (`refactor/analysis/P5d_split_report.md`, section 7) with the DEC-ORCH-4 variant: the
+replanning-only body goes to a new package `orbital_replanning_evidence`. Renames are applied directly,
+since nothing else runs alongside it.
 
 ## M5: Phase-5 milestone · deps: P5e
 Full suites; the oracle against integration from before phase 5 and against the baseline; `--strict`;

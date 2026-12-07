@@ -946,3 +946,16 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 ## DEC-BF5c-2: where the campaign_evidence helpers went
 - Node: BF5c
 - `Orbital.CampaignEvidence.Common.*` is the lowest namespace (layer `common`, together with `Feedback` and four small helpers listed in `layers.exs`). `CandidateRefresh.OperationalFeedback.*` split in two: the row helpers `Families` read are `Common.OperationalFeedback.*`; the source readers that call the families are `CandidateRefresh.FeedbackSources.*`. `SourceReportSummary` (minus its `Common`/`Counts` helpers), `OperationalReadinessSourceReports`, `SourceEntries` and `TimelinePreservationInput` moved into `Families`.
+## DEC-ORCH-4: P5d accepted with the separate-package variant (orbital_replanning_evidence)
+- **P5d recommends** moving code by consumer instead of splitting evidence internally:
+  - the 249 replanning-only files (41.5K lines) go to replanning;
+  - the 24 campaign-only files go to campaign;
+  - 1 review-only file goes to review;
+  - the shared core and the review kernel (48K lines) stay in orbital_campaign_evidence.
+- **The ownership map is accepted. The destination of the replanning-only body is not.** orbital_replanning is already about 50K lib lines, so absorbing 41.5K would make it about 91K. That is larger than evidence is today, which only moves the size problem DEC-ORCH-2 deferred.
+- **Choice: a new package `orbital_replanning_evidence`** (namespace `Orbital.ReplanningEvidence`). It uses P5d's map, with `orbital_replanning` replaced for those modules, and depends on orbital_campaign_evidence plus what the moved code uses. orbital_replanning depends on it.
+  - The campaign-only and review-only files move as P5d proposed.
+  - The 68 replanning-only evidence tests go to the new package.
+  - The two campaign tests go to replanning, or to the new package if that is the lowest one they need.
+- **Resulting sizes:** evidence about 48K, replanning_evidence about 41.5K, replanning about 50K, campaign about 49K, review about 44K. No package is above about 50K.
+- **Follow-up:** the 8–12K lines of declaration-shrinking (P5d section 4) after P5e.
