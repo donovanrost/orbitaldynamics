@@ -1,0 +1,168 @@
+defmodule Orbital.Link.DownlinkLinkBudgetTest do
+  use ExUnit.Case, async: true
+
+  alias Orbital.Link.DownlinkLinkBudget
+
+  defp contact do
+    %{
+      id: "dl_1",
+      type: "downlink",
+      spacecraft_id: "sc_1",
+      ground_station_id: "gs_1",
+      direction: "downlink",
+      mode: "fixed_single_carrier",
+      starts_at_s: 100.0,
+      ends_at_s: 220.0,
+      source_window_id: "access_1",
+      source_window_revision: "window-r7"
+    }
+  end
+
+  defp params(overrides \\ %{}) do
+    Map.merge(
+      %{
+        source: "mission_rf_configuration",
+        source_revision: "rf-config-r4",
+        access_window: %{
+          id: "access_1",
+          revision: "window-r7",
+          spacecraft_id: "sc_1",
+          ground_station_id: "gs_1",
+          starts_at_s: 90.0,
+          ends_at_s: 230.0,
+          source: "access_windows.v1",
+          source_revision: "trajectory-r12"
+        },
+        geometry: %{
+          slant_range: %{value: 1_000.0, unit: "km"},
+          elevation: %{value: 30.0, unit: "deg"},
+          sample_at: %{value: 160.0, unit: "s"}
+        },
+        spacecraft_terminal: %{
+          id: "sc_terminal_1",
+          spacecraft_id: "sc_1",
+          source: "spacecraft_terminal_catalog",
+          revision: "sc-terminal-r3",
+          direction: "downlink",
+          mode: "fixed_single_carrier",
+          carrier_frequency: %{value: 2.2e9, unit: "Hz"},
+          transmit_power: %{value: 20.0, unit: "W"},
+          transmit_antenna_gain: %{value: 5.0, unit: "dBi"}
+        },
+        ground_terminal: %{
+          id: "gs_terminal_1",
+          ground_station_id: "gs_1",
+          source: "ground_terminal_catalog",
+          revision: "gs-terminal-r9",
+          direction: "downlink",
+          mode: "fixed_single_carrier",
+          carrier_frequency: %{value: 2.2e9, unit: "Hz"},
+          receive_antenna_gain: %{value: 35.0, unit: "dBi"},
+          system_noise_temperature: %{value: 500.0, unit: "K"}
+        },
+        rf_link: %{
+          direction: "downlink",
+          mode: "fixed_single_carrier",
+          carrier_frequency: %{value: 2.2e9, unit: "Hz"},
+          occupied_bandwidth: %{value: 1.0e6, unit: "Hz"},
+          explicit_losses: %{value: 3.0, unit: "dB"},
+          coding_efficiency: %{value: 0.5, unit: "ratio"},
+          modulation_efficiency: %{value: 1.0, unit: "bit/s/Hz"}
+        },
+        margin_policy: %{
+          minimum_elevation: %{value: 10.0, unit: "deg"},
+          required_eb_n0: %{value: 3.0, unit: "dB"},
+          required_margin: %{value: 2.0, unit: "dB"}
+        }
+      },
+      overrides
+    )
+  end
+
+  test "builds a passing, self-validating budget with a derived data volume" do
+    budget = DownlinkLinkBudget.build(contact(), params())
+
+    assert budget["schema_contract"] == DownlinkLinkBudget.schema_contract()
+    assert budget["status"] == "supported"
+    assert budget["pass"] == true
+    assert "downlink_link_budget:" <> _digest = budget["id"]
+    assert DownlinkLinkBudget.validate_artifact(budget) == :ok
+
+    # 1 MHz bandwidth * 0.5 coding * 1 bit/s/Hz = 500 kbit/s over the 120 s contact.
+    assert budget["derived"]["supported_data_rate_bps"] == 500_000.0
+    assert budget["derived"]["supported_volume_mb"] == 7.5
+  end
+
+  test "building is deterministic" do
+    assert DownlinkLinkBudget.build(contact(), params()) ==
+             DownlinkLinkBudget.build(contact(), params())
+  end
+
+  test "a margin failure yields zero supported rate rather than an error" do
+    weak =
+      params(%{
+        margin_policy: %{
+          minimum_elevation: %{value: 10.0, unit: "deg"},
+          required_eb_n0: %{value: 90.0, unit: "dB"},
+          required_margin: %{value: 2.0, unit: "dB"}
+        }
+      })
+
+    budget = DownlinkLinkBudget.build(contact(), weak)
+
+    assert budget["pass"] == false
+    assert budget["derived"]["supported_data_rate_bps"] == 0.0
+    assert DownlinkLinkBudget.validate_artifact(budget) == :ok
+  end
+
+  test "evidence attached to a contact is returned and exposes volume and rate" do
+    budget = DownlinkLinkBudget.build(contact(), params())
+    attached = Map.put(contact(), :downlink_link_budget, budget)
+
+    assert DownlinkLinkBudget.evidence_for_contact(attached) == budget
+    assert DownlinkLinkBudget.supported_volume_mb(attached) == 7.5
+    assert DownlinkLinkBudget.supported_data_rate_bps(attached) == 500_000.0
+    assert DownlinkLinkBudget.evidence_for_contact(contact()) == nil
+  end
+
+  test "evidence bound to a different contact window is rejected as stale" do
+    budget = DownlinkLinkBudget.build(contact(), params())
+
+    stale =
+      contact()
+      |> Map.put(:source_window_revision, "window-r8")
+      |> Map.put(:downlink_link_budget, budget)
+
+    assert_raise ArgumentError, fn -> DownlinkLinkBudget.evidence_for_contact(stale) end
+  end
+
+  test "tampered artifacts fail validation" do
+    budget = DownlinkLinkBudget.build(contact(), params())
+
+    assert {:error, _reason} =
+             DownlinkLinkBudget.validate_artifact(Map.put(budget, "model", "other"))
+
+    assert {:error, _reason} = DownlinkLinkBudget.validate_artifact(Map.delete(budget, "derived"))
+    assert {:error, "artifact must be a map"} = DownlinkLinkBudget.validate_artifact(:nope)
+  end
+
+  test "out-of-envelope inputs and missing parameters raise" do
+    far = put_in(params(), [:geometry, :slant_range], %{value: 50_000.0, unit: "km"})
+    assert_raise ArgumentError, fn -> DownlinkLinkBudget.build(contact(), far) end
+
+    assert_raise ArgumentError, fn ->
+      DownlinkLinkBudget.build(contact(), Map.delete(params(), :rf_link))
+    end
+
+    assert_raise ArgumentError, fn -> DownlinkLinkBudget.build(:not_a_map, params()) end
+  end
+
+  test "capabilities declare the contract and the catalogue registers the package" do
+    assert %{artifact_contract: "downlink_link_budget.v1"} = DownlinkLinkBudget.capabilities()
+
+    assert Orbital.Link.ArtifactCatalog in Application.fetch_env!(
+             :orbital_link,
+             :artifact_catalogs
+           )
+  end
+end
