@@ -946,3 +946,23 @@ The generator reads the exported schema, which was typed by the global `FieldTyp
 ## DEC-BF5c-2: where the campaign_evidence helpers went
 - Node: BF5c
 - `Orbital.CampaignEvidence.Common.*` is the lowest namespace (layer `common`, together with `Feedback` and four small helpers listed in `layers.exs`). `CandidateRefresh.OperationalFeedback.*` split in two: the row helpers `Families` read are `Common.OperationalFeedback.*`; the source readers that call the families are `CandidateRefresh.FeedbackSources.*`. `SourceReportSummary` (minus its `Common`/`Counts` helpers), `OperationalReadinessSourceReports`, `SourceEntries` and `TimelinePreservationInput` moved into `Families`.
+
+## DEC-P5b-1: per-field semantic checks are a field option, `check: {module, function[, extra_args]}`
+- Node: P5b
+- Context: the repair spec's ~76 `source_*` fields validated through a hand-written `@declared_checks` table in `CampaignRepairSpec.Checks` (BF5d), outside the spec.
+- Options: (a) `check:` field option named by `{module, function, extra_args}`; (b) a spec-level list of `{field, mod, fun}`; (c) a behaviour callback per field.
+- Choice: (a). The check is called as `module.function(issues, path, value, ...extra_args)` and returns the extended accumulator (the shape every existing `validate_optional_*` helper already has, so none was rewritten). `path` is `"$.field"`; `value` is `nil` for an absent field (the helpers are `validate_optional_*`). Checks run in the semantic phase, after `semantic_checks/2` and under the same `:after_primitives` / `:after_own_primitives` rule; they apply to top-level fields of the spec. The option does not enter the exported JSON Schema (verified by the schema equivalence tests and the oracle). A repeated issue is reported once by the existing de-duplication.
+- Consequence: `Field` struct gains `check`; `Spec.Validator` runs them. Whole-artifact validators (92 `{:artifact, Module}` steps) and 5 value-only helpers are not field checks; they stay as a module list / pipeline steps in `CampaignRepairSpec.Checks`.
+
+## DEC-P5b-2: `:json_term` fields with `const:` are now enforced
+- Node: P5b
+- The validator's quick path accepted every `:json_term` value, so `const:` on a `json_term` only reached the schema. `quick_valid?` now defers to the constraint check when the type has constraints. No existing spec used `json_term` with `const:`; the repair replacement-ranking `model`, `selection_scope` and `global_optimization` fields now use `const:` instead of `schema: %{"const" => ...}` (same exported schema), which lets the replacement-ranking contract drop its `expect_equal` steps.
+
+## DEC-P5b-3: operator-review package and handoff-manifest contracts move into their specs' namespaces
+- Node: P5b
+- Context: `OperatorReviewPackageContracts` and `SchedulerHandoffManifestContracts` lived in orbital_review and received four row/summary validators as function arguments or a callbacks keyword list, because the row validators live in orbital_replanning (above review).
+- Choice: as in DEC-BF5d-1, move them to the only package that calls them: `Orbital.Replanning.OperatorReview.PackageSpec.Contracts` and `Orbital.Replanning.HandoffManifest.ManifestSpec.Contracts` (inside the spec namespaces, so the layer and namespace-cycle rules hold: a `Replanning.Contracts` home would depend upward on the spec Checks). They call the review contract helpers and the row validators directly and read the capability data themselves, so `validate/3` takes `(issues, path, artifact)`. `package_callbacks/0` is gone. `refactor/renames/orbital_review.exs` targets were updated.
+
+## DEC-P5b-4: row shapes stay in the plan/repair specs; semantic remainder stays in the Checks
+- Node: P5b
+- Score, target-commitment and replacement-ranking checks were pruned with the C6u2 method. What the spec cannot derive stays: `score_terms` key requirements and numeric-map values, `priority` number-or-string, duplicate selected IDs, `rank`/`candidate_diff_priority` value checks, sorted/unique/known-value rules of the pressure lists, and `ActivityContracts` rows (the activity contact-family rule is a schema `allOf` the spec validator does not enforce). `ranked_timelines[*].score_terms` is declared `:map` (with the same exported schema override) so the type check is derived.
