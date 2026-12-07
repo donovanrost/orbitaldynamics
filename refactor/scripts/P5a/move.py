@@ -13,7 +13,7 @@ root = pathlib.Path(__file__).resolve().parents[3]
 pk = root/'packages'
 TOP = 'orbital_dynamics'
 dyn = pk/TOP
-NS = {'orbital_campaign': 'Orbital.Campaign', 'orbital_replanning': 'Orbital.Replanning', 'orbital_contacts': 'Orbital.Contacts',
+NS = {'orbital_campaign': 'Orbital.Campaign', 'orbital_bench': 'Orbital.Bench', 'orbital_replanning': 'Orbital.Replanning', 'orbital_contacts': 'Orbital.Contacts',
       'orbital_timeline': 'Orbital.Timeline', 'orbital_governance': 'Orbital.Governance', 'orbital_studies': 'Orbital.Studies',
       'orbital_orbit_data': 'Orbital.OrbitData', 'orbital_resources': 'Orbital.Resources', 'orbital_campaign_evidence': 'Orbital.CampaignEvidence',
       'orbital_artifact': 'Orbital.Artifact', 'orbital_astro': 'Orbital.Astro', 'orbital_optimization': 'Orbital.Optimization',
