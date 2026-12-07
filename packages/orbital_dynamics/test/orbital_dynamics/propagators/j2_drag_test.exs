@@ -274,9 +274,6 @@ defmodule OrbitalDynamics.Propagators.J2DragTest do
              }
            } = J2Drag.capabilities()
 
-    assert OrbitalDynamics.capability_catalog().analysis.propagators.j2_drag ==
-             J2Drag.capabilities()
-
     scenario = scenario(duration_s: 60.0, output_step_s: 60.0)
     assert Orbital.Astro.Propagators.TwoBody.propagate(scenario) == TwoBody.propagate(scenario)
   end

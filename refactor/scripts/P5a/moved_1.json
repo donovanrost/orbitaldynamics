@@ -1360,7 +1360,13 @@
   ],
   "orbital_replanning": [
    "orbital_campaign",
-   "orbital_contacts"
+   "orbital_contacts",
+   "orbital_governance",
+   "orbital_link",
+   "orbital_optimization",
+   "orbital_resources",
+   "orbital_studies",
+   "orbital_timeline"
   ],
   "orbital_campaign": [
    "orbital_contacts",

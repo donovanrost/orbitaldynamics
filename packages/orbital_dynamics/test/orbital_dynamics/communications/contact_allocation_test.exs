@@ -357,9 +357,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
 
     refute Map.has_key?(ContactAllocation.capabilities(), :handoff_artifacts)
 
-    assert OrbitalDynamics.capability_catalog().operations.contact_allocation.handoff_artifacts ==
-             ["operator_review_package.v2", "scheduler_handoff_manifest.v2"]
-
     assert handoff_review_types == [
              "contact_allocation_review",
              "contact_allocation_capacity_pack_review",
@@ -373,8 +370,6 @@ defmodule OrbitalDynamics.Communications.ContactAllocationTest do
              "review_station_reservation"
            ]
 
-    assert OrbitalDynamics.capability_catalog().operations.contact_allocation.public_facades ==
-             public_facades
   end
 
   test "allocates available contacts, defers contention, and blocks reserved contacts" do

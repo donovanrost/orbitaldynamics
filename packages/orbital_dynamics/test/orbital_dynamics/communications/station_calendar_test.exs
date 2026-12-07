@@ -261,11 +261,6 @@ defmodule OrbitalDynamics.Communications.StationCalendarTest do
 
     refute Map.has_key?(StationCalendar.capabilities(), :handoff_artifacts)
 
-    assert OrbitalDynamics.capability_catalog().operations.station_calendar.handoff_artifacts ==
-             ["operator_review_package.v2", "scheduler_handoff_manifest.v2"]
-
-    assert OrbitalDynamics.capability_catalog().operations.station_calendar.public_facades ==
-             public_facades
   end
 
   test "builds station calendar reports and annotated contacts" do

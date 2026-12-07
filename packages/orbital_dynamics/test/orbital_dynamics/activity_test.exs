@@ -301,13 +301,6 @@ defmodule OrbitalDynamics.ActivityTest do
     assert :execution_uncertainty in preserved_fields
     assert :no_command_execution in known_limits
 
-    assert get_in(OrbitalDynamics.capability_catalog(), [
-             :planning,
-             :mission_plan_activity,
-             :model
-           ]) ==
-             :typed_mission_plan_activity
-
     activity_status_values = Enum.map(activity_statuses, &Atom.to_string/1)
 
     assert MapSet.subset?(

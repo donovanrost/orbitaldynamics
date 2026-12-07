@@ -45,7 +45,13 @@ defmodule OrbitalReplanning.MixProject do
       "lib",
       "test/support",
       Path.expand("../orbital_campaign/test/support", __DIR__),
-      Path.expand("../orbital_contacts/test/support", __DIR__)
+      Path.expand("../orbital_contacts/test/support", __DIR__),
+      Path.expand("../orbital_governance/test/support", __DIR__),
+      Path.expand("../orbital_link/test/support", __DIR__),
+      Path.expand("../orbital_optimization/test/support", __DIR__),
+      Path.expand("../orbital_resources/test/support", __DIR__),
+      Path.expand("../orbital_studies/test/support", __DIR__),
+      Path.expand("../orbital_timeline/test/support", __DIR__)
     ]
 
   defp elixirc_paths(_env), do: ["lib"]

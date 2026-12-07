@@ -144,6 +144,13 @@ for s, d in place.items():
 for s, d in place.items():
     for t in sup_refs[s]:
         if t in place and place[t] != d: extra_paths.setdefault(d, set()).add(place[t])
+changed = True
+while changed:   # a support dir pulls in the dirs its own supports need
+    changed = False
+    for q in list(extra_paths):
+        for x in list(extra_paths[q]):
+            for y in extra_paths.get(x, ()):
+                if y != q and y not in extra_paths[q]: extra_paths[q].add(y); changed = True
 used_new = {}
 for rel, d in sorted(res.items()):
     dest = d['dest']

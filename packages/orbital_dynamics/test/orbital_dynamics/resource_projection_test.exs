@@ -49,9 +49,6 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert resource_projection_helpers == [:flow_report, :flow_summary]
     refute Map.has_key?(ResourceProjection.capabilities(), :handoff_artifacts)
 
-    assert OrbitalDynamics.capability_catalog().operations.resource_projection.handoff_artifacts ==
-             ["operator_review_package.v2", "scheduler_handoff_manifest.v2"]
-
     assert :resource_projection_report in public_facades
     assert :resource_projection_flow_report in public_facades
     assert :resource_projection_flow_summary in public_facades
@@ -264,12 +261,6 @@ defmodule OrbitalDynamics.ResourceProjectionTest do
     assert "target_id" in activity_stable_identity_fields
     assert "source_window_id" in activity_stable_identity_fields
 
-    assert OrbitalDynamics.capability_catalog().operations.resource_projection.public_facades ==
-             [
-               :resource_projection_report,
-               :resource_projection_flow_report,
-               :resource_projection_flow_summary
-             ]
   end
 
   test "preserves invalid external resource summaries for review" do

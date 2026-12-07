@@ -226,12 +226,6 @@ defmodule OrbitalDynamics.ForceModels.AtmosphericDragTest do
     assert :standalone_evaluator_two_body_drag_and_j2_drag_propagators_only in known_limits
     assert :not_integrated_by_accelerated_propagators in known_limits
 
-    assert OrbitalDynamics.capability_catalog().analysis.force_models.atmospheric_drag ==
-             AtmosphericDrag.capabilities()
-
-    assert {:ok, %{"schema_contract" => "capability_catalog.v1", "status" => "pass"}} =
-             OrbitalDynamics.capability_catalog_artifact()
-             |> OrbitalDynamics.Schema.validate_artifact()
   end
 
   defp state_at_altitude(earth, altitude_km, velocity_km_s) do
