@@ -11,7 +11,10 @@ funs = [
   {:pressure_events, 3},
   {:pressure_branch, 3},
   {:pressure_branch, 4},
-  {:events, 2}
+  {:events, 2},
+  {:review_row, 2},
+  {:pressure_row, 2},
+  {:source, 1}
 ]
 
 :rand.seed(:exsss, {11, 22, 33})
@@ -92,7 +95,9 @@ results =
       for {f, a} <- funs, function_exported?(mod, f, a), {row, i} <- Enum.with_index(rows) do
         args =
           case a do
+            2 when f in [:review_row, :pressure_row] -> [row, row]
             2 -> [row, "src_path"]
+            1 -> [row]
             3 when f == :pressure_branch -> [row, "src_path", i]
             3 -> [row, "src_path", %{}]
             4 -> [row, "src_path", i, %{}]

@@ -1,20 +1,17 @@
 defmodule Orbital.ReplanningEvidence.RefreshBudgetPressureEvents do
   @moduledoc false
 
-  import Orbital.ReplanningEvidence.PressureSupport,
-    only: [
-      operator_review_trust_boundary: 1,
-      put_if_present: 3,
-      put_operator_review_row_fallback: 4
-    ]
-
-  alias Orbital.ReplanningEvidence.PressureSupport
-
-  alias Orbital.Lineage.Branch
+  import Orbital.ReplanningEvidence.PressureSupport, only: [put_if_present: 3]
 
   alias Orbital.Artifact.Encoding
-
   alias Orbital.CampaignEvidence.ScalarValues
+  alias Orbital.ReplanningEvidence.PressureEvent
+  alias Orbital.ReplanningEvidence.PressureSupport
+
+  @event_fields ~w(invalid_candidate_limit_policy invalid_candidate_limit_policy_reason
+                   selection_order kept_candidate_ids dropped_candidate_ids
+                   required_operator_action)
+  @count_fields ~w(input_candidate_count kept_candidate_count dropped_candidate_count)
 
   def source(%{"source_refresh_budget_report" => %{} = source} = row)
       when map_size(source) > 0 do
@@ -26,17 +23,10 @@ defmodule Orbital.ReplanningEvidence.RefreshBudgetPressureEvents do
   def pressure_row(source, row) do
     source
     |> Encoding.stringify_keys()
-    |> put_operator_review_row_fallback(row, "id", nil)
-    |> put_operator_review_row_fallback(row, "input_candidate_count", nil)
-    |> put_operator_review_row_fallback(row, "kept_candidate_count", nil)
-    |> put_operator_review_row_fallback(row, "dropped_candidate_count", nil)
-    |> put_operator_review_row_fallback(row, "max_candidate_activities", nil)
-    |> put_operator_review_row_fallback(row, "invalid_candidate_limit_policy", nil)
-    |> put_operator_review_row_fallback(row, "invalid_candidate_limit_policy_reason", nil)
-    |> put_operator_review_row_fallback(row, "selection_order", nil)
-    |> put_operator_review_row_fallback(row, "kept_candidate_ids", nil)
-    |> put_operator_review_row_fallback(row, "dropped_candidate_ids", nil)
-    |> put_operator_review_row_fallback(row, "required_operator_action", nil)
+    |> PressureSupport.put_row_fallbacks(
+      row,
+      ["id" | @count_fields] ++ ["max_candidate_activities" | @event_fields]
+    )
     |> put_if_present("source_refresh_budget_report", row["source_refresh_budget_report"])
   end
 
@@ -47,47 +37,10 @@ defmodule Orbital.ReplanningEvidence.RefreshBudgetPressureEvents do
       relaxed_limit(row) != nil
   end
 
-  def pressure_branch(row, source_path, index) do
-    row
-    |> pressure_event(source_path)
-    |> PressureSupport.event_branch(
-      {"derived_refresh_budget_pressure_", "Derived refresh-budget pressure "},
-      source_path,
-      fn -> pressure_identity(row, index) end
-    )
-  end
+  def pressure_branch(row, source_path, index),
+    do: PressureEvent.branch(spec(), row, source_path, index)
 
-  def pressure_event(row, source_path) do
-    case relaxed_limit(row) do
-      relaxed_limit when is_integer(relaxed_limit) and relaxed_limit > 0 ->
-        %{
-          "type" => "refresh_budget_pressure",
-          "input_candidate_count" => ScalarValues.ceil_count(row["input_candidate_count"] || 0),
-          "kept_candidate_count" => ScalarValues.ceil_count(row["kept_candidate_count"] || 0),
-          "dropped_candidate_count" =>
-            ScalarValues.ceil_count(row["dropped_candidate_count"] || 0),
-          "current_max_candidate_activities" =>
-            ScalarValues.numeric_or_nil(row["max_candidate_activities"]),
-          "relaxed_max_candidate_activities" => relaxed_limit,
-          "invalid_candidate_limit_policy" => row["invalid_candidate_limit_policy"],
-          "invalid_candidate_limit_policy_reason" => row["invalid_candidate_limit_policy_reason"],
-          "selection_order" => row["selection_order"],
-          "kept_candidate_ids" => row["kept_candidate_ids"],
-          "dropped_candidate_ids" => row["dropped_candidate_ids"],
-          "required_operator_action" => row["required_operator_action"],
-          "derivation_reasons" => ["refresh_budget_candidate_limit_pressure"],
-          "feedback_source" => source_path,
-          "feedback_scope" => "refresh_budget",
-          "feedback_key" => row["id"] || row["subject_id"] || "refresh_budget",
-          "trust_boundary" => operator_review_trust_boundary(row),
-          "source_refresh_budget_report" => Map.get(row, "source_refresh_budget_report", row)
-        }
-        |> Encoding.compact_map()
-
-      _limit ->
-        nil
-    end
-  end
+  def pressure_event(row, source_path), do: PressureEvent.event(spec(), row, source_path)
 
   def relaxed_limit(row) do
     dropped_count = ScalarValues.ceil_count(row["dropped_candidate_count"] || 0)
@@ -109,15 +62,33 @@ defmodule Orbital.ReplanningEvidence.RefreshBudgetPressureEvents do
     end
   end
 
-  defp pressure_identity(row, index) do
-    [
-      row["id"],
-      row["subject_id"],
-      row["refresh_gate_status"],
-      "limit_#{relaxed_limit(row)}",
-      index
-    ]
-    |> Enum.find(&(&1 not in [nil, ""]))
-    |> Branch.fragment()
+  defp spec do
+    %{
+      type: "refresh_budget_pressure",
+      scope: "refresh_budget",
+      reason: "refresh_budget_candidate_limit_pressure",
+      reviewable: &pressure?/1,
+      fields: @event_fields,
+      extra: &extra/1,
+      key: ["id", "subject_id"],
+      identity: ["id", "subject_id", "refresh_gate_status", &"limit_#{relaxed_limit(&1)}"],
+      prefixes: {"derived_refresh_budget_pressure_", "Derived refresh-budget pressure "}
+    }
+  end
+
+  defp pressure?(row) do
+    limit = relaxed_limit(row)
+    is_integer(limit) and limit > 0
+  end
+
+  defp extra(row) do
+    counts = Map.new(@count_fields, &{&1, ScalarValues.ceil_count(row[&1] || 0)})
+
+    Map.merge(counts, %{
+      "current_max_candidate_activities" =>
+        ScalarValues.numeric_or_nil(row["max_candidate_activities"]),
+      "relaxed_max_candidate_activities" => relaxed_limit(row),
+      "source_refresh_budget_report" => Map.get(row, "source_refresh_budget_report", row)
+    })
   end
 end

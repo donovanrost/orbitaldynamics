@@ -67,6 +67,19 @@ defmodule Orbital.ReplanningEvidence.PressureSupport do
     end
   end
 
+  @doc """
+  `source` with each of `fields` filled from `row` when `source` lacks it
+  (`put_operator_review_row_fallback/4`); an entry is a field name or a `{field, row_field}` pair
+  that reads a differently named row field.
+  """
+  @spec put_row_fallbacks(map(), map(), [String.t() | {String.t(), String.t()}]) :: map()
+  def put_row_fallbacks(source, row, fields) do
+    Enum.reduce(fields, source, fn
+      {field, row_field}, acc -> put_operator_review_row_fallback(acc, row, field, row_field)
+      field, acc -> put_operator_review_row_fallback(acc, row, field, nil)
+    end)
+  end
+
   @doc "Puts `key` unless the value is `nil` or the empty string."
   @spec put_if_present(map(), term(), term()) :: map()
   def put_if_present(map, _key, value) when value in [nil, ""], do: map

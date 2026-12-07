@@ -1,20 +1,28 @@
 defmodule Orbital.ReplanningEvidence.CandidateDiffPressureEvents do
   @moduledoc false
 
-  import Orbital.ReplanningEvidence.PressureSupport,
-    only: [
-      operator_review_trust_boundary: 1,
-      put_if_present: 3,
-      put_operator_review_row_fallback: 4
-    ]
-
-  alias Orbital.ReplanningEvidence.PressureSupport
-
-  alias Orbital.Lineage.Branch
+  import Orbital.ReplanningEvidence.PressureSupport, only: [put_if_present: 3]
 
   alias Orbital.Artifact.Encoding
-
   alias Orbital.CampaignEvidence.{ActivityTiming, CandidateDiffMetadata, ScalarValues}
+  alias Orbital.ReplanningEvidence.PressureEvent
+  alias Orbital.ReplanningEvidence.PressureSupport
+
+  # Row fields a candidate-diff review row carries (besides `id` and `type`), and which of them the
+  # pressure event copies unchanged.
+  @row_fields ~w(activity_id activity_type scenario_id target_id source_target_id source_target
+                 target_latitude_deg target_longitude_deg target_minimum_elevation_deg
+                 target_priority target_priority_source target_priority_objective_ids
+                 target_priority_objective_type ground_station_id direction source_window_id
+                 source_window_type replacement_source_window_id starts_at_s ends_at_s
+                 invalidated_candidate_id replacement_candidate_id invalidated_reason
+                 semantic_change_reasons semantic_change_details changed_fields
+                 candidate_diff_changed_fields candidate_diff_changed_field_count
+                 candidate_diff_match_status candidate_budget_match_status
+                 budget_dropped_candidate_ids required_operator_action)
+  @event_fields @row_fields --
+                  ~w(activity_id activity_type starts_at_s ends_at_s invalidated_candidate_id
+                     replacement_candidate_id)
 
   def source(%{"source_candidate_diff" => %{} = source} = row)
       when map_size(source) > 0 do
@@ -28,39 +36,7 @@ defmodule Orbital.ReplanningEvidence.CandidateDiffPressureEvents do
     candidate_diff =
       source
       |> Encoding.stringify_keys()
-      |> put_row_fallback(row, "id", "activity_id")
-      |> put_row_fallback(row, "activity_id")
-      |> put_row_fallback(row, "activity_type")
-      |> put_row_fallback(row, "scenario_id")
-      |> put_row_fallback(row, "target_id")
-      |> put_row_fallback(row, "source_target_id")
-      |> put_row_fallback(row, "source_target")
-      |> put_row_fallback(row, "target_latitude_deg")
-      |> put_row_fallback(row, "target_longitude_deg")
-      |> put_row_fallback(row, "target_minimum_elevation_deg")
-      |> put_row_fallback(row, "target_priority")
-      |> put_row_fallback(row, "target_priority_source")
-      |> put_row_fallback(row, "target_priority_objective_ids")
-      |> put_row_fallback(row, "target_priority_objective_type")
-      |> put_row_fallback(row, "ground_station_id")
-      |> put_row_fallback(row, "direction")
-      |> put_row_fallback(row, "source_window_id")
-      |> put_row_fallback(row, "source_window_type")
-      |> put_row_fallback(row, "replacement_source_window_id")
-      |> put_row_fallback(row, "starts_at_s")
-      |> put_row_fallback(row, "ends_at_s")
-      |> put_row_fallback(row, "invalidated_candidate_id")
-      |> put_row_fallback(row, "replacement_candidate_id")
-      |> put_row_fallback(row, "invalidated_reason")
-      |> put_row_fallback(row, "semantic_change_reasons")
-      |> put_row_fallback(row, "semantic_change_details")
-      |> put_row_fallback(row, "changed_fields")
-      |> put_row_fallback(row, "candidate_diff_changed_fields")
-      |> put_row_fallback(row, "candidate_diff_changed_field_count")
-      |> put_row_fallback(row, "candidate_diff_match_status")
-      |> put_row_fallback(row, "candidate_budget_match_status")
-      |> put_row_fallback(row, "budget_dropped_candidate_ids")
-      |> put_row_fallback(row, "required_operator_action")
+      |> PressureSupport.put_row_fallbacks(row, [{"id", "activity_id"} | @row_fields])
       |> put_changed_fields()
 
     candidate_diff
@@ -77,65 +53,10 @@ defmodule Orbital.ReplanningEvidence.CandidateDiffPressureEvents do
       ScalarValues.stable_id_string?(replacement_candidate_id(row))
   end
 
-  def pressure_branch(row, source_path, index) do
-    row
-    |> pressure_event(source_path)
-    |> PressureSupport.event_branch(
-      {"derived_candidate_diff_replacement_", "Derived candidate-diff replacement "},
-      source_path,
-      fn -> pressure_identity(row, index) end
-    )
-  end
+  def pressure_branch(row, source_path, index),
+    do: PressureEvent.branch(spec(), row, source_path, index)
 
-  def pressure_event(row, source_path) do
-    replacement_id = replacement_candidate_id(row)
-
-    if ScalarValues.stable_id_string?(replacement_id) do
-      %{
-        "type" => "candidate_diff_replacement",
-        "replacement_candidate_id" => replacement_id,
-        "invalidated_candidate_id" => row["invalidated_candidate_id"] || row["id"],
-        "activity_id" => row["activity_id"] || row["id"],
-        "activity_type" => row["activity_type"] || row["type"],
-        "scenario_id" => row["scenario_id"],
-        "target_id" => row["target_id"],
-        "source_target_id" => row["source_target_id"],
-        "source_target" => row["source_target"],
-        "target_latitude_deg" => row["target_latitude_deg"],
-        "target_longitude_deg" => row["target_longitude_deg"],
-        "target_minimum_elevation_deg" => row["target_minimum_elevation_deg"],
-        "target_priority" => row["target_priority"],
-        "target_priority_source" => row["target_priority_source"],
-        "target_priority_objective_ids" => row["target_priority_objective_ids"],
-        "target_priority_objective_type" => row["target_priority_objective_type"],
-        "ground_station_id" => row["ground_station_id"],
-        "direction" => row["direction"],
-        "starts_at_s" => ActivityTiming.activity_raw_start(row),
-        "ends_at_s" => ActivityTiming.activity_raw_end(row),
-        "source_window_id" => row["source_window_id"],
-        "source_window_type" => row["source_window_type"],
-        "replacement_source_window_id" => row["replacement_source_window_id"],
-        "invalidated_reason" => row["invalidated_reason"],
-        "semantic_change_reasons" => row["semantic_change_reasons"],
-        "semantic_change_details" => row["semantic_change_details"],
-        "changed_fields" => row["changed_fields"],
-        "candidate_diff_changed_fields" => row["candidate_diff_changed_fields"],
-        "candidate_diff_changed_field_count" => row["candidate_diff_changed_field_count"],
-        "candidate_diff_match_status" => row["candidate_diff_match_status"],
-        "candidate_budget_match_status" => row["candidate_budget_match_status"],
-        "budget_dropped_candidate_ids" => row["budget_dropped_candidate_ids"],
-        "required_operator_action" => row["required_operator_action"],
-        "derivation_reasons" => ["candidate_diff_replacement"],
-        "feedback_source" => source_path,
-        "feedback_scope" => "candidate_diff",
-        "feedback_key" => replacement_id,
-        "trust_boundary" => operator_review_trust_boundary(row),
-        "source_candidate_diff" => Map.get(row, "source_candidate_diff", row)
-      }
-      |> Map.merge(CandidateDiffMetadata.scoped_context(row))
-      |> Encoding.compact_map()
-    end
-  end
+  def pressure_event(row, source_path), do: PressureEvent.event(spec(), row, source_path)
 
   def replacement_candidate_id(row) do
     row["replacement_candidate_id"] ||
@@ -143,12 +64,36 @@ defmodule Orbital.ReplanningEvidence.CandidateDiffPressureEvents do
       get_in(row, ["candidate_diff", "replacement_candidate_id"])
   end
 
-  defp put_row_fallback(source, row, field) do
-    put_operator_review_row_fallback(source, row, field, nil)
+  defp spec do
+    %{
+      type: "candidate_diff_replacement",
+      scope: "candidate_diff",
+      reason: "candidate_diff_replacement",
+      reviewable: &ScalarValues.stable_id_string?(replacement_candidate_id(&1)),
+      fields: @event_fields,
+      extra: &extra/1,
+      key: [&replacement_candidate_id/1],
+      identity: [
+        &replacement_candidate_id/1,
+        "invalidated_candidate_id",
+        "activity_id",
+        "id"
+      ],
+      prefixes: {"derived_candidate_diff_replacement_", "Derived candidate-diff replacement "}
+    }
   end
 
-  defp put_row_fallback(source, row, field, row_field) do
-    put_operator_review_row_fallback(source, row, field, row_field)
+  defp extra(row) do
+    %{
+      "replacement_candidate_id" => replacement_candidate_id(row),
+      "invalidated_candidate_id" => row["invalidated_candidate_id"] || row["id"],
+      "activity_id" => row["activity_id"] || row["id"],
+      "activity_type" => row["activity_type"] || row["type"],
+      "starts_at_s" => ActivityTiming.activity_raw_start(row),
+      "ends_at_s" => ActivityTiming.activity_raw_end(row),
+      "source_candidate_diff" => Map.get(row, "source_candidate_diff", row)
+    }
+    |> Map.merge(CandidateDiffMetadata.scoped_context(row))
   end
 
   defp enriched_source_candidate_diff(%{} = source_candidate_diff, candidate_diff) do
@@ -189,55 +134,6 @@ defmodule Orbital.ReplanningEvidence.CandidateDiffPressureEvents do
     |> Enum.map(&Map.get(&1, "field"))
   end
 
-  defp evidence_fields do
-    [
-      "id",
-      "type",
-      "activity_id",
-      "activity_type",
-      "scenario_id",
-      "target_id",
-      "source_target_id",
-      "source_target",
-      "target_latitude_deg",
-      "target_longitude_deg",
-      "target_minimum_elevation_deg",
-      "target_priority",
-      "target_priority_source",
-      "target_priority_objective_ids",
-      "target_priority_objective_type",
-      "ground_station_id",
-      "direction",
-      "source_window_id",
-      "source_window_type",
-      "replacement_source_window_id",
-      "starts_at_s",
-      "ends_at_s",
-      "invalidated_candidate_id",
-      "replacement_candidate_id",
-      "invalidated_reason",
-      "semantic_change_reasons",
-      "semantic_change_details",
-      "changed_fields",
-      "candidate_diff_changed_fields",
-      "candidate_diff_changed_field_count",
-      "candidate_diff_match_status",
-      "candidate_budget_match_status",
-      "budget_dropped_candidate_ids",
-      "required_operator_action"
-      | CandidateDiffMetadata.scoped_context_fields()
-    ]
-  end
-
-  defp pressure_identity(row, index) do
-    [
-      replacement_candidate_id(row),
-      row["invalidated_candidate_id"],
-      row["activity_id"],
-      row["id"],
-      index
-    ]
-    |> Enum.find(&(&1 not in [nil, ""]))
-    |> Branch.fragment()
-  end
+  defp evidence_fields,
+    do: ["id", "type" | @row_fields] ++ CandidateDiffMetadata.scoped_context_fields()
 end
