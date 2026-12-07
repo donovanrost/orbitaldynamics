@@ -935,7 +935,17 @@ since nothing else runs alongside it.
 2. Remove the remaining `callbacks:` keyword-list injection (activity facets, contacts, timeline).
 Runs alongside P5e. Whichever node finishes second merges integration before reporting.
 
-## M5: Phase-5 milestone · deps: P5e, P5f
+## P5g: Finish strategy Checks · M · deps: P5f (added after P5f PARTIAL)
+1. Make the spec engine enforce `pattern` and `oneOf` on `:json_term` fields, or declare those shapes
+   as typed fields. The exported schemas must stay unchanged.
+2. Prune the roughly 25 remaining primitive steps of the strategy Checks: the registry,
+   counterfactual, evidence bindings, thresholds and blockers.
+3. Split `CampaignStrategyProducedSurfaceContracts` (about 3870 lines) and
+   `StrategyRecommendationEligibilityContracts` (about 1250 lines) into cohesive modules of about
+   800 lines or less.
+4. Commit a slow-test timeout that lets `mix test --include slow` pass on this machine.
+
+## M5: Phase-5 milestone · deps: P5e, P5g
 Full suites; the oracle against integration from before phase 5 and against the baseline; `--strict`;
 the READMEs of new packages; `refactor/milestones/M5.md`.
 
