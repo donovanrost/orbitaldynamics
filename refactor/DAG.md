@@ -973,5 +973,10 @@ The orchestrator creates these after milestones from BUGS.md triage.
    and artifacts stay unchanged.
 2. Trim orbital_replanning_evidence's single-use deps (lineage, governance, resources) where cheap.
 
-## M5b: Re-verify · deps: P5h, P5i
+## P5j: Pressure-event tables · M · deps: P5i (added after P5i PARTIAL)
+P5i's plan for item 1c: merge the remaining 2-copy pressure helpers, then turn the event-field maps of the 13
+`*_pressure_events` into tables over one engine, one family at a time. Expect about 1–2K lines.
+P5i measured that P5d's 8–12K estimate does not hold (DEC-P5i-*), because the grid is per-family logic.
+
+## M5b: Re-verify · deps: P5h, P5j
 Full suites, the oracle, `--strict`, and an M5 addendum.
