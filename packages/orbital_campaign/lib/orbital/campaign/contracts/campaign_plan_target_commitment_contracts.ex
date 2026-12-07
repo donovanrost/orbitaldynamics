@@ -3,7 +3,8 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanTargetCommitmentContracts do
 
   import Orbital.Artifact.CollectionValidation, only: [validate_rows: 4]
 
-  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6, expect_optional_number_or_string: 4]
+  import Orbital.Artifact.PrimitiveValidation,
+    only: [error: 2, expect_field_equals: 6, expect_optional_number_or_string: 4]
 
   import Orbital.Artifact.StableIdValidation,
     only: [reject_duplicate_ids: 3]
