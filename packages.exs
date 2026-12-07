@@ -54,6 +54,7 @@
    ]},
   {:orbital_events, deps: [:orbital_astro]},
   {:orbital_evidence, dev_only: true, deps: :any},
+  {:orbital_fixtures, dev_only: true, deps: []},
   {:orbital_foundation, deps: [:orbital_artifact]},
   {:orbital_governance, deps: [:orbital_activity]},
   {:orbital_lineage, deps: [:orbital_artifact]},
