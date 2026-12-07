@@ -929,7 +929,13 @@ Execute P5d's map (`refactor/analysis/P5d_split_report.md`, section 7) with the 
 replanning-only body goes to a new package `orbital_replanning_evidence`. Renames are applied directly,
 since nothing else runs alongside it.
 
-## M5: Phase-5 milestone · deps: P5e
+## P5f: Strategy Checks and the last callback injection · L · deps: P5b (added after P5b PARTIAL)
+1. P5b step 4: declare the strategy and eligibility object shapes with enforced constraints, then prune
+   the strategy Checks. Verify with the `campaign_strategy.v4` slow snapshot.
+2. Remove the remaining `callbacks:` keyword-list injection (activity facets, contacts, timeline).
+Runs alongside P5e. Whichever node finishes second merges integration before reporting.
+
+## M5: Phase-5 milestone · deps: P5e, P5f
 Full suites; the oracle against integration from before phase 5 and against the baseline; `--strict`;
 the READMEs of new packages; `refactor/milestones/M5.md`.
 
