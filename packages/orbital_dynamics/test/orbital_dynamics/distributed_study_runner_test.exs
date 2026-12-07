@@ -165,12 +165,17 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
   end
 
   defp prepare_peer(peer, peer_node) do
-    true = Node.connect(peer_node)
-    :ok = :peer.call(peer, :code, :add_paths, [:code.get_path()])
+    # Distribution can be unavailable on a host (e.g. the short hostname resolves to an address
+    # peers cannot reach); skip rather than crash, as for the other distribution prerequisites.
+    if Node.connect(peer_node) do
+      :ok = :peer.call(peer, :code, :add_paths, [:code.get_path()])
 
-    case :peer.call(peer, Application, :ensure_all_started, [:orbital_dynamics]) do
-      {:ok, _apps} -> :ok
-      {:error, reason} -> {:error, reason}
+      case :peer.call(peer, Application, :ensure_all_started, [:orbital_dynamics]) do
+        {:ok, _apps} -> :ok
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      {:error, {:node_connect_failed, peer_node}}
     end
   rescue
     error in ErlangError -> {:error, error.original}

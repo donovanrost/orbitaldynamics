@@ -6,8 +6,6 @@ defmodule Orbital.Studies.Validation.RuntimeObservations do
   stay with the tests of the package that owns the code.
   """
 
-  alias Orbital.Studies.Validation.RuntimeObservations
-
   @builders %{
     "authority_context.v1" => Orbital.Governance.Validation.RuntimeObservations.AuthorityContext,
     "downlink_link_budget.v1" => Orbital.Link.Validation.RuntimeObservations.DownlinkLinkBudget,

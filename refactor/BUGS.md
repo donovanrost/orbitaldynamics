@@ -399,3 +399,11 @@ Append entries in the format given in AGENT_GUIDE.md. Fixed in batches after mil
 - Files: packages/orbital_dynamics/README.md
 - Status: open
 - Status: fixed in M5 (orchestrator): README "Documentation" section restores the link; test passes (3).
+
+## BUG-P5h-1: DistributedStudyRunnerTest cannot connect a peer node on this machine (environmental)
+- Node: M5b  | Tags: orbital_dynamics, test, environment
+- Symptom: the 3 tests fail in `prepare_peer/2` with `true = Node.connect(peer_node)` (MatchError false).
+- Cause: environmental, not code. A minimal probe outside the project (`elixir --sname probe_a` plus `:peer.start_link` and `Node.connect`) also returns false. The short hostname now resolves through the Tailscale search domain to 100.87.31.37, and distribution does not connect over it. The test passed at M5 (2026-12-06).
+- Files: packages/orbital_dynamics/test/orbital_dynamics/distributed_study_runner_test.exs
+- Status: open (environmental). The test should skip instead of crash when `Node.connect` fails: `prepare_peer` rescues `ErlangError` but the MatchError has no `:original`. See BF in M5b.
+- Status: fixed in M5b (orchestrator). A failed `Node.connect` now takes the test's existing skip path; distribution on this host is still unavailable (environmental).
