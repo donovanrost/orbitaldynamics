@@ -1,4 +1,4 @@
-defmodule Orbital.Activity.Facet.CommandWindowContext do
+defmodule Orbital.Activity.Timeline.Normalize.CommandWindowContext do
   @moduledoc false
 
   @command_window_activity_types ~w(command tracking health_check)

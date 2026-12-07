@@ -1,4 +1,4 @@
-defmodule Orbital.Activity.Facet.StationCalendarContext do
+defmodule Orbital.Activity.Timeline.Normalize.StationCalendarContext do
   @moduledoc false
 
   def build(activity) do

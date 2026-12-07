@@ -1,4 +1,4 @@
-defmodule Orbital.Activity.Facet.ThroughputContext do
+defmodule Orbital.Activity.Timeline.Normalize.ThroughputContext do
   @moduledoc false
 
   def build(activity) do

@@ -666,7 +666,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
   end
 
   defp activity_throughput_context(activity) do
-    Orbital.Activity.Facet.ThroughputContext.build(activity)
+    Orbital.Activity.Timeline.Normalize.ThroughputContext.build(activity)
   end
 
   defp activity_link_context(activity) do
@@ -674,15 +674,15 @@ defmodule Orbital.Activity.Timeline.Normalize do
   end
 
   defp activity_execution_uncertainty_context(activity) do
-    Orbital.Activity.Facet.ExecutionUncertaintyContext.build(activity)
+    Orbital.Activity.Timeline.Normalize.ExecutionUncertaintyContext.build(activity)
   end
 
   defp activity_command_window_context(activity) do
-    Orbital.Activity.Facet.CommandWindowContext.build(activity)
+    Orbital.Activity.Timeline.Normalize.CommandWindowContext.build(activity)
   end
 
   defp station_calendar_context(activity) do
-    Orbital.Activity.Facet.StationCalendarContext.build(activity)
+    Orbital.Activity.Timeline.Normalize.StationCalendarContext.build(activity)
   end
 
   @doc false

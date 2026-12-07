@@ -1,4 +1,4 @@
-defmodule Orbital.Activity.Facet.ExecutionUncertaintyContext do
+defmodule Orbital.Activity.Timeline.Normalize.ExecutionUncertaintyContext do
   @moduledoc false
 
   def build(activity) do
