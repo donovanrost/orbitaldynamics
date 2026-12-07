@@ -3,8 +3,6 @@ defmodule Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.SourceDetai
 
   alias Orbital.CampaignEvidence.Families.Collect
 
-  alias Orbital.CampaignEvidence.Families.SourceReportSummary
-
   def timeline_feedback_report_paths(refresh) do
     timeline_feedback_report_paths(
       refresh,
