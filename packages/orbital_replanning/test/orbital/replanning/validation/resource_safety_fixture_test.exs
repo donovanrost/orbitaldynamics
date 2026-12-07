@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Validation.ResourceSafetyFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ResourceSafetyFixtures,
+  import Orbital.Replanning.Validation.ResourceSafetyFixtures,
     only: [
       resource_projection_battery_handoff_fixture_observations: 0,
       resource_projection_battery_handoff_fixture: 0,

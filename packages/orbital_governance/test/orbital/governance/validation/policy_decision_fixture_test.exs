@@ -3,7 +3,7 @@ defmodule Orbital.Governance.Validation.PolicyDecisionFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.PolicyDecisionFixtures,
+  import Orbital.Governance.Validation.PolicyDecisionFixtures,
     only: [
       approval_requirement_fixture: 0,
       approval_requirement_fixture_observations: 0,

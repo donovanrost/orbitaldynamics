@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.OperationalPlanningFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.OperationalPlanningFixtures,
+  import Orbital.Campaign.Validation.OperationalPlanningFixtures,
     only: [
       command_window_report_fixture_observations: 0,
       command_window_report_fixture: 0,

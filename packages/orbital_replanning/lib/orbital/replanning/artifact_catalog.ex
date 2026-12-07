@@ -18,7 +18,6 @@ defmodule Orbital.Replanning.ArtifactCatalog do
       Orbital.Replanning.StrategyBranchSpec,
       Orbital.Replanning.StrategyRecommendationSpec,
       Orbital.Replanning.CandidateRefresh.InvalidatedCandidateSpec,
-      Orbital.Replanning.HandoffManifest.ManifestSpec,
       Orbital.Replanning.OperatorReview.PackageSpec,
       Orbital.Replanning.TimelineFeedback.ReportSpec
     ]

@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Validation.OperationalReadinessFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.OperationalReadinessFixtures,
+  import Orbital.Replanning.Validation.OperationalReadinessFixtures,
     only: [
       operational_execution_boundary_summary_fixture: 0,
       operational_execution_boundary_summary_fixture_observations: 0,

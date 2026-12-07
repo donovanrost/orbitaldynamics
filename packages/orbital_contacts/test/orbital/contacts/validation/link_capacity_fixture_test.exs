@@ -3,7 +3,7 @@ defmodule Orbital.Contacts.Validation.LinkCapacityFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.LinkCapacityFixtures,
+  import Orbital.Contacts.Validation.LinkCapacityFixtures,
     only: [
       link_capacity_report_fixture_observations: 0,
       link_capacity_report_fixture: 0,

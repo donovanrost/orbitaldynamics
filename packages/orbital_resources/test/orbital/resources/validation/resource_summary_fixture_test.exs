@@ -3,7 +3,7 @@ defmodule Orbital.Resources.Validation.ResourceSummaryFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ResourceSummaryFixtures,
+  import Orbital.Resources.Validation.ResourceSummaryFixtures,
     only: [
       resource_summary_fixture_observations: 0,
       resource_summary_fixture: 0,

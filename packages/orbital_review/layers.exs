@@ -21,8 +21,18 @@
   {:artifact_specs,
    [
      paths: [
+       "orbital/review/handoff_manifest/manifest_spec",
+       "orbital/review/handoff_manifest/manifest_spec/checks",
+       "orbital/review/handoff_manifest/manifest_spec/contracts",
        "orbital/review/operational_readiness/quality_gate_summary_spec",
        "orbital/review/timeline_feedback/report_spec"
+     ]
+   ]},
+  # The package catalogue lists every contract module above.
+  {:catalog,
+   [
+     paths: [
+       "orbital/review/artifact_catalog"
      ]
    ]}
 ]

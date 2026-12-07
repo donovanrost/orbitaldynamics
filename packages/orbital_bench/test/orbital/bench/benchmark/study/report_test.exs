@@ -3,7 +3,7 @@ defmodule Orbital.Bench.Benchmark.Study.ReportTest do
 
   alias Orbital.Bench.Benchmark.Study.Report
 
-  import OrbitalDynamics.Validation.BenchmarkFixtures,
+  import Orbital.Bench.Validation.BenchmarkFixtures,
     only: [nx_study_benchmark_fixture: 0]
 
   test "declares study benchmark report capabilities" do

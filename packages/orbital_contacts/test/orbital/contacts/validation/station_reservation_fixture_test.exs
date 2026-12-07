@@ -3,7 +3,7 @@ defmodule Orbital.Contacts.Validation.StationReservationFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.StationReservationFixtures,
+  import Orbital.Contacts.Validation.StationReservationFixtures,
     only: [
       checked_in_station_calendar_report_fixture: 0,
       checked_in_station_calendar_report_fixture_observations: 0,

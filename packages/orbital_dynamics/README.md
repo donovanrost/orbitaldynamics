@@ -13,8 +13,9 @@ test command) linked from the root package map.
   `artifact_json_schema_bundle/0`, `capability_catalog/0`, `capability_catalog_artifact/0`).
 - `OrbitalDynamics.Schema` and `OrbitalDynamics.Validation`: JSON Schema export and lint over the
   artifact catalogue that every package registers under `:artifact_catalogs`.
-- `OrbitalDynamics.SpecCatalog` and `OrbitalDynamics.CapabilityCatalogSpec`: this package's own
-  catalogue entries.
+- No artifact catalogue of its own: the `schema_*` report specs live in `orbital_assurance`, the
+  `capability_catalog.v1` spec in `orbital_artifact`, and the generated-identifier scopes
+  (`Orbital.Campaign.IdentityScopes`) in `orbital_campaign`.
 - The `orbital_dynamics.*` mix tasks (below).
 - `studies/` (study manifests), `study_results/` and `schemas/` (checked-in artifacts and exported
   schemas), and `docs/` (artifact and feature-set documentation).

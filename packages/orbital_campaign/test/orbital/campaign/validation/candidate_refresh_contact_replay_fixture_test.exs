@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.CandidateRefreshContactReplayFixtureTest d
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CandidateRefreshContactReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshContactReplayFixtures,
     only: [
       candidate_refresh_contact_contention_challenge_fixture: 0,
       candidate_refresh_contact_contention_challenge_fixture_observations: 0,

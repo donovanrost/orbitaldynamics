@@ -17,7 +17,10 @@ defmodule Orbital.Assurance.ArtifactCatalog do
       Orbital.Assurance.Validation.ReferenceCheckSpec,
       Orbital.Assurance.Validation.ReferenceFixtureReportSpec,
       Orbital.Assurance.Validation.ReferenceReportSpec,
-      Orbital.Assurance.Validation.SafetyCaseSummarySpec
+      Orbital.Assurance.Validation.SafetyCaseSummarySpec,
+      Orbital.Assurance.Validation.SchemaMigrationReportSpec,
+      Orbital.Assurance.Validation.SchemaValidationBatchReportSpec,
+      Orbital.Assurance.Validation.SchemaValidationReportSpec
     ]
   end
 end

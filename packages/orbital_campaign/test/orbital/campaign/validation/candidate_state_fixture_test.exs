@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.CandidateStateFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CandidateStateFixtures,
+  import Orbital.Campaign.Validation.CandidateStateFixtures,
     only: [
       accepted_planning_state_fixture: 0,
       accepted_planning_state_fixture_observations: 0,

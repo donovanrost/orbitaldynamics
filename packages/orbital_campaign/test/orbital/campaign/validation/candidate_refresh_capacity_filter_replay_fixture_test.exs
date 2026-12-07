@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.CandidateRefreshCapacityFilterReplayFixtur
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CandidateRefreshCapacityFilterReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshCapacityFilterReplayFixtures,
     only: [
       candidate_refresh_link_capacity_fixture: 0,
       candidate_refresh_link_capacity_fixture_observations: 0,

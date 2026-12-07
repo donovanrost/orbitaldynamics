@@ -4,11 +4,11 @@ defmodule OrbitalDynamics.ValidationTest do
   alias Orbital.Evidence
 
   alias OrbitalDynamics.Validation.DeterministicReferenceFixtureReport
-  alias OrbitalDynamics.Validation.Level5ContractFixtures
+  alias Orbital.Campaign.Validation.Level5ContractFixtures
 
   @campaign_search_fixture_id "fixture.artifact.campaign_plan_search_trace.v1"
 
-  import OrbitalDynamics.Validation.OrbitalReferenceFixtures,
+  import Orbital.Studies.Validation.OrbitalReferenceFixtures,
     only: [two_body_fixture_observations: 0]
 
   test "fails reference fixture verification outside declared tolerances" do

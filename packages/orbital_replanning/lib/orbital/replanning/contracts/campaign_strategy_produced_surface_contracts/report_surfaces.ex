@@ -146,7 +146,7 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.
     do: issues
 
   defp validate_optional_scheduler_handoff_manifest(issues, %{} = manifest) do
-    Orbital.Replanning.HandoffManifest.ManifestSpec.Checks.validate_manifest_artifact(
+    Orbital.Review.HandoffManifest.ManifestSpec.Checks.validate_manifest_artifact(
       issues,
       "$.scheduler_handoff_manifest",
       manifest

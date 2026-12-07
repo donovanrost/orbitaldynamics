@@ -3,7 +3,7 @@ defmodule Orbital.Contacts.Validation.ContactAllocationFixtureTest do
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.ContactAllocationFixtures,
+  import Orbital.Contacts.Validation.ContactAllocationFixtures,
     only: [
       contact_allocation_report_fixture: 0,
       contact_allocation_report_fixture_observations: 0

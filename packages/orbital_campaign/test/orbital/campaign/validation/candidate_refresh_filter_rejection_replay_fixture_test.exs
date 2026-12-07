@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Validation.CandidateRefreshFilterRejectionReplayFixtu
 
   alias Orbital.Evidence
 
-  import OrbitalDynamics.Validation.CandidateRefreshFilterRejectionReplayFixtures,
+  import Orbital.Campaign.Validation.CandidateRefreshFilterRejectionReplayFixtures,
     only: [
       candidate_refresh_candidate_rejection_fixture: 0,
       candidate_refresh_candidate_rejection_fixture_observations: 0,
