@@ -1,0 +1,333 @@
+{
+ "test/support/validation/activity_artifact_fixtures.ex": [
+  "orbital_activity",
+  "orbital_campaign",
+  "orbital_evidence",
+  "orbital_replanning",
+  "orbital_resources"
+ ],
+ "test/support/validation/benchmark_fixtures.ex": [
+  "orbital_bench",
+  "orbital_evidence"
+ ],
+ "test/support/validation/campaign_artifact_fixtures.ex": [
+  "orbital_astro",
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_optimization",
+  "orbital_replanning",
+  "orbital_resources",
+  "orbital_studies",
+  "orbital_timeline"
+ ],
+ "test/support/validation/candidate_refresh_base_fixtures.ex": [
+  "orbital_astro",
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_resources"
+ ],
+ "test/support/validation/candidate_refresh_capacity_filter_replay_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_resources",
+  "orbital_studies"
+ ],
+ "test/support/validation/candidate_refresh_contact_replay_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_studies"
+ ],
+ "test/support/validation/candidate_refresh_filter_rejection_replay_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_studies"
+ ],
+ "test/support/validation/candidate_refresh_freshness_budget_replay_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_studies"
+ ],
+ "test/support/validation/candidate_refresh_planning_feedback_replay_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_studies"
+ ],
+ "test/support/validation/candidate_refresh_readiness_replay_fixtures.ex": [
+  "orbital_activity",
+  "orbital_astro",
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_foundation",
+  "orbital_governance",
+  "orbital_replanning",
+  "orbital_resources",
+  "orbital_review",
+  "orbital_studies"
+ ],
+ "test/support/validation/candidate_refresh_station_allocation_replay_fixtures.ex": [
+  "orbital_astro",
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_foundation",
+  "orbital_studies"
+ ],
+ "test/support/validation/candidate_refresh_timeline_replay_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_studies",
+  "orbital_timeline"
+ ],
+ "test/support/validation/candidate_state_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_evidence",
+  "orbital_orbit_data"
+ ],
+ "test/support/validation/candidate_strategy_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_replanning"
+ ],
+ "test/support/validation/contact_allocation_fixtures.ex": [
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_resources"
+ ],
+ "test/support/validation/contact_contention_fixtures.ex": [
+  "orbital_contacts",
+  "orbital_evidence"
+ ],
+ "test/support/validation/contact_window_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_governance"
+ ],
+ "test/support/validation/core_run_report_fixtures.ex": [
+  "orbital_assurance",
+  "orbital_campaign",
+  "orbital_evidence"
+ ],
+ "test/support/validation/decision_support_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_optimization",
+  "orbital_studies"
+ ],
+ "test/support/validation/deterministic_reference_fixture_report.ex": [
+  "orbital_activity",
+  "orbital_artifact",
+  "orbital_assurance",
+  "orbital_astro",
+  "orbital_bench",
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_dynamics",
+  "orbital_events",
+  "orbital_evidence",
+  "orbital_foundation",
+  "orbital_governance",
+  "orbital_link",
+  "orbital_optimization",
+  "orbital_orbit_data",
+  "orbital_replanning",
+  "orbital_resources",
+  "orbital_review",
+  "orbital_studies",
+  "orbital_timeline"
+ ],
+ "test/support/validation/level5_contract_fixtures.ex": [
+  "orbital_artifact",
+  "orbital_campaign",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_link",
+  "orbital_optimization",
+  "orbital_orbit_data",
+  "orbital_resources",
+  "orbital_studies",
+  "orbital_timeline"
+ ],
+ "test/support/validation/link_capacity_fixtures.ex": [
+  "orbital_contacts",
+  "orbital_evidence"
+ ],
+ "test/support/validation/manifest_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_studies"
+ ],
+ "test/support/validation/model_acceptance_fixtures.ex": [
+  "orbital_assurance",
+  "orbital_dynamics",
+  "orbital_evidence"
+ ],
+ "test/support/validation/objective_scoring_fixtures.ex": [
+  "orbital_astro",
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_optimization",
+  "orbital_replanning",
+  "orbital_resources",
+  "orbital_timeline"
+ ],
+ "test/support/validation/operational_planning_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_timeline"
+ ],
+ "test/support/validation/operational_readiness_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_replanning"
+ ],
+ "test/support/validation/orbital_reference_fixtures.ex": [
+  "orbital_astro",
+  "orbital_events",
+  "orbital_foundation",
+  "orbital_studies"
+ ],
+ "test/support/validation/planning_input_fixtures.ex": [
+  "orbital_astro",
+  "orbital_campaign",
+  "orbital_dynamics",
+  "orbital_evidence",
+  "orbital_resources"
+ ],
+ "test/support/validation/policy_bundle_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_governance"
+ ],
+ "test/support/validation/policy_decision_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_governance"
+ ],
+ "test/support/validation/policy_evidence_fixtures.ex": [
+  "orbital_assurance",
+  "orbital_astro",
+  "orbital_evidence"
+ ],
+ "test/support/validation/provider_capacity_pack_fixtures.ex": [
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_governance"
+ ],
+ "test/support/validation/quality_gate_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_replanning",
+  "orbital_review"
+ ],
+ "test/support/validation/resource_pressure_handoff_fixtures.ex": [
+  "orbital_activity",
+  "orbital_astro",
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_evidence",
+  "orbital_foundation",
+  "orbital_governance",
+  "orbital_replanning",
+  "orbital_resources",
+  "orbital_review",
+  "orbital_studies"
+ ],
+ "test/support/validation/resource_projection_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_resources"
+ ],
+ "test/support/validation/resource_safety_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_replanning",
+  "orbital_resources"
+ ],
+ "test/support/validation/resource_summary_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_resources"
+ ],
+ "test/support/validation/runtime_observations.ex": [
+  "orbital_artifact",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_link",
+  "orbital_optimization",
+  "orbital_resources"
+ ],
+ "test/support/validation/runtime_observations/authority_context.ex": [
+  "orbital_governance"
+ ],
+ "test/support/validation/runtime_observations/downlink_link_budget.ex": [
+  "orbital_link"
+ ],
+ "test/support/validation/runtime_observations/local_search_optimization_certificate.ex": [
+  "orbital_artifact",
+  "orbital_optimization"
+ ],
+ "test/support/validation/runtime_observations/resource_state_trace.ex": [
+  "orbital_resources"
+ ],
+ "test/support/validation/schema_compatibility_fixtures.ex": [
+  "orbital_activity",
+  "orbital_assurance",
+  "orbital_astro",
+  "orbital_bench",
+  "orbital_campaign",
+  "orbital_contacts",
+  "orbital_dynamics",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_link",
+  "orbital_optimization",
+  "orbital_orbit_data",
+  "orbital_replanning",
+  "orbital_resources",
+  "orbital_studies",
+  "orbital_timeline"
+ ],
+ "test/support/validation/state_maneuver_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_evidence",
+  "orbital_governance",
+  "orbital_orbit_data"
+ ],
+ "test/support/validation/station_reservation_fixtures.ex": [
+  "orbital_contacts",
+  "orbital_evidence"
+ ],
+ "test/support/validation/timeline_activity_state_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_timeline"
+ ],
+ "test/support/validation/timeline_handoff_fixtures.ex": [
+  "orbital_campaign",
+  "orbital_evidence",
+  "orbital_replanning",
+  "orbital_timeline"
+ ],
+ "test/support/validation/timeline_preservation_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_timeline"
+ ],
+ "test/support/validation/timeline_transition_fixtures.ex": [
+  "orbital_evidence",
+  "orbital_timeline"
+ ]
+}
