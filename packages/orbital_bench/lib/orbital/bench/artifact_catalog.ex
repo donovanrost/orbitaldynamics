@@ -14,4 +14,18 @@ defmodule Orbital.Bench.ArtifactCatalog do
   def contract_modules do
     [Orbital.Bench.Benchmark.Study.ReportSpec]
   end
+
+  @doc "Recognises a study benchmark report by its shape; anything else passes."
+  @impl true
+  def infer(
+        %{"schema_version" => 1, "benchmark_options" => %{}, "results" => results} = artifact,
+        opts
+      )
+      when is_list(results) do
+    if is_nil(Keyword.get(opts, :contract) || Keyword.get(opts, :schema_contract)),
+      do: {:ok, "study_benchmark.v1", artifact},
+      else: :pass
+  end
+
+  def infer(_artifact, _opts), do: :pass
 end

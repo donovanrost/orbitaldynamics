@@ -48,8 +48,11 @@ defmodule Orbital.Campaign.ArtifactCatalog do
   end
 
   @doc """
-  Recognises campaign plans: the `campaign_plan` wrapper of a study result and the bare plan
-  produced by `campaign_planner.v1`. Anything else passes to the next catalogue.
+  Recognises campaign plans (the `campaign_plan` wrapper of a study result and the bare plan
+  produced by `campaign_planner.v1`), the candidate refresh (the `candidate_refresh` wrapper and the
+  bare `candidate_refresh` artifact) and proposed contacts (named by the `scheduler_handoff` of an
+  artifact that does not name a registered contract itself). Anything else passes to the next
+  catalogue.
   """
   @impl true
   def infer(artifact, opts) when is_map(artifact) do
@@ -65,10 +68,27 @@ defmodule Orbital.Campaign.ArtifactCatalog do
       %{"schema_version" => 2, "planner" => "campaign_planner.v1"} when is_nil(explicit) ->
         {:ok, "campaign_plan.v2", artifact}
 
+      %{"candidate_refresh" => %{} = refresh} ->
+        {:ok, explicit || "candidate_refresh.v2", refresh}
+
+      %{"schema_version" => 2, "artifact_type" => "candidate_refresh"} when is_nil(explicit) ->
+        {:ok, "candidate_refresh.v2", artifact}
+
+      %{"scheduler_handoff" => %{"schema_contract" => "proposed_contact.v2"}}
+      when is_nil(explicit) ->
+        if names_registered_contract?(artifact),
+          do: :pass,
+          else: {:ok, "proposed_contact.v2", artifact}
+
       _ ->
         :pass
     end
   end
 
   def infer(_artifact, _opts), do: :pass
+
+  defp names_registered_contract?(%{"schema_contract" => name}) when is_binary(name),
+    do: Orbital.Artifact.Catalog.fetch(name) != :error
+
+  defp names_registered_contract?(_artifact), do: false
 end
