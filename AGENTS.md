@@ -1,0 +1,24 @@
+# Agent instructions
+
+Orientation: [README.md](README.md) (package map, conventions). The human workflow is in
+[CONTRIBUTING.md](CONTRIBUTING.md); this file only adds rules for coding agents.
+
+## Commands (from the repository root)
+
+```sh
+tools/test                 # tests of the packages affected versus main (+ dependents); --dry-run to preview
+tools/test PKG             # a named package; `-- <args>` passes arguments to mix test
+tools/gate --affected      # warnings-as-errors compile, format, test-compile, layer checks
+```
+
+## Rules
+
+- Run `tools/test`, never the full suites. Run one `mix test` at a time; memory is limited.
+- Finish `tools/gate --affected` clean before reporting work done.
+- Do not commit generated junk (`_build`, `deps`, `tmp/`, databases, logs) or scratch notes and
+  reports. Put no node, ticket or milestone ids in code comments or docs.
+- Respect the layering in `packages.exs` and each package's `layers.exs`; do not add a dependency
+  to make something compile.
+- Docs that tests read (`docs/`, the orbital_dynamics README) are checked by tests; update links when
+  you move files.
+- `apps/orbital_workbench/AGENTS.md` holds the Phoenix rules for that app.

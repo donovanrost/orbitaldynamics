@@ -1,0 +1,53 @@
+# Contributing
+
+Read the root [README](README.md) first for the package map and conventions.
+
+## Dev loop
+
+Use the toolchain in `.tool-versions` (`mise install`). From the repository root:
+
+1. Edit.
+2. `tools/test` runs the tests of the packages your changes affect versus `main`, plus their
+   dependents (`--dry-run` shows the selection; `tools/test PKG` names packages; extra arguments
+   after `--` go to `mix test`). Do not run every suite by hand.
+3. `tools/gate --affected` compiles with warnings as errors, checks formatting, compiles the
+   tests and checks the layering for the same packages (`tools/gate PKG` for one package).
+4. Commit. Keep generated output, scratch notes and local databases out of the commit.
+
+CI runs the same two commands against the base branch, and nightly runs everything with
+`:integration` tests. Details: `mix help orbital.test` and `mix help orbital.gate` in
+`tools/orbital_workspace_tools`.
+
+## Adding a package
+
+`mix orbital.new_package orbital_name --deps orbital_a [--dev-only]` (from
+`tools/orbital_workspace_tools`) creates the package and its `packages.exs` entry. Run
+`HEX_OFFLINE=1 mix deps.get` in it, fill in the README (purpose, main modules, extension points,
+test command), then `tools/gate orbital_name`. Allowed dependencies are declared in
+`packages.exs` and layers inside a package in its `layers.exs`; `mix orbital.packages --graph` shows
+the result.
+
+## Adding a spec
+
+Artifacts are declared once as an `Orbital.Artifact.Spec` in the package that owns them, and
+registered through that package's `ArtifactCatalog`. Follow "Writing a spec" in the
+[orbital_artifact README](packages/orbital_artifact/README.md#writing-a-spec). New or changed
+contracts need their JSON Schema regenerated (below).
+
+## Fixtures
+
+Shared fixtures (study manifests, results, JSON Schemas) live in
+[`packages/orbital_fixtures`](packages/orbital_fixtures/README.md) and are reached from packages
+through symlinks (`tools/link_fixtures PACKAGE DIR...`). Regenerate checked-in artifacts with the
+owning task, for example `mix orbital_dynamics.schema.export` or `mix orbital.studies.run` from
+`packages/orbital_dynamics`; the commands, including `--run-id` and `--generated-at` for stable
+identities, are in the [orbital_dynamics README](packages/orbital_dynamics/README.md). Review the
+diff of regenerated fixtures before committing.
+
+## Tests
+
+- Tests are `async: true` unless they share global state.
+- No network access. Tests that need distribution or external tools (Orekit truth data, EXLA, a
+  running node) are tagged `:integration`; fast runs (`mix test.fast`) exclude that tag and the nightly CI run
+  includes it.
+- Keep fixtures small and deterministic; use fixed seeds, epochs and run ids.

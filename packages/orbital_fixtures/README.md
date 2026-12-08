@@ -3,7 +3,7 @@
 Namespace `Orbital.Fixtures`. Dev/test only: depend on it with `only: [:dev, :test]` (or just link
 the directories, see below). Depends on nothing in the workspace.
 
-Owns the checked-in fixtures shared by docs, the oracle, golden tests and the tests of many packages:
+Owns the checked-in fixtures shared by docs, golden tests and the tests of many packages:
 
 - `studies/`: example study manifests and campaign requests;
 - `study_results/`: regenerated results and other artifact fixtures;
@@ -25,5 +25,5 @@ a copy. Code that needs an absolute path calls `Orbital.Fixtures.path/1`.
 
 ```sh
 tools/gate orbital_fixtures
-cd packages/orbital_fixtures && mix test.fast
+cd packages/orbital_fixtures && mix test
 ```
