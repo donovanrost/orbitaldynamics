@@ -7,6 +7,7 @@ defmodule Orbital.MissionAnalysis.Screening do
 
     * a bound that excludes a whole request window (`exclusion/4`) and whether the
       remaining work fits a sample budget (`within_budget?/5`);
+    * candidate time spans for partial-window opportunity search (`candidate_intervals/4`);
     * proved intervals over which a path rule holds (`interval_proofs/4`);
     * an energy-reserve certificate for a resource model (`reserve_certificate/7`);
     * whether discovery shards can be built for local workers (`local_discovery?/1`).
@@ -24,6 +25,10 @@ defmodule Orbital.MissionAnalysis.Screening do
               session :: map(),
               request :: struct()
             ) :: map() | nil
+
+  @doc "Sorted disjoint candidate time spans. All omitted times must be proved infeasible."
+  @callback candidate_intervals(struct(), struct(), map(), struct()) ::
+              [{number(), number()}] | nil
 
   @doc "True when the screened work for `assets` and `requests` fits within `limit` samples."
   @callback within_budget?(
@@ -56,6 +61,7 @@ defmodule Orbital.MissionAnalysis.Screening do
   @callback local_discovery?(refinement :: struct()) :: boolean()
 
   @optional_callbacks exclusion: 4,
+                      candidate_intervals: 4,
                       within_budget?: 5,
                       interval_proofs: 4,
                       reserve_certificate: 7,
@@ -64,6 +70,10 @@ defmodule Orbital.MissionAnalysis.Screening do
   @doc "See `c:exclusion/4`."
   def exclusion(refinement, asset, session, request),
     do: call(refinement, :exclusion, [refinement, asset, session, request], nil)
+
+  @doc "See `c:candidate_intervals/4`."
+  def candidate_intervals(refinement, asset, session, request),
+    do: call(refinement, :candidate_intervals, [refinement, asset, session, request], nil)
 
   @doc "See `c:within_budget?/5`."
   def within_budget?(assets, requests, context, refinement, limit),

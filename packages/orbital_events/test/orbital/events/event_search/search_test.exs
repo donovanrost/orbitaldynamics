@@ -42,6 +42,28 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   defp search(f, opts \\ [], s \\ source()), do: EventSearch.run(s, List.wrap(f), controls(opts))
   defp result(report), do: hd(report["results"])
 
+  test "candidate spans retain original grid cells and never bridge a proved gap" do
+    f = function("always", fn _ -> {:ok, 1, nil, %{}} end, condition: :nonnegative)
+    opts = [max_check_step_s: 2, candidate_intervals: [{0.5, 1.5}, {8.1, 9.9}]]
+    assert {:ok, report} = search(f, opts)
+    assert report["scan_epoch_count"] == 4
+
+    assert Enum.map(report["searched_scan_intervals"], &{&1["starts_at_s"], &1["ends_at_s"]}) ==
+             [{0.0, 2.0}, {8.0, 10.0}]
+
+    assert Enum.map(result(report)["condition_windows"], &{&1["starts_at_s"], &1["ends_at_s"]}) ==
+             [{0.0, 2.0}, {8.0, 10.0}]
+
+    budget = report["function_evaluation_count"] + report["source_query_count"]
+
+    assert {:error, :event_search_evaluation_budget_exhausted} =
+             search(f, Keyword.put(opts, :max_evaluations, budget - 1))
+
+    assert {:ok, empty} = search(f, candidate_intervals: [])
+    assert empty["scan_epoch_count"] == 0
+    assert result(empty)["condition_windows"] == []
+  end
+
   test "refines directed crossings and estimated windows with explicit timing brackets" do
     f =
       function("cross", fn s -> {:ok, s.epoch.seconds_since_j2000 - 4.3, 1, %{}} end,

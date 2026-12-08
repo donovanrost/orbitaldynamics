@@ -68,7 +68,17 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
     end
   end
 
-  defp search(_asset, request, session, refinement, policy, source, start, stop, include_samples?) do
+  defp search(asset, request, session, refinement, policy, source, start, stop, include_samples?) do
+    intervals =
+      unless include_samples?,
+        do:
+          Orbital.MissionAnalysis.Screening.candidate_intervals(
+            refinement,
+            asset,
+            session,
+            request
+          )
+
     with {:ok, functions} <-
            request.model.opportunity_functions(session, source, refinement.tracking_lookback_s),
          :ok <- validate_functions(functions),
@@ -84,6 +94,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
            EventSearch.run(
              source,
              [evaluation | Enum.map(functions, &checked_function(&1, evaluation))],
+             candidate_intervals: intervals,
              starts_at: Epoch.new!(start, request.time_scale),
              ends_at: Epoch.new!(stop, request.time_scale),
              max_check_step_s: policy.max_check_step_s,

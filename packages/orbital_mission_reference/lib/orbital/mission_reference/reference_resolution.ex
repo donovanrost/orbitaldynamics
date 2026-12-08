@@ -16,7 +16,14 @@ defmodule Orbital.MissionReference.ReferenceResolution do
   end
 
   @doc "Builds sampled inputs and the matching refinement policy for optional planning extensions."
-  def prepare(config, level, refinement_options, screen? \\ false, limb? \\ false) do
+  def prepare(
+        config,
+        level,
+        refinement_options,
+        screen? \\ false,
+        limb? \\ false,
+        site_index? \\ true
+      ) do
     try do
       h = Orbital.Foundation.Arguments.positive!(level["max_step_s"], "max_step_s")
 
@@ -39,7 +46,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             p.assets,
             h,
             p.context,
-            limb?
+            limb?,
+            if(site_index?, do: p.requests, else: [])
           )
         else
           {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), h)

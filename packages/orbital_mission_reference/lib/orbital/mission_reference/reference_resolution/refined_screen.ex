@@ -13,7 +13,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   alias Orbital.MissionReference.J2Sampler
   alias Orbital.{MissionAnalysis.Path.Check, MissionReference.Path.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
-  alias Orbital.MissionReference.ReferenceResolution.IdleBattery
+  alias Orbital.MissionReference.ReferenceResolution.{IdleBattery, SiteIndex}
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.{PairScreen, SampledScreen}
   alias Orbital.Astro.Environment.CachedEnvironment
@@ -34,7 +34,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         assets,
         step,
         %SphericalScene{environment_provider: CachedEnvironment} = scene,
-        limb?
+        limb?,
+        requests \\ []
       ) do
     body = CentralBody.earth()
     unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
@@ -52,6 +53,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       end)
       |> Enum.max()
 
+    sites = SiteIndex.new(requests)
+
     bounds =
       Map.new(assets, fn asset ->
         blocks =
@@ -66,7 +69,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             rotating_ball(ball, scene, a, rotation_rate)
           end)
 
-        {asset.id, {rotating, if(limb?, do: balls)}}
+        {asset.id, {rotating, if(limb?, do: balls), SiteIndex.intervals(sites, rotating, radius)}}
       end)
 
     lookup = lookup(sampler, scene, bounds, radius)
@@ -75,7 +78,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       if limb? do
         fn current_sampler, current_scene, id ->
           if current_sampler === sampler and current_scene === scene do
-            {_, balls} = Map.get(bounds, id, {[], []})
+            {_, balls, _} = Map.get(bounds, id, {[], [], %{}})
             balls
           else
             []
@@ -93,13 +96,27 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   defp lookup(sampler, scene, bounds, radius) do
-    fn current_sampler, current_scene, asset, request ->
+    fn current_sampler, current_scene, asset, query ->
       if current_sampler === sampler and current_scene === scene do
-        states = asset.trajectory.states
-        start = max(hd(states).epoch.seconds_since_j2000, request.starts_at_s)
-        stop = min(List.last(states).epoch.seconds_since_j2000, request.ends_at_s)
-        {rotating, _} = Map.get(bounds, asset.id, {[], nil})
-        exclude(rotating, radius, request, start, stop)
+        {rotating, _, sites} = Map.get(bounds, asset.id, {[], nil, %{}})
+
+        case query do
+          {:candidate_intervals, request} ->
+            with [{first, _, _, _} | _] <- rotating,
+                 true <-
+                   request.starts_at_s >= first and
+                     request.ends_at_s <= elem(List.last(rotating), 1) do
+              Map.get(sites, {request.subject.latitude_deg, request.subject.longitude_deg})
+            else
+              _ -> nil
+            end
+
+          request ->
+            states = asset.trajectory.states
+            start = max(hd(states).epoch.seconds_since_j2000, request.starts_at_s)
+            stop = min(List.last(states).epoch.seconds_since_j2000, request.ends_at_s)
+            exclude(rotating, radius, request, start, stop)
+        end
       end
     end
   end
@@ -107,6 +124,19 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   @impl true
   def exclusion(refinement, asset, session, request),
     do: exclusion(refinement.reference_screen, refinement.state_at, asset, session, request)
+
+  @impl true
+  def candidate_intervals(refinement, asset, %{scene: scene}, %{subject: target} = request)
+      when target.altitude_km == 0 do
+    lookup = refinement.reference_screen
+
+    if is_function(lookup, 4) and Function.info(lookup, :module) == {:module, __MODULE__} and
+         PairScreen.module_for(request) == SampledScreen do
+      lookup.(refinement.state_at, scene, asset, {:candidate_intervals, request})
+    end
+  end
+
+  def candidate_intervals(_, _, _, _), do: nil
 
   @impl true
   def interval_proofs(cache, asset, plan, mode) do

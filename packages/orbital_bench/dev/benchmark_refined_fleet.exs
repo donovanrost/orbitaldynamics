@@ -9,6 +9,7 @@ size = String.to_integer(size_arg)
   OptionParser.parse!(flags,
     strict: [
       screen: :boolean,
+      site_index: :boolean,
       discovery_workers: :integer,
       shared_sun: :boolean,
       profile_path: :boolean,
@@ -38,6 +39,7 @@ controls =
     do: [
       include_samples: false,
       refined_screen: true,
+      site_index: Keyword.get(opts, :site_index, true),
       limb_intervals: limb?,
       beam_intervals: beam?,
       idle_battery_bounds: idle?
@@ -343,6 +345,7 @@ IO.puts(
       "assets" => size,
       "discovery_workers" => workers,
       "screen" => screen,
+      "site_index" => screen and Keyword.get(opts, :site_index, true),
       "shared_sun" => shared_sun,
       "limb_intervals" => limb?,
       "beam_intervals" => beam?,

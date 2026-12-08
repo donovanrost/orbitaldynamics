@@ -27,6 +27,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :include_samples,
                  :discovery_workers,
                  :refined_screen,
+                 :site_index,
                  :limb_intervals,
                  :beam_intervals,
                  :idle_battery_bounds
@@ -44,6 +45,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     unless is_boolean(screen) and
              (not screen or (not include_samples and is_map(study["opportunity_search"]))),
            do: raise(ArgumentError, "refined_screen requires compact refined opportunity search")
+
+    site_index? = Keyword.get(opts, :site_index, screen)
+
+    unless is_boolean(site_index?) and (not site_index? or screen),
+      do: raise(ArgumentError, "site_index requires compact refined screening")
 
     limb? = Keyword.get(opts, :limb_intervals, false)
 
@@ -119,7 +125,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           max_extra_evaluations: r["max_extra_evaluations"]
         ],
         screen,
-        limb?
+        limb?,
+        site_index?
       )
 
     coverage =

@@ -26,6 +26,42 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     %{request | subject: target, starts_at_s: start, ends_at_s: start + 30}
   end
 
+  test "indexed block candidates match a full site scan across the antimeridian and poles" do
+    alias Orbital.MissionReference.ReferenceResolution.SiteIndex
+
+    sites =
+      for lat <- [-90, -30, 0, 30, 90],
+          lon <- [-180, -179, 0, 179, 180],
+          do: %{subject: %{latitude_deg: lat, longitude_deg: lon, altitude_km: 0}}
+
+    blocks = [
+      {0, 16, {-6900, 0, 0}, 20},
+      {16, 32, {-6880, 10, 10}, 30},
+      {32, 48, {0, 0, 6900}, 10},
+      {48, 64, {-6900, 0, 0}, 20}
+    ]
+
+    index = SiteIndex.new(sites)
+    spans = SiteIndex.intervals(index, blocks, 6378)
+
+    for %{subject: target} <- sites, {a, b, center, reach} <- blocks do
+      phi = SphericalScene.radians(target.latitude_deg)
+      lon = SphericalScene.radians(target.longitude_deg)
+      up = {:math.cos(phi) * :math.cos(lon), :math.cos(phi) * :math.sin(lon), :math.sin(phi)}
+
+      included =
+        Enum.any?(
+          Map.get(spans, {target.latitude_deg, target.longitude_deg}, []),
+          fn {first, last} -> first <= a and b <= last end
+        )
+
+      assert included == Vector3.dot(center, up) + reach >= 6378
+    end
+
+    assert spans[{0, 180}] == [{0, 32}, {48, 64}]
+    assert SiteIndex.intervals(index, [{64, 80, :unknown, 0} | blocks], 6378) == %{}
+  end
+
   test "a grazing pass between two below-horizon anchors survives" do
     base = ReferenceMission.load!("priv/studies/reference_illumination.json")
 
@@ -70,6 +106,27 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     session = %{scene: p.context}
     assert RefinedScreen.exclusion(screen, sample, asset, session, graze) == nil
     far = cross_track_target(Vector3.scale(up, -1), request, t)
+
+    {indexed_sampler, indexed_screen, _, _} =
+      RefinedScreen.projectable!([asset], 30, p.context, false, [graze, far])
+
+    indexed = %{reference_screen: indexed_screen, state_at: indexed_sampler}
+    assert RefinedScreen.candidate_intervals(indexed, asset, session, graze) == [{t, t + 30}]
+
+    assert RefinedScreen.candidate_intervals(
+             %{indexed | state_at: fn a, t -> sample.(a, t) end},
+             asset,
+             session,
+             graze
+           ) == nil
+
+    assert RefinedScreen.candidate_intervals(
+             indexed,
+             asset,
+             %{scene: %{p.context | time_scale: :tai}},
+             graze
+           ) == nil
+
     policy = %{reference_screen: screen, state_at: sample}
     assert RefinedScreen.within_budget?([asset], [far], p.context, policy, 0)
     refute RefinedScreen.within_budget?([asset], [graze], p.context, policy, 0)
@@ -253,16 +310,28 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
 
     assert first["opportunities"] != []
 
+    assert Enum.any?(second["analyses"], fn row ->
+             get_in(row, ["opportunity_evidence", "event_search", "searched_scan_intervals"])
+           end)
+
     assert Enum.any?(
              second["analyses"],
              &get_in(&1, ["opportunity_evidence", "refined_visibility_bound"])
            )
 
     for {a, b} <- Enum.zip(first["analyses"], second["analyses"]) do
-      if get_in(b, ["opportunity_evidence", "refined_visibility_bound"]) do
-        assert a["opportunities"] == [] and b["opportunities"] == []
-      else
-        assert a == b
+      cond do
+        get_in(b, ["opportunity_evidence", "refined_visibility_bound"]) ->
+          assert a["opportunities"] == [] and b["opportunities"] == []
+
+        get_in(b, ["opportunity_evidence", "event_search", "searched_scan_intervals"]) ->
+          assert a["opportunities"] == b["opportunities"]
+
+          assert a["opportunity_evidence"]["total_evaluation_count"] >
+                   b["opportunity_evidence"]["total_evaluation_count"]
+
+        true ->
+          assert a == b
       end
     end
   end

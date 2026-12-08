@@ -248,3 +248,13 @@ The existing beam-proof index can now reference method `all_exclusion_regions_be
 At 100 spacecraft with cone proofs already enabled, 8,275 of 18,741 remaining exact final-horizon beam callbacks returned `region_not_visible`. Adding the new bound reduced exact beam callbacks to 11,791, saving 6,950 evaluations. Some newly certified epochs previously returned a cone miss first, and some below-horizon samples still required exact checks.
 
 At 2,000 spacecraft, exact final-horizon beam callbacks fell from 471,787 to 197,832. Total charged path evaluations fell from 655,589 to 381,634. Scheduling took 40.7 s before and 35.5 s after in these single profiled runs. The analyses, windows, activities and decisions matched. A separate per-asset comparison matched terminal motions, every cadence's coverage and first-issue record, and every tested sample's epoch, mode, scope, status and per-rule statuses. All 524 violated horizon outcomes remained visible. The complete physics report fingerprint changes because supported samples can now reference the new proof.
+
+## Indexing fixed sites during refined discovery
+
+Compact reference planning with `refined_screen: true` builds one Earth-fixed spatial index of the mission's zero-altitude sites. For each trajectory enclosure it queries the index for sites that could clear the horizon and merges consecutive candidate blocks per site. Each discovery worker receives only its spacecraft's bounds and candidate spans. Uncertified trajectories, unsupported models and unindexed sites fall back to ordinary discovery.
+
+The event search retains every original scan cell touching a candidate span, including cells on either side of an exact grid boundary. Disjoint runs share one evaluation budget and the original state source for tracking lookback. The report records `searched_scan_intervals` when cells were omitted. Scalar events, failure examples and sample counts describe the searched portion of the request window.
+
+Use `site_index: false` in the reference planner, or `--no-site-index` in the refined fleet benchmark, to compare against whole-pair screening. At 2,000 spacecraft and 25 sites with four discovery workers, whole-pair screening used 12,025,429 opportunity evaluations. Indexing partial windows reduced that to 10,002,090. All 350 opportunities and five scheduled activities matched, including their endpoints and window evidence.
+
+In three consecutive runs on the same host (index off, on, off), discovery took 54.1, 50.4 and 67.0 seconds. Total planning took 100.3, 100.5 and 114.3 seconds. Peak process RSS was 3.13, 2.82 and 2.96 GB. The decision, window/schedule and physics digests matched. The analysis digest includes the changed scan evidence and evaluation counts.

@@ -8,6 +8,12 @@ defmodule Orbital.Events.EventSearch do
   alias Orbital.{Foundation.Epoch, Events.EventSearch.Source, Events.EventSearch.Function}
   alias Orbital.Foundation.Arguments
 
+  @doc """
+  Searches the original cadence grid. Optional `:candidate_intervals` restricts
+  evaluation to whole grid cells touching the supplied sorted, disjoint closed
+  spans. The caller owns the proof that omitted cells are irrelevant. Results
+  and unknowns describe the searched cells; gaps never form root brackets.
+  """
   def run(%Source{} = source, functions, opts) do
     previous_context = Orbital.Events.EventSearch.Context.current()
 
@@ -22,6 +28,7 @@ defmodule Orbital.Events.EventSearch do
                length(record_ids) == length(Enum.uniq(record_ids)),
              do: raise(ArgumentError, "bounded unique observation function IDs required")
 
+      {intervals, opts} = Keyword.pop(opts, :candidate_intervals)
       {start, stop, controls} = controls!(source, functions, opts)
 
       unless Enum.all?(record_ids, fn id -> Enum.any?(functions, &(&1.id == id)) end),
@@ -38,6 +45,8 @@ defmodule Orbital.Events.EventSearch do
       unless length(times) == count + 1 and List.last(times) == stop,
         do: raise(ArgumentError, "event scan epochs cannot resolve the requested cadence")
 
+      runs = scan_runs(times, intervals)
+
       runtime = %{
         source: source,
         controls: controls,
@@ -48,7 +57,7 @@ defmodule Orbital.Events.EventSearch do
       }
 
       {reports, _runtime} =
-        Enum.map_reduce(functions, runtime, fn f, runtime -> search(f, times, runtime) end)
+        Enum.map_reduce(functions, runtime, fn f, runtime -> search_runs(f, runs, runtime) end)
 
       reports =
         Enum.zip(reports, functions) |> Enum.map(fn {report, f} -> audit(report, f, source) end)
@@ -61,12 +70,12 @@ defmodule Orbital.Events.EventSearch do
           "source" => Source.describe(source),
           "starts_at_s" => start,
           "ends_at_s" => stop,
-          "scan_epoch_count" => length(times),
+          "scan_epoch_count" => Enum.sum(Enum.map(runs, &length/1)),
           "maximum_observed_scan_gap_s" =>
-            times
-            |> Enum.chunk_every(2, 1, :discard)
+            runs
+            |> Enum.flat_map(&Enum.chunk_every(&1, 2, 1, :discard))
             |> Enum.map(fn [a, b] -> b - a end)
-            |> Enum.max(),
+            |> Enum.max(fn -> 0 end),
           "controls" =>
             Map.from_struct(controls) |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end),
           "status" =>
@@ -84,6 +93,19 @@ defmodule Orbital.Events.EventSearch do
             "a zero-event result is not proof of continuous event absence"
           ]
         }
+
+      report =
+        if runs == [times] do
+          report
+        else
+          Map.put(
+            report,
+            "searched_scan_intervals",
+            Enum.map(runs, fn run ->
+              %{"starts_at_s" => hd(run), "ends_at_s" => List.last(run)}
+            end)
+          )
+        end
 
       report =
         if record_ids == [],
@@ -104,6 +126,55 @@ defmodule Orbital.Events.EventSearch do
     after
       Orbital.Events.EventSearch.Context.restore(previous_context)
     end
+  end
+
+  # Keep entire original grid cells touching a candidate span. Each connected
+  # run gets independent brackets; all runs share the source, caches and budget.
+  defp scan_runs(times, nil), do: [times]
+
+  defp scan_runs(times, spans) when is_list(spans) do
+    Enum.reduce(spans, nil, fn
+      {a, b}, previous
+      when is_number(a) and is_number(b) and a <= b and
+             (is_nil(previous) or previous < a) ->
+        b
+
+      _, _ ->
+        raise ArgumentError, "candidate intervals must be ordered and disjoint"
+    end)
+
+    {groups, _} =
+      times
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.map_reduce(spans, fn [a, b], spans ->
+        remaining = Enum.drop_while(spans, fn {_, last} -> last < a end)
+        keep = match?([{first, _} | _] when first <= b, remaining)
+        {{keep, a, b}, remaining}
+      end)
+
+    for [{true, a, _} | _] = group <- Enum.chunk_by(groups, &elem(&1, 0)),
+        do: [a | Enum.map(group, &elem(&1, 2))]
+  end
+
+  defp scan_runs(_, _), do: raise(ArgumentError, "expected a list of candidate intervals")
+
+  defp search_runs(f, [], runtime), do: search(f, [], runtime)
+  defp search_runs(f, [times], runtime), do: search(f, times, runtime)
+
+  defp search_runs(f, runs, runtime) do
+    {[first | _] = reports, runtime} = Enum.map_reduce(runs, runtime, &search(f, &1, &2))
+    fields = ~w(events condition_windows uncovered_intervals)
+    fields = if runtime.controls.include_samples, do: ["scan_samples" | fields], else: fields
+
+    merged =
+      Enum.reduce(fields, first, fn key, acc ->
+        Map.put(acc, key, Enum.flat_map(reports, &Map.fetch!(&1, key)))
+      end)
+
+    status =
+      if Enum.any?(reports, &(&1["status"] == "unknown")), do: "unknown", else: first["status"]
+
+    {Map.put(merged, "status", status), runtime}
   end
 
   defmodule Controls do
