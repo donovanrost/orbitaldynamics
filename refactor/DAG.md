@@ -980,3 +980,15 @@ P5i measured that P5d's 8–12K estimate does not hold (DEC-P5i-*), because the 
 
 ## M5b: Re-verify · deps: P5h, P5j
 Full suites, the oracle, `--strict`, and an M5 addendum.
+
+## P5k: Feedback event tail helper · S · deps: M5b (DEC-ORCH-5)
+Factor the shared tail of the multi-kind pressure and feedback event builders in orbital_replanning_evidence
+(realized feedback, operational timeline, timeline diff, `*_feedback_events`) into a helper or engine. P5j
+proposed this. Prove equality with P5j's snapshot and fuzz scripts.
+
+## P5l: Validation facade builders below the top · M · deps: M5b (DEC-ORCH-5)
+Move the builders behind the `OrbitalDynamics.Validation` facade (model_acceptance_report,
+safety_case_summary, schema_migration_report, backend_acceptance_*) to their lowest owners, keeping the
+facade delegating. Then move the roughly 20 tests this frees (P5h).
+
+## M5c: Re-verify · deps: P5k, P5l
