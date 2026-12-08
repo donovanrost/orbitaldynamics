@@ -1,6 +1,8 @@
 defmodule Orbital.ReplanningEvidence.TimelineDiffDownlinkFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Artifact.Encoding
   alias Orbital.{CampaignEvidence.ScalarValues, ReplanningEvidence.TimelineDiffFields}
 
@@ -62,31 +64,17 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffDownlinkFeedbackEvents do
       "planned_downlink_mb" => planned_downlink_mb,
       "downlink_shortfall_mb" => shortfall,
       "downlink_demand_sources" => demand_sources(row),
-      "downlink_completion_sources" => completion_sources(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_downlink_completion"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "downlink_completion_sources" => completion_sources(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_downlink_completion"
+        ]
+      )
+    )
   end
 
   def required_mb(row) do

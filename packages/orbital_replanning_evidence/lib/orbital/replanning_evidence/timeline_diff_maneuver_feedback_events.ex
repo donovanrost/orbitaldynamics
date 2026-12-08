@@ -1,6 +1,8 @@
 defmodule Orbital.ReplanningEvidence.TimelineDiffManeuverFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Artifact.Encoding
 
   alias Orbital.{
@@ -65,32 +67,18 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffManeuverFeedbackEvents do
       "ends_at_s" => TimelineDiffFields.window_end_s(row),
       "maneuver_success_factor" => success_factor(row),
       "maneuver_result" => result(row),
-      "realized_status" => TimelineDiffFields.realized_status(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_maneuver"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => row["source_activity_id"] || row["replacement_activity_id"],
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => TimelineDiffFields.realized_status(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_maneuver"
+        ],
+        key: row["source_activity_id"] || row["replacement_activity_id"]
+      )
+    )
   end
 
   def uncertainty_event(row, source_path) do
@@ -111,39 +99,21 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffManeuverFeedbackEvents do
         "delta_v_3sigma_km_s" => entry["delta_v_3sigma_km_s"],
         "delta_v_3sigma_magnitude_km_s" => entry["delta_v_3sigma_magnitude_km_s"],
         "execution_uncertainty_source" => entry["execution_uncertainty_source"],
-        "source_activity_id" => row["source_activity_id"],
-        "replacement_activity_id" => row["replacement_activity_id"],
-        "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-        "timeline_id" => row["timeline_id"],
         "maneuver_id" =>
           row["maneuver_id"] ||
             get_in(row, ["replacement_activity_context", "maneuver_id"]) ||
-            get_in(row, ["source_activity_context", "maneuver_id"]),
-        "diff_status" => row["diff_status"],
-        "changed_fields" => row["changed_fields"],
-        "required_operator_action" => row["required_operator_action"],
-        "status_transition" => TimelineDiffFields.status_transition(row),
-        "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-        "transition_category" =>
-          TimelineDiffFields.transition_field(
-            row,
-            "transition_category"
-          ),
-        "transition_reason" => TimelineDiffFields.transition_reason(row),
-        "requires_operator_review" =>
-          TimelineDiffFields.transition_field(
-            row,
-            "requires_operator_review"
-          ),
-        "derivation_reasons" => [
-          "timeline_diff_changed_activity",
-          "timeline_diff_changed_maneuver_uncertainty"
-        ],
-        "feedback_source" => source_path,
-        "feedback_scope" => "timeline_diff",
-        "feedback_key" => row["source_activity_id"] || row["replacement_activity_id"],
-        "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+            get_in(row, ["source_activity_context", "maneuver_id"])
       }
+      |> Map.merge(TimelineDiffFields.changed_event_context(row))
+      |> Map.merge(
+        PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+          reasons: [
+            "timeline_diff_changed_activity",
+            "timeline_diff_changed_maneuver_uncertainty"
+          ],
+          key: row["source_activity_id"] || row["replacement_activity_id"]
+        )
+      )
       |> Encoding.compact_map()
     end
   end

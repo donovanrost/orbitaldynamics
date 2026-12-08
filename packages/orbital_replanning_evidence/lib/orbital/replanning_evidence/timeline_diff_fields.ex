@@ -193,6 +193,39 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffFields do
     |> stable_ids()
   end
 
+  @doc """
+  The row fields every event of a changed timeline-diff activity carries: its source and
+  replacement activity ids, timeline, diff status, changed fields, operator action and the
+  status transition.
+  """
+  def changed_event_context(row) do
+    %{
+      "source_activity_id" => row["source_activity_id"],
+      "replacement_activity_id" => row["replacement_activity_id"],
+      "source_activity_ids" => changed_source_activity_ids(row),
+      "timeline_id" => row["timeline_id"],
+      "diff_status" => row["diff_status"],
+      "changed_fields" => row["changed_fields"],
+      "required_operator_action" => row["required_operator_action"],
+      "status_transition" => status_transition(row),
+      "transition_type" => transition_field(row, "transition_type"),
+      "transition_category" => transition_field(row, "transition_category"),
+      "transition_reason" => transition_reason(row),
+      "requires_operator_review" => transition_field(row, "requires_operator_review")
+    }
+  end
+
+  @doc "The row fields every event of a removed timeline-diff activity carries."
+  def removed_event_context(row) do
+    %{
+      "source_activity_id" => row["source_activity_id"],
+      "source_activity_ids" => source_activity_ids(row),
+      "timeline_id" => row["timeline_id"],
+      "diff_status" => row["diff_status"],
+      "required_operator_action" => row["required_operator_action"]
+    }
+  end
+
   def trust_boundary(row) do
     Map.get(row, "trust_boundary") ||
       get_in(row, ["provenance", "trust_boundary"]) ||
