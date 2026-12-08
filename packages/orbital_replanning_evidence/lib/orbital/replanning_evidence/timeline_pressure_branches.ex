@@ -4,6 +4,7 @@ defmodule Orbital.ReplanningEvidence.TimelinePressureBranches do
   alias Orbital.CampaignEvidence.RowFields
 
   alias Orbital.Lineage.Branch
+  alias Orbital.ReplanningEvidence.PressureSupport
 
   alias Orbital.Artifact.Encoding
 
@@ -175,13 +176,14 @@ defmodule Orbital.ReplanningEvidence.TimelinePressureBranches do
         "timeline_integrity_issue_types" => row["timeline_integrity_issue_types"],
         "timeline_integrity_issue_count" => row["timeline_integrity_issue_count"],
         "required_operator_action" =>
-          row["required_operator_action"] || "review_timeline_integrity",
-        "feedback_source" => source_path,
-        "feedback_scope" => "timeline_integrity",
-        "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => operator_review_trust_boundary(row),
-        "derivation_reasons" => ["timeline_integrity_report_pressure"]
+          row["required_operator_action"] || "review_timeline_integrity"
       }
+      |> Map.merge(
+        PressureSupport.review_feedback_tail(row, source_path, "timeline_integrity",
+          reasons: ["timeline_integrity_report_pressure"],
+          key: activity_id || timeline_id
+        )
+      )
       |> Map.merge(OperationalTimelinePressureEvents.activity_integrity_context(row))
       |> Encoding.compact_map()
     end
@@ -204,13 +206,14 @@ defmodule Orbital.ReplanningEvidence.TimelinePressureBranches do
         "dependency_impact_status" => row["dependency_impact_status"],
         "operator_action_reason" => row["operator_action_reason"],
         "required_operator_action" =>
-          row["required_operator_action"] || "review_timeline_integrity",
-        "feedback_source" => source_path,
-        "feedback_scope" => "timeline_dependency_impact",
-        "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => operator_review_trust_boundary(row),
-        "derivation_reasons" => ["timeline_dependency_impact_summary_pressure"]
+          row["required_operator_action"] || "review_timeline_integrity"
       }
+      |> Map.merge(
+        PressureSupport.review_feedback_tail(row, source_path, "timeline_dependency_impact",
+          reasons: ["timeline_dependency_impact_summary_pressure"],
+          key: activity_id || timeline_id
+        )
+      )
       |> Map.merge(issue_context)
       |> Encoding.compact_map()
     end
@@ -263,11 +266,6 @@ defmodule Orbital.ReplanningEvidence.TimelinePressureBranches do
         "invalid_activity_input" => state["invalid_activity_input"],
         "invalid_activity_input_count" => state["invalid_activity_input_count"],
         "invalid_activity_input_reasons" => state["invalid_activity_input_reasons"],
-        "feedback_source" => source_path,
-        "feedback_scope" => "timeline_activity_lifecycle_state",
-        "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => operator_review_trust_boundary(state),
-        "derivation_reasons" => ["timeline_activity_lifecycle_state_pressure"],
         "assumptions" => %{
           "activity_lifecycle_application" => "not_performed_by_strategy_branch",
           "timeline_mutation" => "not_performed_by_strategy_branch",
@@ -276,6 +274,15 @@ defmodule Orbital.ReplanningEvidence.TimelinePressureBranches do
           "command_execution" => "not_performed_by_strategy_branch"
         }
       }
+      |> Map.merge(
+        PressureSupport.review_feedback_tail(
+          state,
+          source_path,
+          "timeline_activity_lifecycle_state",
+          reasons: ["timeline_activity_lifecycle_state_pressure"],
+          key: activity_id || timeline_id
+        )
+      )
       |> Map.merge(context)
       |> Encoding.compact_map()
     end
@@ -331,11 +338,6 @@ defmodule Orbital.ReplanningEvidence.TimelinePressureBranches do
         "source_artifact_id" => source_artifact_id,
         "source_artifact_type" => summary["source_artifact_type"],
         "publication_authority" => summary["publication_authority"],
-        "feedback_source" => source_path,
-        "feedback_scope" => "timeline_publication",
-        "feedback_key" => publication_id || source_artifact_id,
-        "trust_boundary" => operator_review_trust_boundary(summary),
-        "derivation_reasons" => ["timeline_publication_summary_pressure"],
         "assumptions" => %{
           "publication_execution" => "not_performed_by_strategy_branch",
           "notification_delivery" => "not_performed_by_strategy_branch",
@@ -343,6 +345,12 @@ defmodule Orbital.ReplanningEvidence.TimelinePressureBranches do
           "import_approval" => "not_granted_by_strategy_branch"
         }
       }
+      |> Map.merge(
+        PressureSupport.review_feedback_tail(summary, source_path, "timeline_publication",
+          reasons: ["timeline_publication_summary_pressure"],
+          key: publication_id || source_artifact_id
+        )
+      )
       |> Map.merge(context)
       |> Encoding.compact_map()
     end

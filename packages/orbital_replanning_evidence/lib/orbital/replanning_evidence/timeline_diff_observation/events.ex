@@ -3,6 +3,8 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Events do
   Observation lighting, pointing, priority, quality and outcome pressure events for timeline-diff rows.
   """
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Artifact.Encoding
 
   alias Orbital.ReplanningEvidence.FeedbackNumericValues
@@ -35,29 +37,15 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Events do
       "source_starts_at_s" => TimelineDiffFields.window_start_s(row),
       "source_ends_at_s" => TimelineDiffFields.window_end_s(row),
       "observation_success_factor" =>
-        TimelineDiffObservationFields.observation_lighting_factor(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => TimelineDiffObservationFields.observation_lighting_reasons(row),
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => TimelineDiffObservationFeedbackEvents.target_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+        TimelineDiffObservationFields.observation_lighting_factor(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: TimelineDiffObservationFields.observation_lighting_reasons(row),
+        key: TimelineDiffObservationFeedbackEvents.target_id(row)
+      )
+    )
     |> Map.put(
       "lighting_condition_match_status",
       TimelineDiffObservationFields.lighting_condition_match_status(row)
@@ -111,29 +99,15 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Events do
       "source_starts_at_s" => TimelineDiffFields.window_start_s(row),
       "source_ends_at_s" => TimelineDiffFields.window_end_s(row),
       "observation_success_factor" =>
-        TimelineDiffObservationFields.pointing_assessment_factor(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => TimelineDiffObservationFields.reasons(row),
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => TimelineDiffObservationFields.feedback_target_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+        TimelineDiffObservationFields.pointing_assessment_factor(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: TimelineDiffObservationFields.reasons(row),
+        key: TimelineDiffObservationFields.feedback_target_id(row)
+      )
+    )
     |> Map.put(
       "pointing_target_match_status",
       TimelineDiffObservationFields.match_status(
@@ -260,32 +234,18 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Events do
       "target_priority_objective_type" =>
         TimelineDiffObservationFields.target_priority_objective_type(row),
       "starts_at_s" => TimelineDiffFields.window_start_s(row),
-      "ends_at_s" => TimelineDiffFields.window_end_s(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_target_priority"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => target_id,
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "ends_at_s" => TimelineDiffFields.window_end_s(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_target_priority"
+        ],
+        key: target_id
+      )
+    )
     |> Encoding.compact_map()
   end
 
@@ -336,32 +296,15 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Events do
       "source_starts_at_s" => TimelineDiffFields.window_start_s(row),
       "source_ends_at_s" => TimelineDiffFields.window_end_s(row),
       "observation_success_factor" => factor,
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_observation_quality"
-      ],
-      "quality_factor_source" => factor_source,
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => TimelineDiffObservationFeedbackEvents.target_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "quality_factor_source" => factor_source
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: ["timeline_diff_changed_activity", "timeline_diff_changed_observation_quality"],
+        key: TimelineDiffObservationFeedbackEvents.target_id(row)
+      )
+    )
     |> Map.put("image_quality_score", score)
     |> Map.put("image_quality_status", status)
     |> Map.put(
@@ -391,32 +334,18 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Events do
       "planned_observations" => 0,
       "observation_success_factor" => timeline_diff_changed_observation_success_factor(row),
       "observation_result" => timeline_diff_changed_observation_result(row),
-      "realized_status" => TimelineDiffFields.realized_status(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_observation"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => TimelineDiffObservationFeedbackEvents.target_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => TimelineDiffFields.realized_status(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_observation"
+        ],
+        key: TimelineDiffObservationFeedbackEvents.target_id(row)
+      )
+    )
   end
 
   defp timeline_diff_changed_observation_success_factor(row) do

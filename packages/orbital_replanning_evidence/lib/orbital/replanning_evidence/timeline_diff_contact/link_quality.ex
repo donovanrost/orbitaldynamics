@@ -3,6 +3,8 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffContact.LinkQuality do
   Link-quality fields, assessment and pressure events for timeline-diff rows.
   """
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.ScalarValues
@@ -471,29 +473,15 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffContact.LinkQuality do
       "planned_data_rate_mbps" => planned_data_rate_mbps(row),
       "realized_data_rate_mbps" => realized_data_rate_mbps(row),
       "data_rate_delta_mbps" => data_rate_delta_mbps(row),
-      "data_rate_match_status" => data_rate_match_status(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => link_quality_reasons(row),
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => TimelineDiffFields.ground_station_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "data_rate_match_status" => data_rate_match_status(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: link_quality_reasons(row),
+        key: TimelineDiffFields.ground_station_id(row)
+      )
+    )
     |> Encoding.compact_map()
   end
 end

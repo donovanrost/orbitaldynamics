@@ -3,6 +3,8 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Identity do
   Observation target and product identity fields, payloads and pressure events for timeline-diff rows.
   """
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.ScalarValues
@@ -213,33 +215,19 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Identity do
       "realized_target_id" => realized_observation_target_id(row),
       "observation_result" =>
         TimelineDiffObservationEvents.timeline_diff_changed_observation_result(row),
-      "realized_status" => TimelineDiffFields.realized_status(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_observation_target_identity",
-        "target_mismatch"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => planned_target_id,
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => TimelineDiffFields.realized_status(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_observation_target_identity",
+          "target_mismatch"
+        ],
+        key: planned_target_id
+      )
+    )
     |> Encoding.compact_map()
   end
 
@@ -262,29 +250,15 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffObservation.Identity do
       "observation_success_factor" => 0.0,
       "observation_result" =>
         TimelineDiffObservationEvents.timeline_diff_changed_observation_result(row),
-      "realized_status" => TimelineDiffFields.realized_status(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => observation_product_identity_reasons(row),
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => planned_target_id,
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => TimelineDiffFields.realized_status(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: observation_product_identity_reasons(row),
+        key: planned_target_id
+      )
+    )
     |> Map.merge(payload(row))
     |> Encoding.compact_map()
   end

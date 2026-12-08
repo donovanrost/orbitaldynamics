@@ -1,8 +1,7 @@
 defmodule Orbital.ReplanningEvidence.DownlinkDemandFeedbackEvents do
   @moduledoc false
 
-  import Orbital.ReplanningEvidence.PressureSupport,
-    only: [feedback_event_trust_boundary: 3]
+  import Orbital.ReplanningEvidence.PressureSupport, only: [operational_feedback_event: 4]
 
   alias Orbital.Artifact.Encoding
 
@@ -87,27 +86,25 @@ defmodule Orbital.ReplanningEvidence.DownlinkDemandFeedbackEvents do
   defp event(
          station_id,
          required_downlink_mb,
-         source_scope,
+         scope,
          demand_sources,
          horizon_end_s,
          trust_boundary
        ) do
-    %{
-      "type" => "downlink_demand_feedback",
-      "required_downlink_mb" => required_downlink_mb |> max(0.0),
-      "feedback_source" => "operational_feedback.downlink_demand_mb",
-      "feedback_scope" => source_scope,
-      "downlink_demand_sources" => source_list(demand_sources),
-      "starts_at_s" => 0.0,
-      "ends_at_s" => horizon_end_s,
-      "ground_station_id" => station_id,
-      "trust_boundary" =>
-        feedback_event_trust_boundary(
-          trust_boundary,
-          "downlink_demand_mb",
-          station_id || "default"
-        )
-    }
-    |> Encoding.compact_map()
+    operational_feedback_event(
+      "downlink_demand_feedback",
+      "downlink_demand_mb",
+      %{
+        "required_downlink_mb" => required_downlink_mb |> max(0.0),
+        "downlink_demand_sources" => source_list(demand_sources),
+        "ground_station_id" => station_id
+      },
+      %{
+        scope: scope,
+        key: station_id,
+        horizon_end_s: horizon_end_s,
+        trust_boundary: trust_boundary
+      }
+    )
   end
 end

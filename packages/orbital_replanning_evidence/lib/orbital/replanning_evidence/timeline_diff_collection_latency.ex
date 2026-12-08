@@ -3,6 +3,8 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffCollectionLatency do
   Collection-latency fields and pressure events for timeline-diff rows.
   """
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.ScalarValues
@@ -403,16 +405,17 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffCollectionLatency do
         TimelineDiffFields.transition_field(
           row,
           "requires_operator_review"
-        ),
-      "derivation_reasons" => reasons(row),
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" =>
-        source_activity_id(row) ||
-          ScoreTermIdentifiers.collection_id(evidence) ||
-          TimelineDiffObservationFeedbackEvents.target_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+        )
     }
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: reasons(row),
+        key:
+          source_activity_id(row) ||
+            ScoreTermIdentifiers.collection_id(evidence) ||
+            TimelineDiffObservationFeedbackEvents.target_id(row)
+      )
+    )
     |> Encoding.compact_map()
   end
 end

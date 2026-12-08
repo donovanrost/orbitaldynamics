@@ -1,10 +1,7 @@
 defmodule Orbital.ReplanningEvidence.ManeuverExecutionUncertaintyFeedbackEvents do
   @moduledoc false
 
-  import Orbital.ReplanningEvidence.PressureSupport,
-    only: [feedback_event_trust_boundary: 3]
-
-  alias Orbital.Artifact.Encoding
+  import Orbital.ReplanningEvidence.PressureSupport, only: [operational_feedback_event: 4]
 
   alias Orbital.ReplanningEvidence.OperationalFeedbackPlanningContext
 
@@ -81,32 +78,30 @@ defmodule Orbital.ReplanningEvidence.ManeuverExecutionUncertaintyFeedbackEvents 
          horizon_end_s,
          trust_boundary
        ) do
-    %{
-      "type" => "maneuver_execution_uncertainty_feedback",
-      "activity_id" => Map.get(activity, "id") || Map.get(activity, "activity_id"),
-      "scenario_id" => Map.get(activity, "scenario_id"),
-      "execution_uncertainty_status" => uncertainty["execution_uncertainty_status"],
-      "execution_uncertainty" => uncertainty["execution_uncertainty"],
-      "timing_3sigma_s" => uncertainty["timing_3sigma_s"],
-      "timing_3sigma_threshold_s" => policy["maneuver_execution_timing_3sigma_threshold_s"],
-      "delta_v_3sigma_km_s" => uncertainty["delta_v_3sigma_km_s"],
-      "delta_v_3sigma_magnitude_km_s" => uncertainty["delta_v_3sigma_magnitude_km_s"],
-      "delta_v_3sigma_magnitude_threshold_km_s" =>
-        policy["maneuver_execution_delta_v_3sigma_threshold_km_s"],
-      "execution_uncertainty_source" => uncertainty["execution_uncertainty_source"],
-      "feedback_source" => "operational_feedback.maneuver_execution_uncertainty",
-      "feedback_scope" => source_scope,
-      "feedback_key" => feedback_key,
-      "starts_at_s" => 0.0,
-      "ends_at_s" => horizon_end_s,
-      "trust_boundary" =>
-        feedback_event_trust_boundary(
-          trust_boundary,
-          "maneuver_execution_uncertainty",
-          feedback_key || "default"
-        )
-    }
-    |> Encoding.compact_map()
+    operational_feedback_event(
+      "maneuver_execution_uncertainty_feedback",
+      "maneuver_execution_uncertainty",
+      %{
+        "activity_id" => Map.get(activity, "id") || Map.get(activity, "activity_id"),
+        "scenario_id" => Map.get(activity, "scenario_id"),
+        "execution_uncertainty_status" => uncertainty["execution_uncertainty_status"],
+        "execution_uncertainty" => uncertainty["execution_uncertainty"],
+        "timing_3sigma_s" => uncertainty["timing_3sigma_s"],
+        "timing_3sigma_threshold_s" => policy["maneuver_execution_timing_3sigma_threshold_s"],
+        "delta_v_3sigma_km_s" => uncertainty["delta_v_3sigma_km_s"],
+        "delta_v_3sigma_magnitude_km_s" => uncertainty["delta_v_3sigma_magnitude_km_s"],
+        "delta_v_3sigma_magnitude_threshold_km_s" =>
+          policy["maneuver_execution_delta_v_3sigma_threshold_km_s"],
+        "execution_uncertainty_source" => uncertainty["execution_uncertainty_source"],
+        "feedback_key" => feedback_key
+      },
+      %{
+        scope: source_scope,
+        key: feedback_key,
+        horizon_end_s: horizon_end_s,
+        trust_boundary: trust_boundary
+      }
+    )
   end
 
   defp maneuver_feedback_keys(activity) do

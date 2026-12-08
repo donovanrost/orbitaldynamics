@@ -4,10 +4,11 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffPressureEvents do
   """
 
   alias Orbital.Lineage.Branch
+  alias Orbital.ReplanningEvidence.PressureSupport
 
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{CampaignEvidence.ScalarValues, ReplanningEvidence.TimelineDiffFields}
+  alias Orbital.{CampaignEvidence.ScalarValues}
 
   alias Orbital.ReplanningEvidence.TimelineDiffCollectionLatency, as: Latency
   alias Orbital.ReplanningEvidence.TimelineDiffCommandFeedbackEvents, as: Command
@@ -145,13 +146,17 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffPressureEvents do
           "application_status" => row["application_status"],
           "transition_decision" => row["transition_decision"],
           "required_operator_action" => row["required_operator_action"],
-          "operator_action_reason" => row["operator_action_reason"],
-          "feedback_source" => source_path,
-          "feedback_scope" => "timeline_transition_application",
-          "feedback_key" => activity_id || row["timeline_id"],
-          "trust_boundary" => TimelineDiffFields.trust_boundary(row),
-          "derivation_reasons" => ["timeline_transition_application_pressure"]
+          "operator_action_reason" => row["operator_action_reason"]
         }
+        |> Map.merge(
+          PressureSupport.review_feedback_tail(
+            row,
+            source_path,
+            "timeline_transition_application",
+            reasons: ["timeline_transition_application_pressure"],
+            key: activity_id || row["timeline_id"]
+          )
+        )
       ]
     else
       []

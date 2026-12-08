@@ -4,13 +4,16 @@ defmodule Orbital.ReplanningEvidence.PressureSupport do
   branch every `*PressureEvents` module wraps its event in, the sources-to-branches loop, and the
   row helpers (`put_if_present/3`, `put_operator_review_row_fallback/4`,
   `operator_review_trust_boundary/1`, `feedback_event_trust_boundary/3`, `low_feedback_factor?/2`)
-  that the builders used to repeat.
+  that the builders used to repeat, and the shared tails of the feedback events:
+  `operational_feedback_event/4` (events derived from operational-feedback overrides) and
+  `review_feedback_tail/4` (events derived from review rows).
 
   A family's builder module keeps what is its own (which rows press, the event fields, the branch
   identity) and calls this module for the rest. Conversion is per module and whole: a module either
   declares its branch with `event_branch/4` or keeps its own bespoke branch builder.
   """
 
+  alias Orbital.Artifact.Encoding
   alias Orbital.CampaignEvidence.Feedback.TrustBoundaries
   alias Orbital.ReplanningEvidence.ObservationQualityValues
 
@@ -135,5 +138,51 @@ defmodule Orbital.ReplanningEvidence.PressureSupport do
       ObservationQualityValues.cloud_cover_fraction(source)
     )
     |> put_if_present("blur_score", ObservationQualityValues.blur_score(source))
+  end
+
+  @doc """
+  An event derived from the operational-feedback override `field` (for example
+  `"station_throughput_factor"`): `fields` plus the event `type`, the `operational_feedback.<field>`
+  source, the zero-to-horizon window and the trust boundary the feedback provenance assigns to
+  `field` and `ctx.key` (`"default"` when the key is `nil`), with `nil` values dropped.
+
+  `ctx` carries `:scope` (the `"feedback_scope"`), `:key`, `:horizon_end_s` and `:trust_boundary`.
+  """
+  @spec operational_feedback_event(String.t(), String.t(), map(), map()) :: map()
+  def operational_feedback_event(type, field, fields, ctx) do
+    Map.merge(fields, %{
+      "type" => type,
+      "feedback_source" => "operational_feedback." <> field,
+      "feedback_scope" => ctx.scope,
+      "starts_at_s" => 0.0,
+      "ends_at_s" => ctx.horizon_end_s,
+      "trust_boundary" =>
+        feedback_event_trust_boundary(ctx.trust_boundary, field, ctx.key || "default")
+    })
+    |> Encoding.compact_map()
+  end
+
+  @doc """
+  The tail fields of an event derived from the review `row`: `"feedback_source"` (`source_path`),
+  `"feedback_scope"` (`scope`) and the row's operator-review trust boundary, plus
+  `"derivation_reasons"` and `"feedback_key"` when `opts` give `:reasons` and `:key` (a key that is
+  given but `nil` stays in the map, so callers compact when the event is compacted).
+  """
+  @spec review_feedback_tail(map(), String.t() | nil, String.t(), keyword()) :: map()
+  def review_feedback_tail(row, source_path, scope, opts \\ []) do
+    %{
+      "feedback_source" => source_path,
+      "feedback_scope" => scope,
+      "trust_boundary" => operator_review_trust_boundary(row)
+    }
+    |> put_opt(opts, :reasons, "derivation_reasons")
+    |> put_opt(opts, :key, "feedback_key")
+  end
+
+  defp put_opt(map, opts, opt, field) do
+    case Keyword.fetch(opts, opt) do
+      {:ok, value} -> Map.put(map, field, value)
+      :error -> map
+    end
   end
 end

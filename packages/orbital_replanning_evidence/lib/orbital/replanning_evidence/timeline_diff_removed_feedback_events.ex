@@ -1,6 +1,8 @@
 defmodule Orbital.ReplanningEvidence.TimelineDiffRemovedFeedbackEvents do
   @moduledoc false
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.{
     CampaignEvidence.ProviderResultValues,
     CampaignEvidence.ScalarValues,
@@ -103,20 +105,17 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffRemovedFeedbackEvents do
         row["scenario_id"] || get_in(row, ["source_activity_context", "scenario_id"]),
       "required_observations" => 1,
       "planned_observations" => 0,
-      "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "required_operator_action" => row["required_operator_action"],
-      "derivation_reason" => "timeline_diff_removed_observation",
-      "derivation_reasons" => [
-        "timeline_diff_removed_activity",
-        "timeline_diff_removed_observation"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "derivation_reason" => "timeline_diff_removed_observation"
     }
+    |> Map.merge(TimelineDiffFields.removed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_removed_activity",
+          "timeline_diff_removed_observation"
+        ]
+      )
+    )
   end
 
   defp downlink_event(row, source_path) do
@@ -130,20 +129,17 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffRemovedFeedbackEvents do
       "required_contacts" => required_contacts(row),
       "planned_contacts" => planned_contacts(row),
       "required_downlink_mb" => downlink_mb(row),
-      "planned_downlink_mb" => 0.0,
-      "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "required_operator_action" => row["required_operator_action"],
-      "derivation_reasons" => [
-        "timeline_diff_removed_activity",
-        "timeline_diff_removed_downlink"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "planned_downlink_mb" => 0.0
     }
+    |> Map.merge(TimelineDiffFields.removed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_removed_activity",
+          "timeline_diff_removed_downlink"
+        ]
+      )
+    )
   end
 
   defp contact_event(row, source_path) do
@@ -156,21 +152,18 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffRemovedFeedbackEvents do
       "ends_at_s" => window_end_s(row),
       "contact_success_factor" => 0.0,
       "contact_result" => contact_result(row),
-      "realized_status" => "missed",
-      "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "required_operator_action" => row["required_operator_action"],
-      "derivation_reasons" => [
-        "timeline_diff_removed_activity",
-        "timeline_diff_removed_contact"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => ground_station_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => "missed"
     }
+    |> Map.merge(TimelineDiffFields.removed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_removed_activity",
+          "timeline_diff_removed_contact"
+        ],
+        key: ground_station_id(row)
+      )
+    )
   end
 
   defp command_event(row, source_path) do
@@ -183,21 +176,18 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffRemovedFeedbackEvents do
       "ends_at_s" => window_end_s(row),
       "command_success_factor" => 0.0,
       "command_result" => command_result(row),
-      "realized_status" => "missed",
-      "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "required_operator_action" => row["required_operator_action"],
-      "derivation_reasons" => [
-        "timeline_diff_removed_activity",
-        "timeline_diff_removed_command"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => row["source_activity_id"],
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => "missed"
     }
+    |> Map.merge(TimelineDiffFields.removed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_removed_activity",
+          "timeline_diff_removed_command"
+        ],
+        key: row["source_activity_id"]
+      )
+    )
   end
 
   defp maneuver_event(row, source_path) do
@@ -210,21 +200,18 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffRemovedFeedbackEvents do
       "ends_at_s" => window_end_s(row),
       "maneuver_success_factor" => 0.0,
       "maneuver_result" => maneuver_result(row),
-      "realized_status" => "missed",
-      "source_activity_id" => row["source_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "required_operator_action" => row["required_operator_action"],
-      "derivation_reasons" => [
-        "timeline_diff_removed_activity",
-        "timeline_diff_removed_maneuver"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => row["source_activity_id"],
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => "missed"
     }
+    |> Map.merge(TimelineDiffFields.removed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_removed_activity",
+          "timeline_diff_removed_maneuver"
+        ],
+        key: row["source_activity_id"]
+      )
+    )
   end
 
   defp contact_result(row) do

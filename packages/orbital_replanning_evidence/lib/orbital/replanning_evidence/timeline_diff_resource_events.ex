@@ -3,6 +3,8 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffResourceEvents do
   Resource margin, availability, identity and station-throughput pressure events for timeline-diff rows.
   """
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.CampaignEvidence.RowFields
 
   alias Orbital.Artifact.Encoding
@@ -243,33 +245,19 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffResourceEvents do
       "thermal_source" => evidence["thermal_source"],
       "thermal_confidence" => evidence["thermal_confidence"],
       "starts_at_s" => TimelineDiffFields.window_start_s(row),
-      "ends_at_s" => TimelineDiffFields.window_end_s(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_resource_margin",
-        "#{field}_timeline_diff_low"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => spacecraft_id,
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "ends_at_s" => TimelineDiffFields.window_end_s(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_resource_margin",
+          "#{field}_timeline_diff_low"
+        ],
+        key: spacecraft_id
+      )
+    )
     |> Encoding.compact_map()
   end
 
@@ -311,36 +299,22 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffResourceEvents do
       "available" => false,
       "starts_at_s" => TimelineDiffFields.window_start_s(row),
       "ends_at_s" => TimelineDiffFields.window_end_s(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
       "degraded" => evidence["degraded"],
       "mode" => evidence["mode"],
       "incompatible_activity_types" =>
-        evidence["incompatible_activity_types"] || evidence["suppressed_activity_types"],
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_resource_availability",
-        "#{field}_timeline_diff_false"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => spacecraft_id,
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+        evidence["incompatible_activity_types"] || evidence["suppressed_activity_types"]
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_resource_availability",
+          "#{field}_timeline_diff_false"
+        ],
+        key: spacecraft_id
+      )
+    )
     |> Encoding.compact_map()
   end
 
@@ -451,34 +425,20 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffResourceEvents do
       "resource_match_status" => "mismatch",
       "resource_identity_mismatch_fields" => ["resource"],
       "starts_at_s" => TimelineDiffFields.window_start_s(row),
-      "ends_at_s" => TimelineDiffFields.window_end_s(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_resource_identity",
-        "resource_mismatch",
-        "#{field}_timeline_diff_resource_mismatch"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => spacecraft_id,
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "ends_at_s" => TimelineDiffFields.window_end_s(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_resource_identity",
+          "resource_mismatch",
+          "#{field}_timeline_diff_resource_mismatch"
+        ],
+        key: spacecraft_id
+      )
+    )
     |> Encoding.compact_map()
   end
 
@@ -783,32 +743,18 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffResourceEvents do
       "station_throughput_factor" => factor,
       "actual_throughput_mb" => actual_mb(row),
       "estimated_throughput_mb" => expected_mb(row),
-      "expected_throughput_mb" => expected_mb(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_station_throughput"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => TimelineDiffFields.ground_station_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "expected_throughput_mb" => expected_mb(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_station_throughput"
+        ],
+        key: TimelineDiffFields.ground_station_id(row)
+      )
+    )
     |> Encoding.compact_map()
   end
 end
