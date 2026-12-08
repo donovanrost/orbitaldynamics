@@ -48,7 +48,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
       service_unavailable_asset_ids: ["demo-6"]
     ]
 
-    full = Reference.run!(mission, study, opts)
+    full = Reference.run!(mission, study, Keyword.put(opts, :batch_scan, false))
     parent = self()
 
     sink = fn batch ->

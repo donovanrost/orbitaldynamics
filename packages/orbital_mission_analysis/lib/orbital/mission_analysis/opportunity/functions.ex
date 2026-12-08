@@ -66,38 +66,63 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
   end
 
   @doc false
-  def evaluator(model, session, source, lookback, ids) do
-    Function.new!(
-      "mission-evaluation",
-      fn state ->
-        t = state.epoch.seconds_since_j2000 - lookback
+  def evaluator(model, session, source, lookback, ids, batch? \\ false) do
+    evaluation =
+      Function.new!(
+        "mission-evaluation",
+        fn state ->
+          with {:ok, prior} <- prior(source, state, lookback),
+               {:ok, %Evaluation{} = result} <- model.evaluate(state, prior, session) do
+            observation(result, ids)
+          end
+        end,
+        units: "1",
+        value_tolerance: 0
+      )
 
-        with {:ok, prior} <-
-               if(t < source.start.seconds_since_j2000,
-                 do: {:ok, nil},
-                 else: Source.at(source, t)
-               ),
-             {:ok, %Evaluation{} = result} <- model.evaluate(state, prior, session) do
-          result = Evaluation.new!(result.checks, result.metrics)
+    if batch? and function_exported?(model, :evaluate_batch, 2) do
+      batch = fn states ->
+        pairs = Enum.map(states, fn state -> {state, prior(source, state, lookback)} end)
 
-          unless Enum.sort(Enum.map(result.checks, & &1["id"])) == Enum.sort(ids),
-            do:
-              raise(
-                ArgumentError,
-                "opportunity declarations must cover every model check exactly"
-              )
+        if Enum.all?(pairs, fn {_, result} -> match?({:ok, _}, result) end) do
+          pairs = Enum.map(pairs, fn {state, {:ok, prior}} -> {state, prior} end)
 
-          {:ok, 1, nil,
-           %{
-             "checks" => result.checks,
-             "metrics" => result.metrics,
-             "feasible" => Evaluation.feasible?(result)
-           }}
+          case model.evaluate_batch(pairs, session) do
+            {:ok, results} -> {:ok, Enum.map(results, &observation(&1, ids))}
+            {:error, _} -> :scalar
+          end
+        else
+          :scalar
         end
-      end,
-      units: "1",
-      value_tolerance: 0
-    )
+      end
+
+      %{evaluation | scan_batch: batch}
+    else
+      evaluation
+    end
+  end
+
+  defp prior(source, state, lookback) do
+    t = state.epoch.seconds_since_j2000 - lookback
+    if t < source.start.seconds_since_j2000, do: {:ok, nil}, else: Source.at(source, t)
+  end
+
+  defp observation(result, ids) do
+    result = Evaluation.new!(result.checks, result.metrics)
+
+    unless Enum.sort(Enum.map(result.checks, & &1["id"])) == Enum.sort(ids),
+      do:
+        raise(
+          ArgumentError,
+          "opportunity declarations must cover every model check exactly"
+        )
+
+    {:ok, 1, nil,
+     %{
+       "checks" => result.checks,
+       "metrics" => result.metrics,
+       "feasible" => Evaluation.feasible?(result)
+     }}
   end
 
   defp margin(%{"margin" => :null}, _), do: {:unknown, :constraint_margin_unavailable}

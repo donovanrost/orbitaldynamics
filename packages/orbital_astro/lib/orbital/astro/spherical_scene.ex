@@ -75,64 +75,93 @@ defmodule Orbital.Astro.SphericalScene do
   end
 
   def at(%__MODULE__{} = scene, %StateVector{} = state, %SurfaceSite{} = target) do
-    cond do
-      not Frame.compatible?(state.frame, scene.frame) ->
-        {:error, :scene_frame_mismatch}
-
-      state.epoch.scale != scene.time_scale ->
-        {:error, :scene_time_scale_mismatch}
-
-      Vector3.norm(state.position_km) <= scene.body.equatorial_radius_km ->
-        {:error, :spacecraft_inside_reference_body}
-
-      true ->
-        with {:ok, environment} <-
-               scene.environment_provider.at(state.epoch, scene.environment_config) do
-          unless Frame.compatible?(environment.frame, scene.frame) and
-                   environment.epoch == state.epoch,
-                 do:
-                   raise(ArgumentError, "environment frame/epoch does not match requested scene")
-
-          sun = Arguments.unit!(environment.sun_direction, "environment sun direction")
-
-          rotation =
-            Arguments.number!(
-              environment.rotation_angle_rad,
-              "environment rotation angle",
-              -1.0e15,
-              1.0e15
-            )
-
-          phi = radians(target.latitude_deg)
-          lambda = radians(target.longitude_deg) + rotation
-
-          up =
-            {:math.cos(phi) * :math.cos(lambda), :math.cos(phi) * :math.sin(lambda),
-             :math.sin(phi)}
-
-          ground = Vector3.scale(up, scene.body.equatorial_radius_km + target.altitude_km)
-          to_spacecraft = Vector3.subtract(state.position_km, ground)
-          range = Vector3.norm(to_spacecraft)
-          if range <= 0, do: raise(ArgumentError, "zero target slant range")
-          elevation = degrees(:math.asin(clamp(Vector3.dot(to_spacecraft, up) / range)))
-          direction = Vector3.scale(to_spacecraft, -1.0 / range)
-          nadir = Arguments.unit!(Vector3.scale(state.position_km, -1), "nadir")
-          axial = Vector3.dot(state.position_km, sun)
-          perpendicular = Vector3.subtract(state.position_km, Vector3.scale(sun, axial))
-
-          {:ok,
-           %{
-             elevation_deg: elevation,
-             slant_range_km: range,
-             target_direction: direction,
-             target_sun_elevation_deg: degrees(:math.asin(clamp(Vector3.dot(up, sun)))),
-             spacecraft_sunlit?:
-               not (axial < 0 and Vector3.norm(perpendicular) < scene.body.equatorial_radius_km),
-             off_nadir_deg: degrees(:math.acos(clamp(Vector3.dot(direction, nadir)))),
-             sun_direction: sun
-           }}
-        end
+    with {:ok, env} <- environment_at(scene, state) do
+      geometry(
+        state.position_km,
+        env.sun_direction,
+        env.rotation_angle_rad,
+        site_constants(scene, target)
+      )
     end
+  end
+
+  @doc "Evaluate up to 64 ordered states at one site. The packed rows use km, unit Sun vectors and radians."
+  def at_many(%__MODULE__{} = scene, states, %SurfaceSite{} = target) when length(states) <= 64 do
+    constants = site_constants(scene, target)
+
+    Enum.reduce_while(states, {:ok, []}, fn state, {:ok, rows} ->
+      case environment_at(scene, state) do
+        {:ok, env} ->
+          {x, y, z} = state.position_km
+          {sx, sy, sz} = env.sun_direction
+
+          row =
+            <<x::float-64, y::float-64, z::float-64, sx::float-64, sy::float-64, sz::float-64,
+              env.rotation_angle_rad::float-64>>
+
+          {:cont, {:ok, [row | rows]}}
+
+        error ->
+          {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, rows} ->
+        packed = rows |> Enum.reverse() |> IO.iodata_to_binary()
+
+        scenes =
+          for <<x::float-64, y::float-64, z::float-64, sx::float-64, sy::float-64, sz::float-64,
+                rotation::float-64 <- packed>> do
+            {:ok, value} = geometry({x, y, z}, {sx, sy, sz}, rotation, constants)
+            value
+          end
+
+        {:ok, scenes}
+
+      error ->
+        error
+    end
+  end
+
+  defp site_constants(scene, target) do
+    phi = radians(target.latitude_deg)
+    radius = scene.body.equatorial_radius_km
+
+    {:math.cos(phi), :math.sin(phi), radians(target.longitude_deg), radius + target.altitude_km,
+     radius}
+  end
+
+  defp geometry(
+         position,
+         sun,
+         rotation,
+         {cos_lat, sin_lat, longitude, ground_radius, body_radius}
+       ) do
+    lambda = longitude + rotation
+
+    up =
+      {cos_lat * :math.cos(lambda), cos_lat * :math.sin(lambda), sin_lat}
+
+    ground = Vector3.scale(up, ground_radius)
+    to_spacecraft = Vector3.subtract(position, ground)
+    range = Vector3.norm(to_spacecraft)
+    if range <= 0, do: raise(ArgumentError, "zero target slant range")
+    elevation = degrees(:math.asin(clamp(Vector3.dot(to_spacecraft, up) / range)))
+    direction = Vector3.scale(to_spacecraft, -1.0 / range)
+    nadir = Arguments.unit!(Vector3.scale(position, -1), "nadir")
+    axial = Vector3.dot(position, sun)
+    perpendicular = Vector3.subtract(position, Vector3.scale(sun, axial))
+
+    {:ok,
+     %{
+       elevation_deg: elevation,
+       slant_range_km: range,
+       target_direction: direction,
+       target_sun_elevation_deg: degrees(:math.asin(clamp(Vector3.dot(up, sun)))),
+       spacecraft_sunlit?: not (axial < 0 and Vector3.norm(perpendicular) < body_radius),
+       off_nadir_deg: degrees(:math.acos(clamp(Vector3.dot(direction, nadir)))),
+       sun_direction: sun
+     }}
   end
 
   def describe(scene, target) do

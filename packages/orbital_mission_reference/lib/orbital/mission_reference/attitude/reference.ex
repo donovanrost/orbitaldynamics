@@ -37,6 +37,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :discovery_sink,
                  :verification_sink,
                  :refined_screen,
+                 :batch_scan,
                  :site_index,
                  :limb_intervals,
                  :beam_intervals,
@@ -49,6 +50,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     unless is_boolean(include_samples),
       do: raise(ArgumentError, "include_samples must be boolean")
+
+    batch? = Keyword.get(opts, :batch_scan, true)
+    unless is_boolean(batch?), do: raise(ArgumentError, "batch_scan must be boolean")
 
     screen = Keyword.get(opts, :refined_screen, false)
 
@@ -279,7 +283,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
            p.options
            |> Keyword.update!(
              :window_refinement,
-             &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?}
+             &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?, batch_scan: batch?}
            )
            |> Keyword.put(:verification_sink, opts[:verification_sink])
            |> Keyword.put(:discovery_sink, opts[:discovery_sink])

@@ -294,3 +294,26 @@ With 100 spacecraft and 250 seconds, the following runs retained full verificati
 Use `../orbital_bench/dev/benchmark_refined_fleet.exs` with `--sites`, `--duration-s`, `--profile-memory` and `--sparse` to reproduce the sweep. The separate `../orbital_bench/dev/benchmark_site_enumeration.exs` checks 2,000 sites independently of planner admission. With 32 spacecraft it matched the exhaustive ordered candidate set (4,107 of 64,000 pairs), visited 82,433 tree nodes and used 134,154 exact site checks versus 640,000 exhaustive checks. The full FleetDay-6000 workload remains unmeasured.
 
 A separate time-horizon comparison used 32 spacecraft and 25 sites. At 250 seconds, detailed/sparse coordinator peaks were 6.7/2.2 MB, worker peaks were 50.5/7.7 MB and RSS was 302/256 MB. At 500 seconds, those pairs were 13.8/5.1 MB, 101.1/24.9 MB and 710/477 MB. Schedule and physics digests matched within each duration. Process RSS excludes filesystem cache outside the VM.
+
+### Initial illumination scan at 2,000 sites
+
+Disk-backed sparse reference discovery accepts up to 2,000 requests. The existing output-state and surviving-pair sample budgets still apply. The reference planner batches up to 32 initial illumination evaluations at one site. Each batch packs the position, normalized Sun vector and body rotation for up to 64 distinct current and lookback states. Scalar refinement and endpoint evaluation use the same geometry and optics. Model evidence still accounts for a substantial part of the work.
+
+Run both modes from `packages/orbital_mission_reference` in separate VMs, using `--no-batch-scan` for the scalar control.
+
+```sh
+MIX_ENV=prod mix compile
+/usr/bin/time -l env MIX_ENV=prod mix run --no-compile \
+  ../orbital_bench/dev/benchmark_refined_fleet.exs 6 --sites 2000 --duration-s 250 \
+  --sparse --beam-intervals --idle-battery-bounds --shared-sun --discovery-workers 4 --batch-scan
+MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_illumination_scan.exs
+```
+
+On an Apple M1, three runs per mode gave these medians. Peak RSS includes the VM. The elapsed ranges overlap.
+
+| Initial scan | Discovery | End to end (range) | Peak RSS |
+| --- | ---: | ---: | ---: |
+| Scalar | 11.00 s | 12.04 s (11.57–13.71) | 238 MiB |
+| Batched Elixir | 10.55 s | 11.55 s (11.53–12.76) | 237 MiB |
+
+All six runs excluded 11,249 of 12,000 pairs, charged 2,259,019 opportunity evaluations, found 97 opportunities and scheduled two activities. Decision, window/schedule and physics digests matched. Verification reported horizon violations on two spacecraft and supported resource status. The separate 301-sample benchmark compared complete ordered evidence for equality and timed nine warmed rounds including packing and evidence validation. Median scalar and batch times were 35.54 ms and 19.24 ms respectively. These measurements use the Elixir CPU backend.

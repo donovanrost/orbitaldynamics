@@ -42,7 +42,12 @@ defmodule Orbital.MissionAnalysis.Model do
   @doc "Optional `Orbital.MissionAnalysis.PairScreen` implementation for this model."
   @callback pair_screen() :: module()
 
-  @optional_callbacks pointing: 3,
+  @doc "Initial scan only. Return one evaluation per ordered state/lookback pair (at most 32); the runner validates the rows."
+  @callback evaluate_batch([{StateVector.t(), StateVector.t() | nil}], term()) ::
+              {:ok, [Evaluation.t()]} | {:error, term()}
+
+  @optional_callbacks evaluate_batch: 2,
+                      pointing: 3,
                       activity_mode: 2,
                       opportunity_functions: 3,
                       shared_search_key: 1,

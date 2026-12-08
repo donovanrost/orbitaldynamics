@@ -9,7 +9,14 @@ defmodule Orbital.Events.EventSearch.Function do
   alias Orbital.Artifact.JsonSafety
   @enforce_keys [:id, :evaluate, :units, :value_tolerance]
   defstruct @enforce_keys ++
-              [labels: %{}, condition: :none, direction: :any, root_filter: nil, assumptions: %{}]
+              [
+                scan_batch: nil,
+                labels: %{},
+                condition: :none,
+                direction: :any,
+                root_filter: nil,
+                assumptions: %{}
+              ]
 
   def new!(id, evaluate, opts) when is_function(evaluate, 1) do
     Arguments.id!(id)
@@ -71,8 +78,13 @@ defmodule Orbital.Events.EventSearch.Function do
 
   @doc "Evaluate through the active search's shared accounting context, or directly outside a search."
   def call(%__MODULE__{} = f, state) do
+    call_using(f, state, fn -> f.evaluate.(state) end)
+  end
+
+  @doc false
+  def call_using(f, state, callback) do
     Orbital.Events.EventSearch.Context.function(f, state, fn ->
-      case f.evaluate.(state) do
+      case callback.() do
         {:ok, value, rate, metadata} when is_map(metadata) ->
           Arguments.number!(value, "event function value", -1.0e30, 1.0e30)
           if rate != nil, do: Arguments.number!(rate, "event function rate", -1.0e30, 1.0e30)

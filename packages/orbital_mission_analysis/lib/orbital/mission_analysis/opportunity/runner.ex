@@ -88,7 +88,8 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
              session,
              source,
              refinement.tracking_lookback_s,
-             Enum.map(functions, & &1.id)
+             Enum.map(functions, & &1.id),
+             refinement.batch_scan
            ),
          {:ok, report} <-
            EventSearch.run(

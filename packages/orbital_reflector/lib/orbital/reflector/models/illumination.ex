@@ -105,113 +105,150 @@ defmodule Orbital.Reflector.Models.Illumination do
     with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target),
          {:ok, rate} <- Support.rate(scene, state, previous, session, &normal/1) do
       n = normal(scene)
-      cosine = if n, do: max(0, Vector3.dot(n, scene.sun_direction)), else: 0.0
-      incidence = SphericalScene.degrees(:math.acos(SphericalScene.clamp(cosine)))
-      ground_cosine = max(0.0, :math.sin(SphericalScene.radians(scene.elevation_deg)))
-
-      diameter_m =
-        2 * scene.slant_range_km * 1000 *
-          :math.tan(SphericalScene.radians(session.solar_angle) / 2)
-
-      beam_area_m2 = :math.pi() * :math.pow(diameter_m / 2, 2)
-
-      power_w =
-        session.solar_flux * session.area * cosine * session.reflectivity * session.transmission
-
-      # Report physically available power only while the ideal point-Sun is visible.
-      power_w = if scene.spacecraft_sunlit?, do: power_w, else: 0.0
-      irradiance = power_w * ground_cosine / beam_area_m2
-      minor_km = diameter_m / 1000
-      major_km = if ground_cosine > 1.0e-9, do: minor_km / ground_cosine, else: nil
-
-      checks = [
-        Support.check(
-          "solar_image_above_tangent_horizon",
-          scene.elevation_deg > session.solar_angle / 2,
-          scene.elevation_deg,
-          session.solar_angle / 2,
-          :strict_min,
-          "deg"
-        ),
-        Support.check(
-          "minimum_elevation_deg",
-          scene.elevation_deg >= session.min_elevation,
-          scene.elevation_deg,
-          session.min_elevation,
-          :min,
-          "deg"
-        ),
-        Support.check(
-          "maximum_target_sun_elevation_deg",
-          scene.target_sun_elevation_deg <= session.max_sun_elevation,
-          scene.target_sun_elevation_deg,
-          session.max_sun_elevation,
-          :max,
-          "deg"
-        ),
-        Support.check(
-          "spacecraft_sunlit",
-          scene.spacecraft_sunlit?,
-          scene.spacecraft_sunlit?,
-          true
-        ),
-        Support.check("specular_geometry", n != nil, n != nil, true),
-        Support.check(
-          "maximum_mirror_incidence_deg",
-          incidence <= session.max_incidence,
-          incidence,
-          session.max_incidence,
-          :max,
-          "deg"
-        ),
-        Support.check("tracking_rate_known", rate != nil, rate != nil, true),
-        Support.check(
-          "maximum_tracking_rate_deg_s",
-          rate != nil and rate <= session.max_rate,
-          rate,
-          session.max_rate,
-          :max,
-          "deg/s"
-        ),
-        Support.check(
-          "small_mirror_approximation",
-          session.dimension <= 0.05 * diameter_m,
-          session.dimension / diameter_m,
-          0.05,
-          :max,
-          "ratio"
-        ),
-        Support.check(
-          "target_contained_in_nominal_footprint",
-          ground_cosine > 0 and 2 * session.target_radius <= minor_km,
-          if(ground_cosine > 0, do: 2 * session.target_radius, else: nil),
-          minor_km,
-          :max,
-          "km"
-        ),
-        Support.check(
-          "minimum_nominal_irradiance_w_m2",
-          irradiance >= session.min_irradiance,
-          irradiance,
-          session.min_irradiance,
-          :min,
-          "W/m2"
-        )
-      ]
-
-      metrics =
-        Map.merge(SphericalScene.metrics(scene), %{
-          "mirror_normal" => if(n, do: Tuple.to_list(n), else: nil),
-          "mirror_incidence_deg" => incidence,
-          "required_tracking_rate_deg_s" => rate,
-          "reflected_transmitted_power_w" => power_w,
-          "nominal_irradiance_w_m2" => irradiance,
-          "nominal_footprint_minor_km" => minor_km,
-          "nominal_footprint_major_km" => major_km
-        })
-
-      {:ok, Evaluation.new!(checks, metrics)}
+      result = evidence(scene, n, rate, session)
+      {:ok, Evaluation.new!(result.checks, result.metrics)}
     end
+  end
+
+  @impl true
+  def evaluate_batch(pairs, session) when length(pairs) <= 32 do
+    states =
+      pairs
+      |> Enum.flat_map(fn {state, prior} -> if prior, do: [state, prior], else: [state] end)
+      |> Enum.uniq()
+
+    with {:ok, scenes} <- SphericalScene.at_many(session.scene, states, session.target) do
+      indexed =
+        Map.new(Enum.zip(states, scenes), fn {state, scene} -> {state, {scene, normal(scene)}} end)
+
+      {:ok,
+       Enum.map(pairs, fn {state, prior} ->
+         {scene, n} = Map.fetch!(indexed, state)
+
+         rate =
+           if prior && n do
+             {_, before} = Map.fetch!(indexed, prior)
+
+             SphericalScene.tracking_rate(
+               before,
+               n,
+               state.epoch.seconds_since_j2000,
+               prior.epoch.seconds_since_j2000
+             )
+           end
+
+         evidence(scene, n, rate, session)
+       end)}
+    end
+  end
+
+  defp evidence(scene, n, rate, session) do
+    cosine = if n, do: max(0, Vector3.dot(n, scene.sun_direction)), else: 0.0
+    incidence = SphericalScene.degrees(:math.acos(SphericalScene.clamp(cosine)))
+    ground_cosine = max(0.0, :math.sin(SphericalScene.radians(scene.elevation_deg)))
+
+    diameter_m =
+      2 * scene.slant_range_km * 1000 *
+        :math.tan(SphericalScene.radians(session.solar_angle) / 2)
+
+    beam_area_m2 = :math.pi() * :math.pow(diameter_m / 2, 2)
+
+    power_w =
+      session.solar_flux * session.area * cosine * session.reflectivity * session.transmission
+
+    # Report physically available power only while the ideal point-Sun is visible.
+    power_w = if scene.spacecraft_sunlit?, do: power_w, else: 0.0
+    irradiance = power_w * ground_cosine / beam_area_m2
+    minor_km = diameter_m / 1000
+    major_km = if ground_cosine > 1.0e-9, do: minor_km / ground_cosine, else: nil
+
+    checks = [
+      Support.check(
+        "solar_image_above_tangent_horizon",
+        scene.elevation_deg > session.solar_angle / 2,
+        scene.elevation_deg,
+        session.solar_angle / 2,
+        :strict_min,
+        "deg"
+      ),
+      Support.check(
+        "minimum_elevation_deg",
+        scene.elevation_deg >= session.min_elevation,
+        scene.elevation_deg,
+        session.min_elevation,
+        :min,
+        "deg"
+      ),
+      Support.check(
+        "maximum_target_sun_elevation_deg",
+        scene.target_sun_elevation_deg <= session.max_sun_elevation,
+        scene.target_sun_elevation_deg,
+        session.max_sun_elevation,
+        :max,
+        "deg"
+      ),
+      Support.check(
+        "spacecraft_sunlit",
+        scene.spacecraft_sunlit?,
+        scene.spacecraft_sunlit?,
+        true
+      ),
+      Support.check("specular_geometry", n != nil, n != nil, true),
+      Support.check(
+        "maximum_mirror_incidence_deg",
+        incidence <= session.max_incidence,
+        incidence,
+        session.max_incidence,
+        :max,
+        "deg"
+      ),
+      Support.check("tracking_rate_known", rate != nil, rate != nil, true),
+      Support.check(
+        "maximum_tracking_rate_deg_s",
+        rate != nil and rate <= session.max_rate,
+        rate,
+        session.max_rate,
+        :max,
+        "deg/s"
+      ),
+      Support.check(
+        "small_mirror_approximation",
+        session.dimension <= 0.05 * diameter_m,
+        session.dimension / diameter_m,
+        0.05,
+        :max,
+        "ratio"
+      ),
+      Support.check(
+        "target_contained_in_nominal_footprint",
+        ground_cosine > 0 and 2 * session.target_radius <= minor_km,
+        if(ground_cosine > 0, do: 2 * session.target_radius, else: nil),
+        minor_km,
+        :max,
+        "km"
+      ),
+      Support.check(
+        "minimum_nominal_irradiance_w_m2",
+        irradiance >= session.min_irradiance,
+        irradiance,
+        session.min_irradiance,
+        :min,
+        "W/m2"
+      )
+    ]
+
+    metrics =
+      Map.merge(SphericalScene.metrics(scene), %{
+        "mirror_normal" => if(n, do: Tuple.to_list(n), else: nil),
+        "mirror_incidence_deg" => incidence,
+        "required_tracking_rate_deg_s" => rate,
+        "reflected_transmitted_power_w" => power_w,
+        "nominal_irradiance_w_m2" => irradiance,
+        "nominal_footprint_minor_km" => minor_km,
+        "nominal_footprint_major_km" => major_km
+      })
+
+    %Evaluation{checks: checks, metrics: metrics}
   end
 
   @impl true

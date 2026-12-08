@@ -16,6 +16,7 @@ defmodule Orbital.MissionAnalysis.WindowRefinement do
   @enforce_keys [:state_at, :tracking_lookback_s, :time_tolerance_s, :max_extra_evaluations]
   defstruct @enforce_keys ++
               [
+                batch_scan: false,
                 minimum_sample_count: 0,
                 screening: nil,
                 reference_screen: nil,

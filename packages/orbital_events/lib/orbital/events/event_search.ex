@@ -258,8 +258,45 @@ defmodule Orbital.Events.EventSearch do
     n
   end
 
+  defp grid_samples(%Function{scan_batch: nil} = f, times, runtime),
+    do: Enum.map_reduce(times, runtime, fn t, r -> sample(f, t, r) end)
+
+  defp grid_samples(f, times, runtime) do
+    {chunks, runtime} =
+      Enum.map_reduce(Enum.chunk_every(times, 32), runtime, fn chunk, r ->
+        context = Orbital.Events.EventSearch.Context.current()
+        # A complete-model sample can read its state and one lookback plus the function call.
+        # Near exhaustion keep scalar ordering, including which error occurs first.
+        if context.max - context.source_queries - context.function_evaluations >=
+             3 * length(chunk) do
+          {states, r} = Enum.map_reduce(chunk, r, &state/2)
+          known = for {:ok, state} <- states, do: state
+
+          case f.scan_batch.(known) do
+            {:ok, results} when length(results) == length(known) ->
+              prepared = Map.new(Enum.zip(known, results))
+
+              Enum.map_reduce(Enum.zip(chunk, states), r, fn
+                {t, {:ok, state}}, r -> sample(f, t, r, fn -> Map.fetch!(prepared, state) end)
+                {t, _}, r -> sample(f, t, r)
+              end)
+
+            :scalar ->
+              Enum.map_reduce(chunk, r, fn t, r -> sample(f, t, r) end)
+
+            _ ->
+              raise ArgumentError, "invalid batch event results"
+          end
+        else
+          Enum.map_reduce(chunk, r, fn t, r -> sample(f, t, r) end)
+        end
+      end)
+
+    {Enum.concat(chunks), runtime}
+  end
+
   defp search(f, times, runtime) do
-    {samples, runtime} = Enum.map_reduce(times, runtime, fn t, r -> sample(f, t, r) end)
+    {samples, runtime} = grid_samples(f, times, runtime)
 
     {events, issues, windows, runtime} =
       Enum.reduce(Enum.chunk_every(samples, 2, 1, :discard), {[], [], [], runtime}, fn [a, b],
@@ -662,7 +699,7 @@ defmodule Orbital.Events.EventSearch do
       else: %{"epoch_s" => s.t, "status" => "unknown", "reason" => inspect(s.reason)}
   end
 
-  defp sample(f, t, r) do
+  defp sample(f, t, r, prepared \\ nil) do
     key = {f.id, t * 1.0}
 
     case Map.fetch(r.values, key) do
@@ -681,7 +718,7 @@ defmodule Orbital.Events.EventSearch do
               r = charge(r, :function_evaluations)
 
               s =
-                case Function.call(f, state) do
+                case Function.call_using(f, state, prepared || fn -> f.evaluate.(state) end) do
                   {:ok, value, rate, metadata} ->
                     # Function.call/2 validates scalar values and normalizes metadata
                     # before caching the callback result, including nested calls.
