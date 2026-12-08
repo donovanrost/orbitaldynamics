@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffObjectiveSatisfactionTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.ObjectiveSatisfactionTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   test "objective-satisfaction scenario identity remains source exact across handoffs" do
     assert_risk_context_contract(

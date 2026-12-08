@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffContactFilterRelayTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.ContactFilterRelayTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   test "contact-filter required-contact demand remains source exact across handoffs" do
     assert_risk_context_contract(

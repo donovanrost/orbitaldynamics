@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffLinkCapacityScoreTermTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.LinkCapacityScoreTermTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   test "link-capacity selected shortfall remains source exact across handoffs" do
     assert_risk_context_contract(

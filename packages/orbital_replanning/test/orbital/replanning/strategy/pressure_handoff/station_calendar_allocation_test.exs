@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffStationCalendarAllocationTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.StationCalendarAllocationTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   test "station calendar feedback scope remains source exact across handoffs" do
     assert_risk_context_contract(

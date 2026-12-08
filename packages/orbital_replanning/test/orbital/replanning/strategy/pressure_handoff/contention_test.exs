@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffContentionTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.ContentionTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   test "contention-resolution selected-contact identity remains source exact across handoffs" do
     assert_risk_context_contract(

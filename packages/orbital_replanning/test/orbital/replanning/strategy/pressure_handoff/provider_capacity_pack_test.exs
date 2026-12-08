@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffProviderCapacityPackTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.ProviderCapacityPackTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   @approval_boundary_context_contracts [
     {"identity", "approval_boundary_ids", "approval_boundary", ["command_execution"],

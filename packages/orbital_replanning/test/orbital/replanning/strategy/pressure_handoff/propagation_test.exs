@@ -1,7 +1,7 @@
 Code.ensure_loaded!(Orbital.Campaign.Planner.StrategyRecommendationPressureExpectedHandoffFixture)
 
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffPropagationTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.PropagationTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   alias Orbital.Campaign.Planner.StrategyRecommendationPressureExpectedHandoffFixture
 
@@ -991,238 +991,11 @@ defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffPropagationTes
         &(&1["branch_id"] == "urgent")
       )
 
-    downlink_context_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_required_downlink_mb"
-        ],
-        121.0
-      )
-
-    assert {:error, downlink_context_report} =
-             Orbital.Artifact.Catalog.validate(downlink_context_invalid)
-
-    assert Enum.any?(
-             downlink_context_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_required_downlink_mb")
-           )
-
-    capacity_pack_context_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "capacity_pack_total_required_capacity_fraction"
-        ],
-        0.5
-      )
-
-    assert {:error, capacity_pack_context_report} =
-             Orbital.Artifact.Catalog.validate(capacity_pack_context_invalid)
-
-    assert Enum.any?(
-             capacity_pack_context_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].capacity_pack_total_required_capacity_fraction")
-           )
-
-    capacity_pack_direction_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "capacity_pack_required_capacity_fraction_by_direction"
-        ],
-        %{"downlink" => 0.5}
-      )
-
-    assert {:error, capacity_pack_direction_report} =
-             Orbital.Artifact.Catalog.validate(capacity_pack_direction_invalid)
-
-    assert Enum.any?(
-             capacity_pack_direction_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].capacity_pack_required_capacity_fraction_by_direction")
-           )
-
-    timeline_integrity_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_exclusivity_violation_groups"
-        ],
-        ["stale_exclusivity_group"]
-      )
-
-    assert {:error, timeline_integrity_report} =
-             Orbital.Artifact.Catalog.validate(timeline_integrity_invalid)
-
-    assert Enum.any?(
-             timeline_integrity_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_exclusivity_violation_groups")
-           )
-
-    timeline_dependency_impact_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_timeline_dependency_impact_scopes"
-        ],
-        ["stale_dependency_impact_scope"]
-      )
-
-    assert {:error, timeline_dependency_impact_report} =
-             Orbital.Artifact.Catalog.validate(timeline_dependency_impact_invalid)
-
-    assert Enum.any?(
-             timeline_dependency_impact_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_timeline_dependency_impact_scopes")
-           )
-
-    timeline_publication_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_timeline_publication_statuses"
-        ],
-        ["stale_publication_status"]
-      )
-
-    assert {:error, timeline_publication_report} =
-             Orbital.Artifact.Catalog.validate(timeline_publication_invalid)
-
-    assert Enum.any?(
-             timeline_publication_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_timeline_publication_statuses")
-           )
-
-    timeline_lifecycle_state_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_timeline_lifecycle_state_statuses"
-        ],
-        ["stale_timeline_lifecycle_state_status"]
-      )
-
-    assert {:error, timeline_lifecycle_state_report} =
-             Orbital.Artifact.Catalog.validate(timeline_lifecycle_state_invalid)
-
-    assert Enum.any?(
-             timeline_lifecycle_state_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_timeline_lifecycle_state_statuses")
-           )
-
-    timeline_activity_lifecycle_state_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_timeline_activity_lifecycle_state_transition_decisions"
-        ],
-        ["stale_timeline_activity_lifecycle_state_transition"]
-      )
-
-    assert {:error, timeline_activity_lifecycle_state_report} =
-             Orbital.Artifact.Catalog.validate(timeline_activity_lifecycle_state_invalid)
-
-    assert Enum.any?(
-             timeline_activity_lifecycle_state_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_timeline_activity_lifecycle_state_transition_decisions")
-           )
-
-    timeline_activity_precondition_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_timeline_activity_precondition_statuses"
-        ],
-        ["stale_timeline_activity_precondition_status"]
-      )
-
-    assert {:error, timeline_activity_precondition_report} =
-             Orbital.Artifact.Catalog.validate(timeline_activity_precondition_invalid)
-
-    assert Enum.any?(
-             timeline_activity_precondition_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_timeline_activity_precondition_statuses")
-           )
-
-    timeline_preservation_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_timeline_preservation_statuses"
-        ],
-        ["stale_timeline_preservation_status"]
-      )
-
-    assert {:error, timeline_preservation_report} =
-             Orbital.Artifact.Catalog.validate(timeline_preservation_invalid)
-
-    assert Enum.any?(
-             timeline_preservation_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_timeline_preservation_statuses")
-           )
-
-    mission_identity_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_objective_statuses"
-        ],
-        ["stale_branch_objective_status"]
-      )
-
-    assert {:error, mission_identity_report} =
-             Orbital.Artifact.Catalog.validate(mission_identity_invalid)
-
-    assert Enum.any?(
-             mission_identity_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_objective_statuses")
-           )
-
-    invented_source_window_context = %{
+    # Each drifted branch_comparison_report field is checked by the strategy validator against
+    # the enclosing branch. The fields are independent, so they are drifted together in one copy
+    # of the strategy (one full validation instead of one per field) and each field's error is
+    # asserted by its path (and message where the contract has a specific one).
+    source_window_drift = %{
       "branch_source_window_ids" => ["invented_source_window"],
       "branch_source_window_count" => 1,
       "branch_source_window_bounds" => [
@@ -1238,118 +1011,61 @@ defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffPropagationTes
       "branch_source_window_timing_coverage_status" => "complete"
     }
 
-    source_window_context_invalid =
+    drifted_fields = %{
+      "branch_required_downlink_mb" => {121.0, nil},
+      "capacity_pack_total_required_capacity_fraction" => {0.5, nil},
+      "capacity_pack_required_capacity_fraction_by_direction" => {%{"downlink" => 0.5}, nil},
+      "branch_exclusivity_violation_groups" => {["stale_exclusivity_group"], nil},
+      "branch_timeline_dependency_impact_scopes" => {["stale_dependency_impact_scope"], nil},
+      "branch_timeline_publication_statuses" => {["stale_publication_status"], nil},
+      "branch_timeline_lifecycle_state_statuses" =>
+        {["stale_timeline_lifecycle_state_status"], nil},
+      "branch_timeline_activity_lifecycle_state_transition_decisions" =>
+        {["stale_timeline_activity_lifecycle_state_transition"], nil},
+      "branch_timeline_activity_precondition_statuses" =>
+        {["stale_timeline_activity_precondition_status"], nil},
+      "branch_timeline_preservation_statuses" => {["stale_timeline_preservation_status"], nil},
+      "branch_objective_statuses" => {["stale_branch_objective_status"], nil},
+      "branch_source_window_ids" =>
+        {source_window_drift["branch_source_window_ids"],
+         "must match the enclosing branch source-window context"},
+      "branch_transition_types" =>
+        {["stale_transition_type"], "must match the enclosing branch transition values"},
+      "branch_maneuver_execution_uncertainty_max_timing_3sigma_s" =>
+        {76.0, "must match the enclosing branch execution-uncertainty timing_3sigma_s maximum"},
+      "branch_operational_readiness_levels" =>
+        {["stale_operational_readiness_level"],
+         "must match the enclosing branch operational-readiness values"},
+      "image_quality_score_source" =>
+        {"stale_image_quality_score_source",
+         "must match the enclosing branch feedback_adjustments.image_quality_score_source"}
+    }
+
+    drifted_artifact =
       update_in(
         artifact,
         ["branch_comparison_report", "rows", Access.at(urgent_row_index)],
         fn row ->
           row
           |> Map.drop(source_window_context_fields)
-          |> Map.merge(invented_source_window_context)
+          |> Map.merge(source_window_drift)
+          |> Map.merge(
+            Map.new(drifted_fields, fn {field, {value, _message}} -> {field, value} end)
+          )
         end
       )
 
-    assert {:error, source_window_context_report} =
-             Orbital.Artifact.Catalog.validate(source_window_context_invalid)
+    assert {:error, drift_report} = Orbital.Artifact.Catalog.validate(drifted_artifact)
 
-    assert Enum.any?(
-             source_window_context_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_source_window_ids" and
-                 &1["message"] ==
-                   "must match the enclosing branch source-window context")
-           )
+    for {field, {_value, message}} <- drifted_fields do
+      path = "$.branch_comparison_report.rows[#{urgent_row_index}].#{field}"
 
-    operational_event_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_transition_types"
-        ],
-        ["stale_transition_type"]
-      )
-
-    assert {:error, operational_event_report} =
-             Orbital.Artifact.Catalog.validate(operational_event_invalid)
-
-    assert Enum.any?(
-             operational_event_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_transition_types" and
-                 &1["message"] == "must match the enclosing branch transition values")
-           )
-
-    execution_uncertainty_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_maneuver_execution_uncertainty_max_timing_3sigma_s"
-        ],
-        76.0
-      )
-
-    assert {:error, execution_uncertainty_report} =
-             Orbital.Artifact.Catalog.validate(execution_uncertainty_invalid)
-
-    assert Enum.any?(
-             execution_uncertainty_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_maneuver_execution_uncertainty_max_timing_3sigma_s" and
-                 &1["message"] ==
-                   "must match the enclosing branch execution-uncertainty timing_3sigma_s maximum")
-           )
-
-    operational_readiness_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "branch_operational_readiness_levels"
-        ],
-        ["stale_operational_readiness_level"]
-      )
-
-    assert {:error, operational_readiness_report} =
-             Orbital.Artifact.Catalog.validate(operational_readiness_invalid)
-
-    assert Enum.any?(
-             operational_readiness_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].branch_operational_readiness_levels" and
-                 &1["message"] ==
-                   "must match the enclosing branch operational-readiness values")
-           )
-
-    feedback_detail_invalid =
-      put_in(
-        artifact,
-        [
-          "branch_comparison_report",
-          "rows",
-          Access.at(urgent_row_index),
-          "image_quality_score_source"
-        ],
-        "stale_image_quality_score_source"
-      )
-
-    assert {:error, feedback_detail_report} =
-             Orbital.Artifact.Catalog.validate(feedback_detail_invalid)
-
-    assert Enum.any?(
-             feedback_detail_report["errors"],
-             &(&1["path"] ==
-                 "$.branch_comparison_report.rows[#{urgent_row_index}].image_quality_score_source" and
-                 &1["message"] ==
-                   "must match the enclosing branch feedback_adjustments.image_quality_score_source")
-           )
+      assert Enum.any?(
+               drift_report["errors"],
+               &(&1["path"] == path and (message == nil or &1["message"] == message))
+             ),
+             "expected a validation error at #{path}#{message && " (#{message})"}"
+    end
 
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_import)
