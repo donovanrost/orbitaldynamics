@@ -116,26 +116,53 @@ defmodule Orbital.MissionAnalysis do
             raise ArgumentError, "discovery_sink requires a site index"
         end
 
-      if samples * length(requests) > 3_000_000 do
-        unless not include_samples? and opportunity_search != nil and refinement != nil and
-                 samples <= 3_000_000 and
-                 ((select &&
-                     indexed_samples_fit?(
-                       assets,
-                       select,
-                       context,
-                       refinement,
-                       opportunity_search,
-                       3_000_000
-                     )) ||
-                    Screening.within_budget?(
-                      assets,
-                      requests,
-                      context,
-                      refinement,
-                      3_000_000
-                    )),
-               do: raise(ArgumentError, "mission analysis exceeds 3000000 sample evaluations")
+      grid_budget = opts[:sparse_grid_budget]
+
+      if grid_budget != nil do
+        unless select && is_integer(grid_budget) && grid_budget in 1..100_000_000,
+          do:
+            raise(
+              ArgumentError,
+              "sparse_grid_budget requires indexed streaming discovery and 1..100000000 grid samples"
+            )
+
+        unless samples <= 3_000_000 and
+                 indexed_samples_fit?(
+                   assets,
+                   select,
+                   context,
+                   refinement,
+                   opportunity_search,
+                   grid_budget,
+                   div(3_000_000, min(workers, max(length(assets), 1)))
+                 ),
+               do:
+                 raise(
+                   ArgumentError,
+                   "sparse discovery exceeds its mission or in-flight grid budget"
+                 )
+      else
+        if samples * length(requests) > 3_000_000 do
+          unless not include_samples? and opportunity_search != nil and refinement != nil and
+                   samples <= 3_000_000 and
+                   ((select &&
+                       indexed_samples_fit?(
+                         assets,
+                         select,
+                         context,
+                         refinement,
+                         opportunity_search,
+                         3_000_000
+                       )) ||
+                      Screening.within_budget?(
+                        assets,
+                        requests,
+                        context,
+                        refinement,
+                        3_000_000
+                      )),
+                 do: raise(ArgumentError, "mission analysis exceeds 3000000 sample evaluations")
+        end
       end
 
       filter = fn rows ->
@@ -354,9 +381,22 @@ defmodule Orbital.MissionAnalysis do
     end
   end
 
-  defp indexed_samples_fit?(assets, select, context, refinement, policy, limit) do
+  defp indexed_samples_fit?(
+         assets,
+         select,
+         context,
+         refinement,
+         policy,
+         limit,
+         shard_limit \\ 3_000_000
+       ) do
     Enum.reduce_while(assets, 0, fn asset, used ->
-      count = sample_count(asset, refinement)
+      states = asset.trajectory.states
+
+      duration =
+        List.last(states).epoch.seconds_since_j2000 - hd(states).epoch.seconds_since_j2000
+
+      count = max(sample_count(asset, refinement), ceil(duration / policy.max_check_step_s) + 1)
       selected = select.(asset)
 
       work =
@@ -372,8 +412,10 @@ defmodule Orbital.MissionAnalysis do
             )
         end)
 
-      if used + work > limit, do: {:halt, used + work}, else: {:cont, used + work}
-    end) <= limit
+      if used + work > limit or work > shard_limit,
+        do: {:halt, :over_budget},
+        else: {:cont, used + work}
+    end) != :over_budget
   end
 
   defp sample_count(asset, refinement),
@@ -599,6 +641,7 @@ defmodule Orbital.MissionAnalysis do
                  :screen_pairs,
                  :discovery_workers,
                  :discovery_sink,
+                 :sparse_grid_budget,
                  :verification_sink,
                  :discovery_nodes,
                  :window_refinement,

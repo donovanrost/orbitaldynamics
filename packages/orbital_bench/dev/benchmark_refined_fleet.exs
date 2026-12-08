@@ -16,6 +16,7 @@ size = String.to_integer(size_arg)
       duration_s: :integer,
       discovery_workers: :integer,
       shared_sun: :boolean,
+      sparse_grid_budget: :integer,
       path_budget: :integer,
       path_cache_entries: :integer,
       profile_path: :boolean,
@@ -80,7 +81,13 @@ controls =
 
 workers = Keyword.get(opts, :discovery_workers, 1)
 batch_scan = Keyword.get(opts, :batch_scan, true)
-controls = Keyword.merge(controls, discovery_workers: workers, batch_scan: batch_scan)
+
+controls =
+  Keyword.merge(controls,
+    discovery_workers: workers,
+    batch_scan: batch_scan,
+    sparse_grid_budget: opts[:sparse_grid_budget]
+  )
 
 # One VM per run. OTP call-time counters avoid copying arguments or report terms.
 # Separate the initial J2 integrations and final resource replay. OTP charges
@@ -413,6 +420,7 @@ IO.puts(
   :json.encode(
     Map.merge(result, %{
       "assets" => size,
+      "sparse_grid_budget" => opts[:sparse_grid_budget] || :null,
       "path_budget" => study["path_constraints"]["max_evaluations"],
       "path_cache_entries" => study["path_constraints"]["max_cached_results"] || :null,
       "batch_scan" => batch_scan,

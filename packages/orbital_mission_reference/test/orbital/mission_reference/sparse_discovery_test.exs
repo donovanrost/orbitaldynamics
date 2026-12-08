@@ -117,6 +117,20 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     end
   end
 
+  test "explicit sparse grid budgets admit bounded work and reject an undersized mission" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    opts = [refined_screen: true, discovery_sink: :summary, include_samples: false]
+    baseline = Reference.run!(mission, study, opts)
+
+    assert Reference.run!(mission, study, Keyword.put(opts, :sparse_grid_budget, 100_000_000)) ===
+             baseline
+
+    assert {:error, {:invalid_mission_analysis, reason}} =
+             Reference.run_profiled(mission, study, Keyword.put(opts, :sparse_grid_budget, 1))
+
+    assert reason =~ "in-flight grid budget"
+  end
+
   test "a slow sink controls delivery and a rejected batch stops the run" do
     {mission, study} = ConstellationScaling.distinct_inputs!(6)
     parent = self()
