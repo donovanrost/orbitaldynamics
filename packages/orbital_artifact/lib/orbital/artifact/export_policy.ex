@@ -28,6 +28,24 @@ defmodule Orbital.Artifact.ExportPolicy do
     }
   end
 
+  @doc """
+  Generated-identifier scopes published in the identity policy, in published order.
+
+  Packages register a module with `all/0` returning scope maps under the `:generated_id_scopes`
+  key of their application env (`env: [generated_id_scopes: [MyApp.IdentityScopes]]`); the
+  lists of every loaded application are concatenated in application-name order.
+  """
+  @spec generated_id_scopes() :: [map()]
+  def generated_id_scopes do
+    Application.loaded_applications()
+    |> Enum.map(&elem(&1, 0))
+    |> Enum.sort()
+    |> Enum.flat_map(&Application.get_env(&1, :generated_id_scopes, []))
+    |> Enum.uniq()
+    |> Enum.filter(&Code.ensure_loaded?/1)
+    |> Enum.flat_map(& &1.all())
+  end
+
   @doc "The stable identity policy for the given identifier pattern and generated-id scopes."
   def identity_policy(stable_id_pattern, generated_id_scopes)
       when is_binary(stable_id_pattern) and is_list(generated_id_scopes) do

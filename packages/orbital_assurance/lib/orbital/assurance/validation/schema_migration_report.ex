@@ -1,8 +1,16 @@
 defmodule Orbital.Assurance.Validation.SchemaMigrationReport do
-  @moduledoc false
+  @moduledoc """
+  Builds the artifact-only `schema_migration_report.v1` snapshot of executable schema contracts
+  and caller-declared deprecation/future-contract hints.
 
-  def build(opts, context) when is_list(opts) and is_map(context) do
-    contracts = Keyword.get(opts, :contracts, context.contracts.())
+  It is a compatibility-routing aid; it does not rewrite artifacts or grant compatibility
+  guarantees by itself.
+  """
+
+  alias Orbital.Assurance.ModelValidation
+
+  def build(opts \\ []) when is_list(opts) do
+    contracts = Keyword.get(opts, :contracts, Orbital.Artifact.Catalog.contracts())
 
     deprecated_contracts =
       normalize_deprecated_contracts(Keyword.get(opts, :deprecated_contracts, %{}))
@@ -23,10 +31,10 @@ defmodule Orbital.Assurance.Validation.SchemaMigrationReport do
 
     status_counts = count_rows_by_value(rows, "status")
     migration_action_counts = count_rows_by_value(rows, "migration_action")
-    compatibility_policy = context.compatibility_policy.()
+    compatibility_policy = Orbital.Artifact.ExportPolicy.compatibility_policy()
 
     %{
-      "schema_contract" => context.schema_contract,
+      "schema_contract" => ModelValidation.vocabulary().schema_migration_schema_contract,
       "schema_version" => 1,
       "model" => "executable_schema_migration_and_deprecation_report",
       "source" => "orbital_dynamics.schema_registry",
