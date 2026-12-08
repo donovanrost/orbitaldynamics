@@ -35,6 +35,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :include_samples,
                  :discovery_workers,
                  :discovery_sink,
+                 :verification_sink,
                  :refined_screen,
                  :site_index,
                  :limb_intervals,
@@ -280,6 +281,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
              :window_refinement,
              &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?}
            )
+           |> Keyword.put(:verification_sink, opts[:verification_sink])
            |> Keyword.put(:discovery_sink, opts[:discovery_sink])
            |> Keyword.put(:include_samples, include_samples)
            |> Keyword.put(:discovery_workers, Keyword.get(opts, :discovery_workers, 1))

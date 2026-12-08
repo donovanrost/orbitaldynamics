@@ -59,6 +59,18 @@ defmodule Orbital.MissionAnalysis do
 
   @doc "Runs the same planner, returning monotonic wall times separately from deterministic evidence."
   def run_profiled(assets, requests, context, opts) do
+    if Keyword.keyword?(opts) do
+      Orbital.MissionAnalysis.VerificationEvidence.run(
+        opts[:verification_sink],
+        opts[:scheduling] != nil,
+        fn capture -> plan(assets, requests, context, opts, capture) end
+      )
+    else
+      {:error, {:invalid_mission_analysis, "invalid mission analysis options"}}
+    end
+  end
+
+  defp plan(assets, requests, context, opts, capture) do
     try do
       {gap, separation, include_samples?, refinement, attitude, opportunity_search, scheduling} =
         options!(opts)
@@ -200,7 +212,7 @@ defmodule Orbital.MissionAnalysis do
                      refinement,
                      separation,
                      context,
-                     scheduling
+                     {scheduling, capture}
                    )
                  end
                )
@@ -406,7 +418,7 @@ defmodule Orbital.MissionAnalysis do
          refinement,
          separation,
          context,
-         scheduling
+         {scheduling, capture}
        ) do
     protected =
       Scheduling.Commitments.bind!(
@@ -438,6 +450,11 @@ defmodule Orbital.MissionAnalysis do
         else
           runtime
         end
+
+      runtime =
+        if capture && runtime,
+          do: put_in(runtime, [:initial_cache, :verification_capture], capture),
+          else: runtime
 
       physical = fn ordered, reservations ->
         if attitude do
@@ -555,6 +572,7 @@ defmodule Orbital.MissionAnalysis do
                  :screen_pairs,
                  :discovery_workers,
                  :discovery_sink,
+                 :verification_sink,
                  :discovery_nodes,
                  :window_refinement,
                  :opportunity_search,
@@ -584,6 +602,9 @@ defmodule Orbital.MissionAnalysis do
           nil
 
         %WindowRefinement{} = r ->
+          unless is_integer(r.minimum_sample_count) and r.minimum_sample_count in 0..10_000,
+            do: raise(ArgumentError, "invalid logical sample count")
+
           WindowRefinement.new!(
             state_at: r.state_at,
             tracking_lookback_s: r.tracking_lookback_s,

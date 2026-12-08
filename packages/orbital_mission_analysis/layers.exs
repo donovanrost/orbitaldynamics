@@ -19,6 +19,7 @@
        "orbital/mission_analysis/path/check",
        "orbital/mission_analysis/path/check_result",
        "orbital/mission_analysis/report_data",
+       "orbital/mission_analysis/verification_evidence",
        "orbital/mission_analysis/request",
        "orbital/mission_analysis/support",
        "orbital/mission_analysis/window_refinement"
@@ -32,6 +33,7 @@
        "orbital/mission_analysis/attitude/profile",
        "orbital/mission_analysis/attitude/report",
        "orbital/mission_analysis/discovery_batch",
+       "orbital/mission_analysis/sparse_discovery",
        "orbital/mission_analysis/models",
        "orbital/mission_analysis/opportunity",
        "orbital/mission_analysis/pair_screen",

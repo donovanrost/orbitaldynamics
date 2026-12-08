@@ -85,6 +85,16 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
       "and ideal transition phases. Missing initial state or pointing evidence stays unknown. Start-grid rejection is not a global infeasibility proof.\n"
   end
 
+  defp opportunity_markdown(%{"sparse_discovery" => summary} = report) do
+    file =
+      if report["evidence_file"],
+        do: " See [streamed evidence](#{report["evidence_file"]}).",
+        else: ""
+
+    "\n\n## Opportunity discovery\n\nEvaluated #{summary["evaluated_pairs"]} pairs and excluded #{summary["indexed_exclusions"]} through the fixed-site index." <>
+      file
+  end
+
   defp opportunity_markdown(report) do
     if is_map(report["opportunity_search"]) do
       config = report["opportunity_search"]
@@ -199,7 +209,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
       h when is_map(h) ->
         rows =
           Enum.map(Enum.sort(h["assets"]), fn {id, a} ->
-            "| #{id} | #{a["starts_at_s"]} | #{a["ends_at_s"]} | #{a["status"]} | #{length(a["uncovered_intervals"])} |"
+            "| #{id} | #{a["starts_at_s"]} | #{a["ends_at_s"]} | #{a["status"]} | #{if a["evidence_retention"] == "summary", do: "—", else: length(a["uncovered_intervals"])} |"
           end)
 
         "\n\n## Full-horizon evidence\n\nStatus: #{h["status"]} at tested epochs. Includes idle assets, terminal braking/slew/settling and the terminal hold.\n\n" <>
@@ -210,7 +220,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
             ] ++ rows,
             "\n"
           ) <>
-          "\n\nExact terminal modes, phases, path failures and uncovered intervals are in report.json. A declared park or off mode does not establish safety."
+          "\n\nFull-detail horizon evidence includes terminal modes, phases, path failures and uncovered intervals. A declared park or off mode does not establish safety."
 
       _ ->
         ""

@@ -103,6 +103,14 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
               &Orbital.MissionAnalysis.ReportData.complete/1
             )
 
+          report =
+            Orbital.MissionAnalysis.VerificationEvidence.retain(
+              cache,
+              "resource_feasibility",
+              id,
+              report
+            )
+
           {:cont, {:ok, Map.put(reports, id, report), cache}}
 
         {:error, reason, _cache} ->

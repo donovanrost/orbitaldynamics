@@ -235,7 +235,16 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
           policy,
           state_at,
           cache,
-          Map.put(reports, id, report),
+          Map.put(
+            reports,
+            id,
+            Orbital.MissionAnalysis.VerificationEvidence.retain(
+              cache,
+              "horizon_coverage",
+              id,
+              report
+            )
+          ),
           done
         )
 

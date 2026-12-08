@@ -43,6 +43,37 @@ defmodule Mix.Tasks.Orbital.Mission.AttitudeTest do
   end
 
   @tag :tmp_dir
+  test "streams complete evidence to the file named by the published report", %{tmp_dir: dir} do
+    options = [
+      "--study",
+      "priv/studies/small_constellation_planning.json",
+      "--output-dir",
+      dir,
+      "--stream-evidence",
+      "--discovery-workers",
+      "2"
+    ]
+
+    capture_io(fn -> Mix.Tasks.Orbital.Mission.Attitude.run(options) end)
+    report = Path.join(dir, "report.json") |> File.read!() |> :json.decode()
+
+    rows =
+      Path.join(dir, report["evidence_file"]) |> File.stream!(:line) |> Enum.map(&:json.decode/1)
+
+    assert Enum.frequencies_by(rows, & &1["section"]) ==
+             %{"discovery" => 6, "horizon_coverage" => 6, "resource_feasibility" => 6}
+
+    assert report["analyses"] == []
+
+    assert report["sparse_discovery"]["indexed_exclusions"] ==
+             Enum.sum(
+               for row <- rows, row["section"] == "discovery", do: row["indexed_exclusions"]
+             )
+
+    assert Path.wildcard(Path.join(dir, "*.partial")) == []
+  end
+
+  @tag :tmp_dir
   test "compact proofs appear in both CLI reports", %{tmp_dir: dir} do
     {mission, study} = Orbital.MissionReference.ConstellationScaling.distinct_inputs!(6)
     File.write!(Path.join(dir, "mission.json"), :json.encode(mission))

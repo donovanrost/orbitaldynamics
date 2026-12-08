@@ -83,6 +83,40 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     assert sparse["sparse_discovery"]["evaluated_pairs"] + excluded == map_size(rows)
   end
 
+  test "verification partitions reconstruct the chosen horizon and resources, including search trials" do
+    {m, base} = ConstellationScaling.distinct_inputs!(6)
+
+    for study <- [
+          base,
+          Map.put(base, "scheduling", %{"strategy" => "bounded_reassignment", "max_trials" => 2})
+        ] do
+      opts = [include_samples: false, refined_screen: true, discovery_sink: :summary]
+      full = Reference.run!(m, study, opts)
+      parent = self()
+
+      sink = fn batch ->
+        send(parent, {:verification, batch})
+        :ok
+      end
+
+      streamed = Reference.run!(m, study, Keyword.put(opts, :verification_sink, sink))
+      assert streamed["activities"] == full["activities"]
+      assert streamed["selection_decisions"] == full["selection_decisions"]
+      assert streamed["scheduling_search"] == full["scheduling_search"]
+
+      for part <- ~w(horizon_coverage resource_feasibility),
+          {id, row} <- full["attitude_planning"][part]["assets"] do
+        assert_receive {:verification,
+                        %{"section" => ^part, "asset_id" => ^id, "evidence" => ^row}}
+
+        assert streamed["attitude_planning"][part]["assets"][id] ==
+                 %{"status" => row["status"], "evidence_retention" => "summary"}
+      end
+
+      refute_receive {:verification, _}
+    end
+  end
+
   test "a slow sink controls delivery and a rejected batch stops the run" do
     {mission, study} = ConstellationScaling.distinct_inputs!(6)
     parent = self()

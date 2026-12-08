@@ -13,6 +13,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
           discovery_workers: :integer,
           output_dir: :string,
           screen_pairs: :boolean,
+          stream_evidence: :boolean,
           limb_intervals: :boolean,
           beam_intervals: :boolean,
           idle_battery_bounds: :boolean
@@ -23,7 +24,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
              is_binary(opts[:study]),
            do:
              Mix.raise(
-               "required: --study PATH --output-dir DIRECTORY [--discovery-workers N] [--screen-pairs] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds]"
+               "required: --study PATH --output-dir DIRECTORY [--discovery-workers N] [--screen-pairs] [--stream-evidence] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds]"
              )
 
     Mix.Task.run("app.start")
@@ -33,35 +34,74 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
     beam? = Keyword.get(opts, :beam_intervals, false)
     idle? = Keyword.get(opts, :idle_battery_bounds, false)
     limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false)
-    screen = limb? or Keyword.get(opts, :screen_pairs, false)
-
-    report =
-      Reference.run!(mission, study,
-        refined_screen: screen,
-        discovery_workers: Keyword.get(opts, :discovery_workers, 1),
-        limb_intervals: limb?,
-        beam_intervals: beam?,
-        idle_battery_bounds: idle?,
-        include_samples: not screen
-      )
+    stream? = Keyword.get(opts, :stream_evidence, false)
+    screen = stream? or limb? or Keyword.get(opts, :screen_pairs, false)
 
     directory = Path.expand(opts[:output_dir])
 
-    outputs = [
-      {"report.json", [:json.encode(report), "\n"]},
-      {"README.md", Report.markdown(report)}
-    ]
-
-    for {name, _} <- outputs do
+    for name <- ["report.json", "README.md"] do
       if Path.join(directory, name) in [Path.expand(opts[:study]), mission_path],
         do: Mix.raise("output must not overwrite input files")
     end
 
     File.mkdir_p!(directory)
-    Enum.each(outputs, fn {name, bytes} -> File.write!(Path.join(directory, name), bytes) end)
+
+    options = [
+      refined_screen: screen,
+      discovery_workers: Keyword.get(opts, :discovery_workers, 1),
+      limb_intervals: limb?,
+      beam_intervals: beam?,
+      idle_battery_bounds: idle?,
+      include_samples: not screen
+    ]
+
+    report =
+      if stream?,
+        do: stream_plan(directory, mission, study, options),
+        else: Reference.run!(mission, study, options)
+
+    publish(directory, "README.md", Report.markdown(report))
+    publish(directory, "report.json", [:json.encode(report), "\n"])
 
     Mix.shell().info(
       "#{length(report["activities"])}/#{length(report["requests"])} requests scheduled with attitude evidence. #{Path.join(directory, "README.md")}"
     )
+  end
+
+  defp stream_plan(directory, mission, study, options) do
+    name = "evidence-" <> Base.url_encode64(:crypto.strong_rand_bytes(12)) <> ".jsonl"
+    file = Path.join(directory, name)
+    partial = file <> ".partial"
+
+    try do
+      report =
+        File.open!(partial, [:write, :binary, :exclusive], fn io ->
+          write = fn batch -> IO.binwrite(io, [:json.encode(batch), "\n"]) end
+          discover = fn batch -> write.(Map.put(batch, "section", "discovery")) end
+
+          Reference.run!(
+            mission,
+            study,
+            options ++ [discovery_sink: discover, verification_sink: write]
+          )
+        end)
+
+      File.rename!(partial, file)
+      Map.put(report, "evidence_file", name)
+    after
+      File.rm(partial)
+    end
+  end
+
+  defp publish(directory, name, contents) do
+    destination = Path.join(directory, name)
+    temp = destination <> "." <> Base.url_encode64(:crypto.strong_rand_bytes(12))
+
+    try do
+      File.write!(temp, contents, [:exclusive])
+      File.rename!(temp, destination)
+    after
+      File.rm(temp)
+    end
   end
 end
