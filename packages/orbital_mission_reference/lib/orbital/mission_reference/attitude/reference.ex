@@ -2,7 +2,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
   @moduledoc "Earth/J2000/UTC convenience adapter for configurable attitude planning examples."
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.MissionAnalysis
-  alias Orbital.MissionReference.ReferenceResolution
+  alias Orbital.MissionReference.{J2Sampler, ReferenceResolution}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.Policy
   alias Orbital.{Reflector.Models.Illumination, MissionReference.Models.Imaging}
@@ -276,23 +276,23 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     preparation_ms =
       System.convert_time_unit(System.monotonic_time() - started, :native, :microsecond) / 1000
 
-    case MissionAnalysis.run_profiled(
-           available_assets,
-           p.requests,
-           p.context,
-           p.options
-           |> Keyword.update!(
-             :window_refinement,
-             &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?, batch_scan: batch?}
-           )
-           |> Keyword.put(:verification_sink, opts[:verification_sink])
-           |> Keyword.put(:discovery_sink, opts[:discovery_sink])
-           |> Keyword.put(:include_samples, include_samples)
-           |> Keyword.put(:discovery_workers, Keyword.get(opts, :discovery_workers, 1))
-           |> Keyword.put(:attitude, policy)
-           |> opportunity_options(study)
-           |> scheduling_options(study)
-         ) do
+    options =
+      p.options
+      |> Keyword.update!(
+        :window_refinement,
+        &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?, batch_scan: batch?}
+      )
+      |> Keyword.put(:verification_sink, opts[:verification_sink])
+      |> Keyword.put(:discovery_sink, opts[:discovery_sink])
+      |> Keyword.put(:include_samples, include_samples)
+      |> Keyword.put(:discovery_workers, Keyword.get(opts, :discovery_workers, 1))
+      |> Keyword.put(:attitude, policy)
+      |> opportunity_options(study)
+      |> scheduling_options(study)
+
+    case J2Sampler.with_state_cache(fn ->
+           MissionAnalysis.run_profiled(available_assets, p.requests, p.context, options)
+         end) do
       {:ok, report, timings} ->
         report =
           Map.merge(report, %{

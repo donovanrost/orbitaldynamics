@@ -10,6 +10,20 @@ defmodule Orbital.MissionReference.J2Sampler do
   alias Orbital.{Foundation.Epoch, Astro.Scenario, Foundation.Spacecraft, Foundation.StateVector}
   alias Orbital.Astro.Propagators.J2
 
+  @cache_key {__MODULE__, :sampled_states}
+  @max_cached_states 4096
+
+  @doc false
+  def with_state_cache(run) when is_function(run, 0) do
+    previous = Process.put(@cache_key, %{})
+
+    try do
+      run.()
+    after
+      if previous == nil, do: Process.delete(@cache_key), else: Process.put(@cache_key, previous)
+    end
+  end
+
   def new!(assets, body, anchor_step_s) do
     {sampler, _subset} = projectable!(assets, body, anchor_step_s)
     sampler
@@ -59,37 +73,62 @@ defmodule Orbital.MissionReference.J2Sampler do
   end
 
   defp sampler(tables, body, anchor_step_s) do
+    # The identity binds each entry to these exact anchors, body and integration step.
+    id = make_ref()
+
     fn asset, t ->
-      {states, start, stop} = Map.fetch!(tables, asset.id)
+      case Process.get(@cache_key) do
+        nil ->
+          sample(tables, body, anchor_step_s, asset.id, t)
 
-      if t < start or t > stop do
-        {:error, :state_sampler_outside_coverage}
-      else
-        index = min(trunc(:math.floor((t - start) / anchor_step_s)), size(states) - 1)
-        index = locate(states, index, t)
-        anchor = at(states, index)
-        delta = t - anchor.epoch.seconds_since_j2000
+        states ->
+          key = {id, asset.id, t}
 
-        cond do
-          delta == 0 ->
-            {:ok, anchor}
+          case Map.fetch(states, key) do
+            {:ok, state} ->
+              {:ok, state}
 
-          delta < 0 ->
-            {:error, :state_sampler_anchor_mismatch}
+            :error ->
+              with {:ok, state} <- sample(tables, body, anchor_step_s, asset.id, t) do
+                states = if map_size(states) >= @max_cached_states, do: %{}, else: states
+                Process.put(@cache_key, Map.put(states, key, state))
+                {:ok, state}
+              end
+          end
+      end
+    end
+  end
 
-          true ->
-            scenario =
-              Scenario.new!("j2-local-sample", Spacecraft.new!("sampler", 1), anchor,
-                duration_s: delta,
-                output_step_s: delta,
-                central_body: body
-              )
+  defp sample(tables, body, anchor_step_s, asset_id, t) do
+    {states, start, stop} = Map.fetch!(tables, asset_id)
 
-            with {:ok, trajectory} <- J2.propagate(scenario, max_step_s: anchor_step_s) do
-              %StateVector{} = state = List.last(trajectory.states)
-              {:ok, %StateVector{state | epoch: Epoch.new!(t, anchor.epoch.scale)}}
-            end
-        end
+    if t < start or t > stop do
+      {:error, :state_sampler_outside_coverage}
+    else
+      index = min(trunc(:math.floor((t - start) / anchor_step_s)), size(states) - 1)
+      index = locate(states, index, t)
+      anchor = at(states, index)
+      delta = t - anchor.epoch.seconds_since_j2000
+
+      cond do
+        delta == 0 ->
+          {:ok, anchor}
+
+        delta < 0 ->
+          {:error, :state_sampler_anchor_mismatch}
+
+        true ->
+          scenario =
+            Scenario.new!("j2-local-sample", Spacecraft.new!("sampler", 1), anchor,
+              duration_s: delta,
+              output_step_s: delta,
+              central_body: body
+            )
+
+          with {:ok, trajectory} <- J2.propagate(scenario, max_step_s: anchor_step_s) do
+            %StateVector{} = state = List.last(trajectory.states)
+            {:ok, %StateVector{state | epoch: Epoch.new!(t, anchor.epoch.scale)}}
+          end
       end
     end
   end

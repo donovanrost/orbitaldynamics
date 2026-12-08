@@ -31,6 +31,53 @@ defmodule Orbital.MissionReference.J2SamplerTest do
     assert {:error, :state_sampler_outside_coverage} = sample.(a, start - 1)
   end
 
+  test "scoped state reuse isolates anchor sets and restores the outer cache after errors" do
+    [asset] = prepare(10).assets
+    [fine_asset] = prepare(1).assets
+    coarse = J2Sampler.new!([asset], CentralBody.earth(), 10)
+    fine = J2Sampler.new!([fine_asset], CentralBody.earth(), 1)
+    t = hd(asset.trajectory.states).epoch.seconds_since_j2000 + 16.75
+    {:ok, expected} = coarse.(asset, t)
+    {:ok, fine_expected} = fine.(fine_asset, t)
+    refute expected === fine_expected
+
+    result =
+      J2Sampler.with_state_cache(fn ->
+        {:ok, first} = coarse.(asset, t)
+        assert first === expected
+        assert {:ok, ^fine_expected} = fine.(fine_asset, t)
+
+        assert_raise RuntimeError, "stop", fn ->
+          J2Sampler.with_state_cache(fn ->
+            {:ok, inner} = coarse.(asset, t)
+            refute :erts_debug.same(first, inner)
+            raise "stop"
+          end)
+        end
+
+        {:ok, reused} = coarse.(asset, t)
+        assert :erts_debug.same(first, reused)
+        reused
+      end)
+
+    {:ok, fresh} = coarse.(asset, t)
+    refute :erts_debug.same(result, fresh)
+  end
+
+  test "evicting sampled states preserves exact off-grid propagation" do
+    [asset] = prepare(10).assets
+    sample = J2Sampler.new!([asset], CentralBody.earth(), 10)
+    start = hd(asset.trajectory.states).epoch.seconds_since_j2000
+
+    J2Sampler.with_state_cache(fn ->
+      {:ok, first} = sample.(asset, start + 0.5)
+      for i <- 1..4096, do: assert({:ok, _} = sample.(asset, start + 1 + i / 1024))
+      {:ok, revisited} = sample.(asset, start + 0.5)
+      assert revisited === first
+      refute :erts_debug.same(revisited, first)
+    end)
+  end
+
   test "rejects empty, unordered and excessively long final anchor intervals" do
     p = prepare(10)
     [a] = p.assets
