@@ -10,7 +10,7 @@ defmodule Orbital.Workspace.Packages do
         {:orbital_artifact, deps: []},
         {:orbital_lineage, deps: [:orbital_artifact]},
         {:orbital_planning, legacy: true, deps: []},
-        {:orbital_studies, deps: [:orbital_events], transitional: [{:orbital_planning, "removed by F7"}]}
+        {:orbital_studies, deps: [:orbital_events], transitional: [{:orbital_planning, "removed when the planning split lands"}]}
       ]
 
   Options:
@@ -388,5 +388,82 @@ defmodule Orbital.Workspace.Packages do
       end
 
     Enum.join(["graph TD" | nodes ++ edges], "\n") <> "\n"
+  end
+
+  @doc """
+  Keeps the projects named in `focus` (with or without the `orbital_` prefix), everything they
+  depend on and everything that depends on them, and the edges among those.
+  """
+  @spec focus(map(), [String.t()]) :: map()
+  def focus(discovered, focus) do
+    graph = Map.new(discovered, fn {name, info} -> {name, Enum.map(info.edges, & &1.to)} end)
+
+    reverse =
+      Enum.reduce(graph, %{}, fn {name, deps}, acc ->
+        Enum.reduce(deps, acc, fn dep, acc -> Map.update(acc, dep, [name], &[name | &1]) end)
+      end)
+
+    roots =
+      for name <- focus do
+        Enum.find(Map.keys(discovered), &(Atom.to_string(&1) in [name, "orbital_" <> name])) ||
+          raise Mix.Error, message: "unknown project #{inspect(name)} in --focus"
+      end
+
+    keep =
+      Enum.reduce(roots, MapSet.new(roots), fn root, keep ->
+        keep
+        |> MapSet.union(reachable(graph, root))
+        |> MapSet.union(reachable(reverse, root))
+      end)
+
+    for {name, info} <- discovered, name in keep, into: %{} do
+      {name, %{info | edges: Enum.filter(info.edges, &(&1.to in keep))}}
+    end
+  end
+
+  @doc "Renders the dependency graph as Graphviz DOT (same edge and node styles as `mermaid/2`)."
+  @spec dot(%{atom() => entry()}, map()) :: String.t()
+  def dot(registry, discovered) do
+    nodes =
+      for {name, info} <- Enum.sort_by(discovered, &elem(&1, 0)) do
+        entry = registry[name]
+
+        shape =
+          cond do
+            info.kind == :app -> "ellipse"
+            entry && entry.dev_only -> "hexagon"
+            entry && entry.legacy -> "box3d"
+            true -> "box"
+          end
+
+        "  #{name} [shape=#{shape}];"
+      end
+
+    edges =
+      for {name, info} <- Enum.sort_by(discovered, &elem(&1, 0)), edge <- info.edges do
+        style = if dashed?(registry, name, edge), do: " [style=dashed]", else: ""
+        "  #{name} -> #{edge.to}#{style};"
+      end
+
+    Enum.join(["digraph orbital {" | nodes ++ edges] ++ ["}"], "\n") <> "\n"
+  end
+
+  @doc "Renders the dependency graph as text: one line per project with its dependencies."
+  @spec text(map()) :: String.t()
+  def text(discovered) do
+    for {name, info} <- Enum.sort_by(discovered, &elem(&1, 0)), into: "" do
+      deps = Enum.map_join(info.edges, ", ", & &1.to)
+      "#{name}: #{if deps == "", do: "-", else: deps}\n"
+    end
+  end
+
+  defp dashed?(registry, name, edge) do
+    transitional? =
+      case registry[name] do
+        nil -> false
+        entry -> Enum.any?(entry.transitional, fn {dep, _} -> dep == edge.to end)
+      end
+
+    edge.only != nil or transitional?
   end
 end

@@ -34,7 +34,7 @@ defmodule Orbital.Workspace.NewPackage do
     module_path = namespace |> Macro.underscore()
 
     files = [
-      {"mix.exs", mix_exs(name, deps, dev_only?)},
+      {"mix.exs", mix_exs(name, deps)},
       {".formatter.exs", formatter()},
       {"layers.exs", layers(name, module_path)},
       {"README.md", readme(name, namespace, deps, dev_only?)},
@@ -146,13 +146,11 @@ defmodule Orbital.Workspace.NewPackage do
     :ok
   end
 
-  defp mix_exs(name, deps, dev_only?) do
+  defp mix_exs(name, deps) do
     module = Macro.camelize(name)
 
     dep_lines =
       Enum.map(deps, &~s(      {:#{&1}, path: "../#{&1}"})) ++ [@tools_dep]
-
-    tags = if dev_only?, do: "[:library, :dev_only]", else: "[:library]"
 
     """
     defmodule #{module}.MixProject do
@@ -162,7 +160,6 @@ defmodule Orbital.Workspace.NewPackage do
         [
           app: :#{name},
           version: "0.1.0",
-          workspace: [tags: #{tags}],
           elixir: "~> 1.19",
           elixirc_paths: elixirc_paths(Mix.env()),
           aliases: [

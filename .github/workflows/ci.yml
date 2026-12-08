@@ -1,0 +1,71 @@
+# Runs only what a change affects: tools/gate and tools/test share one file-to-package selection
+# (`mix help orbital.test`). Nightly and manual runs test everything, including integration tests.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tools/test diffs against the merge-base with the base ref
+
+      - uses: erlef/setup-beam@v1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            packages/*/deps
+            packages/*/_build
+            apps/*/deps
+            apps/*/_build
+            tools/orbital_workspace_tools/_build
+          key: mix-${{ runner.os }}-${{ hashFiles('.tool-versions', 'packages/*/mix.lock', 'apps/*/mix.lock') }}
+          restore-keys: mix-${{ runner.os }}-
+
+      - name: Fetch dependencies
+        run: |
+          for lock in packages/*/mix.lock apps/*/mix.lock; do
+            [ -f "$lock" ] || continue
+            (cd "$(dirname "$lock")" && mix deps.get)
+          done
+
+      # Pull request: the packages changed against the base branch, and their dependents.
+      - name: Gate (pull request)
+        if: github.event_name == 'pull_request'
+        run: tools/gate --affected --base origin/${{ github.base_ref }}
+
+      - name: Test (pull request)
+        if: github.event_name == 'pull_request'
+        run: tools/test --base origin/${{ github.base_ref }}
+
+      # Push to main: the same, against the commit main pointed at before the push.
+      - name: Gate and test (push to main)
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$BEFORE" in *[!0]*) base="$BEFORE" ;; *) base="HEAD~1" ;; esac
+          tools/gate --affected --base "$base"
+          tools/test --base "$base"
+
+      # Nightly and manual: every package, the workbench and the tools, with integration tests.
+      - name: Test everything (nightly or manual)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: tools/test --all -- --include integration

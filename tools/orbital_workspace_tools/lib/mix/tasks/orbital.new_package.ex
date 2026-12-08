@@ -19,7 +19,7 @@ defmodule Mix.Tasks.Orbital.NewPackage do
     * `--root PATH` the workspace root (default: found from the current directory)
 
   Generated: `mix.exs` (elixir ~> 1.19, path deps, the `orbital_workspace_tools` dev/test
-  dependency, workspace tags, a `precommit` alias that calls `tools/gate`, and `test.fast`),
+  dependency, a `precommit` alias that calls `tools/gate`, and `test.fast`),
   `lib/orbital/<name>.ex` with a moduledoc, `layers.exs` with one layer, `.formatter.exs`,
   `test/test_helper.exs` and `README.md`.
 

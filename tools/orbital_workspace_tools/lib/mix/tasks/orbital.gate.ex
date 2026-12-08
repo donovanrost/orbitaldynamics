@@ -1,18 +1,20 @@
 defmodule Mix.Tasks.Orbital.Gate do
   use Mix.Task
 
-  alias Orbital.Workspace.{Gate, Repo}
+  alias Orbital.Workspace.{Gate, Repo, TestPlan}
 
   @shortdoc "Runs the compile, format, test-compile and layers gate for packages"
 
   @moduledoc """
-  The gate every refactor node must pass. Normally run through `tools/gate`, which works from
+  The per-package gate. Normally run through `tools/gate`, which works from
   any directory of the workspace.
 
       tools/gate orbital_foundation
       tools/gate orbital_foundation orbital_planning
       tools/gate --no-dependents orbital_planning
       tools/gate --dry-run orbital_foundation
+      tools/gate --affected                      # packages changed since the merge-base with main
+      tools/gate --affected --base origin/main   # ... with another ref
 
   For each selected package, in dependency order, it runs
 
@@ -28,7 +30,13 @@ defmodule Mix.Tasks.Orbital.Gate do
 
   Options:
 
-    * `--no-dependents` gate only the named packages
+    * `--no-dependents` gate only the named (or changed) packages
+    * `--affected` gate the packages affected by the files changed since the merge-base with
+      `--base` (committed, staged, unstaged and untracked files), instead of naming packages.
+      It uses the selection of `tools/test` (`mix help orbital.test`), so gate and test agree;
+      applications and the tools project are not part of the gate. Nothing selected means
+      nothing to gate, which passes.
+    * `--base REF` the ref for `--affected` (default `main`)
     * `--dry-run` print the plan and run nothing
     * `--root PATH` the workspace root (default: found from the current directory)
 
@@ -39,14 +47,42 @@ defmodule Mix.Tasks.Orbital.Gate do
   def run(args) do
     {opts, names} =
       OptionParser.parse!(args,
-        strict: [dependents: :boolean, dry_run: :boolean, root: :string]
+        strict: [
+          dependents: :boolean,
+          dry_run: :boolean,
+          root: :string,
+          affected: :boolean,
+          base: :string
+        ]
       )
 
-    if names == [], do: Mix.raise("usage: tools/gate [--no-dependents] [--dry-run] PACKAGE...")
+    if Keyword.get(opts, :affected, false) and names != [],
+      do: Mix.raise("name packages or pass --affected, not both")
+
+    if names == [] and not Keyword.get(opts, :affected, false),
+      do: Mix.raise("usage: tools/gate [--no-dependents] [--dry-run] [--affected] PACKAGE...")
 
     root = Keyword.get_lazy(opts, :root, fn -> Repo.root!() end) |> Path.expand()
     discovered = Gate.discover(root)
-    selected = Gate.select(discovered, names, dependents: Keyword.get(opts, :dependents, true))
+    dependents = Keyword.get(opts, :dependents, true)
+
+    selected =
+      if opts[:affected] do
+        changes = TestPlan.changed_files(root, Keyword.get(opts, :base, "main"))
+
+        Mix.shell().info(
+          "Affected: #{length(changes.files)} file(s) changed since " <>
+            "#{String.slice(changes.merge_base, 0, 9)} (merge-base with #{changes.base}), plus working tree"
+        )
+
+        selection =
+          TestPlan.select(root, discovered, {:files, changes.files}, dependents: dependents)
+
+        for %{kind: :package, name: name} <- selection.entries, do: name
+      else
+        Gate.select(discovered, names, dependents: dependents)
+      end
+
     steps = Gate.plan(root, discovered, selected)
 
     Mix.shell().info("Gate packages (dependency order): #{Enum.join(selected, ", ")}")

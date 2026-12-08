@@ -1,0 +1,323 @@
+defmodule Orbital.Workspace.TestPlan do
+  @moduledoc """
+  Decides which projects' tests (and gate steps) a change affects. Shared by `mix orbital.test`
+  and `mix orbital.gate --affected`, so that both agree.
+
+  ## Units
+
+  A unit is one Mix project with its own `mix test`: a library below `packages/` (`:package`),
+  an application below `apps/` (`:app`) or the workspace tools project itself (`:tools`).
+
+  ## Mapping changed files to units
+
+  The first matching rule wins:
+
+    1. Workspace-wide files (`packages.exs`, `.tool-versions`, `.formatter.exs`, `mix.lock`
+       at the root, `tools/gate`, `tools/test`) select every unit.
+    2. Markdown files (`*.md`) select nothing, except the ones a test reads. That list is
+       `doc_readers/0`: `packages/orbital_dynamics/README.md` and
+       `packages/orbital_dynamics/docs/**` (read by the level 5 workflow test). Add to it when
+       a test starts reading a markdown file.
+    3. `packages/orbital_fixtures/<dir>/**` selects `orbital_fixtures` and every package that has
+       a symlink named `<dir>` pointing into `orbital_fixtures` (detected on disk, see
+       `fixture_links/1`).
+    4. `packages/<pkg>/**` selects `<pkg>`; `apps/<app>/**` selects `<app>`;
+       `tools/orbital_workspace_tools/**` selects the tools project.
+    5. Anything else (the root README, `.github/`, ...) selects
+       nothing.
+
+  ## Expansion
+
+  Selected libraries are expanded to every library that depends on them (`Gate.select/3`).
+  An application is included when it is selected itself, or when it depends on a selected
+  library. The tools project is never a dependent. With `dependents: false` nothing is
+  expanded.
+  """
+
+  alias Orbital.Workspace.Gate
+
+  @workspace_files ~w(packages.exs .tool-versions .formatter.exs mix.lock tools/gate tools/test)
+
+  @doc_readers [
+    {"packages/orbital_dynamics/README.md", :orbital_dynamics},
+    {"packages/orbital_dynamics/docs/", :orbital_dynamics}
+  ]
+
+  @tools_name :orbital_workspace_tools
+
+  @type unit :: %{dir: Path.t(), kind: :package | :app | :tools, edges: [map()]}
+  @type entry :: %{
+          name: atom(),
+          kind: :package | :app | :tools,
+          dir: Path.t(),
+          reasons: [String.t()]
+        }
+  @type source :: :all | {:names, [String.t()]} | {:files, [String.t()]}
+
+  @doc "Files whose changes select every unit."
+  def workspace_files, do: @workspace_files
+
+  @doc "Markdown files (or directory prefixes) that tests read, with the unit they select."
+  def doc_readers, do: @doc_readers
+
+  @doc "The units of the workspace: the discovered projects plus the tools project."
+  @spec units(Path.t(), map()) :: %{atom() => unit()}
+  def units(root, discovered) do
+    tools_dir = Path.join(root, "tools/orbital_workspace_tools")
+
+    units =
+      Map.new(discovered, fn {name, info} -> {name, Map.take(info, [:dir, :kind, :edges])} end)
+
+    if File.regular?(Path.join(tools_dir, "mix.exs")),
+      do: Map.put(units, @tools_name, %{dir: tools_dir, kind: :tools, edges: []}),
+      else: units
+  end
+
+  @doc """
+  Finds the symlinks from packages into `orbital_fixtures`. Returns `%{link_name => [package]}`,
+  for example `%{"studies" => [:orbital_bench, ...]}`.
+  """
+  @spec fixture_links(Path.t()) :: %{String.t() => [atom()]}
+  def fixture_links(root) do
+    fixtures = Path.join(root, "packages/orbital_fixtures")
+
+    for path <- Path.wildcard(Path.join(root, "packages/*/*")),
+        {:ok, %File.Stat{type: :symlink}} <- [File.lstat(path)],
+        {:ok, target} <- [File.read_link(path)],
+        String.starts_with?(Path.expand(target, Path.dirname(path)), fixtures <> "/"),
+        reduce: %{} do
+      acc ->
+        package = path |> Path.dirname() |> Path.basename() |> String.to_atom()
+        Map.update(acc, Path.basename(path), [package], &Enum.sort([package | &1]))
+    end
+  end
+
+  @doc """
+  Classifies one changed file (relative to the workspace root).
+
+  Returns `{:all, reason}`, `{:units, [name], reason}` or `{:ignored, reason}`.
+  """
+  @spec classify(String.t(), %{atom() => unit()}, %{String.t() => [atom()]}) ::
+          {:all, String.t()} | {:units, [atom()], String.t()} | {:ignored, String.t()}
+  def classify(file, units, links) do
+    segments = Path.split(file)
+
+    cond do
+      file in @workspace_files ->
+        {:all, "workspace-wide file #{file}"}
+
+      Path.extname(file) == ".md" ->
+        case doc_reader(file) do
+          nil -> {:ignored, "documentation"}
+          name -> units_for(units, [name], "test reads #{file}")
+        end
+
+      match?(["packages", "orbital_fixtures", dir, _ | _] when is_map_key(links, dir), segments) ->
+        ["packages", "orbital_fixtures", dir | _] = segments
+        linked = [:orbital_fixtures | Map.fetch!(links, dir)]
+        units_for(units, linked, "fixture #{file} (linked as #{dir}/)")
+
+      match?(["packages", _pkg, _ | _], segments) ->
+        ["packages", pkg | _] = segments
+        units_for(units, [String.to_atom(pkg)], "changed #{file}")
+
+      match?(["apps", _app, _ | _], segments) ->
+        ["apps", app | _] = segments
+        units_for(units, [String.to_atom(app)], "changed #{file}")
+
+      match?(["tools", "orbital_workspace_tools", _ | _], segments) ->
+        units_for(units, [@tools_name], "changed #{file}")
+
+      true ->
+        {:ignored, "no tests depend on it"}
+    end
+  end
+
+  defp doc_reader(file) do
+    Enum.find_value(@doc_readers, fn {path, name} ->
+      if file == path or (String.ends_with?(path, "/") and String.starts_with?(file, path)),
+        do: name
+    end)
+  end
+
+  defp units_for(units, names, reason) do
+    case Enum.filter(names, &Map.has_key?(units, &1)) do
+      [] -> {:ignored, "not an existing project (#{reason})"}
+      existing -> {:units, existing, reason}
+    end
+  end
+
+  @doc """
+  Builds the selection for `source` (`:all`, `{:names, names}` or `{:files, files}`).
+
+  Options: `dependents: false` skips the expansion to dependents. `links:` overrides the
+  detected fixture links. Returns `%{entries: [entry], ignored: [{file, why}]}`; entries are
+  libraries in dependency order, then applications, then the tools project.
+  """
+  @spec select(Path.t(), map(), source(), keyword()) :: %{entries: [entry()], ignored: [tuple()]}
+  def select(root, discovered, source, opts \\ []) do
+    units = units(root, discovered)
+    dependents = Keyword.get(opts, :dependents, true)
+    links = Keyword.get_lazy(opts, :links, fn -> fixture_links(root) end)
+
+    {roots, ignored} = roots(source, units, links)
+
+    root_libraries = for {name, _} <- roots, units[name].kind == :package, do: name
+
+    libraries =
+      for name <- Gate.select(discovered, root_libraries, dependents: dependents), do: name
+
+    others =
+      for {name, %{kind: kind}} <- Enum.sort(units), kind in [:app, :tools], do: name
+
+    entries =
+      for name <- libraries ++ others,
+          reasons = reasons(name, units, roots, dependents),
+          reasons != [] do
+        %{name: name, kind: units[name].kind, dir: units[name].dir, reasons: reasons}
+      end
+
+    %{entries: entries, ignored: ignored}
+  end
+
+  defp roots(:all, units, _links),
+    do: {Map.new(units, fn {name, _} -> {name, ["--all"]} end), []}
+
+  defp roots({:names, names}, units, _links) do
+    roots =
+      for name <- names, resolved <- [resolve_name!(name, units)], into: %{} do
+        {resolved, ["named on the command line"]}
+      end
+
+    {roots, []}
+  end
+
+  defp roots({:files, files}, units, links) do
+    classified = for file <- Enum.sort(files), do: {file, classify(file, units, links)}
+
+    case Enum.find(classified, &match?({_, {:all, _}}, &1)) do
+      {_file, {:all, reason}} ->
+        {Map.new(units, fn {name, _} -> {name, [reason]} end), ignored(classified)}
+
+      nil ->
+        roots =
+          for {_file, {:units, names, reason}} <- classified,
+              name <- names,
+              reduce: %{} do
+            acc -> Map.update(acc, name, [reason], &(&1 ++ [reason]))
+          end
+
+        {roots, ignored(classified)}
+    end
+  end
+
+  defp ignored(classified), do: for({file, {:ignored, why}} <- classified, do: {file, why})
+
+  # Package, application or tools names, with or without the `orbital_` prefix.
+  defp resolve_name!(name, units) do
+    name = to_string(name)
+
+    aliases =
+      if name == "tools", do: [Atom.to_string(@tools_name)], else: [name, "orbital_" <> name]
+
+    Enum.find_value(units, fn {unit, _} ->
+      if Atom.to_string(unit) in aliases, do: unit
+    end) ||
+      raise Mix.Error,
+        message:
+          "unknown package #{inspect(name)} (known: #{units |> Map.keys() |> Enum.sort() |> Enum.join(", ")})"
+  end
+
+  defp reasons(name, units, roots, dependents) do
+    case Map.get(roots, name, []) do
+      [] ->
+        if dependents and units[name].kind in [:package, :app] do
+          for root_name <- Enum.sort(Map.keys(roots)),
+              units[root_name].kind == :package,
+              reaches?(units, name, root_name),
+              do: "depends on #{root_name}"
+        else
+          []
+        end
+
+      own ->
+        own
+    end
+  end
+
+  defp reaches?(units, from, target), do: reaches?(units, [from], target, MapSet.new())
+
+  defp reaches?(_units, [], _target, _seen), do: false
+
+  defp reaches?(units, [next | rest], target, seen) do
+    cond do
+      MapSet.member?(seen, next) ->
+        reaches?(units, rest, target, seen)
+
+      true ->
+        deps = for edge <- Map.get(units, next, %{edges: []}).edges, do: edge.to
+        target in deps or reaches?(units, deps ++ rest, target, MapSet.put(seen, next))
+    end
+  end
+
+  @doc """
+  Lists the files that changed against the merge-base of `base` and HEAD: committed, staged and
+  unstaged changes plus untracked files (not ignored). Paths are relative to `root`.
+  """
+  @spec changed_files(Path.t(), String.t()) :: %{
+          base: String.t(),
+          merge_base: String.t(),
+          files: [String.t()]
+        }
+  def changed_files(root, base \\ "main") do
+    base = resolve_base(root, base)
+    merge_base = git!(root, ["merge-base", base, "HEAD"]) |> String.trim()
+    tracked = git!(root, ["diff", "--name-only", "--no-renames", "--relative", "-z", merge_base])
+    untracked = git!(root, ["ls-files", "--others", "--exclude-standard", "-z"])
+
+    files =
+      (String.split(tracked, <<0>>, trim: true) ++ String.split(untracked, <<0>>, trim: true))
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    %{base: base, merge_base: merge_base, files: files}
+  end
+
+  defp resolve_base(root, "main") do
+    cond do
+      git_ok?(root, ["rev-parse", "--verify", "--quiet", "main^{commit}"]) -> "main"
+      git_ok?(root, ["rev-parse", "--verify", "--quiet", "origin/main^{commit}"]) -> "origin/main"
+      true -> raise Mix.Error, message: "no `main` or `origin/main` ref; pass --base REF"
+    end
+  end
+
+  defp resolve_base(_root, base), do: base
+
+  defp git_ok?(root, args),
+    do: match?({_, 0}, System.cmd("git", args, cd: root, stderr_to_stdout: true))
+
+  defp git!(root, args) do
+    case System.cmd("git", args, cd: root, stderr_to_stdout: true) do
+      {out, 0} ->
+        out
+
+      {out, _} ->
+        raise Mix.Error, message: "git #{Enum.join(args, " ")} failed: #{String.trim(out)}"
+    end
+  end
+
+  @doc """
+  Formats `reasons` for display: the "depends on" reasons are merged into one list, and long
+  lists are cut after two items with a count.
+  """
+  @spec describe([String.t()]) :: String.t()
+  def describe(reasons) do
+    {deps, others} = Enum.split_with(reasons, &String.starts_with?(&1, "depends on "))
+    deps = Enum.map(deps, &String.replace_prefix(&1, "depends on ", ""))
+
+    parts = others ++ if(deps == [], do: [], else: ["depends on " <> Enum.join(deps, ", ")])
+    {shown, rest} = Enum.split(parts, 2)
+    text = Enum.join(shown, "; ") <> if(rest == [], do: "", else: " (+#{length(rest)} more)")
+    if String.length(text) > 110, do: String.slice(text, 0, 107) <> "...", else: text
+  end
+end

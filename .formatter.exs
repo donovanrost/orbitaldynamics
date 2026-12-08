@@ -1,3 +1,3 @@
 [
-  inputs: ["{mix,.formatter,.workspace}.exs"]
+  inputs: ["packages.exs", ".formatter.exs"]
 ]

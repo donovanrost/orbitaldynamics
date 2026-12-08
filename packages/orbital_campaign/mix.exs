@@ -5,7 +5,6 @@ defmodule OrbitalCampaign.MixProject do
     [
       app: :orbital_campaign,
       version: "0.1.0",
-      workspace: [tags: [:library]],
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       test_ignore_filters: [~r"/support/", ~r"/(?:local_search_)?support\.exs$"],

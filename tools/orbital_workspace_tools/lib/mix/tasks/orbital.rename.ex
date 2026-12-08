@@ -8,7 +8,7 @@ defmodule Mix.Tasks.Orbital.Rename do
   @moduledoc """
   Applies module renames across the workspace.
 
-      mix orbital.rename --map refactor/renames/orbital_events.exs
+      mix orbital.rename --map renames.exs
       mix orbital.rename --map a.exs --map b.exs --dry-run
       mix orbital.rename --map a.exs --scan packages/orbital_foundation --root /path/to/repo
 
@@ -32,7 +32,7 @@ defmodule Mix.Tasks.Orbital.Rename do
 
   Not rewritten but listed: string literals equal to (or containing) a renamed module name, in
   Elixir and JSON files. Review them by hand; artifact content must not contain module names
-  at all (see `refactor/PLAN.md`).
+  at all.
 
   Files move to match their new module: `lib/orbital_dynamics/events/x.ex` defining
   `OrbitalDynamics.Events.X` becomes `lib/orbital/events/x.ex` (and the same for `test/`),

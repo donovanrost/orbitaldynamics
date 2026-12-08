@@ -5,7 +5,6 @@ defmodule OrbitalEvidence.MixProject do
     [
       app: :orbital_evidence,
       version: "0.1.0",
-      workspace: [tags: [:library, :dev_only]],
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [

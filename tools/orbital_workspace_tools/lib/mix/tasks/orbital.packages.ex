@@ -11,6 +11,7 @@ defmodule Mix.Tasks.Orbital.Packages do
       mix orbital.packages
       mix orbital.packages --strict
       mix orbital.packages --graph
+      mix orbital.packages --graph --focus orbital_review --format dot
       mix orbital.packages --root PATH
 
   The check reads every `mix.exs` below `packages/` and `apps/`, and fails when
@@ -29,8 +30,13 @@ defmodule Mix.Tasks.Orbital.Packages do
 
     * `--strict` also fails while any `legacy` or `transitional` entry remains and turns the
       warnings into errors. This is the end-state check.
-    * `--graph` prints the actual dependency graph as a mermaid flowchart and exits. Dashed
-      arrows are dev/test-only or transitional edges, double boxes are legacy packages.
+    * `--graph` prints the actual dependency graph (every package and application, from the
+      path dependencies in each `mix.exs`) and exits. Dashed arrows are dev/test-only or
+      transitional edges, double boxes are legacy packages. This replaces `mix workspace.graph`.
+    * `--format mermaid|dot|text` with `--graph`: a mermaid flowchart (default), Graphviz DOT,
+      or one `project: dependencies` line per project.
+    * `--focus A,B` with `--graph`: only the named projects, what they depend on and what
+      depends on them. Names may omit the `orbital_` prefix.
     * `--root PATH` uses PATH as the workspace root instead of searching upwards for
       `packages.exs`.
 
@@ -40,14 +46,36 @@ defmodule Mix.Tasks.Orbital.Packages do
   @impl Mix.Task
   def run(args) do
     {opts, _rest} =
-      OptionParser.parse!(args, strict: [strict: :boolean, graph: :boolean, root: :string])
+      OptionParser.parse!(args,
+        strict: [
+          strict: :boolean,
+          graph: :boolean,
+          root: :string,
+          format: :string,
+          focus: :string
+        ]
+      )
 
     root = Keyword.get_lazy(opts, :root, fn -> Repo.root!() end) |> Path.expand()
     registry = Packages.load_registry(root)
     discovered = Packages.discover(root)
 
     if opts[:graph] do
-      Mix.shell().info(Packages.mermaid(registry, discovered) |> String.trim_trailing())
+      discovered =
+        case opts[:focus] do
+          nil -> discovered
+          focus -> Packages.focus(discovered, String.split(focus, ",", trim: true))
+        end
+
+      graph =
+        case Keyword.get(opts, :format, "mermaid") do
+          "mermaid" -> Packages.mermaid(registry, discovered)
+          "dot" -> Packages.dot(registry, discovered)
+          "text" -> Packages.text(discovered)
+          other -> Mix.raise("unknown --format #{inspect(other)} (mermaid, dot or text)")
+        end
+
+      Mix.shell().info(String.trim_trailing(graph))
     else
       result = Packages.check(registry, discovered, strict: opts[:strict] || false)
       Enum.each(result.warnings, &Mix.shell().info("warning: #{&1}"))

@@ -84,7 +84,7 @@ defmodule Orbital.Workspace.PackagesTest do
     registry = [
       {:a, deps: []},
       {:old, legacy: false, deps: []},
-      {:b, deps: [:a], transitional: [{:old, "removed by F7"}]}
+      {:b, deps: [:a], transitional: [{:old, "removed when the planning split lands"}]}
     ]
 
     assert %{errors: [], warnings: []} = check(root, [a: [], old: [], b: [:a, :old]], registry)
@@ -95,7 +95,7 @@ defmodule Orbital.Workspace.PackagesTest do
     assert %{errors: errors} =
              check(root, [a: [], old: [], b: [:a, :old]], registry, strict: true)
 
-    assert "transitional edge b -> old remains (removed by F7)" in errors
+    assert "transitional edge b -> old remains (removed when the planning split lands)" in errors
   end
 
   test "--strict fails on legacy entries and unlisted packages", %{tmp_dir: root} do
@@ -149,6 +149,26 @@ defmodule Orbital.Workspace.PackagesTest do
     assert graph =~ "dev{{dev}}"
     assert graph =~ "b --> a"
     assert graph =~ "b -.-> dev"
+  end
+
+  test "dot, text and focus render the same graph", %{tmp_dir: root} do
+    Fixture.packages!(root, [a: [], b: [:a], c: [:b], other: [], dev: [:a]], @registry)
+    registry = Packages.load_registry(root)
+    discovered = Packages.discover(root)
+
+    dot = Packages.dot(registry, discovered)
+    assert dot =~ "digraph orbital {"
+    assert dot =~ "b -> a;"
+    assert dot =~ "dev [shape=hexagon];"
+
+    assert Packages.text(discovered) =~ "c: b\n"
+    assert Packages.text(discovered) =~ "other: -\n"
+
+    focused = Packages.focus(discovered, ["b"])
+    assert focused |> Map.keys() |> Enum.sort() == [:a, :b, :c]
+    assert focused[:c].edges == [%{to: :b, only: nil}]
+
+    assert_raise Mix.Error, ~r/unknown project/, fn -> Packages.focus(discovered, ["nope"]) end
   end
 
   describe "the real workspace" do

@@ -5,7 +5,6 @@ defmodule OrbitalLineage.MixProject do
     [
       app: :orbital_lineage,
       version: "0.1.0",
-      workspace: [tags: [:library]],
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
