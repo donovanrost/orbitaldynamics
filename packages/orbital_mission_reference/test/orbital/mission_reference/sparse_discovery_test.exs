@@ -58,6 +58,11 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
       table = prepared.anchor_tables[asset.id]
       assert table.size == 86401
       assert last.epoch.seconds_since_j2000 - first.epoch.seconds_since_j2000 == 86400
+      for index <- [0, 64, 128, 192, 256, 64, 0] do
+        assert TrajectoryBlocks.fetch(table, index).epoch.seconds_since_j2000 ==
+                 first.epoch.seconds_since_j2000 + index
+      end
+
       assert TrajectoryBlocks.fetch(table, 86400) === last
     end)
   end

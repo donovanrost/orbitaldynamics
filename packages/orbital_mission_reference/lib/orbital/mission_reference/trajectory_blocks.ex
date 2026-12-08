@@ -4,6 +4,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   alias Orbital.Foundation.Trajectory
 
   @block_size 64
+  @cache_slots 4
   defstruct [:path, :blocks, :size]
 
   def with_store(fun) do
@@ -18,7 +19,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     try do
       fun.(path)
     after
-      Process.delete({__MODULE__, :block})
+      for slot <- 0..(@cache_slots - 1), do: Process.delete({__MODULE__, :block, slot})
       File.rm_rf!(path)
     end
   end
@@ -52,7 +53,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   def fetch(table, index) do
     block = div(index, @block_size)
     key = {table.path, block}
-    cache_key = {__MODULE__, :block}
+    cache_key = {__MODULE__, :block, rem(block, @cache_slots)}
 
     states =
       case Process.get(cache_key) do
