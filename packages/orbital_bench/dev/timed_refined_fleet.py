@@ -1,0 +1,64 @@
+"""Run the production reference planner on one fleet with a ten-minute deadline."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import tempfile
+import time
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("assets", type=int)
+    parser.add_argument("--sites", type=int, default=2000)
+    parser.add_argument("--duration-s", type=int, default=86400)
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--timeout-s", type=int, default=600)
+    options = parser.parse_args()
+    if not 1 <= options.timeout_s <= 600:
+        parser.error("--timeout-s must be in 1..600")
+
+    directory = Path(__file__).resolve().parents[2] / "orbital_mission_reference"
+    command = [
+        "mix", "run", "--no-compile", "../orbital_bench/dev/benchmark_refined_fleet.exs",
+        str(options.assets), "--sites", str(options.sites), "--duration-s", str(options.duration_s),
+        "--discovery-workers", str(options.workers), "--sparse", "--shared-sun",
+        "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
+        "--path-cache-entries", "65536", "--sparse-grid-budget", "100000000",
+    ]
+    started = time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="timed-refined-fleet-") as scratch:
+        proc = subprocess.Popen(
+            command, cwd=directory, env={**os.environ, "MIX_ENV": "prod", "TMPDIR": scratch},
+            stdout=subprocess.PIPE, text=True, start_new_session=True,
+        )
+        try:
+            remaining = max(0.0, options.timeout_s - (time.monotonic() - started))
+            output, _ = proc.communicate(timeout=remaining)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.communicate()
+            result = {"status": "timed_out"}
+        except BaseException:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+            raise
+        else:
+            if proc.returncode:
+                result = {"status": "failed", "exit_code": proc.returncode}
+            else:
+                result = json.loads(output)
+        result.update(
+            assets=options.assets, sites=options.sites, duration_s=options.duration_s,
+            wall_s=round(time.monotonic() - started, 3), deadline_s=options.timeout_s,
+        )
+    print(json.dumps(result))
+    return 0 if result["status"] == "completed" else 124 if result["status"] == "timed_out" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
