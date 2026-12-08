@@ -16,37 +16,42 @@ defmodule Orbital.MissionReference.J2Sampler do
   end
 
   @doc false
-  def projectable!(assets, body, anchor_step_s) do
+  def projectable!(assets, body, anchor_step_s, stored \\ %{}) do
     Orbital.Foundation.Arguments.positive!(anchor_step_s, "anchor_step_s")
 
     tables =
       Map.new(assets, fn asset ->
-        states = asset.trajectory.states
+        if table = Map.get(stored, asset.id) do
+          [first, last] = asset.trajectory.states
+          {asset.id, {table, first.epoch.seconds_since_j2000, last.epoch.seconds_since_j2000}}
+        else
+          states = asset.trajectory.states
 
-        unless is_list(states) and length(states) >= 2,
-          do: raise(ArgumentError, "at least two J2 anchors required")
+          unless is_list(states) and length(states) >= 2,
+            do: raise(ArgumentError, "at least two J2 anchors required")
 
-        first = hd(states).epoch.seconds_since_j2000
-        last = List.last(states)
+          first = hd(states).epoch.seconds_since_j2000
+          last = List.last(states)
 
-        unless length(states) >= 2 and
-                 Enum.chunk_every(states, 2, 1, :discard)
-                 |> Enum.all?(fn [a, b] ->
-                   dt = b.epoch.seconds_since_j2000 - a.epoch.seconds_since_j2000
-                   dt > 0 and dt <= anchor_step_s + 1.0e-6
-                 end) and
-                 Enum.with_index(states)
-                 |> Enum.all?(fn {s, i} ->
-                   s == last or
-                     abs(s.epoch.seconds_since_j2000 - first - i * anchor_step_s) < 1.0e-6
-                 end),
-               do:
-                 raise(
-                   ArgumentError,
-                   "J2 sampler requires ordered uniform anchors with at most a shorter final interval"
-                 )
+          unless length(states) >= 2 and
+                   Enum.chunk_every(states, 2, 1, :discard)
+                   |> Enum.all?(fn [a, b] ->
+                     dt = b.epoch.seconds_since_j2000 - a.epoch.seconds_since_j2000
+                     dt > 0 and dt <= anchor_step_s + 1.0e-6
+                   end) and
+                   Enum.with_index(states)
+                   |> Enum.all?(fn {s, i} ->
+                     s == last or
+                       abs(s.epoch.seconds_since_j2000 - first - i * anchor_step_s) < 1.0e-6
+                   end),
+                 do:
+                   raise(
+                     ArgumentError,
+                     "J2 sampler requires ordered uniform anchors with at most a shorter final interval"
+                   )
 
-        {asset.id, {List.to_tuple(states), first, List.last(states).epoch.seconds_since_j2000}}
+          {asset.id, {List.to_tuple(states), first, List.last(states).epoch.seconds_since_j2000}}
+        end
       end)
 
     {sampler(tables, body, anchor_step_s),
@@ -60,9 +65,9 @@ defmodule Orbital.MissionReference.J2Sampler do
       if t < start or t > stop do
         {:error, :state_sampler_outside_coverage}
       else
-        index = min(trunc(:math.floor((t - start) / anchor_step_s)), tuple_size(states) - 1)
+        index = min(trunc(:math.floor((t - start) / anchor_step_s)), size(states) - 1)
         index = locate(states, index, t)
-        anchor = elem(states, index)
+        anchor = at(states, index)
         delta = t - anchor.epoch.seconds_since_j2000
 
         cond do
@@ -89,12 +94,17 @@ defmodule Orbital.MissionReference.J2Sampler do
     end
   end
 
+  defp size(states) when is_tuple(states), do: tuple_size(states)
+  defp size(table), do: table.size
+  defp at(states, index) when is_tuple(states), do: elem(states, index)
+  defp at(table, index), do: Orbital.MissionReference.TrajectoryBlocks.fetch(table, index)
+
   defp locate(states, i, t) do
     cond do
-      i > 0 and elem(states, i).epoch.seconds_since_j2000 > t ->
+      i > 0 and at(states, i).epoch.seconds_since_j2000 > t ->
         locate(states, i - 1, t)
 
-      i < tuple_size(states) - 1 and elem(states, i + 1).epoch.seconds_since_j2000 <= t ->
+      i < size(states) - 1 and at(states, i + 1).epoch.seconds_since_j2000 <= t ->
         locate(states, i + 1, t)
 
       true ->

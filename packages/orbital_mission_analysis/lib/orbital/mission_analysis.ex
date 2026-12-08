@@ -88,7 +88,7 @@ defmodule Orbital.MissionAnalysis do
         do: raise(ArgumentError, "screen_pairs requires compact sampled discovery")
 
       validate_inputs!(assets, requests, attitude)
-      samples = Enum.sum(Enum.map(assets, &length(&1.trajectory.states)))
+      samples = Enum.sum(Enum.map(assets, &sample_count(&1, refinement)))
 
       sink = Keyword.get(opts, :discovery_sink)
 
@@ -109,7 +109,7 @@ defmodule Orbital.MissionAnalysis do
                  samples <= 3_000_000 and
                  ((select &&
                      Enum.reduce(assets, 0, fn asset, n ->
-                       n + length(select.(asset)) * length(asset.trajectory.states)
+                       n + length(select.(asset)) * sample_count(asset, refinement)
                      end) <= 3_000_000) ||
                     Screening.within_budget?(
                       assets,
@@ -336,6 +336,13 @@ defmodule Orbital.MissionAnalysis do
         {:error, {:invalid_mission_analysis, Exception.message(error)}}
     end
   end
+
+  defp sample_count(asset, refinement),
+    do:
+      max(
+        length(asset.trajectory.states),
+        if(refinement, do: refinement.minimum_sample_count, else: 0)
+      )
 
   defp scheduling_evidence(report, nil), do: report
 
@@ -583,6 +590,7 @@ defmodule Orbital.MissionAnalysis do
             time_tolerance_s: r.time_tolerance_s,
             max_extra_evaluations: r.max_extra_evaluations
           )
+          |> Map.put(:minimum_sample_count, r.minimum_sample_count)
           |> Map.put(:screening, r.screening)
           |> Map.put(:reference_screen, r.reference_screen)
           |> Map.put(:discovery_shard, r.discovery_shard)

@@ -35,11 +35,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         step,
         %SphericalScene{environment_provider: CachedEnvironment} = scene,
         limb?,
-        requests \\ []
+        requests \\ [],
+        tables \\ %{}
       ) do
     body = CentralBody.earth()
     unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
-    {sampler, subset_sampler} = J2Sampler.projectable!(assets, body, step)
+    {sampler, subset_sampler} = J2Sampler.projectable!(assets, body, step, tables)
     radius = body.equatorial_radius_km
     acceleration = body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(body.j2))
     samples = scene.environment_config.samples
@@ -65,16 +66,20 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     bounds =
       Map.new(assets, fn asset ->
         blocks =
-          asset.trajectory.states
-          |> Enum.chunk_every(17, 16, [])
-          |> Enum.reject(&(length(&1) < 2))
+          if(table = tables[asset.id],
+            do: Orbital.MissionReference.TrajectoryBlocks.states(table),
+            else: asset.trajectory.states
+          )
+          |> Stream.chunk_every(17, 16, [])
+          |> Stream.reject(&(length(&1) < 2))
 
-        balls = Enum.map(blocks, &ball(&1, step, radius, acceleration))
-
-        rotating =
-          Enum.zip_with(balls, blocks, fn ball, [a | _] ->
-            rotating_ball(ball, scene, a, rotation_rate)
+        {rotating, balls} =
+          blocks
+          |> Enum.map(fn [a | _] = states ->
+            ball = ball(states, step, radius, acceleration)
+            {rotating_ball(ball, scene, a, rotation_rate), ball}
           end)
+          |> Enum.unzip()
 
         {asset.id, {rotating, if(limb?, do: balls), SiteIndex.intervals(sites, rotating, radius)}}
       end)
@@ -249,7 +254,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             )
         end)
 
-      used = used + survivors * length(asset.trajectory.states)
+      used =
+        used +
+          survivors *
+            max(Map.get(refinement, :minimum_sample_count, 0), length(asset.trajectory.states))
+
       if used > limit, do: {:halt, used}, else: {:cont, used}
     end) <= limit
   end

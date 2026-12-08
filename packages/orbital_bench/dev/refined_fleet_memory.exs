@@ -6,6 +6,7 @@ defmodule RefinedFleetMemory do
 
   @phases %{
     {MissionAnalysis, :analyze_pairs, 10} => "discovery",
+    {MissionAnalysis.SparseDiscovery, :run, 9} => "discovery",
     {MissionAnalysis, :schedule_selected, 9} => "candidate_scheduling",
     {Horizon, :finish, 6} => "final_horizon",
     {Runner, :finish, 5} => "final_resources",

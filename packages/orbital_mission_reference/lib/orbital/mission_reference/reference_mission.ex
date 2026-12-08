@@ -73,7 +73,9 @@ defmodule Orbital.MissionReference.ReferenceMission do
   @doc false
   def prepare_anchors!(config), do: prepare(config, :anchors)
 
-  defp prepare(config, admission) do
+  def prepare_anchors!(config, directory), do: prepare(config, :anchors, directory)
+
+  defp prepare(config, admission, directory \\ nil) do
     fields!(
       config,
       ~w(mission_id epoch_s duration_s sample_step_s max_step_s solar_year_s max_sample_gap_s asset_separation_s assets requests) ++
@@ -152,7 +154,11 @@ defmodule Orbital.MissionReference.ReferenceMission do
             central_body: body
           )
 
-        trajectory = propagate_reference!(scenario, max_step)
+        {trajectory, table} =
+          if directory,
+            do:
+              Orbital.MissionReference.TrajectoryBlocks.propagate!(directory, scenario, max_step),
+            else: {propagate_reference!(scenario, max_step), nil}
 
         unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,
           do: raise(ArgumentError, "payloads must be a nonempty object")
@@ -161,7 +167,9 @@ defmodule Orbital.MissionReference.ReferenceMission do
           Map.new(spec["payloads"], fn {name, payload} -> {model!(name), payload} end)
 
         asset = Asset.new!(spec["id"], trajectory, capabilities, spec["resource_budgets"])
-        {asset, %{"asset_id" => asset.id, "inclination_deg" => inclination, "raan_deg" => raan}}
+
+        {asset, %{"asset_id" => asset.id, "inclination_deg" => inclination, "raan_deg" => raan},
+         table}
       end)
 
     requests = Enum.map(config["requests"], &request!/1)
@@ -187,6 +195,11 @@ defmodule Orbital.MissionReference.ReferenceMission do
         ]
       }
     }
+    |> then(fn p ->
+      if directory,
+        do: Map.put(p, :anchor_tables, Map.new(pairs, fn {a, _, table} -> {a.id, table} end)),
+        else: p
+    end)
   end
 
   defp propagate_reference!(scenario, max_step) do

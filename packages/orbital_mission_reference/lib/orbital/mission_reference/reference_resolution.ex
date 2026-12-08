@@ -22,7 +22,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
         refinement_options,
         screen? \\ false,
         limb? \\ false,
-        site_index? \\ true
+        site_index? \\ true,
+        directory \\ nil
       ) do
     try do
       h = Orbital.Foundation.Arguments.positive!(level["max_step_s"], "max_step_s")
@@ -33,9 +34,11 @@ defmodule Orbital.MissionReference.ReferenceResolution do
       anchor_config = %{config | "sample_step_s" => h, "max_step_s" => h}
 
       p =
-        if screen?,
-          do: ReferenceMission.prepare_anchors!(anchor_config),
-          else: ReferenceMission.prepare!(anchor_config)
+        cond do
+          directory -> ReferenceMission.prepare_anchors!(anchor_config, directory)
+          screen? -> ReferenceMission.prepare_anchors!(anchor_config)
+          true -> ReferenceMission.prepare!(anchor_config)
+        end
 
       if screen? and length(p.assets) * (ceil(config["duration_s"] / step) + 1) > 3_000_000,
         do: raise(ArgumentError, "refined fleet exceeds 3000000 output states")
@@ -47,7 +50,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             h,
             p.context,
             limb?,
-            if(site_index?, do: p.requests, else: [])
+            if(site_index?, do: p.requests, else: []),
+            Map.get(p, :anchor_tables, %{})
           )
         else
           {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), h)
@@ -68,7 +72,11 @@ defmodule Orbital.MissionReference.ReferenceResolution do
           if count > 9998, do: raise(ArgumentError, "too many resolution samples")
 
           times =
-            (Enum.map(0..count, &(start + &1 * step)) ++ [stop]) |> Enum.uniq() |> Enum.sort()
+            if directory do
+              [start, stop]
+            else
+              (Enum.map(0..count, &(start + &1 * step)) ++ [stop]) |> Enum.uniq() |> Enum.sort()
+            end
 
           states =
             Enum.map(times, fn t ->
@@ -83,7 +91,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
               "requested_sample_step_s" => step
             })
 
-          %{asset | trajectory: %{asset.trajectory | states: states, assumptions: assumptions}}
+          trajectory = %{asset.trajectory | states: states, assumptions: assumptions}
+          %{asset | trajectory: trajectory}
         end)
 
       policy = WindowRefinement.new!(Keyword.put(refinement_options, :state_at, state_at))
@@ -107,7 +116,9 @@ defmodule Orbital.MissionReference.ReferenceResolution do
            asset_separation_s: config["asset_separation_s"],
            window_refinement: %{
              policy
-             | screening: Orbital.MissionReference.ReferenceResolution.RefinedScreen,
+             | minimum_sample_count:
+                 if(directory, do: ceil(config["duration_s"] / step) + 1, else: 0),
+               screening: Orbital.MissionReference.ReferenceResolution.RefinedScreen,
                reference_screen: screen,
                limb_lookup: limb_lookup,
                discovery_shard: shard

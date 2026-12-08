@@ -60,6 +60,23 @@ defmodule Orbital.Astro.Propagators.J2 do
     unless positive_number?(max_step_s),
       do: raise(ArgumentError, "max_step_s must be positive seconds")
 
+    {states, assumptions} = collect_samples(scenario, max_step_s, :list)
+    %Trajectory{scenario_id: scenario.id, states: states, assumptions: assumptions}
+  end
+
+  @doc "Consume ordered J2 samples in one pass on the same integration mesh as propagate/2."
+  def propagate_into(%Scenario{} = scenario, opts, consume) when is_function(consume, 1) do
+    step = Keyword.get(opts, :max_step_s, @default_max_step_s)
+
+    with :ok <- validate_max_step(step),
+         :ok <- validate_scenario(scenario),
+         :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, step) do
+      {result, assumptions} = collect_samples(scenario, step, consume)
+      {:ok, result, assumptions}
+    end
+  end
+
+  defp collect_samples(scenario, max_step_s, consume) do
     sample_times = sample_times(scenario.duration_s, scenario.output_step_s)
     elapsed_burns = ManeuverSupport.elapsed_burns(scenario)
 
@@ -71,29 +88,28 @@ defmodule Orbital.Astro.Propagators.J2 do
         scenario.central_body.mu_km3_s2,
         scenario.central_body.equatorial_radius_km,
         scenario.central_body.j2,
-        elapsed_burns
+        elapsed_burns,
+        consume
       )
 
-    %Trajectory{
-      scenario_id: scenario.id,
-      states: states,
-      assumptions:
-        %{
-          force_model: :earth_j2,
-          numerical_method: :rk4_fixed_step,
-          max_step_s: max_step_s * 1.0,
-          position_unit: :kilometer,
-          velocity_unit: :kilometer_per_second,
-          duration_unit: :second,
-          mu_km3_s2: scenario.central_body.mu_km3_s2,
-          equatorial_radius_km: scenario.central_body.equatorial_radius_km,
-          j2: scenario.central_body.j2,
-          frame: scenario.initial_state.frame.name,
-          epoch_scale: scenario.initial_state.epoch.scale
-        }
-        |> maybe_merge_scenario_metadata(scenario.metadata)
-        |> Map.merge(ManeuverSupport.maneuver_assumptions(scenario.maneuvers))
-    }
+    assumptions =
+      %{
+        force_model: :earth_j2,
+        numerical_method: :rk4_fixed_step,
+        max_step_s: max_step_s * 1.0,
+        position_unit: :kilometer,
+        velocity_unit: :kilometer_per_second,
+        duration_unit: :second,
+        mu_km3_s2: scenario.central_body.mu_km3_s2,
+        equatorial_radius_km: scenario.central_body.equatorial_radius_km,
+        j2: scenario.central_body.j2,
+        frame: scenario.initial_state.frame.name,
+        epoch_scale: scenario.initial_state.epoch.scale
+      }
+      |> maybe_merge_scenario_metadata(scenario.metadata)
+      |> Map.merge(ManeuverSupport.maneuver_assumptions(scenario.maneuvers))
+
+    {states, assumptions}
   end
 
   def acceleration(position_km, mu_km3_s2, equatorial_radius_km, j2) do
@@ -144,28 +160,36 @@ defmodule Orbital.Astro.Propagators.J2 do
          mu_km3_s2,
          equatorial_radius_km,
          j2,
-         elapsed_burns
+         elapsed_burns,
+         consume
        ) do
-    {states, _acc} =
-      Enum.map_reduce(sample_times, {0.0, initial_state, elapsed_burns}, fn sample_time_s,
-                                                                            {elapsed_s, state,
-                                                                             burns} ->
-        {next_state, next_elapsed_s, remaining_burns} =
-          propagate_to_sample(
-            state,
-            elapsed_s,
-            sample_time_s,
-            burns,
-            max_step_s,
-            mu_km3_s2,
-            equatorial_radius_km,
-            j2
-          )
+    advance = fn sample_time_s, {elapsed_s, state, burns} ->
+      {next_state, next_elapsed_s, remaining_burns} =
+        propagate_to_sample(
+          state,
+          elapsed_s,
+          sample_time_s,
+          burns,
+          max_step_s,
+          mu_km3_s2,
+          equatorial_radius_km,
+          j2
+        )
 
-        {next_state, {next_elapsed_s, next_state, remaining_burns}}
+      {next_state, {next_elapsed_s, next_state, remaining_burns}}
+    end
+
+    initial = {0.0, initial_state, elapsed_burns}
+
+    if consume == :list do
+      elem(Enum.map_reduce(sample_times, initial, advance), 0)
+    else
+      Stream.transform(sample_times, initial, fn time, acc ->
+        {state, next} = advance.(time, acc)
+        {[state], next}
       end)
-
-    states
+      |> consume.()
+    end
   end
 
   defp propagate_to_sample(

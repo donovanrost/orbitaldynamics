@@ -20,6 +20,14 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
   @doc "Typed planner failures for review workflows; malformed reference inputs still raise."
   def run_profiled(mission, study, opts \\ []) do
+    if Keyword.keyword?(opts) and not is_nil(opts[:discovery_sink]) do
+      Orbital.MissionReference.TrajectoryBlocks.with_store(&plan(mission, study, opts, &1))
+    else
+      plan(mission, study, opts, nil)
+    end
+  end
+
+  defp plan(mission, study, opts, directory) do
     unless Keyword.keyword?(opts) and
              Keyword.keys(opts) --
                [
@@ -130,7 +138,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         ],
         screen,
         limb?,
-        site_index?
+        site_index?,
+        directory
       )
 
     coverage =

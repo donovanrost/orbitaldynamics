@@ -2,6 +2,39 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
   use ExUnit.Case, async: true
   alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
 
+  test "streamed anchors preserve epochs across disk blocks and clean up after failure" do
+    alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
+    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    level = %{study["resolution_level"] | "sample_step_s" => 7}
+    opts = [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32]
+    {:ok, full} = ReferenceResolution.prepare(mission, level, opts, true, true)
+
+    assert_raise RuntimeError, "abort run", fn ->
+      TrajectoryBlocks.with_store(fn path ->
+        send(self(), {:store, path})
+        {:ok, sparse} = ReferenceResolution.prepare(mission, level, opts, true, true, true, path)
+
+        for {a, b} <- Enum.zip(full.assets, sparse.assets) do
+          assert length(b.trajectory.states) == 2
+          assert hd(a.trajectory.states) == hd(b.trajectory.states)
+          assert List.last(a.trajectory.states) == List.last(b.trajectory.states)
+
+          for offset <- [0, 62.75, 63, 63.5, 64, 127.25, 128, 249.9, 250] do
+            t = hd(a.trajectory.states).epoch.seconds_since_j2000 + offset
+
+            assert full.options[:window_refinement].state_at.(a, t) ==
+                     sparse.options[:window_refinement].state_at.(b, t)
+          end
+        end
+
+        raise "abort run"
+      end)
+    end
+
+    assert_receive {:store, path}
+    refute File.exists?(path)
+  end
+
   test "sparse enumeration preserves scheduling, fallback rows and repeated-site windows" do
     {mission, study} = ConstellationScaling.distinct_inputs!(6)
     [first, second | rest] = mission["requests"]
