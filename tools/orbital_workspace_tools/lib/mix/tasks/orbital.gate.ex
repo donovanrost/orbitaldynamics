@@ -56,10 +56,10 @@ defmodule Mix.Tasks.Orbital.Gate do
         ]
       )
 
-    if opts[:affected] and names != [],
+    if Keyword.get(opts, :affected, false) and names != [],
       do: Mix.raise("name packages or pass --affected, not both")
 
-    if names == [] and not opts[:affected],
+    if names == [] and not Keyword.get(opts, :affected, false),
       do: Mix.raise("usage: tools/gate [--no-dependents] [--dry-run] [--affected] PACKAGE...")
 
     root = Keyword.get_lazy(opts, :root, fn -> Repo.root!() end) |> Path.expand()
