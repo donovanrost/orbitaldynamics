@@ -28,7 +28,6 @@ defmodule Orbital.Events.EventSearch.Context do
     # Auditing historically includes numerically equal coverage bounds, even
     # when integer/float representations occupy different exact cache entries.
     function_ids = matching_identities(context.identities.functions, {f.id, f.evaluate})
-    source_ids = matching_identities(context.identities.states, source_identity(source))
 
     values =
       for {{id, token, state}, result} <- context.functions,
@@ -42,13 +41,17 @@ defmodule Orbital.Events.EventSearch.Context do
         end
       end
 
-    missing =
-      for {{token, t}, result} <- context.states,
-          token in source_ids,
-          match?({:unknown, _}, result),
-          do: %{t: t, status: :unknown}
+    values ++ missing_observations(source)
+  end
 
-    values ++ missing
+  def missing_observations(source) do
+    context = current()
+    source_ids = matching_identities(context.identities.states, source_identity(source))
+
+    for {{token, t}, result} <- context.states,
+        token in source_ids,
+        match?({:unknown, _}, result),
+        do: %{t: t, status: :unknown}
   end
 
   @doc false
@@ -117,6 +120,17 @@ defmodule Orbital.Events.EventSearch.Context do
     end
   end
 
+  # A checked outer sample is memoized by the search runtime. It still consumes
+  # its own evaluation before either prerequisite or child can consume budget.
+  def charge_sample_check!, do: charge(current(), :function_evaluations)
+
+  defp charge(c, counter) do
+    if c.source_queries + c.function_evaluations >= c.max,
+      do: throw({:event_search_failed, :event_search_evaluation_budget_exhausted})
+
+    Process.put(@key, Map.update!(c, counter, &(&1 + 1)))
+  end
+
   defp memo(cache, counter, identity, query, callback) do
     case current() do
       nil ->
@@ -140,10 +154,7 @@ defmodule Orbital.Events.EventSearch.Context do
             value
 
           :error ->
-            if c.source_queries + c.function_evaluations >= c.max,
-              do: throw({:event_search_failed, :event_search_evaluation_budget_exhausted})
-
-            Process.put(@key, Map.update!(c, counter, fn n when is_integer(n) -> n + 1 end))
+            charge(c, counter)
             value = callback.()
 
             case value do

@@ -64,6 +64,67 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     assert result(empty)["condition_windows"] == []
   end
 
+  test "checked samples match wrapped margins across nested calls, late source gaps and the budget boundary" do
+    s = source(fn t -> if t == 7.25, do: {:unknown, :late_gap}, else: {:ok, state(t)} end)
+
+    prerequisite =
+      function("baseline", fn state ->
+        if state.epoch.seconds_since_j2000 == 3,
+          do: {:unknown, :no_baseline},
+          else: {:ok, 1, nil, %{ready: true}}
+      end)
+
+    margin =
+      function(
+        "margin",
+        fn state ->
+          t = state.epoch.seconds_since_j2000
+          {:ok, if(t == 1.25, do: -1, else: 8.3 - t), nil, %{units: "s"}}
+        end,
+        condition: :nonnegative
+      )
+
+    nested =
+      function("nested", fn _ ->
+        {:ok, -1, _, _} = Function.call(margin, state(1.25))
+        {:unknown, :late_gap} = Source.at(s, 7.25)
+        {:ok, 1, nil, %{}}
+      end)
+
+    verify = fn _, %{"ready" => true}, value when is_number(value) -> :ok end
+
+    wrap = fn child ->
+      %{
+        child
+        | evaluate: fn state ->
+            with {:ok, _, _, evidence} <- Function.call(prerequisite, state),
+                 {:ok, value, _, _} = result <- Function.call(child, state) do
+              :ok = verify.(child, evidence, value)
+              result
+            end
+          end
+      }
+    end
+
+    opts = [record_function_observations: [prerequisite.id]]
+    guarded = Keyword.put(opts, :sample_check, {prerequisite.id, verify})
+    old = [prerequisite, wrap.(margin), wrap.(nested)]
+    new = [prerequisite, margin, nested]
+    assert {:ok, expected} = search(old, opts, s)
+    assert {:ok, ^expected} = search(new, guarded, s)
+
+    budget = expected["source_query_count"] + expected["function_evaluation_count"]
+    assert {:ok, expected_at_limit} = search(old, Keyword.put(opts, :max_evaluations, budget), s)
+
+    assert {:ok, ^expected_at_limit} =
+             search(new, Keyword.put(guarded, :max_evaluations, budget), s)
+
+    for {fs, options} <- [{old, opts}, {new, guarded}] do
+      assert {:error, :event_search_evaluation_budget_exhausted} =
+               search(fs, Keyword.put(options, :max_evaluations, budget - 1), s)
+    end
+  end
+
   test "refines directed crossings and estimated windows with explicit timing brackets" do
     f =
       function("cross", fn s -> {:ok, s.epoch.seconds_since_j2000 - 4.3, 1, %{}} end,

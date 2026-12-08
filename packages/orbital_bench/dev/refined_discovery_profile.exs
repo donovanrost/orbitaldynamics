@@ -94,7 +94,7 @@ defmodule RefinedDiscoveryProfile do
     do: "illumination_geometry_and_model"
 
   defp cost({m, fun, _, _}) when m in [Opportunity.Functions, Opportunity.Runner] do
-    if fun == :margin or
+    if fun in [:margin, :verify_margin!] or
          String.starts_with?(Atom.to_string(fun), ["-checked_function/", "-from_evaluation/"]),
        do: "margin_projection_and_checks",
        else: "opportunity_adapter"

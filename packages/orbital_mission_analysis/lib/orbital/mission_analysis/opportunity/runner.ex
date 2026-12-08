@@ -94,7 +94,8 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
          {:ok, report} <-
            EventSearch.run(
              source,
-             [evaluation | Enum.map(functions, &checked_function(&1, evaluation))],
+             [evaluation | functions],
+             sample_check: {evaluation.id, &verify_margin!/3},
              candidate_intervals: intervals,
              starts_at: Epoch.new!(start, request.time_scale),
              ends_at: Epoch.new!(stop, request.time_scale),
@@ -232,42 +233,33 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
     }
   end
 
-  defp checked_function(function, evaluation) do
-    %{
-      function
-      | evaluate: fn state ->
-          with {:ok, _, _, sample} <- Orbital.Events.EventSearch.Function.call(evaluation, state),
-               {:ok, value, rate, metadata} <-
-                 Orbital.Events.EventSearch.Function.call(function, state) do
-            check = Enum.find(sample["checks"], &(&1["id"] == function.id))
-            strict = function.assumptions["strict_condition"] == true
+  defp verify_margin!(function, sample, value) do
+    check = Enum.find(sample["checks"], &(&1["id"] == function.id))
+    strict = function.assumptions["strict_condition"] == true
 
-            unless strict == (check["margin_comparison"] == "strict_min"),
-              do:
-                raise(
-                  ArgumentError,
-                  "opportunity strict declaration disagrees with complete model check #{function.id}"
-                )
+    unless strict == (check["margin_comparison"] == "strict_min"),
+      do:
+        raise(
+          ArgumentError,
+          "opportunity strict declaration disagrees with complete model check #{function.id}"
+        )
 
-            eligible =
-              case {function.condition, strict} do
-                {:nonnegative, true} -> value > 0
-                {:nonnegative, false} -> value >= 0
-                {:nonpositive, true} -> value < 0
-                {:nonpositive, false} -> value <= 0
-              end
+    eligible =
+      case {function.condition, strict} do
+        {:nonnegative, true} -> value > 0
+        {:nonnegative, false} -> value >= 0
+        {:nonpositive, true} -> value < 0
+        {:nonpositive, false} -> value <= 0
+      end
 
-            unless check["passed"] == eligible,
-              do:
-                raise(
-                  ArgumentError,
-                  "opportunity scalar disagrees with complete model check #{function.id}"
-                )
+    unless check["passed"] == eligible,
+      do:
+        raise(
+          ArgumentError,
+          "opportunity scalar disagrees with complete model check #{function.id}"
+        )
 
-            {:ok, value, rate, metadata}
-          end
-        end
-    }
+    :ok
   end
 
   defp validate_functions(fs) do

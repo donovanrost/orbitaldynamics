@@ -7,15 +7,21 @@ defmodule Orbital.Events.EventSearch do
   """
   alias Orbital.{Foundation.Epoch, Events.EventSearch.Source, Events.EventSearch.Function}
   alias Orbital.Foundation.Arguments
+  alias Orbital.Events.EventSearch.Context
 
   @doc """
   Searches the original cadence grid. Optional `:candidate_intervals` restricts
   evaluation to whole grid cells touching the supplied sorted, disjoint closed
-  spans. The caller owns the proof that omitted cells are irrelevant. Results
-  and unknowns describe the searched cells; gaps never form root brackets.
+  spans. Optional `:sample_check` takes `{prerequisite_id, verify}`. The callback
+  receives the function, prerequisite metadata and scalar value and returns `:ok`.
+  Each searched sample of the other functions is charged and checked once.
+  Recorded function observations describe underlying callbacks, while scan samples
+  and window audits include prerequisite unknowns. The caller owns the proof
+  that omitted cells are irrelevant. Results and unknowns describe the searched
+  cells; gaps never form root brackets.
   """
   def run(%Source{} = source, functions, opts) do
-    previous_context = Orbital.Events.EventSearch.Context.current()
+    previous_context = Context.current()
 
     try do
       unless Keyword.keyword?(opts),
@@ -29,12 +35,15 @@ defmodule Orbital.Events.EventSearch do
              do: raise(ArgumentError, "bounded unique observation function IDs required")
 
       {intervals, opts} = Keyword.pop(opts, :candidate_intervals)
+      {check, opts} = Keyword.pop(opts, :sample_check)
       {start, stop, controls} = controls!(source, functions, opts)
+
+      sample_check = sample_check!(check, functions)
 
       unless Enum.all?(record_ids, fn id -> Enum.any?(functions, &(&1.id == id)) end),
         do: raise(ArgumentError, "observation IDs must name searched functions")
 
-      Orbital.Events.EventSearch.Context.open(controls.max_evaluations)
+      Context.open(controls.max_evaluations)
       count = ceil((stop - start) / controls.max_check_step_s)
       if count > 10000, do: raise(ArgumentError, "event scan exceeds 10000 intervals")
 
@@ -56,13 +65,35 @@ defmodule Orbital.Events.EventSearch do
         function_evaluations: 0
       }
 
-      {reports, _runtime} =
-        Enum.map_reduce(functions, runtime, fn f, runtime -> search_runs(f, runs, runtime) end)
+      {rows, _runtime} =
+        Enum.map_reduce(functions, runtime, fn f, runtime ->
+          check =
+            case sample_check do
+              {%{id: id}, _} when id != f.id -> sample_check
+              _ -> nil
+            end
+
+          {report, runtime} = search_runs(f, runs, Map.put(runtime, :sample_check, check))
+          # The outer check is private to this search. Its runtime samples are
+          # complete, while nested calls to the underlying function can differ.
+          checked = if check, do: Map.values(runtime.values)
+          {{report, f, checked}, %{runtime | values: %{}}}
+        end)
+
+      missing =
+        if sample_check, do: Context.missing_observations(source)
 
       reports =
-        Enum.zip(reports, functions) |> Enum.map(fn {report, f} -> audit(report, f, source) end)
+        Enum.map(rows, fn {report, f, checked} ->
+          observations =
+            if checked,
+              do: checked ++ missing,
+              else: Context.observations(f, source)
 
-      counts = Orbital.Events.EventSearch.Context.counts()
+          audit(report, f, observations)
+        end)
+
+      counts = Context.counts()
 
       report =
         %{
@@ -113,8 +144,7 @@ defmodule Orbital.Events.EventSearch do
           else:
             Map.merge(report, %{
               "recorded_function_ids" => record_ids,
-              "function_observations" =>
-                Orbital.Events.EventSearch.Context.function_observations(record_ids)
+              "function_observations" => Context.function_observations(record_ids)
             })
 
       {:ok, report}
@@ -124,7 +154,7 @@ defmodule Orbital.Events.EventSearch do
     catch
       {:event_search_failed, reason} -> {:error, reason}
     after
-      Orbital.Events.EventSearch.Context.restore(previous_context)
+      Context.restore(previous_context)
     end
   end
 
@@ -187,6 +217,18 @@ defmodule Orbital.Events.EventSearch do
       :include_samples
     ]
   end
+
+  defp sample_check!(nil, _functions), do: nil
+
+  defp sample_check!({id, verify}, functions) when is_function(verify, 3) do
+    prerequisite =
+      Enum.find(functions, &(&1.id == id)) ||
+        raise ArgumentError, "unknown sample check prerequisite"
+
+    {prerequisite, verify}
+  end
+
+  defp sample_check!(_, _), do: raise(ArgumentError, "invalid sample check")
 
   defp controls!(source, functions, opts) do
     unless is_list(functions) and length(functions) in 1..32 and
@@ -258,13 +300,15 @@ defmodule Orbital.Events.EventSearch do
     n
   end
 
-  defp grid_samples(%Function{scan_batch: nil} = f, times, runtime),
-    do: Enum.map_reduce(times, runtime, fn t, r -> sample(f, t, r) end)
+  # A guarded scalar can only run after its prerequisite succeeds at that epoch.
+  defp grid_samples(f, times, runtime)
+       when is_nil(f.scan_batch) or not is_nil(runtime.sample_check),
+       do: Enum.map_reduce(times, runtime, fn t, r -> sample(f, t, r) end)
 
   defp grid_samples(f, times, runtime) do
     {chunks, runtime} =
       Enum.map_reduce(Enum.chunk_every(times, 32), runtime, fn chunk, r ->
-        context = Orbital.Events.EventSearch.Context.current()
+        context = Context.current()
         # A complete-model sample can read its state and one lookback plus the function call.
         # Near exhaustion keep scalar ordering, including which error occurs first.
         if context.max - context.source_queries - context.function_evaluations >=
@@ -575,9 +619,7 @@ defmodule Orbital.Events.EventSearch do
     end
   end
 
-  defp audit(report, f, source) do
-    observations = Orbital.Events.EventSearch.Context.observations(f, source)
-
+  defp audit(report, f, observations) do
     {events, event_gaps} =
       Enum.reduce(report["events"], {[], []}, fn e, {events, gaps} ->
         if Enum.any?(
@@ -700,7 +742,7 @@ defmodule Orbital.Events.EventSearch do
   end
 
   defp sample(f, t, r, prepared \\ nil) do
-    key = {f.id, t * 1.0}
+    key = t * 1.0
 
     case Map.fetch(r.values, key) do
       {:ok, s} ->
@@ -718,7 +760,12 @@ defmodule Orbital.Events.EventSearch do
               r = charge(r, :function_evaluations)
 
               s =
-                case Function.call_using(f, state, prepared || fn -> f.evaluate.(state) end) do
+                case checked_call(
+                       f,
+                       state,
+                       prepared || fn -> f.evaluate.(state) end,
+                       r.sample_check
+                     ) do
                   {:ok, value, rate, metadata} ->
                     # Function.call/2 validates scalar values and normalizes metadata
                     # before caching the callback result, including nested calls.
@@ -738,6 +785,22 @@ defmodule Orbital.Events.EventSearch do
           end
 
         {s, %{r | values: Map.put(r.values, key, s)}}
+    end
+  end
+
+  defp checked_call(f, state, callback, nil), do: Function.call_using(f, state, callback)
+
+  defp checked_call(f, state, callback, {prerequisite, verify}) do
+    Context.charge_sample_check!()
+
+    with {:ok, _, _, evidence} <- Function.call(prerequisite, state),
+         {:ok, value, rate, metadata} <- Function.call_using(f, state, callback) do
+      unless verify.(f, evidence, value) == :ok,
+        do: raise(ArgumentError, "sample check must return :ok")
+
+      # Apply the same output budget as the former outer callback. Normalizing
+      # caller-supplied atoms may have expanded the inner metadata.
+      {:ok, value, rate, Orbital.Artifact.JsonSafety.normalize_input!(metadata, "event metadata")}
     end
   end
 

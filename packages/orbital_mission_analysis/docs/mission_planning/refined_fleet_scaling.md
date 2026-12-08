@@ -337,3 +337,19 @@ End-to-end times ranged from 13.06–13.83 s before and 7.43–7.68 s after. All
 Scalar illumination probes now return their raw model row to the opportunity adapter, which validates and normalizes the row before the event cache receives it. The standalone scalar model and opportunity adapter share the same physics. Models can opt into this path through `evaluate_raw/3`.
 
 A fresh comparison on the same six-spacecraft, 2,000-site, 250-second case (three unprofiled VMs per version) reduced median discovery from 5.82 s to 5.16 s and median end-to-end time from 6.72 s to 6.06 s. Median peak RSS was about 228 MiB on both versions. The window/schedule, decision and physics digests and all 2,259,019 charged evaluations matched across both versions and a separate scalar-only scan.
+
+### Checked margin cache
+
+Event search now applies the complete-model check to each sampled scalar before retaining it for window and root audits. Nested callbacks can reuse the underlying scalar result. The check still consumes its own evaluation budget, and source gaps discovered by later functions participate in the final audit.
+
+On the six-spacecraft, 2,000-site, 250-second sparse case, a diagnostic run counted function-cache entries at the end of each search and endpoint audit. Across all contexts, 1,026,167 of the original 2,152,613 entries paired a checked margin with an identical underlying result for the same function ID and state. The revised cache accumulated 1,126,446 entries. These are cumulative counts over the run.
+
+Four unprofiled runs per version used fresh VMs, interleaved on the same Apple M1 with four workers and the batched scan enabled.
+
+| Median | Before | After |
+| --- | ---: | ---: |
+| Discovery | 5.84 s | 4.86 s |
+| End to end | 6.80 s | 5.80 s |
+| Peak process RSS | 236 MiB | 227 MiB |
+
+Discovery took 5.72–6.15 s before and 4.82–4.98 s after. RSS ranges overlapped. All eight runs and a separate scalar-only run matched on the window/schedule, decision and physics digests. Each charged 2,259,019 opportunity evaluations, produced 97 opportunities and scheduled two activities.
