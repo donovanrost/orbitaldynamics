@@ -1,8 +1,6 @@
 defmodule Mix.Tasks.Orbital.Bench.Propagation.ReportTest do
   use ExUnit.Case, async: false
 
-  @moduletag :integration
-
   import ExUnit.CaptureIO
 
   test "prints a saved benchmark report with operational scale comparisons" do

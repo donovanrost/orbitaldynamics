@@ -24,5 +24,5 @@ None registered or consumed.
 
 ```sh
 tools/gate orbital_reflector
-cd packages/orbital_reflector && mix test.fast
+cd packages/orbital_reflector && mix test
 ```

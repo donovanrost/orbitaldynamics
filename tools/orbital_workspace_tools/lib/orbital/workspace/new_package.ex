@@ -38,7 +38,7 @@ defmodule Orbital.Workspace.NewPackage do
       {".formatter.exs", formatter()},
       {"layers.exs", layers(name, module_path)},
       {"README.md", readme(name, namespace, deps, dev_only?)},
-      {"test/test_helper.exs", "ExUnit.start()\n"},
+      {"test/test_helper.exs", "ExUnit.start(exclude: [:integration])\n"},
       {"lib/#{module_path}.ex", root_module(name, namespace)}
     ]
 
@@ -163,7 +163,6 @@ defmodule Orbital.Workspace.NewPackage do
           elixir: "~> 1.19",
           elixirc_paths: elixirc_paths(Mix.env()),
           aliases: [
-            "test.fast": ["test --exclude exhaustive --exclude integration"],
             precommit: ["cmd ../../tools/gate #{name}"]
           ],
           start_permanent: Mix.env() == :prod,
@@ -173,10 +172,6 @@ defmodule Orbital.Workspace.NewPackage do
 
       def application do
         [extra_applications: [:logger]]
-      end
-
-      def cli do
-        [preferred_envs: ["test.fast": :test]]
       end
 
       defp deps do
@@ -231,7 +226,7 @@ defmodule Orbital.Workspace.NewPackage do
 
     ```sh
     tools/gate #{name}
-    cd packages/#{name} && mix test.fast
+    cd packages/#{name} && mix test
     ```
     """
   end

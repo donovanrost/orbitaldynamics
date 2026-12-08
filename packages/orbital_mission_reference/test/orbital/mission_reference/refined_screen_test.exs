@@ -263,7 +263,6 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     assert Reference.run!(mission, study, Keyword.put(opts, :discovery_workers, 3)) == exact
   end
 
-  @tag :integration
   test "final Sun reuse preserves all physical samples, including different angle limits" do
     {m, s} = ConstellationScaling.distinct_inputs!(6)
 
@@ -319,7 +318,6 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
              )
   end
 
-  @tag :integration
   test "exhaustive and screened refined windows, decisions and complete physical replay agree" do
     {m, s} = ConstellationScaling.distinct_inputs!(6)
     first = Reference.run!(m, s, include_samples: false)

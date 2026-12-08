@@ -1,6 +1,5 @@
 defmodule Mix.Tasks.Orbital.Mission.RunTest do
   use ExUnit.Case, async: false
-  @moduletag :integration
   import ExUnit.CaptureIO
 
   setup do

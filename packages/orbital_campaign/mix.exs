@@ -9,7 +9,6 @@ defmodule OrbitalCampaign.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       test_ignore_filters: [~r"/support/", ~r"/(?:local_search_)?support\.exs$"],
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_campaign"]
       ],
       start_permanent: Mix.env() == :prod,
@@ -27,10 +26,6 @@ defmodule OrbitalCampaign.MixProject do
         study_manifest_sections: [Orbital.Campaign.CandidateRefresh.ManifestSection]
       ]
     ]
-  end
-
-  def cli do
-    [preferred_envs: ["test.fast": :test]]
   end
 
   defp deps do

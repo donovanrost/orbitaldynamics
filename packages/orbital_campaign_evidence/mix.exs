@@ -8,7 +8,6 @@ defmodule OrbitalCampaignEvidence.MixProject do
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_campaign_evidence"]
       ],
       start_permanent: Mix.env() == :prod,
@@ -18,10 +17,6 @@ defmodule OrbitalCampaignEvidence.MixProject do
 
   def application do
     [extra_applications: [:logger]]
-  end
-
-  def cli do
-    [preferred_envs: ["test.fast": :test]]
   end
 
   defp deps do

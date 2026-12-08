@@ -3,4 +3,4 @@ Application.put_env(:orbital_studies, :study_result_artifact_extensions, [
   Orbital.Studies.TestSupport.CatalogValidationExtension
 ])
 
-ExUnit.start()
+ExUnit.start(exclude: [:integration])

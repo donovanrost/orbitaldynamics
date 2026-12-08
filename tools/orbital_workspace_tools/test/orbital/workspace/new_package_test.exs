@@ -33,7 +33,7 @@ defmodule Orbital.Workspace.NewPackageTest do
     assert mix_exs =~ ~s({:orbital_b, path: "../orbital_b"})
     assert mix_exs =~ "only: [:dev, :test]"
     assert mix_exs =~ ~s(precommit: ["cmd ../../tools/gate orbital_mission_analysis"])
-    assert mix_exs =~ ~s("test.fast": ["test --exclude exhaustive --exclude integration"])
+    refute mix_exs =~ "test.fast"
     refute mix_exs =~ "workspace:"
 
     assert File.read!(Path.join(dir, "lib/orbital/mission_analysis.ex")) =~
@@ -42,7 +42,9 @@ defmodule Orbital.Workspace.NewPackageTest do
     assert File.read!(Path.join(dir, "layers.exs")) =~
              ~s({:mission_analysis, [paths: ["orbital/mission_analysis"]]})
 
-    assert File.read!(Path.join(dir, "test/test_helper.exs")) == "ExUnit.start()\n"
+    assert File.read!(Path.join(dir, "test/test_helper.exs")) ==
+             "ExUnit.start(exclude: [:integration])\n"
+
     assert File.regular?(Path.join(dir, ".formatter.exs"))
     assert File.regular?(Path.join(dir, "README.md"))
 

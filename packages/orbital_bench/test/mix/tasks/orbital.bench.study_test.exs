@@ -1,8 +1,6 @@
 defmodule Mix.Tasks.Orbital.Bench.StudyTest do
   use ExUnit.Case, async: false
 
-  @moduletag :integration
-
   import ExUnit.CaptureIO
 
   test "runs a study benchmark and writes an artifact" do

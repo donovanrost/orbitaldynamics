@@ -8,7 +8,6 @@ defmodule OrbitalReview.MixProject do
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_review"]
       ],
       start_permanent: Mix.env() == :prod,
@@ -24,10 +23,6 @@ defmodule OrbitalReview.MixProject do
         campaign_evidence_review_services: [Orbital.Review.ReviewServices]
       ]
     ]
-  end
-
-  def cli do
-    [preferred_envs: ["test.fast": :test]]
   end
 
   defp deps do

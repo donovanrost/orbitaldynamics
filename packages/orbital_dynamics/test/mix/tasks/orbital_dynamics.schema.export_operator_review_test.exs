@@ -1,8 +1,6 @@
 defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperatorReviewTest do
   use ExUnit.Case, async: false
 
-  @moduletag :integration
-
   import ExUnit.CaptureIO
 
   test "exports operator review model and priority evidence contract" do

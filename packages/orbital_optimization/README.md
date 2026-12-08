@@ -24,5 +24,5 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 
 ```sh
 tools/gate orbital_optimization
-cd packages/orbital_optimization && mix test.fast
+cd packages/orbital_optimization && mix test
 ```

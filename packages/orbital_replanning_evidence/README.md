@@ -25,5 +25,5 @@ None: no catalogue or application-environment registrations.
 
 ```sh
 tools/gate orbital_replanning_evidence
-cd packages/orbital_replanning_evidence && mix test.fast
+cd packages/orbital_replanning_evidence && mix test
 ```

@@ -1,6 +1,5 @@
 defmodule Orbital.Evidence.EventSearch.LeoCheckTest do
   use ExUnit.Case, async: true
-  @moduletag :integration
   @moduletag timeout: 180_000
   alias Orbital.Evidence.EventSearch.LeoCheck
 

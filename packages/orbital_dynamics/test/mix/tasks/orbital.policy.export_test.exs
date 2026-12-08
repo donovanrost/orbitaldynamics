@@ -1,8 +1,6 @@
 defmodule Mix.Tasks.Orbital.Policy.ExportTest do
   use ExUnit.Case, async: false
 
-  @moduletag :integration
-
   import ExUnit.CaptureIO
 
   alias Orbital.Governance.Policy

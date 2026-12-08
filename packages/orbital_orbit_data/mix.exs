@@ -8,7 +8,6 @@ defmodule OrbitalOrbitData.MixProject do
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_orbit_data"]
       ],
       start_permanent: Mix.env() == :prod,
@@ -24,10 +23,6 @@ defmodule OrbitalOrbitData.MixProject do
         artifact_catalogs: [Orbital.OrbitData.ArtifactCatalog]
       ]
     ]
-  end
-
-  def cli do
-    [preferred_envs: ["test.fast": :test]]
   end
 
   defp deps do

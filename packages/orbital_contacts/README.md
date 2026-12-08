@@ -26,5 +26,5 @@ Tests that need the reference mission and the plan checker (command delivery) li
 
 ```sh
 tools/gate orbital_contacts
-cd packages/orbital_contacts && mix test.fast
+cd packages/orbital_contacts && mix test
 ```

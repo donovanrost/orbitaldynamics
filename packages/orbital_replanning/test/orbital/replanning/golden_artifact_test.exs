@@ -1,8 +1,6 @@
 defmodule Orbital.Replanning.GoldenArtifactTest do
   use ExUnit.Case, async: false
 
-  @moduletag :integration
-
   test "checked-in campaign artifact preserves the V1 planning surface" do
     campaign =
       "study_results/leo_constellation_campaign.json"
