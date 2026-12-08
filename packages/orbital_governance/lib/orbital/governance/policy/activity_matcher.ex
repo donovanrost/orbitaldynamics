@@ -5,7 +5,8 @@ defmodule Orbital.Governance.Policy.ActivityMatcher do
 
   def match?(rule, activity) do
     not is_nil(rule["feasibility_status"]) and
-      rule["feasibility_status"] == get_in(activity, ["feasibility", "status"]) and
+      rule["feasibility_status"] ==
+        Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "status"]) and
       activity_direction_match?(rule, activity) and
       activity_ground_station_match?(rule, activity) and
       activity_spacecraft_match?(rule, activity) and
@@ -66,7 +67,9 @@ defmodule Orbital.Governance.Policy.ActivityMatcher do
 
   defp activity_context_values(activity, field) do
     (RequirementContext.direction_values(Map.get(activity, field)) ++
-       RequirementContext.direction_values(get_in(activity, ["feasibility", field])))
+       RequirementContext.direction_values(
+         Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", field])
+       ))
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
   end
@@ -96,10 +99,10 @@ defmodule Orbital.Governance.Policy.ActivityMatcher do
     (RequirementContext.canonical_direction_values(Map.get(activity, "direction")) ++
        RequirementContext.canonical_direction_values(Map.get(activity, "directions")) ++
        RequirementContext.canonical_direction_values(
-         get_in(activity, ["feasibility", "direction"])
+         Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "direction"])
        ) ++
        RequirementContext.canonical_direction_values(
-         get_in(activity, ["feasibility", "directions"])
+         Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "directions"])
        ))
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.uniq()
@@ -122,8 +125,8 @@ defmodule Orbital.Governance.Policy.ActivityMatcher do
 
   def ground_station_id(activity) do
     Map.get(activity, "ground_station_id") || Map.get(activity, "station_id") ||
-      get_in(activity, ["feasibility", "ground_station_id"]) ||
-      get_in(activity, ["feasibility", "station_id"])
+      Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "ground_station_id"]) ||
+      Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "station_id"])
   end
 
   defp activity_spacecraft_match?(rule, activity) do
@@ -143,8 +146,8 @@ defmodule Orbital.Governance.Policy.ActivityMatcher do
 
   def spacecraft_id(activity) do
     Map.get(activity, "spacecraft_id") || Map.get(activity, "scenario_id") ||
-      get_in(activity, ["feasibility", "spacecraft_id"]) ||
-      get_in(activity, ["feasibility", "scenario_id"])
+      Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "spacecraft_id"]) ||
+      Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "scenario_id"])
   end
 
   defp activity_target_match?(rule, activity) do
@@ -163,6 +166,7 @@ defmodule Orbital.Governance.Policy.ActivityMatcher do
   end
 
   def target_id(activity) do
-    Map.get(activity, "target_id") || get_in(activity, ["feasibility", "target_id"])
+    Map.get(activity, "target_id") ||
+      Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "target_id"])
   end
 end

@@ -96,27 +96,6 @@ defmodule Orbital.Bench.ArtifactSpec.RealArtifactContractsTest do
 
   defp matcher(_name, spec), do: &Mutations.matches?(&1, spec)
 
-  # Spec gaps found by the mutation check: the validator crashes on these wrong-typed or
-  # missing values instead of reporting an error at the field (the public validation path
-  # rescues the crash into a root-level rejection, so the artifact is still refused). Listed
-  # so a new crash is a failure.
-  @crashes %{
-    "campaign_repair.v3" => [
-      {"type", ~r/^type:\$\.activities\[0\]\.repair(\.replacement_ranking)?$/},
-      {"drop", ~r/^drop:\$\.source_candidate_activities\[0\]\.id$/},
-      {"type",
-       ~r/^type:\$\.timeline_transition_application_report\.applications(\[0\]\.(source_timeline_diff|approval_transition|status_transition))?$/},
-      {"type",
-       ~r/^type:\$\.timeline_transition_application_report\.selected_activities\[0\]\.timeline_integrity_issue_types$/}
-    ],
-    "campaign_strategy.v4" => [
-      {"type",
-       ~r/^type:\$\.branches\[0\]\.(score_terms|approval_requirements\[0\]\.policy_decision)$/}
-    ]
-  }
-
-  defp allow(name), do: Map.get(@crashes, name, [])
-
   setup_all do
     found =
       Mutations.find_artifacts_by(
@@ -165,8 +144,7 @@ defmodule Orbital.Bench.ArtifactSpec.RealArtifactContractsTest do
          %{artifacts: artifacts} do
       spec = unquote(spec)
 
-      result =
-        Mutations.check(spec, Map.fetch!(artifacts, unquote(name)), allow: allow(unquote(name)))
+      result = Mutations.check(spec, Map.fetch!(artifacts, unquote(name)))
 
       assert result.survivors == [], inspect(Enum.take(result.survivors, 5), limit: 8)
       assert result.base != :none

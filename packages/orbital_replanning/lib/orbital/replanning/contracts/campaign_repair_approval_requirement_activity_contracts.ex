@@ -114,7 +114,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairApprovalRequirementActivity
   end
 
   defp approval_reason([activity], _matching_deltas) do
-    case get_in(activity, ["repair", "reason"]) do
+    case Orbital.Artifact.PrimitiveValidation.dig(activity, ["repair", "reason"]) do
       reason when is_binary(reason) -> reason
       _missing_or_invalid_reason -> nil
     end
@@ -158,7 +158,10 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairApprovalRequirementActivity
   end
 
   defp validate_context_identity(issues, path, requirement) do
-    case get_in(requirement, ["activity_context", "timeline_identity"]) do
+    case Orbital.Artifact.PrimitiveValidation.dig(requirement, [
+           "activity_context",
+           "timeline_identity"
+         ]) do
       %{} = identity ->
         Enum.reduce(@context_identity_fields, issues, fn field, acc ->
           validate_context_identity_field(acc, path, requirement, identity, field)

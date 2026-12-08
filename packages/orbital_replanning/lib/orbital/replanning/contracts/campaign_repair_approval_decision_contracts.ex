@@ -177,7 +177,9 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairApprovalDecisionContracts d
   end
 
   defp validate_rule_provenance(issues, artifact, decision) do
-    action_rules = get_in(artifact, ["approval_policy", "action_rules"])
+    action_rules =
+      Orbital.Artifact.PrimitiveValidation.dig(artifact, ["approval_policy", "action_rules"])
+
     rule_matches = Map.get(decision, "rule_matches")
 
     if is_list(action_rules) and is_list(rule_matches) do

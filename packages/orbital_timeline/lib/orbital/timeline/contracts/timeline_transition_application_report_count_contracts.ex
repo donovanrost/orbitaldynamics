@@ -14,9 +14,10 @@ defmodule Orbital.Timeline.Contracts.TimelineTransitionApplicationReportCountCon
 
   def validate(issues, path, report) do
     applications =
-      report
-      |> Map.get("applications", [])
-      |> Enum.filter(&is_map/1)
+      case Map.get(report, "applications", []) do
+        applications when is_list(applications) -> Enum.filter(applications, &is_map/1)
+        _applications -> []
+      end
 
     selected_activities =
       report
@@ -171,6 +172,12 @@ defmodule Orbital.Timeline.Contracts.TimelineTransitionApplicationReportCountCon
   defp expect_field_equals(issues, path, report, field, expected),
     do: expect_field_equals(issues, path, report, field, expected, "must equal #{expected}")
 
-  defp list_value(map, key) when is_map(map), do: Map.get(map, key) || []
+  defp list_value(map, key) when is_map(map) do
+    case Map.get(map, key) do
+      values when is_list(values) -> values
+      _values -> []
+    end
+  end
+
   defp list_value(_map, _key), do: []
 end

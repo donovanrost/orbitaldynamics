@@ -28,7 +28,8 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairHandoffValidation do
   def indexed_sources(_values, _prefix, _suffix), do: []
 
   def row_source(row) do
-    Map.get(row, "source") || get_in(row, ["source_review_row", "source"])
+    Map.get(row, "source") ||
+      Orbital.Artifact.PrimitiveValidation.dig(row, ["source_review_row", "source"])
   end
 
   def validate_source_copies(
@@ -68,7 +69,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairHandoffValidation do
     |> Enum.zip(expected_sources)
     |> Enum.reduce(issues, fn {{row, row_index}, expected_source}, acc ->
       Enum.reduce(source_paths, acc, fn source_path, inner_acc ->
-        case get_in(row, source_path) do
+        case Orbital.Artifact.PrimitiveValidation.dig(row, source_path) do
           source when is_binary(source) ->
             validate_equal(
               inner_acc,
@@ -100,7 +101,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairHandoffValidation do
          source_row,
          message
        ) do
-    case get_in(row, copy_path) do
+    case Orbital.Artifact.PrimitiveValidation.dig(row, copy_path) do
       %{} = copy ->
         validate_equal(
           issues,

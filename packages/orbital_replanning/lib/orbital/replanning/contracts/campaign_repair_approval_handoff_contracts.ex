@@ -83,7 +83,10 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairApprovalHandoffContracts do
   end
 
   defp scheduler_handoff_approval_source?(row) do
-    source = Map.get(row, "source") || get_in(row, ["source_review_row", "source"])
+    source =
+      Map.get(row, "source") ||
+        Orbital.Artifact.PrimitiveValidation.dig(row, ["source_review_row", "source"])
+
     source in [nil, @repair_approval_source]
   end
 end

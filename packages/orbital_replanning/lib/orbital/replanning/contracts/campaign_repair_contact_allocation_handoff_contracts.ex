@@ -651,7 +651,10 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairContactAllocationHandoffCon
     |> Map.merge(capacity_pack_candidate_directions(group["source_contact_candidates"]))
     |> Map.merge(
       capacity_pack_candidate_directions(
-        get_in(group, ["source_contention_recommendation", "source_contact_candidates"])
+        Orbital.Artifact.PrimitiveValidation.dig(group, [
+          "source_contention_recommendation",
+          "source_contact_candidates"
+        ])
       )
     )
     |> Map.merge(

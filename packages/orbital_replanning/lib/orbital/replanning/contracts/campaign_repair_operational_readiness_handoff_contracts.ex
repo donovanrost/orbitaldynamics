@@ -201,7 +201,9 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairOperationalReadinessHandoff
   end
 
   defp row_source(row),
-    do: Map.get(row, "source") || get_in(row, ["source_review_row", "source"])
+    do:
+      Map.get(row, "source") ||
+        Orbital.Artifact.PrimitiveValidation.dig(row, ["source_review_row", "source"])
 
   defp validate_report_copies(issues, base_path, indexed_rows, report_context, copy_paths) do
     Enum.reduce(indexed_rows, issues, fn {row, row_index}, acc ->
@@ -243,7 +245,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairOperationalReadinessHandoff
          message
        ) do
     Enum.reduce(copy_paths, issues, fn copy_path, acc ->
-      case get_in(row, copy_path) do
+      case Orbital.Artifact.PrimitiveValidation.dig(row, copy_path) do
         %{} = copy ->
           validate_equal(
             acc,

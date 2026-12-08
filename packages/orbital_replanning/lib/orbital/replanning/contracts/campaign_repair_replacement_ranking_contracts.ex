@@ -105,7 +105,11 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementRankingContracts
          activity,
          deltas_by_replacement_id
        ) do
-    rows = get_in(repair, ["replacement_ranking", "rows"])
+    rows =
+      case Map.get(repair, "replacement_ranking") do
+        %{} = ranking -> Map.get(ranking, "rows")
+        _ranking -> nil
+      end
 
     if CampaignRepairReplacementRankingVersion.current?(rows) do
       matching_deltas =

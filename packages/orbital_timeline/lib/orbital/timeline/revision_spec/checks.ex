@@ -53,8 +53,13 @@ defmodule Orbital.Timeline.RevisionSpec.Checks do
   def validate_row_copies(issues, path, report, row_field) do
     evidence = Map.get(report, "timeline_revision")
 
-    report
-    |> Map.get(row_field, [])
+    rows =
+      case Map.get(report, row_field) do
+        rows when is_list(rows) -> rows
+        _rows -> []
+      end
+
+    rows
     |> Enum.with_index()
     |> Enum.reduce(issues, fn
       {%{} = row, index}, acc ->

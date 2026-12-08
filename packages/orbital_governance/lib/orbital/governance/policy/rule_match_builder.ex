@@ -521,7 +521,8 @@ defmodule Orbital.Governance.Policy.RuleMatchBuilder do
           "target_id" => ActivityMatcher.target_id(activity),
           "direction" => ActivityMatcher.direction(activity),
           "directions" => non_empty_list(ActivityMatcher.directions(activity)),
-          "feasibility_status" => get_in(activity, ["feasibility", "status"]),
+          "feasibility_status" =>
+            Orbital.Artifact.PrimitiveValidation.dig(activity, ["feasibility", "status"]),
           "feedback_source" => ActivityMatcher.provenance_value(activity, "feedback_source"),
           "feedback_scope" => ActivityMatcher.provenance_value(activity, "feedback_scope"),
           "trust_boundary" => ActivityMatcher.provenance_value(activity, "trust_boundary"),

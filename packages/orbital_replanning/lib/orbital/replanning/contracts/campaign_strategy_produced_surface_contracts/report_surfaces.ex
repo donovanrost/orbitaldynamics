@@ -65,11 +65,14 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.
     )
     |> validate_operator_review_provenance(
       provenance,
-      get_in(artifact, ["operator_review_package", "provenance"])
+      Orbital.Artifact.PrimitiveValidation.dig(artifact, ["operator_review_package", "provenance"])
     )
     |> validate_optional_copy(
       "$.scheduler_handoff_manifest.provenance.source_plan_id",
-      get_in(artifact, ["scheduler_handoff_manifest", "provenance"]),
+      Orbital.Artifact.PrimitiveValidation.dig(artifact, [
+        "scheduler_handoff_manifest",
+        "provenance"
+      ]),
       "source_plan_id",
       Map.get(artifact, "source_plan_id"),
       "must match enclosing CampaignStrategy source_plan_id"

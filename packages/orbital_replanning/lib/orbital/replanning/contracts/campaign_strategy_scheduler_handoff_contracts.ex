@@ -46,7 +46,7 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategySchedulerHandoffContracts
     |> validate_equal(
       "$.scheduler_handoff_manifest.source_artifact_id",
       manifest["source_artifact_id"],
-      get_in(artifact, ["strategy_metadata", "strategy_id"]),
+      Orbital.Artifact.PrimitiveValidation.dig(artifact, ["strategy_metadata", "strategy_id"]),
       "must match the enclosing CampaignStrategy strategy ID"
     )
     |> validate_equal(
@@ -58,7 +58,7 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategySchedulerHandoffContracts
     |> validate_equal(
       "$.scheduler_handoff_manifest.provenance.source_artifact_id",
       provenance["source_artifact_id"],
-      get_in(artifact, ["strategy_metadata", "strategy_id"]),
+      Orbital.Artifact.PrimitiveValidation.dig(artifact, ["strategy_metadata", "strategy_id"]),
       "must match the enclosing CampaignStrategy strategy ID"
     )
     |> validate_optional_provenance_copy(
@@ -78,7 +78,10 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategySchedulerHandoffContracts
     |> validate_equal(
       "$.scheduler_handoff_manifest.provenance.recommended_branch_id",
       provenance["recommended_branch_id"],
-      get_in(artifact, ["recommendation", "recommended_branch_id"]),
+      Orbital.Artifact.PrimitiveValidation.dig(artifact, [
+        "recommendation",
+        "recommended_branch_id"
+      ]),
       "must match the enclosing CampaignStrategy recommended branch ID"
     )
     |> validate_equal(
