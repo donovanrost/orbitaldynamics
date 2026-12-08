@@ -35,6 +35,33 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     refute File.exists?(path)
   end
 
+  test "one-day streamed reference trajectories retain their exact terminal epoch" do
+    alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
+    {mission, _study} = ConstellationScaling.distinct_inputs!(6, 1)
+
+    mission = %{
+      mission
+      | "assets" => Enum.take(mission["assets"], 1),
+        "duration_s" => 86400,
+        "sample_step_s" => 1,
+        "max_step_s" => 1
+    }
+
+    assert_raise ArgumentError, ~r/too many trajectory samples/, fn ->
+      ReferenceMission.prepare!(mission)
+    end
+
+    TrajectoryBlocks.with_store(fn dir ->
+      prepared = ReferenceMission.prepare_anchors!(mission, dir)
+      [asset] = prepared.assets
+      [first, last] = asset.trajectory.states
+      table = prepared.anchor_tables[asset.id]
+      assert table.size == 86401
+      assert last.epoch.seconds_since_j2000 - first.epoch.seconds_since_j2000 == 86400
+      assert TrajectoryBlocks.fetch(table, 86400) === last
+    end)
+  end
+
   test "sparse enumeration preserves scheduling, fallback rows and repeated-site windows" do
     {mission, study} = ConstellationScaling.distinct_inputs!(6)
     [first, second | rest] = mission["requests"]

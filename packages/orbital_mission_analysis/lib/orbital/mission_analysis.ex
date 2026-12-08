@@ -672,7 +672,9 @@ defmodule Orbital.MissionAnalysis do
           nil
 
         %WindowRefinement{} = r ->
-          unless is_integer(r.minimum_sample_count) and r.minimum_sample_count in 0..10_000,
+          max_logical = if opts[:discovery_sink], do: 3_000_000, else: 10_000
+
+          unless is_integer(r.minimum_sample_count) and r.minimum_sample_count in 0..max_logical,
             do: raise(ArgumentError, "invalid logical sample count")
 
           WindowRefinement.new!(

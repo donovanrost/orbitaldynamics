@@ -86,12 +86,24 @@ defmodule Orbital.MissionReference.ReferenceMission do
     duration = Arguments.number!(config["duration_s"], "duration_s", 1, 86_400)
     step = Arguments.number!(config["sample_step_s"], "sample_step_s", 1, duration)
     max_step = Arguments.number!(config["max_step_s"], "max_step_s", 0.1, step)
-    if duration / step > 9999, do: raise(ArgumentError, "too many trajectory samples")
+
+    if directory == nil and duration / step > 9999,
+      do: raise(ArgumentError, "too many trajectory samples")
+
     bounded_list!(config["assets"], 6000, "assets")
     request_limit = if admission == :anchors and is_binary(directory), do: 2000, else: 100
     bounded_list!(config["requests"], request_limit, "requests", 0)
     # The refined screen charges surviving pairs after building the anchor mesh.
     multiplier = if admission == :anchors, do: 1, else: max(length(config["requests"]), 1)
+
+    anchor_count = length(config["assets"]) * (ceil(duration / step) + 1)
+
+    if directory != nil and anchor_count > 3_000_000,
+      do:
+        raise(
+          ArgumentError,
+          "streamed mission requires #{anchor_count} trajectory anchors; store budget is 3000000"
+        )
 
     if length(config["assets"]) > 100 and
          length(config["assets"]) * (ceil(duration / step) + 1) *

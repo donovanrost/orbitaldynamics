@@ -77,7 +77,7 @@ defmodule Orbital.Astro.Propagators.J2 do
   end
 
   defp collect_samples(scenario, max_step_s, consume) do
-    sample_times = sample_times(scenario.duration_s, scenario.output_step_s)
+    sample_times = sample_times(scenario.duration_s, scenario.output_step_s, consume)
     elapsed_burns = ManeuverSupport.elapsed_burns(scenario)
 
     states =
@@ -239,14 +239,16 @@ defmodule Orbital.Astro.Propagators.J2 do
     end
   end
 
-  defp sample_times(duration_s, output_step_s) do
+  defp sample_times(duration_s, output_step_s, consume) do
     full_steps = trunc(Float.floor(duration_s / output_step_s))
-    samples = Enum.map(0..full_steps, &(&1 * output_step_s))
-    final_sample = List.last(samples)
+    last = if close?(full_steps * output_step_s, duration_s), do: full_steps, else: full_steps + 1
 
-    if close?(final_sample, duration_s),
-      do: List.replace_at(samples, -1, duration_s * 1.0),
-      else: samples ++ [duration_s * 1.0]
+    epoch = fn
+      ^last -> duration_s * 1.0
+      i -> i * output_step_s
+    end
+
+    if consume == :list, do: Enum.map(0..last, epoch), else: Stream.map(0..last, epoch)
   end
 
   defp integrate_for(%StateVector{} = state, duration_s, _max_step_s, _mu, _radius, _j2)

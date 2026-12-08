@@ -69,7 +69,9 @@ defmodule Orbital.MissionReference.ReferenceResolution do
           start = first.epoch.seconds_since_j2000 * 1.0
           stop = List.last(asset.trajectory.states).epoch.seconds_since_j2000 * 1.0
           count = trunc(:math.floor((stop - start) / step))
-          if count > 9998, do: raise(ArgumentError, "too many resolution samples")
+
+          if directory == nil and count > 9998,
+            do: raise(ArgumentError, "too many resolution samples")
 
           times =
             if directory do
