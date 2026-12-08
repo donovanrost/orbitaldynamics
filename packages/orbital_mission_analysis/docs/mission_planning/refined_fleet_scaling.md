@@ -398,3 +398,49 @@ Each path sample now builds one cache key for its epoch, normalized attitude and
 | Peak process RSS | 1,339 MiB | 1,191 MiB |
 
 All eight runs matched on the three evidence digests, 493 opportunities, 11 scheduled activities and 13 spacecraft with horizon violations. Discovery accounted for about two thirds of elapsed time after these changes.
+
+### Ten-minute capacity trials at 2,000 distinct sites
+
+The timed driver launches a fresh production VM with four local discovery workers, a one-second J2 and output grid, the two-second opportunity scan, and the reference limb, beam, battery and shared-Sun checks. It measures process wall time including startup, kills the process group at the deadline, and removes the private anchor directory on return. A completed computation reports the physical horizon and resource outcomes separately. From the repository root:
+
+```sh
+(cd packages/orbital_mission_reference && MIX_ENV=prod mix compile)
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 128 --duration-s 250
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 6 --duration-s 1800
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 6000 --duration-s 86400
+```
+
+The driver sets a 600-second maximum. Path work can consume 100 million callbacks with at most 65,536 cached per-asset rule and service-mode results across the fleet. Each cache miss consumes the work budget, including a repeat after eviction. The final-horizon shared Sun cache has its own 8,192-entry maximum. Standard plans retain the previous one-million path ceiling unless they explicitly configure bounded retention. Attitude and resource replay retain their independent one-million allowances. On the timed path, admission sums estimated grid samples over certified candidate intervals, with a 100-million mission budget and a three-million allowance across in-flight workers. Summary discovery can divide a spacecraft's requests among workers. External evidence sinks continue to receive one ordered batch per spacecraft. Grid samples, opportunity evaluations and path callbacks measure different work.
+
+The original one-million path allowance stopped the 60- and 64-spacecraft cases at 250 seconds of simulated time and the six-spacecraft case at 1,200 seconds. With bounded retention, 128 spacecraft completed the 250-second case in 126.8 seconds of planner benchmark time (1,034 MiB peak process RSS). It used 49,855,700 opportunity evaluations and 3,385,251 path checks, found 1,981 opportunities and scheduled 41 activities. Six spacecraft completed 1,800 seconds in 254.7 seconds (703 MiB), with 26,200,932 opportunity evaluations, 6,252,948 path checks, 397 opportunities and three activities. Both runs reported supported resources. Horizon verification recorded violations on 53 and three spacecraft respectively. These exploratory runs overlapped other work on the M1 host and used a 50,000-evaluation per-pair allowance.
+
+With 512 spacecraft, the 250-second simulation took 452.26 seconds of process wall time and peaked at 3.26 GiB RSS. Discovery took 265.46 seconds and scheduling took 167.49 seconds. The planner charged 199,748,501 opportunity evaluations and 9,957,789 path callbacks, found 8,128 opportunities and scheduled 149 activities. Resource replay reported supported and horizon verification found violations on 207 of the 512 spacecraft. This run used the 50,000 per-pair allowance.
+
+The 640-spacecraft run with the four-slot reader and a 100,000 per-pair allowance finished in 530.62 seconds of wall time with 3.45 GiB peak RSS. The site screen excluded 1,197,212 of 1,280,000 pairs. Discovery took 225.36 seconds and scheduling took 292.37 seconds. There were 249,995,413 opportunity evaluations, 10,950,442 path callbacks, 10,328 opportunities and 171 scheduled activities. Resource replay reported supported. Horizon verification reported 383 supported spacecraft and 257 with violations.
+
+At 768 spacecraft and 250 simulated seconds the driver terminated the process at the ten-minute deadline (600.07 s including termination). The last observed phase was benchmark summary. There was no final report or evidence digest, so this case is excluded from completed capacity measurements.
+
+The six-spacecraft, one-hour simulation reached the ten-minute wall deadline (600.017 s including termination). Other benchmark and test processes ran during part of that trial. It produced no final schedule.
+
+A day at one-second fidelity requires 86,401 anchors per spacecraft. The disk-backed reference path streamed six complete trajectories and indexed the full day. For the first spacecraft, the screen estimated 9,201,276 candidate grid samples across all requests. Request batching admitted that workload into discovery. The first spacecraft/site pair then exceeded the supported 100,000 source-query and function-evaluation allowance. All 6,000 spacecraft would require 518,406,000 anchors at once under the current storage layout. The full target failed admission against the three-million-anchor store budget. The next capacity experiment is to process one spacecraft/time partition at a time: carry the terminal propagation state into the next block, retain the tracking lookback, and join event windows that cross block boundaries before feeding them to scheduling. Compare the partitioned and single-block results on crossing windows, endpoint audits, shared demand, and subsystem replay before timing a full day.
+
+The numerical illumination path shares one row implementation for scalar and batched input. Search materializes detailed checks for retained failures, possible contradictions and endpoints. The 32-spacecraft compact run matched the previous three evidence hashes and 12,442,823 opportunity evaluations. At 512 spacecraft and 2,000 sites, sharing immutable request-to-mode tables reduced the retained validated path policy from 43,847,424 to 366,016 BEAM heap bytes. With 6,000 spacecraft the validated policy occupied 2,580,040 heap bytes. These are shared-term sizes for the policy alone.
+
+A four-slot process-local cache holds up to 256 decoded trajectory states per reader. Slots use the block index and validate the trajectory path on every hit. At 32 spacecraft, two runs with each reader in alternating order gave median discovery times of 16.35 s with one slot and 13.55 s with four. End-to-end medians were 27.20 s and 24.24 s. Median peak process RSS increased from 1.14 GiB to 1.42 GiB. The four runs overlapped a longer horizon trial and matched on all three evidence hashes.
+
+### CPU accelerator check
+
+The shadow-margin microbenchmark uses 301 real trajectory states and Sun vectors from the reference fixture. It repeats inputs for the 4,096-row case. Each backend computes the signed point-Sun cylindrical-shadow margin in f64. EXLA returns the result to host memory for every timed call. At 4,096 rows the warm host-input path took 3,077 µs, resident EXLA input took 132 µs and scalar Elixir took 650 µs. At 32 rows the same paths took 296, 198 and 10 µs. These measurements exclude constructing input columns. The largest observed EXLA difference was below 2 × 10⁻¹² km and all sign classifications matched.
+
+The optimized Rust arithmetic took 4.21 µs for 4,096 rows versus 8.06 µs with loop and SLP vectorization disabled. The M1 build emitted a two-lane f64 square root. Both builds checked every output against the scalar reference. Rust timings exclude packing and the BEAM/native boundary. This experiment measures one margin. A production backend decision still requires a fused illumination kernel, transfer and dispatch costs, and a complete discovery benchmark.
+
+To repeat, pick a scratch directory and replace `/tmp/shadow-rows` below with a path in it:
+
+```sh
+(cd packages/orbital_mission_reference && MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_shadow_margin.exs export /tmp/shadow-rows)
+(cd packages/orbital_propagators_nx && MIX_ENV=prod mix compile && MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_shadow_margin.exs compare /tmp/shadow-rows)
+rustc --edition=2021 -O -C target-cpu=native packages/orbital_bench/dev/benchmark_shadow_margin.rs -o /tmp/shadow-simd
+rustc --edition=2021 -O -C target-cpu=native -C no-vectorize-loops -C no-vectorize-slp packages/orbital_bench/dev/benchmark_shadow_margin.rs -o /tmp/shadow-scalar
+/tmp/shadow-simd /tmp/shadow-rows.4096
+/tmp/shadow-scalar /tmp/shadow-rows.4096
+```
