@@ -323,3 +323,13 @@ All six runs excluded 11,249 of 12,000 pairs, charged 2,259,019 opportunity eval
 Add `--profile-discovery` to the six-spacecraft, 2,000-site command above. The profiler polls local workers during pair analysis about every 5 ms. Each active stack observation has an outer phase and an inner cost category. Percentages describe worker samples, so concurrent work can contribute multiple observations per poll. Coordinator admission, blocked time and scheduling are outside this profile. Use separate unprofiled runs for wall time and peak RSS.
 
 With the batched scan, 5,106 active worker observations attributed 71.3% to evidence validation, 16.7% to event cache/accounting, 3.7% to margin projection and checks, and 2.4% to illumination geometry/model code. Viewed by phase, the initial scan accounted for 45.5%, window midpoints for 41.2%, and scalar root refinement for 4.8%. Each phase includes its nested validation work.
+
+The JSON resource-budget traversal now recognizes fully normalized evidence and returns it directly. It formats diagnostic paths on failure. Three fresh VMs per version on the same Apple M1 produced the following unprofiled medians for six spacecraft, 2,000 sites, 250 seconds and four workers.
+
+| Measure | Previous | Reuse normalized evidence |
+| --- | ---: | ---: |
+| Discovery | 12.47 s | 6.57 s |
+| End to end | 13.53 s | 7.50 s |
+| Peak process RSS | 245 MiB | 225 MiB |
+
+End-to-end times ranged from 13.06–13.83 s before and 7.43–7.68 s after. All six runs matched on the window/schedule, decision and physics digests, and charged 2,259,019 opportunity evaluations. Peak RSS ranges overlapped. In a separate profile after the change, validation still accounted for 53.6% of 2,821 samples, followed by cache/accounting at 28.1%.

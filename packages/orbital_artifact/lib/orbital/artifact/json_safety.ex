@@ -21,11 +21,16 @@ defmodule Orbital.Artifact.JsonSafety do
   end
 
   def normalize_input!(value, label) when is_binary(label) do
-    case resource_errors(value, "$") do
-      [] ->
+    # The bounded traversal also recognizes canonical evidence. Reuse that tree
+    # directly when all keys and leaves already have their normalized form.
+    case resource_check(value, "$", true) do
+      {:ok, %{canonical: true}} ->
+        value
+
+      {:ok, _} ->
         normalize(value, label)
 
-      [%{"path" => path, "message" => message}] ->
+      {:error, %{"path" => path, "message" => message}} ->
         raise ArgumentError, "#{label} exceeds JSON safety limits at #{path}: #{message}"
     end
   end
@@ -180,14 +185,18 @@ defmodule Orbital.Artifact.JsonSafety do
     do: raise(ArgumentError, "#{label} contains a non-string object key")
 
   defp resource_errors(value, path) do
-    case validate_resources(value, path, 0, %{aggregate_bytes: 0, nodes: 0}) do
+    case resource_check(value, path, false) do
       {:ok, _state} -> []
       {:error, issue} -> [issue]
     end
   end
 
+  defp resource_check(value, path, canonical?) do
+    validate_resources(value, path, 0, %{aggregate_bytes: 0, nodes: 0, canonical: canonical?})
+  end
+
   defp validate_resources(_value, path, depth, _state) when depth > @max_depth,
-    do: {:error, error(path, "exceeds maximum JSON nesting depth of #{@max_depth}")}
+    do: {:error, resource_error(path, "exceeds maximum JSON nesting depth of #{@max_depth}")}
 
   defp validate_resources(value, path, depth, state) do
     with {:ok, state} <- consume_node(state, path) do
@@ -199,28 +208,30 @@ defmodule Orbital.Artifact.JsonSafety do
     do: {:ok, state}
 
   defp validate_resource_value(:null, _path, _depth, state), do: {:ok, state}
-  defp validate_resource_value(nil, _path, _depth, state), do: {:ok, state}
+  defp validate_resource_value(nil, _path, _depth, state), do: {:ok, %{state | canonical: false}}
 
   defp validate_resource_value(value, path, _depth, state) when is_binary(value),
-    do: consume_bytes(state, byte_size(value), path)
+    do: consume_string(state, value, path)
 
   defp validate_resource_value(value, path, _depth, state) when is_atom(value),
-    do: consume_bytes(state, value |> Atom.to_string() |> byte_size(), path)
+    do: consume_bytes(%{state | canonical: false}, value |> Atom.to_string() |> byte_size(), path)
 
   defp validate_resource_value(value, path, depth, state) when is_list(value),
     do: validate_resource_list(value, path, depth, 0, state)
 
-  defp validate_resource_value(%_module{}, _path, _depth, state), do: {:ok, state}
+  defp validate_resource_value(%_module{}, _path, _depth, state),
+    do: {:ok, %{state | canonical: false}}
 
   defp validate_resource_value(%{} = map, path, depth, state) do
     if map_size(map) > @max_collection_items do
-      {:error, error(path, "exceeds maximum JSON collection size of #{@max_collection_items}")}
+      {:error,
+       resource_error(path, "exceeds maximum JSON collection size of #{@max_collection_items}")}
     else
       Enum.reduce_while(map, {:ok, state}, fn {key, value}, {:ok, acc} ->
         with {:ok, acc} <- consume_node(acc, path),
              {:ok, acc} <- consume_key_bytes(acc, key, path),
              {:ok, acc} <-
-               validate_resources(value, resource_child_path(path, key), depth + 1, acc) do
+               validate_resources(value, {:key, path, key}, depth + 1, acc) do
           {:cont, {:ok, acc}}
         else
           {:error, issue} -> {:halt, {:error, issue}}
@@ -229,42 +240,56 @@ defmodule Orbital.Artifact.JsonSafety do
     end
   end
 
-  defp validate_resource_value(_value, _path, _depth, state), do: {:ok, state}
+  defp validate_resource_value(value, _path, _depth, state) when is_integer(value),
+    do: {:ok, state}
+
+  defp validate_resource_value(value, _path, _depth, state) when is_float(value),
+    do: {:ok, %{state | canonical: state.canonical and finite_float?(value)}}
+
+  defp validate_resource_value(_value, _path, _depth, state),
+    do: {:ok, %{state | canonical: false}}
 
   defp validate_resource_list([], _path, _depth, _index, state), do: {:ok, state}
 
   defp validate_resource_list([_head | _tail], path, _depth, index, _state)
        when index >= @max_collection_items,
        do:
-         {:error, error(path, "exceeds maximum JSON collection size of #{@max_collection_items}")}
+         {:error,
+          resource_error(path, "exceeds maximum JSON collection size of #{@max_collection_items}")}
 
   defp validate_resource_list([head | tail], path, depth, index, state) do
-    case validate_resources(head, "#{path}[#{index}]", depth + 1, state) do
+    case validate_resources(head, {:index, path, index}, depth + 1, state) do
       {:ok, state} -> validate_resource_list(tail, path, depth, index + 1, state)
       {:error, issue} -> {:error, issue}
     end
   end
 
   defp validate_resource_list(_improper_tail, path, _depth, _index, _state),
-    do: {:error, error(path, "improper lists are not JSON arrays")}
+    do: {:error, resource_error(path, "improper lists are not JSON arrays")}
 
   defp consume_node(%{nodes: nodes}, path) when nodes >= @max_nodes,
-    do: {:error, error(path, "exceeds maximum JSON node budget of #{@max_nodes}")}
+    do: {:error, resource_error(path, "exceeds maximum JSON node budget of #{@max_nodes}")}
 
   defp consume_node(state, _path), do: {:ok, %{state | nodes: state.nodes + 1}}
 
   defp consume_key_bytes(state, key, path) when is_binary(key),
-    do: consume_bytes(state, byte_size(key), path)
+    do: consume_string(state, key, path)
 
   defp consume_key_bytes(state, key, path) when is_atom(key),
-    do: consume_bytes(state, key |> Atom.to_string() |> byte_size(), path)
+    do: consume_bytes(%{state | canonical: false}, key |> Atom.to_string() |> byte_size(), path)
 
-  defp consume_key_bytes(state, _key, _path), do: {:ok, state}
+  defp consume_key_bytes(state, _key, _path), do: {:ok, %{state | canonical: false}}
+
+  defp consume_string(state, value, path) do
+    with {:ok, state} <- consume_bytes(state, byte_size(value), path) do
+      {:ok, %{state | canonical: state.canonical and String.valid?(value)}}
+    end
+  end
 
   defp consume_bytes(state, bytes, path) do
     if bytes > @max_aggregate_bytes - state.aggregate_bytes do
       {:error,
-       error(
+       resource_error(
          path,
          "exceeds maximum aggregate JSON string byte budget of #{@max_aggregate_bytes}"
        )}
@@ -272,6 +297,12 @@ defmodule Orbital.Artifact.JsonSafety do
       {:ok, %{state | aggregate_bytes: state.aggregate_bytes + bytes}}
     end
   end
+
+  # Most traversals succeed. Build a printable diagnostic path only on failure.
+  defp resource_error(path, message), do: error(render_path(path), message)
+  defp render_path({:key, parent, key}), do: resource_child_path(render_path(parent), key)
+  defp render_path({:index, parent, index}), do: "#{render_path(parent)}[#{index}]"
+  defp render_path(root), do: root
 
   defp resource_child_path(path, key) when is_binary(key) do
     if String.valid?(key), do: "#{path}.#{key}", else: "#{path}.<invalid_utf8_key>"
