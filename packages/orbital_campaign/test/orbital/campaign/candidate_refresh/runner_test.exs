@@ -184,7 +184,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
     assert changed["candidate_refresh_execution"]["refresh_id"] == changed["refresh_id"]
   end
 
-  test "refresh ids do not depend on the BEAM digests of the executable modules (BUG-R3-1)" do
+  test "refresh ids do not depend on the BEAM digests of the executable modules" do
     assert {:ok, artifact} = CandidateRefresh.run(refresh(), generated_at: @generated_at)
     policy = execution_policy(artifact)
 
@@ -561,7 +561,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
                "expected #{inspect(module)} recapture to succeed, got: #{inspect(recaptured_result)}"
 
         {:ok, recaptured} = recaptured_result
-        # The fingerprint identifies declared policy data only (BUG-INT-7); code drift is carried
+        # The fingerprint identifies declared policy data only; code drift is carried
         # by the captured beam digests, not by policy identity.
         assert ExecutionPolicy.fingerprint(recaptured) == fingerprint
 

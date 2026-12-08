@@ -2,7 +2,7 @@ defmodule OrbitalDynamics do
   @moduledoc """
   The thin top-level facade of the distribution package.
 
-  Each package's modules are its API (see `refactor/PLAN.md`). This module keeps only what has no
+  Each package's modules are its API. This module keeps only what has no
   lower owner: artifact validation, the schema export entry points, the capability catalogue
   that aggregates every package's capabilities, and the study entry point. The catalogue
   aggregation itself is `Orbital.Artifact.Catalog` over the `:artifact_catalogs` registered by

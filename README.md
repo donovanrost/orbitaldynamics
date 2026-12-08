@@ -4,7 +4,7 @@ A standalone Elixir mission-analysis library and a Phoenix application for confi
 
 ## Package map
 
-The library is split into 28 packages under `packages/` (plus the `apps/orbital_workbench` demo application). The allowed dependencies between them are declared in [`packages.exs`](packages.exs), checked by `mix orbital.packages` (`--strict` is the end-state check) and described in [`refactor/PLAN.md`](refactor/PLAN.md). Each package has a README with its purpose, main modules, dependencies, extension points and test command. A package `orbital_<name>` owns the namespace `Orbital.<Name>`; the distribution package `orbital_dynamics` keeps `OrbitalDynamics`.
+The library is split into 30 packages under `packages/` (plus the `apps/orbital_workbench` demo application). The allowed dependencies between them are declared in [`packages.exs`](packages.exs), checked by `mix orbital.packages` (`--strict` is the end-state check). Each package has a README with its purpose, main modules, dependencies, extension points and test command. A package `orbital_<name>` owns the namespace `Orbital.<Name>`; the distribution package `orbital_dynamics` keeps `OrbitalDynamics`.
 
 | layer | packages |
 |---|---|
@@ -238,11 +238,11 @@ Checks one package's internal layering against its `layers.exs` (bottom layer fi
 
 ### `packages.exs` and `mix orbital.packages`
 
-`packages.exs` at the root lists every package with the packages it may depend on (`deps:`), following `refactor/PLAN.md`; a direct dependency must lie in the transitive closure of that list. Entries may be `legacy: true` (a package of the pre-decomposition layout; none remain), `dev_only: true`, `app: true`, or carry `transitional: [{dep, "removed by <NODE>"}]` for temporary edges. Keep it sorted, one entry per line.
+`packages.exs` at the root lists every package with the packages it may depend on (`deps:`); a direct dependency must lie in the transitive closure of that list. Entries may be `legacy: true` (a package of the pre-decomposition layout), `dev_only: true`, `app: true`, or carry `transitional: [{dep, "removed by <NODE>"}]` for temporary edges. Keep it sorted, one entry per line.
 
 ```sh
 mix orbital.packages            # fail on disallowed dependencies and cycles; warn on unlisted packages
-mix orbital.packages --strict   # also fail while any legacy/transitional entry or unlisted package remains (milestone M4)
+mix orbital.packages --strict   # also fail while any legacy/transitional entry or unlisted package remains
 mix orbital.packages --graph    # print the dependency graph as mermaid
 ```
 
@@ -259,7 +259,7 @@ Creates `packages/NAME` (`mix.exs` with the tools dependency, a `precommit` alia
 ### `mix orbital.rename`
 
 ```sh
-mix orbital.rename --map refactor/renames/orbital_events.exs --dry-run
+mix orbital.rename --map renames.exs --dry-run
 mix orbital.rename --map a.exs --map b.exs
 ```
 

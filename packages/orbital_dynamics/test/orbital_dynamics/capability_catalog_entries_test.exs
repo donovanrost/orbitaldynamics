@@ -1,8 +1,7 @@
 defmodule OrbitalDynamics.CapabilityCatalogEntriesTest do
   @moduledoc """
   The top package's capability catalogue assembles the capability declaration of each package
-  module. These assertions were lifted out of the package tests that now live beside the modules
-  (P5a, `refactor/scripts/P5a/split_capability.py`).
+  module. These assertions were lifted out of the package tests that now live beside the modules.
   """
   use ExUnit.Case, async: true
 

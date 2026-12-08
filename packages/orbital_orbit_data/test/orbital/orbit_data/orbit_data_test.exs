@@ -1745,7 +1745,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     end
 
     # Mistyped scales fail the accepted_planning_state contract before any export check
-    # (BUG-M1-7, DEC-BF1-3): the schema-derived report names the exact path.
+    # the schema-derived report names the exact path.
     for time_scale <- [nil, 42, :utc, ["utc"], <<255>>] do
       artifact = export_artifact_with_time_scale(time_scale)
 

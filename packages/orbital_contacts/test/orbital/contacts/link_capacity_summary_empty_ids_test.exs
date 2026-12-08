@@ -3,7 +3,7 @@ defmodule Orbital.Contacts.LinkCapacitySummaryEmptyIdsTest do
 
   alias Orbital.Contacts.ContactPlanning.LinkCapacity
 
-  # BUG-INT-5: the summary omitted `contact_ids` / `selected_contact_ids` when they were empty,
+  # The summary omitted `contact_ids` / `selected_contact_ids` when they were empty,
   # but the contract (old registry and spec alike) requires both lists.
   test "summary of a report without selected contacts carries empty id lists and validates" do
     report = "study_results/link_capacity_report_v2.json" |> File.read!() |> :json.decode()

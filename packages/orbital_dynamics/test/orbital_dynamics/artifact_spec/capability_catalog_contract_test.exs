@@ -1,7 +1,7 @@
 defmodule OrbitalDynamics.ArtifactSpec.CapabilityCatalogContractTest do
   @moduledoc """
   `capability_catalog.v1` spec against the recorded outcomes of the hand-written validator it
-  replaced (C5a). The base artifact is the live catalogue, because the contract ties
+  replaced. The base artifact is the live catalogue, because the contract ties
   `validation.schema.artifact_contracts` to the contracts registered right now.
   """
 

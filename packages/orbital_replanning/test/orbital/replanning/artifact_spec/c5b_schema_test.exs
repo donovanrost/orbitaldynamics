@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.ArtifactSpec.C5bSchemaTest do
   @moduledoc """
-  The exported schema files of the C5b planning artifacts equal the schemas derived from their
+  The exported schema files of the planning artifacts equal the schemas derived from their
   specs (which live in orbital_planning, with their validator equivalence tests).
   """
 
@@ -10,7 +10,7 @@ defmodule Orbital.Replanning.ArtifactSpec.C5bSchemaTest do
 
   @schemas Path.expand("../../../../schemas", __DIR__)
 
-  # Contract versions after F8 (the scheduler-handoff vocabulary bumped these); others are v1.
+  # Contract versions after the scheduler-handoff vocabulary bump; others are v1.
   @bumped ~w(approval_requirement maneuver_review_report operational_timeline_report planned_activity
              policy_decision timeline_activity_lifecycle_state timeline_activity_state
              timeline_dependency_impact_summary timeline_diff_report timeline_integrity_report

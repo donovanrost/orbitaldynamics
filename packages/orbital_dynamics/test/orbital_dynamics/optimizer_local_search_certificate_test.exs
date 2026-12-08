@@ -888,7 +888,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
       end
 
       # The public contract reports the malformed leaf only; the identity replay (and its
-      # "cannot verify identity" issue) is asserted on the replay checker (DEC-BF4-2).
+      # "cannot verify identity" issue) is asserted on the replay checker.
       direct_issues = ContractChecks.validate([], "$", mutated)
 
       assert Enum.any?(
@@ -2068,7 +2068,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   end
 
   # The spec derives the shape checks and runs the replay checks (identity, ordering) only on
-  # a well-formed certificate (C5a): a malformed leaf is reported at its own path (or below
+  # a well-formed certificate: a malformed leaf is reported at its own path (or below
   # it), and the `$.id` mismatch that the hand-written validator also reported for the same
   # mutation is not repeated. A mutation that keeps the shape valid still reports `$.id`.
   defp error_at?(%{"path" => path}, expected_path),

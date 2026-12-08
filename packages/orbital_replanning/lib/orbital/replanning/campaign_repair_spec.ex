@@ -88,7 +88,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
       "candidate_rejection_report.v2"
     ]
 
-  # Shared with candidate_refresh.v2 (D2a/D2b will replace the verbatim schema with a spec).
+  # Shared with candidate_refresh.v2 (the verbatim schema is not yet a spec).
   @source_reports_schema_path Application.app_dir(
                                 :orbital_campaign,
                                 "priv/schemas/candidate_refresh_source_reports.schema.json"

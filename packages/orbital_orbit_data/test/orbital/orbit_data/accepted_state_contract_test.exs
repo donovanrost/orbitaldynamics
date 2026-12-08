@@ -4,7 +4,7 @@ defmodule Orbital.OrbitData.AcceptedStateContractTest do
 
   * Real artifacts validate through the aggregate catalogue (`assert_valid_artifact/1`).
   * The spec validator agrees with the recorded outcomes of the hand-written validator it
-    replaced (C2 equivalence harness, see `refactor/SPEC_GUIDE.md`). Tightening is allowed
+    replaced (`Orbital.Artifact.Spec.Equivalence`). Tightening is allowed
     for mutations only; every real artifact must stay valid.
   """
 

@@ -1,12 +1,12 @@
 # The package registry: which packages may depend on which. Checked by `mix orbital.packages`
-# (and by tools/gate). See refactor/PLAN.md "Allowed package dependencies" and the root README.
+# (and by tools/gate). See the root README.
 #
 # One entry per line, sorted by package name. Options:
 #   deps:         packages this one may depend on; direct deps must lie in their transitive closure
 #                 (:runtime = every non-dev-only package, :any = every package)
 #   legacy:       a package of the pre-decomposition layout; `mix orbital.packages --strict` fails
 #                 while any legacy entry remains
-#   transitional: [{dep, "removed by <NODE>"}] temporary extra edges; also fail --strict
+#   transitional: [{dep, "reason"}] temporary extra edges; also fail --strict
 #   dev_only:     only dependable on with `only: [:dev, :test]`
 #   app:          an application, never a dependency
 [

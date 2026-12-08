@@ -37,6 +37,3 @@ orbital_dynamics-*.tar
 
 # Local research / scratch notes
 /.claude/research/
-
-# Behaviour oracle corpora (refactor/DAG.md S1)
-/.oracle/

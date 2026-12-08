@@ -236,7 +236,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
     assert Enum.all?(report["checks"], &(&1["status"] == "pass"))
   end
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "verifies curated strategy artifact reference fixtures" do
     assert {:ok, fixture} =

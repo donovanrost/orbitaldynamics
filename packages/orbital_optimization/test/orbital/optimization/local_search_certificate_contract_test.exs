@@ -1,8 +1,7 @@
 defmodule Orbital.Optimization.LocalSearchCertificateContractTest do
   @moduledoc """
   `local_search_optimization_certificate.v1` spec against the recorded outcomes of the
-  hand-written contract it replaced (C5a). The base certificate is built by the producer
-  (`refactor/scripts/C5a/local_search_bases.exs` builds the same one when recording).
+  hand-written contract it replaced. The base certificate is built by the producer.
   """
 
   use ExUnit.Case, async: true

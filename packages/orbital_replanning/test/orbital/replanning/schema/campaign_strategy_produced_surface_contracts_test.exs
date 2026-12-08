@@ -652,8 +652,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceContractsTest
     end
   end
 
-  # Seven full strategy validations; about 30 s alone, so give contended runs headroom
-  # (BUG-M1-8). The work itself is real, not padding.
+  # Seven full strategy validations; about 30 s alone, so give contended runs headroom. The work itself is real, not padding.
   @tag timeout: 180_000
   test "rejects CampaignStrategy operator-review package source drift", %{
     strategy: strategy
@@ -710,7 +709,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceContractsTest
     end
   end
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "rejects CampaignStrategy scheduler handoff manifest source drift", %{
     strategy: strategy
@@ -2673,7 +2672,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceContractsTest
       )
 
     # The derived field checks (types, constants, stable IDs) report together; the replay check
-    # of the provenance source count runs only on an artifact that passes them (C5f: the spec
+    # of the provenance source count runs only on an artifact that passes them (the spec
     # skips `semantic_checks` after a primitive failure), so it is asserted on its own below.
     assert {:error, semantic_report} =
              strategy

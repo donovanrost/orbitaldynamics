@@ -72,7 +72,7 @@ defmodule Orbital.Campaign.Validation.CoreRunReportFixtureTest do
     assert Enum.any?(
              stale_check_status_report["errors"],
              # the stale nested check is reported at its own path; the report-level status check
-             # runs only on a well-formed report (C5a)
+             # runs only on a well-formed report
              &(&1["path"] in ["$.status", "$.checks[0].status"])
            )
 

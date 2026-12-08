@@ -1,7 +1,7 @@
 defmodule Orbital.Studies.CheckpointSpec do
   @moduledoc """
   Contract of `study_checkpoint.v1`, the local-study checkpoint file written by
-  `Orbital.Studies.Checkpoint` (it had no declared contract before C5a).
+  `Orbital.Studies.Checkpoint`.
 
   Describes the JSON document: the study identity, the completed scenario payloads with their
   hashes, and the content hash that seals the file. The semantic checks cover the invariants

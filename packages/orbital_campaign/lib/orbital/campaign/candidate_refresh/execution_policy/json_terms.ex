@@ -28,7 +28,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.JsonTerms do
   # Keys excluded from the policy fingerprint. The fingerprint identifies declared policy data and
   # versions only. `executable_beam_digests` captures compiled code identity for drift detection
   # (`ExecutionPolicy.verify_executable_modules/1`); hashing it here made policy and refresh
-  # identity change whenever an allowlisted module was edited (BUG-INT-7).
+  # identity change whenever an allowlisted module was edited.
   @fingerprint_excluded_keys ["policy_fingerprint", "executable_beam_digests"]
 
   @doc false

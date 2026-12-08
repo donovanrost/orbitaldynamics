@@ -4,7 +4,7 @@ defmodule Orbital.Campaign.Contracts.ValidationRecordContracts do
   alias Orbital.Artifact.Catalog
 
   # `validation_record.v1` is spec-backed (`Orbital.Assurance.ModelValidation.RecordSpec`); an
-  # embedded record may omit `schema_contract`. Kept for candidate_refresh (C6 removes it).
+  # embedded record may omit `schema_contract`. Kept for candidate_refresh.
   def validate_embedded(issues, path, record) when is_map(record) do
     Catalog.validate_embedded(
       issues,
