@@ -5,7 +5,6 @@ defmodule OrbitalBench.MixProject do
     [
       app: :orbital_bench,
       version: "0.1.0",
-      workspace: [tags: [:library, :dev_only]],
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [

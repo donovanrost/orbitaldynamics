@@ -151,6 +151,26 @@ defmodule Orbital.Workspace.PackagesTest do
     assert graph =~ "b -.-> dev"
   end
 
+  test "dot, text and focus render the same graph", %{tmp_dir: root} do
+    Fixture.packages!(root, [a: [], b: [:a], c: [:b], other: [], dev: [:a]], @registry)
+    registry = Packages.load_registry(root)
+    discovered = Packages.discover(root)
+
+    dot = Packages.dot(registry, discovered)
+    assert dot =~ "digraph orbital {"
+    assert dot =~ "b -> a;"
+    assert dot =~ "dev [shape=hexagon];"
+
+    assert Packages.text(discovered) =~ "c: b\n"
+    assert Packages.text(discovered) =~ "other: -\n"
+
+    focused = Packages.focus(discovered, ["b"])
+    assert focused |> Map.keys() |> Enum.sort() == [:a, :b, :c]
+    assert focused[:c].edges == [%{to: :b, only: nil}]
+
+    assert_raise Mix.Error, ~r/unknown project/, fn -> Packages.focus(discovered, ["nope"]) end
+  end
+
   describe "the real workspace" do
     test "packages.exs passes on the current tree" do
       root = Orbital.Workspace.Repo.root!()

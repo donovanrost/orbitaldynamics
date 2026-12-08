@@ -6,7 +6,6 @@ defmodule OrbitalWorkbench.MixProject do
       app: :orbital_workbench,
       version: "0.1.0",
       elixir: "~> 1.19",
-      workspace: [tags: [:application]],
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),

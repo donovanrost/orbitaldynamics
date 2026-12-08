@@ -5,7 +5,6 @@ defmodule OrbitalFixtures.MixProject do
     [
       app: :orbital_fixtures,
       version: "0.1.0",
-      workspace: [tags: [:library, :dev_only]],
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [

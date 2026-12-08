@@ -168,7 +168,6 @@ graph TD
 Use the toolchain in `.tool-versions` (Elixir 1.20.4 / Erlang 29.0.5). With mise installed, run `mise install` and use `mise exec --` before the commands below if your shell has another Erlang on its PATH. Frozen library artifact identities are sensitive to Erlang's term encoding, so verify `elixir --version` before running the suite.
 
 ```sh
-mix deps.get
 cd apps/orbital_workbench
 mix setup
 mix phx.server
@@ -207,12 +206,11 @@ Study runs, campaign planning, schema export and the other library commands run 
 
 ```sh
 # From the repository root
-mix workspace.graph
-mix workspace.check
-mix workspace.run -p orbital_workbench -t precommit
-mix workspace.run -p orbital_foundation -t precommit
-mix workspace.run -p orbital_activity -t precommit
-mix workspace.run -p orbital_dynamics -t precommit
+tools/gate orbital_foundation                    # compile, format, test-compile, layers
+tools/test                                       # tests of what changed (see "Running tests")
+cd tools/orbital_workspace_tools
+mix orbital.packages --root ../.. --graph        # dependency graph (was mix workspace.graph)
+mix orbital.packages --root ../.. --strict       # dependency check (was mix workspace.check)
 ```
 
 For focused app checks, run `mix precommit` in `apps/orbital_workbench`. It compiles with warnings treated as errors, checks dependencies, formats code, and runs the app's tests. `mix precommit` in each package under `packages/` does the same for that library and also checks its internal layering (`mix orbital.layers`, configured in the package's `layers.exs`). The numerical baseline and full library suites remain separate checks.
@@ -232,6 +230,18 @@ tools/gate --dry-run orbital_foundation        # print the plan only
 
 For each named package and every package that depends on it (computed from the `path:` deps in each `mix.exs`), in dependency order, it runs `mix compile --force --warnings-as-errors`, `mix format --check-formatted`, `mix test --exclude test --warnings-as-errors` (compiles the tests, runs none) and `mix orbital.layers`; then `mix orbital.packages` once. `apps/orbital_workbench` is excluded. It stops at the first failing step, prints a PASS/FAIL summary and exits non-zero. Package names may omit the `orbital_` prefix. `mix orbital.gate` is the same thing as a mix task.
 
+### Running tests
+
+```sh
+tools/test                    # tests for files changed since the merge-base with main (plus working tree), and their dependents
+tools/test --dry-run          # print the selection and why each package was picked; run nothing
+tools/test --only-changed     # skip packages that merely depend on a change
+tools/test PKG                # a named package (plus dependents) instead of the diff
+tools/test --all -- --include integration    # everything; arguments after `--` go to `mix test`
+```
+
+Runs `mix test` in each selected package, two at a time (`--jobs N`), prints a line per finished package and a summary, and exits non-zero on any failure. `tools/gate --affected` uses the same selection. See `mix help orbital.test` for the file-to-package mapping (fixture symlinks, markdown, workspace-wide files) and CI in `.github/workflows/ci.yml`.
+
 ### `mix orbital.layers`
 
 Checks one package's internal layering against its `layers.exs` (bottom layer first; a file may depend only on its own layer or lower; no namespace cycles within a layer). Run inside a package. `--config path` selects another file.
@@ -243,7 +253,7 @@ Checks one package's internal layering against its `layers.exs` (bottom layer fi
 ```sh
 mix orbital.packages            # fail on disallowed dependencies and cycles; warn on unlisted packages
 mix orbital.packages --strict   # also fail while any legacy/transitional entry or unlisted package remains (milestone M4)
-mix orbital.packages --graph    # print the dependency graph as mermaid
+mix orbital.packages --graph    # print the dependency graph as mermaid (--format dot|text, --focus PKG)
 ```
 
 Packages listed without a directory are planned and ignored. A dev-only package may be depended on only with `only: [:dev, :test]`.

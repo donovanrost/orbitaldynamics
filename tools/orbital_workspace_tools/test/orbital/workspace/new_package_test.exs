@@ -34,7 +34,7 @@ defmodule Orbital.Workspace.NewPackageTest do
     assert mix_exs =~ "only: [:dev, :test]"
     assert mix_exs =~ ~s(precommit: ["cmd ../../tools/gate orbital_mission_analysis"])
     assert mix_exs =~ ~s("test.fast": ["test --exclude exhaustive --exclude integration"])
-    assert mix_exs =~ "workspace: [tags: [:library]]"
+    refute mix_exs =~ "workspace:"
 
     assert File.read!(Path.join(dir, "lib/orbital/mission_analysis.ex")) =~
              "defmodule Orbital.MissionAnalysis do\n  @moduledoc"
@@ -68,9 +68,6 @@ defmodule Orbital.Workspace.NewPackageTest do
     workspace(root)
     NewPackage.create(root, "orbital_bench", deps: ["orbital_a"], dev_only: true)
     assert %{orbital_bench: %{dev_only: true}} = Packages.load_registry(root)
-
-    assert File.read!(Path.join(root, "packages/orbital_bench/mix.exs")) =~
-             "[:library, :dev_only]"
   end
 
   test "dependencies the planned entry does not allow are refused", %{tmp_dir: root} do
