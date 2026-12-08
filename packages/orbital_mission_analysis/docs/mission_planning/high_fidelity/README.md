@@ -4,10 +4,9 @@ This is the high-fidelity mission-planning feature set: the long, forward-
 looking outline of what a mature mission-planning substrate should cover.
 It is broader and more aspirational than the LEO-focused [campaign planner
 spec](../leo_campaign_planner/README.md) and the cross-cutting
-[feature_set](../../../../orbital_dynamics/docs/feature_set/README.md) capability map.
+[feature_set](../../../../../docs/feature_set/README.md) capability map.
 
-For autonomous implementation loops, do not read every file in this directory.
-Start with [../../autonomous_work_guide.md](../../../../orbital_dynamics/docs/autonomous_work_guide.md) and
+Do not read every file in this directory. Start with
 [16_near_term_planning_candidates.md](16_near_term_planning_candidates.md),
 then open only the thematic file for the selected slice.
 

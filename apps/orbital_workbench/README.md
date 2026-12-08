@@ -20,7 +20,17 @@ Open http://localhost:4100. `mix setup` runs `npm install` in `assets/`; in deve
 
 To run a second dev server against a copy of the database: `WORKBENCH_DB=/path/copy.db PORT=4187 mix phx.server`. Use the Erlang / Elixir versions pinned at the repository root.
 
-The app owns saved designs, studies, run execution and presentation; `../../packages/orbital_dynamics` owns the calculations. See the root README for the demo script, architecture, persistence and current scope.
+The app owns saved designs, studies, run execution and presentation; the library packages under `../../packages` own the calculations.
+
+## Architecture
+
+- `OrbitalWorkbench.Workbench` owns reusable spacecraft designs, saved study definitions and run records. A study captures the selected design and each run captures its full inputs and library version, so editing a design never rewrites earlier runs.
+- `RunQueue` owns execution independently of the web layer: a supervised worker invokes the library through `StudyRunner`, and PubSub delivers persisted status changes. Runs execute one at a time with a five-minute limit; queued jobs persist across restarts and an interrupted run is marked failed and can be rerun.
+- `StudyRunner` adapts saved inputs to the library APIs and stores the full report and checkpoint artifacts. Add new study types here without adding web dependencies to the library.
+- `ResultProjection` derives ground coordinates and display samples from a report. Playback interpolates between saved samples and does not certify continuous feasibility.
+- The map uses bundled public-domain Natural Earth land geometry and needs no tile service or API key.
+
+SQLite data lives under the app directory and full run artifacts under `var/runs/<run-id>/`; back both up together (override `:artifact_directory` when deploying). Single workspace, no authentication. Tests: `mix test` here, or `tools/test orbital_workbench` from the root.
 
 ## Larger fleet demo
 

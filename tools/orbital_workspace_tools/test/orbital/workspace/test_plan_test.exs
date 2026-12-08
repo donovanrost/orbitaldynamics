@@ -139,7 +139,7 @@ defmodule Orbital.Workspace.TestPlanTest do
     assert names(pick(root, found, ["packages/orbital_dynamics/README.md"])) ==
              [:orbital_dynamics]
 
-    assert names(pick(root, found, ["packages/orbital_dynamics/docs/feature_set/a.md"])) ==
+    assert names(pick(root, found, ["docs/feature_set/a.md"])) ==
              [:orbital_dynamics]
   end
 

@@ -17,8 +17,8 @@ test command) linked from the root package map.
   `capability_catalog.v1` spec in `orbital_artifact`, and the generated-identifier scopes
   (`Orbital.Campaign.IdentityScopes`) in `orbital_campaign`.
 - The `orbital_dynamics.*` mix tasks (below).
-- `studies/` (study manifests), `study_results/` and `schemas/` (checked-in artifacts and exported
-  schemas), and `docs/` (artifact and feature-set documentation).
+- `studies/` (study manifests), `study_results/` and `schemas/` (symlinks to the shared fixtures in
+  `orbital_fixtures`).
 
 Domain code (propagators, studies, timelines, campaigns, ...) lives in the packages listed in the
 root README. This package only composes them.
@@ -54,9 +54,9 @@ documented in the task moduledoc (`mix help orbital.studies.run`).
 
 ## Documentation
 
-- [docs/README.md](docs/README.md): artifact, mission-planning and feature-set documentation.
-- [Feature set](docs/feature_set/README.md): product thesis, capability map, roadmap.
-- [Level 5 workflow](docs/feature_set/level5_workflow.md): the bounded V1 → V2 → V3 workflow and its
+- [docs/README.md](../../docs/README.md): artifact and feature-set documentation (workspace level).
+- [Feature set](../../docs/feature_set/README.md): product thesis, capability map, roadmap.
+- [Level 5 workflow](../../docs/feature_set/level5_workflow.md): the bounded V1 → V2 → V3 workflow and its
   checked JSON index (validated by `Mix.Tasks.OrbitalDynamics.Level5WorkflowTest`).
 
 ## Tests

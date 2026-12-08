@@ -2,7 +2,7 @@
 
 > Artifact-level reference for `policy_bundle.v2`, built-in bundles, selectors,
 > and the review/import contracts that consume policy decisions lives in
-> [artifacts/field_families/policy_bundles/](../../artifacts/field_families/policy_bundles/).
+> [artifacts/field_families/policy_bundles/](../../artifacts/field_families/policy_bundles).
 > This file is the cross-cutting capability framing.
 
 The planner may recommend and explain; scheduler and operators authorize. That

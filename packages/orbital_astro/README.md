@@ -6,7 +6,7 @@ Astrodynamics: environment and frame providers, force models, the propagator beh
 
 ## Main modules
 
-- `Orbital.Astro.Scenario`, `Orbital.Astro.ScenarioRunner`, `Orbital.Astro.Result`
+- `Orbital.Astro.Scenario`, `Orbital.Astro.ScenarioRunner`, `Orbital.Astro.ScenarioSupervisor`
 - `Orbital.Astro.Propagator`, `Orbital.Astro.BatchPropagator` and the `Propagators.*` implementations (`TwoBody`, `J2`, `J2Drag`, ...)
 - `Orbital.Astro.Environment`, `FrameTransform`, `ForceModels.*`
 - `Orbital.Astro.AccessGeometry`, `SphericalScene`, `InputIntegrity`

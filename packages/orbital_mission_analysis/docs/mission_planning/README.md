@@ -4,9 +4,7 @@ Product-shaped planning documents. These describe what the OrbitalDynamics
 mission-planning surface is, what fidelity levels it targets, and how a LEO
 constellation campaign planner is structured around the V1/V2/V3 boundaries.
 
-For autonomous implementation loops, start with
-[../autonomous_work_guide.md](../../../orbital_dynamics/docs/autonomous_work_guide.md). Use this directory
-after selecting a mission-planning slice.
+The cross-package feature map lives in the root [docs/](../../../../docs/README.md).
 
 ## Documents
 

@@ -1,39 +1,23 @@
-# The directory Mix will write compiled artifacts to.
-/_build/
-
-# If you run "mix test --cover", coverage assets end up here.
-/cover/
-
-# The directory Mix downloads your dependencies sources to.
-/deps/
-
-# Where third-party dependencies like ExDoc output generated docs.
-/doc/
-
-# Temporary files, for example, from tests.
-/tmp/
-
-# If the VM crashes, it generates a dump, let's ignore it too.
-erl_crash.dump
-
-# Also ignore archive artifacts (built via "mix archive.build").
-*.ez
-
-# Ignore package tarball (built via "mix hex.build").
-orbital_dynamics-*.tar
-
-.DS_Store
-
-# Independent workspace projects
+# Mix build output, dependencies, coverage and temp files of every project
 **/_build/
 **/deps/
 **/cover/
 **/tmp/
+**/doc/
+
+# Local databases, runtime data and JS dependencies
 **/*.db
 **/*.db-shm
 **/*.db-wal
-**/node_modules/
 **/var/
+**/node_modules/
+
+# Crash dumps, archives and package tarballs
+erl_crash.dump
+*.ez
+*.tar
+
+.DS_Store
 
 # Local research / scratch notes
 /.claude/research/

@@ -2,7 +2,7 @@
 
 The `campaign_plan.v2` artifact and its surrounding artifact-only review/import
 contracts are documented across focused sub-files in
-[`v1_campaign_plan/`](v1_campaign_plan/):
+[`v1_campaign_plan/`](v1_campaign_plan):
 
 - [overview.md](v1_campaign_plan/overview.md) — the `campaign_plan.v2` surface, planner entry points, and the inventory of reports embedded in a campaign artifact.
 - [operational_timeline_and_normalization.md](v1_campaign_plan/operational_timeline_and_normalization.md) — `operational_timeline_report.v2`, operator-review/scheduler-handoff vocabularies, activity normalization, timeline transition decisions, and protection helpers.

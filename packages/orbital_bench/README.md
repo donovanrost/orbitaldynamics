@@ -12,7 +12,7 @@ Dev/test-only package: constellation assessment, maintenance-work and service-wo
 
 ## Workspace dependencies
 
-`orbital_artifact`, `orbital_astro`, `orbital_contacts`, `orbital_foundation`, `orbital_mission_analysis`, `orbital_mission_reference`, `orbital_mission_verification`, `orbital_propagators_nx`, `orbital_reflector`, `orbital_studies`
+may depend on any package (`dev_only: true, deps: :any` in `packages.exs`); today it uses `orbital_artifact`, `orbital_astro`, `orbital_campaign`, `orbital_contacts`, `orbital_foundation`, `orbital_mission_analysis`, `orbital_mission_reference`, `orbital_mission_verification`, `orbital_propagators_nx`, `orbital_reflector`, `orbital_replanning`, `orbital_studies`, `orbital_timeline`
 
 The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
 
@@ -20,7 +20,7 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 
 - Provides `:artifact_catalogs`: `Orbital.Bench.ArtifactCatalog`, the contract modules this package owns.
 
-Cross-package tests live here when they need packages that must not depend on each other, for example `test/orbital/bench/scheduling/command_delivery_test.exs` (contacts + mission reference + plan checker), moved from `orbital_contacts` in M4b.
+Cross-package tests live here when they need packages that must not depend on each other, for example `test/orbital/bench/scheduling/command_delivery_test.exs` (contacts + mission reference + plan checker).
 
 ## Tests
 

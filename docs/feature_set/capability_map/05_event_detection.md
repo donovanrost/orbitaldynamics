@@ -4,7 +4,7 @@
 
 The canonical standalone analysis path is now `EventDetector.search/3`, with
 explicit state sources, shared discovery/refinement budgets, unknown coverage
-and numerical target brackets. The [catalog and evidence boundaries](../../../../orbital_core/docs/mission_planning/orbital_events.md)
+and numerical target brackets. The [catalog and evidence boundaries](../../../packages/orbital_mission_analysis/docs/mission_planning/orbital_events.md)
 cover nodes/apsides, thresholds/coordinates, ground and instrument geometry,
 relative geometry and finite-source partial/umbral/antumbral contacts.
 Existing detector namespaces expose `search` methods using that engine.

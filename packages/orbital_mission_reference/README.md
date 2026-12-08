@@ -6,9 +6,14 @@ verification baselines, the `orbital.mission.*` mix tasks and all study manifest
 `priv/studies/` (plus `priv/validation/`). **It is not the official mission format** and may change
 freely. Namespace: `Orbital.MissionReference`.
 
-Depends on: orbital_mission_analysis, orbital_reflector, nothing else directly (foundation, astro and events arrive transitively).
 Library code reads data with `Application.app_dir/2`; the commands below run from
 `packages/orbital_mission_reference`.
+
+Main modules: `Orbital.MissionReference.ReferenceMission` (manifests and decoders), `J2Sampler`,
+`PlanRevision`, `ReferenceResolution`, `VerificationBaseline`, and the `orbital.mission.*` tasks
+in `lib/mix/tasks/`. Extension points: it registers none; add a study by dropping a manifest in
+`priv/studies/` and a decoder under `Orbital.MissionReference`. Depends on `orbital_mission_analysis`
+and `orbital_reflector` (the allowed set is in `packages.exs`).
 
 ```sh
 tools/gate orbital_mission_reference
@@ -89,8 +94,8 @@ with `MIX_ENV=test mix orbital.events.demo --output-dir tmp/events`.
 [Independent event checks](../orbital_mission_analysis/docs/mission_planning/event_verification.md) compare
 production access/eclipse searches and finite-Sun solar power against frozen
 Orekit references. They are part of the validation evidence in
-`orbital_dynamics`: from `packages/orbital_dynamics`, run
-`MIX_ENV=test mix orbital_dynamics.events.verify --output-dir tmp/event_verification`,
+`orbital_evidence`: from `packages/orbital_dynamics`, run
+`MIX_ENV=test mix orbital.events.verify --output-dir tmp/event_verification` (the task lives in `orbital_evidence`),
 or add `--group finite-sun` for the fast geometry/power comparison.
 
 A [frozen numerical baseline](../orbital_mission_analysis/docs/mission_planning/verification_baseline.md)
