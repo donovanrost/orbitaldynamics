@@ -333,3 +333,7 @@ The JSON resource-budget traversal now recognizes fully normalized evidence and 
 | Peak process RSS | 245 MiB | 225 MiB |
 
 End-to-end times ranged from 13.06–13.83 s before and 7.43–7.68 s after. All six runs matched on the window/schedule, decision and physics digests, and charged 2,259,019 opportunity evaluations. Peak RSS ranges overlapped. In a separate profile after the change, validation still accounted for 53.6% of 2,821 samples, followed by cache/accounting at 28.1%.
+
+Scalar illumination probes now return their raw model row to the opportunity adapter, which validates and normalizes the row before the event cache receives it. The standalone scalar model and opportunity adapter share the same physics. Models can opt into this path through `evaluate_raw/3`.
+
+A fresh comparison on the same six-spacecraft, 2,000-site, 250-second case (three unprofiled VMs per version) reduced median discovery from 5.82 s to 5.16 s and median end-to-end time from 6.72 s to 6.06 s. Median peak RSS was about 228 MiB on both versions. The window/schedule, decision and physics digests and all 2,259,019 charged evaluations matched across both versions and a separate scalar-only scan.

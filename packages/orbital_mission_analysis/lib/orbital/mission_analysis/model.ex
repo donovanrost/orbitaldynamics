@@ -46,7 +46,16 @@ defmodule Orbital.MissionAnalysis.Model do
   @callback evaluate_batch([{StateVector.t(), StateVector.t() | nil}], term()) ::
               {:ok, [Evaluation.t()]} | {:error, term()}
 
-  @optional_callbacks evaluate_batch: 2,
+  @doc """
+  Optional scalar counterpart to the initial scan batch. Return the same checks
+  and metrics as `evaluate/3` before normalization. The opportunity adapter
+  validates each row before exposing it to margin functions or endpoint audits.
+  """
+  @callback evaluate_raw(StateVector.t(), StateVector.t() | nil, term()) ::
+              {:ok, Evaluation.t()} | {:error, term()}
+
+  @optional_callbacks evaluate_raw: 3,
+                      evaluate_batch: 2,
                       pointing: 3,
                       activity_mode: 2,
                       opportunity_functions: 3,

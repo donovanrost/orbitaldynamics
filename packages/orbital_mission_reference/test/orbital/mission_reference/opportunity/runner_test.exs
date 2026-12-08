@@ -103,6 +103,40 @@ defmodule Orbital.MissionReference.Opportunity.RunnerTest do
     def evaluate(_, _, _), do: {:ok, Evaluation.new!([%{"id" => "check", "passed" => true}], %{})}
   end
 
+  defmodule RawModel do
+    def evaluate_raw(_state, nil, row), do: {:ok, row}
+  end
+
+  test "the scalar opportunity adapter normalizes raw rows and rejects invalid or undeclared checks" do
+    alias Orbital.Events.EventSearch.{Function, Source}
+    first = state(0)
+
+    source =
+      Source.new!(fn t -> {:ok, state(t)} end, first.epoch, state(100).epoch, first.frame, %{})
+
+    observe = fn row ->
+      evaluator = Functions.evaluator(RawModel, row, source, 1, ["visible"])
+      Function.call(evaluator, first)
+    end
+
+    row = %Evaluation{checks: [%{id: "visible", passed: true}], metrics: %{rate: nil}}
+
+    assert {:ok, 1, nil,
+            %{
+              "checks" => [%{"id" => "visible", "passed" => true}],
+              "metrics" => %{"rate" => :null},
+              "feasible" => true
+            }} = observe.(row)
+
+    assert_raise ArgumentError, ~r/named boolean checks/, fn ->
+      observe.(%{row | checks: [%{id: "visible", passed: 1}]})
+    end
+
+    assert_raise ArgumentError, ~r/cover every model check/, fn ->
+      observe.(%{row | checks: [%{id: "other", passed: true}]})
+    end
+  end
+
   defp state(t),
     do:
       StateVector.new!(

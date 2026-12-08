@@ -67,12 +67,17 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
 
   @doc false
   def evaluator(model, session, source, lookback, ids, batch? \\ false) do
+    evaluate =
+      if function_exported?(model, :evaluate_raw, 3),
+        do: &model.evaluate_raw/3,
+        else: &model.evaluate/3
+
     evaluation =
       Function.new!(
         "mission-evaluation",
         fn state ->
           with {:ok, prior} <- prior(source, state, lookback),
-               {:ok, %Evaluation{} = result} <- model.evaluate(state, prior, session) do
+               {:ok, %Evaluation{} = result} <- evaluate.(state, prior, session) do
             observation(result, ids)
           end
         end,

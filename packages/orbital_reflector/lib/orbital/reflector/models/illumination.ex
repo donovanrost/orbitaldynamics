@@ -102,11 +102,16 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   @impl true
   def evaluate(state, previous, session) do
+    with {:ok, row} <- evaluate_raw(state, previous, session) do
+      {:ok, Evaluation.new!(row.checks, row.metrics)}
+    end
+  end
+
+  @impl true
+  def evaluate_raw(state, previous, session) do
     with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target),
          {:ok, rate} <- Support.rate(scene, state, previous, session, &normal/1) do
-      n = normal(scene)
-      result = evidence(scene, n, rate, session)
-      {:ok, Evaluation.new!(result.checks, result.metrics)}
+      {:ok, evidence(scene, normal(scene), rate, session)}
     end
   end
 
