@@ -48,11 +48,13 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
     initial = %{opportunities: [], sessions: %{}, counts: %{}, reasons: %{}, evaluations: 0}
 
+    request_count = length(requests)
+
     Enum.reduce_while(results, {:ok, initial}, fn
       {:ok, {:ok, id, rows, sessions}}, {:ok, acc} ->
         rows = filter.(rows)
 
-        case deliver(sink, id, rows, length(requests) - length(rows)) do
+        case deliver(sink, id, rows, request_count - length(rows)) do
           :ok -> {:cont, {:ok, Enum.reduce(rows, acc, &collect(&1, &2, sessions, scene))}}
           {:error, why} -> {:halt, {:error, {:discovery_sink_failed, id, why}}}
         end
