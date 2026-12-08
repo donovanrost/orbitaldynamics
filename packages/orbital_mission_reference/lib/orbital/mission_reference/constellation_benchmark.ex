@@ -41,7 +41,11 @@ defmodule Orbital.MissionReference.ConstellationBenchmark do
     %{
       "asset_count" => map_size(report["remaining_resource_budgets"]),
       "request_count" => length(report["requests"]),
-      "asset_request_pairs" => length(report["analyses"]),
+      "asset_request_pairs" =>
+        if(report["sparse_discovery"],
+          do: length(report["requests"]) * map_size(report["remaining_resource_budgets"]),
+          else: length(report["analyses"])
+        ),
       "opportunity_count" => length(report["opportunities"]),
       "scheduled_count" => length(report["activities"]),
       "fulfilled_value" => Enum.sum(Enum.map(report["activities"], & &1["value"])),
@@ -49,7 +53,9 @@ defmodule Orbital.MissionReference.ConstellationBenchmark do
       "planning_status" => attitude["planning_status"],
       "resource_status" => resources["status"],
       "batteries" => batteries,
-      "opportunity_evaluation_count" => opportunity_count(report["analyses"]),
+      "opportunity_evaluation_count" =>
+        get_in(report, ["sparse_discovery", "opportunity_evaluation_count"]) ||
+          opportunity_count(report["analyses"]),
       "attitude_model_evaluation_count" => attitude["model_evaluation_count"],
       "resource_model_evaluation_count" => resources["model_evaluation_count"],
       "decision_reasons" => Enum.frequencies_by(report["selection_decisions"], & &1["reason"]),

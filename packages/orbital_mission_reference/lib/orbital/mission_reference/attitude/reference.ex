@@ -26,6 +26,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :service_unavailable_asset_ids,
                  :include_samples,
                  :discovery_workers,
+                 :discovery_sink,
                  :refined_screen,
                  :site_index,
                  :limb_intervals,
@@ -50,6 +51,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     unless is_boolean(site_index?) and (not site_index? or screen),
       do: raise(ArgumentError, "site_index requires compact refined screening")
+
+    if opts[:discovery_sink] != nil and not site_index?,
+      do: raise(ArgumentError, "discovery_sink requires site_index")
 
     limb? = Keyword.get(opts, :limb_intervals, false)
 
@@ -267,6 +271,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
              :window_refinement,
              &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?}
            )
+           |> Keyword.put(:discovery_sink, opts[:discovery_sink])
            |> Keyword.put(:include_samples, include_samples)
            |> Keyword.put(:discovery_workers, Keyword.get(opts, :discovery_workers, 1))
            |> Keyword.put(:attitude, policy)

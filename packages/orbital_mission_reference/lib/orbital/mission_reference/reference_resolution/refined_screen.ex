@@ -55,6 +55,13 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     sites = SiteIndex.new(requests)
 
+    known =
+      MapSet.new(
+        for %{subject: %{latitude_deg: lat, longitude_deg: lon, altitude_km: h}} <- requests,
+            h == 0,
+            do: {lat, lon}
+      )
+
     bounds =
       Map.new(assets, fn asset ->
         blocks =
@@ -72,7 +79,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         {asset.id, {rotating, if(limb?, do: balls), SiteIndex.intervals(sites, rotating, radius)}}
       end)
 
-    lookup = lookup(sampler, scene, bounds, radius)
+    lookup = lookup(sampler, scene, bounds, radius, known)
 
     limb_lookup =
       if limb? do
@@ -89,18 +96,29 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     subset = fn ids ->
       shard_sampler = subset_sampler.(ids)
       shard_bounds = Map.take(bounds, ids)
-      fn -> {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius)} end
+      fn -> {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known)} end
     end
 
     {sampler, lookup, limb_lookup, subset}
   end
 
-  defp lookup(sampler, scene, bounds, radius) do
+  defp lookup(sampler, scene, bounds, radius, known) do
     fn current_sampler, current_scene, asset, query ->
       if current_sampler === sampler and current_scene === scene do
-        {rotating, _, sites} = Map.get(bounds, asset.id, {[], nil, %{}})
+        {rotating, _, sites} = Map.get(bounds, asset && asset.id, {[], nil, %{}})
 
         case query do
+          :known_sites ->
+            known
+
+          :site_hits ->
+            states = asset.trajectory.states
+
+            if rotating != [] and elem(hd(rotating), 0) <= hd(states).epoch.seconds_since_j2000 and
+                 elem(List.last(rotating), 1) >= List.last(states).epoch.seconds_since_j2000 and
+                 Enum.all?(rotating, fn {_, _, center, _} -> center != :unknown end),
+               do: sites
+
           {:candidate_intervals, request} ->
             with [{first, _, _, _} | _] <- rotating,
                  true <-
@@ -120,6 +138,28 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       end
     end
   end
+
+  @impl true
+  def request_selector(%{reference_screen: lookup, state_at: sampler}, assets, requests, scene)
+      when is_function(lookup, 4) do
+    if Function.info(lookup, :module) == {:module, __MODULE__} do
+      case lookup.(sampler, scene, nil, :known_sites) do
+        %MapSet{} = known ->
+          Orbital.MissionReference.ReferenceResolution.SiteRequests.selector(
+            assets,
+            requests,
+            scene,
+            known,
+            &lookup.(sampler, scene, &1, :site_hits)
+          )
+
+        _ ->
+          nil
+      end
+    end
+  end
+
+  def request_selector(_, _, _, _), do: nil
 
   @impl true
   def exclusion(refinement, asset, session, request),

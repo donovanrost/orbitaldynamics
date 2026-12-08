@@ -10,6 +10,7 @@ size = String.to_integer(size_arg)
     strict: [
       screen: :boolean,
       site_index: :boolean,
+      sparse: :boolean,
       discovery_workers: :integer,
       shared_sun: :boolean,
       profile_path: :boolean,
@@ -28,7 +29,7 @@ memory = if opts[:profile_memory], do: RefinedFleetMemory.start()
 beam? = Keyword.get(opts, :beam_intervals, false)
 idle? = Keyword.get(opts, :idle_battery_bounds, false)
 limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false)
-screen = limb? || Keyword.get(opts, :screen, false)
+screen = opts[:sparse] == true || limb? || Keyword.get(opts, :screen, false)
 shared_sun = Keyword.get(opts, :shared_sun, false)
 
 study =
@@ -39,6 +40,7 @@ controls =
     do: [
       include_samples: false,
       refined_screen: true,
+      discovery_sink: if(opts[:sparse], do: :summary),
       site_index: Keyword.get(opts, :site_index, true),
       limb_intervals: limb?,
       beam_intervals: beam?,
@@ -274,10 +276,11 @@ result =
       "opportunities" => summary["opportunity_count"],
       "scheduled" => summary["scheduled_count"],
       "screened_pairs" =>
-        Enum.count(
-          report["analyses"],
-          &get_in(&1, ["opportunity_evidence", "refined_visibility_bound"])
-        ),
+        get_in(report, ["sparse_discovery", "indexed_exclusions"]) ||
+          Enum.count(
+            report["analyses"],
+            &get_in(&1, ["opportunity_evidence", "refined_visibility_bound"])
+          ),
       "window_schedule_sha256" =>
         Base.encode16(
           :crypto.hash(
@@ -345,6 +348,7 @@ IO.puts(
       "assets" => size,
       "discovery_workers" => workers,
       "screen" => screen,
+      "sparse" => opts[:sparse] == true,
       "site_index" => screen and Keyword.get(opts, :site_index, true),
       "shared_sun" => shared_sun,
       "limb_intervals" => limb?,

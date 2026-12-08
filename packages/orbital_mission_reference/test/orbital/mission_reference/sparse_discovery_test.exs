@@ -1,0 +1,83 @@
+defmodule Orbital.MissionReference.SparseDiscoveryTest do
+  use ExUnit.Case, async: true
+  alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
+
+  test "sparse enumeration preserves scheduling, fallback rows and repeated-site windows" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    [first, second | rest] = mission["requests"]
+    second = %{second | "target" => first["target"], "starts_at_s" => first["starts_at_s"] + 1}
+    mission = %{mission | "requests" => [first, second | rest]}
+
+    opts = [
+      include_samples: false,
+      refined_screen: true,
+      discovery_workers: 2,
+      service_unavailable_asset_ids: ["demo-6"]
+    ]
+
+    full = Reference.run!(mission, study, opts)
+    parent = self()
+
+    sink = fn batch ->
+      send(parent, {:batch, batch})
+      :ok
+    end
+
+    sparse = Reference.run!(mission, study, Keyword.put(opts, :discovery_sink, sink))
+
+    for key <-
+          ~w(requests activities opportunities selection_decisions attitude_planning remaining_resource_budgets),
+        do: assert(sparse[key] == full[key])
+
+    assert sparse["analyses"] == []
+    rows = Map.new(full["analyses"], &{{&1["asset_id"], &1["request_id"]}, &1})
+
+    batches =
+      for asset <- mission["assets"] do
+        id = asset["id"]
+        assert_receive {:batch, %{"asset_id" => ^id} = batch}
+
+        assert length(batch["analyses"]) + batch["indexed_exclusions"] ==
+                 length(mission["requests"])
+
+        for row <- batch["analyses"], do: assert(row == rows[{id, row["request_id"]}])
+        batch
+      end
+
+    excluded = Enum.sum(Enum.map(batches, & &1["indexed_exclusions"]))
+    assert excluded > 0
+    assert sparse["sparse_discovery"]["indexed_exclusions"] == excluded
+    assert sparse["sparse_discovery"]["evaluated_pairs"] + excluded == map_size(rows)
+  end
+
+  test "a slow sink controls delivery and a rejected batch stops the run" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    parent = self()
+
+    task =
+      Task.async(fn ->
+        sink = fn %{"asset_id" => id} ->
+          send(parent, {:awaiting, id})
+
+          receive do
+            {:ack, reply} -> reply
+          end
+        end
+
+        Reference.run_profiled(mission, study,
+          include_samples: false,
+          refined_screen: true,
+          discovery_workers: 3,
+          discovery_sink: sink
+        )
+      end)
+
+    assert_receive {:awaiting, "demo-1"}, 10_000
+    refute_receive {:awaiting, _}, 40
+    send(task.pid, {:ack, :ok})
+    assert_receive {:awaiting, "demo-2"}, 10_000
+    send(task.pid, {:ack, {:error, :full}})
+    assert Task.await(task) == {:error, {:discovery_sink_failed, "demo-2", :full}}
+    refute_receive {:awaiting, _}
+  end
+end

@@ -90,59 +90,102 @@ defmodule Orbital.MissionAnalysis do
       validate_inputs!(assets, requests, attitude)
       samples = Enum.sum(Enum.map(assets, &length(&1.trajectory.states)))
 
+      sink = Keyword.get(opts, :discovery_sink)
+
+      select =
+        if sink != nil do
+          unless (sink == :summary or is_function(sink, 1)) and not include_samples? and
+                   not is_nil(refinement) and not is_nil(opportunity_search) and nodes == [node()] and
+                   Screening.local_discovery?(refinement),
+                 do:
+                   raise(ArgumentError, "discovery_sink requires compact local indexed discovery")
+
+          Screening.request_selector(refinement, assets, requests, context) ||
+            raise ArgumentError, "discovery_sink requires a site index"
+        end
+
       if samples * length(requests) > 3_000_000 do
         unless not include_samples? and opportunity_search != nil and refinement != nil and
                  samples <= 3_000_000 and
-                 Screening.within_budget?(
-                   assets,
-                   requests,
-                   context,
-                   refinement,
-                   3_000_000
-                 ),
-               do: raise(ArgumentError, "mission analysis exceeds 3000000 sample evaluations")
-      end
-
-      with {opportunity_us, {:ok, reports, sessions}} <-
-             :timer.tc(fn ->
-               case analyze_pairs(
+                 ((select &&
+                     Enum.reduce(assets, 0, fn asset, n ->
+                       n + length(select.(asset)) * length(asset.trajectory.states)
+                     end) <= 3_000_000) ||
+                    Screening.within_budget?(
                       assets,
                       requests,
                       context,
-                      gap,
-                      include_samples?,
                       refinement,
-                      opportunity_search,
-                      workers,
-                      nodes,
-                      screen
-                    ) do
-                 {:ok, reports, sessions} ->
-                   reports =
-                     Scheduling.Availability.apply(
-                       reports,
-                       if(scheduling, do: scheduling.availability, else: nil),
-                       assets,
-                       requests,
-                       attitude
+                      3_000_000
+                    )),
+               do: raise(ArgumentError, "mission analysis exceeds 3000000 sample evaluations")
+      end
+
+      filter = fn rows ->
+        rows
+        |> Scheduling.Availability.apply(
+          if(scheduling, do: scheduling.availability),
+          assets,
+          requests,
+          attitude
+        )
+        |> Scheduling.CommandDelivery.apply(
+          if(scheduling, do: scheduling.command_delivery),
+          assets,
+          requests,
+          attitude
+        )
+      end
+
+      with {opportunity_us, {:ok, reports, sessions, opportunities, sparse}} <-
+             :timer.tc(fn ->
+               if select do
+                 analyze = fn asset, candidates, local ->
+                   Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
+                     analyze_assets(
+                       [asset],
+                       candidates,
+                       %{},
+                       fn a ->
+                         fn r ->
+                           analyze_pair(a, r, context, gap, false, local, opportunity_search, nil)
+                         end
+                       end,
+                       true
                      )
+                   end)
+                 end
 
-                   reports =
-                     Scheduling.CommandDelivery.apply(
-                       reports,
-                       if(scheduling, do: scheduling.command_delivery, else: nil),
-                       assets,
-                       requests,
-                       attitude
-                     )
-
-                   {:ok, reports, sessions}
-
-                 error ->
-                   error
+                 Orbital.MissionAnalysis.SparseDiscovery.run(
+                   assets,
+                   requests,
+                   select,
+                   refinement,
+                   context,
+                   workers,
+                   sink,
+                   analyze,
+                   filter
+                 )
+               else
+                 with {:ok, reports, sessions} <-
+                        analyze_pairs(
+                          assets,
+                          requests,
+                          context,
+                          gap,
+                          include_samples?,
+                          refinement,
+                          opportunity_search,
+                          workers,
+                          nodes,
+                          screen
+                        ) do
+                   reports = filter.(reports)
+                   {:ok, reports, sessions, Enum.flat_map(reports, & &1["opportunities"]), nil}
+                 end
                end
              end),
-           opportunities = Enum.flat_map(reports, & &1["opportunities"]),
            {scheduling_us, {:ok, activities, decisions, balances, attitude_report, search_report}} <-
              :timer.tc(fn ->
                Orbital.Astro.Environment.Provider.with_epoch_cache(
@@ -190,7 +233,7 @@ defmodule Orbital.MissionAnalysis do
 
           request_reports =
             Enum.map(requests, fn request ->
-              pair_reports = Map.fetch!(reports_by_request, request.id)
+              pair_reports = Map.get(reports_by_request, request.id, [])
               decisions = Map.get(decisions_by_request, request.id, [])
               count = Map.get(opportunity_counts, request.id, 0)
               activity_id = Map.get(scheduled, request.id)
@@ -211,7 +254,11 @@ defmodule Orbital.MissionAnalysis do
                 "reasons" =>
                   if(activity_id,
                     do: [],
-                    else: request_reasons(request, pair_reports, decisions, count)
+                    else:
+                      if(sparse && count == 0,
+                        do: Map.fetch!(elem(sparse, 1), request.id),
+                        else: request_reasons(request, pair_reports, decisions, count)
+                      )
                   )
               }
 
@@ -268,6 +315,9 @@ defmodule Orbital.MissionAnalysis do
              "selection_decisions" => decisions,
              "remaining_resource_budgets" => balances
            }
+           |> then(fn report ->
+             if sparse, do: Map.put(report, "sparse_discovery", elem(sparse, 0)), else: report
+           end)
            |> scheduling_evidence(search_report)
            |> Orbital.MissionAnalysis.ReportData.encode(),
            %{
@@ -497,6 +547,7 @@ defmodule Orbital.MissionAnalysis do
                  :include_samples,
                  :screen_pairs,
                  :discovery_workers,
+                 :discovery_sink,
                  :discovery_nodes,
                  :window_refinement,
                  :opportunity_search,

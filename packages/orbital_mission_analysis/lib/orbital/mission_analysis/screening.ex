@@ -60,7 +60,13 @@ defmodule Orbital.MissionAnalysis.Screening do
   @doc "True when the refinement can build per-shard samplers for local discovery workers."
   @callback local_discovery?(refinement :: struct()) :: boolean()
 
-  @optional_callbacks exclusion: 4,
+  @doc "Build a selector returning candidate requests in original order per spacecraft."
+  @callback request_selector(struct(), list(), list(), term()) :: (struct() -> list()) | nil
+  def request_selector(refinement, assets, requests, context),
+    do: call(refinement, :request_selector, [refinement, assets, requests, context], nil)
+
+  @optional_callbacks request_selector: 4,
+                      exclusion: 4,
                       candidate_intervals: 4,
                       within_budget?: 5,
                       interval_proofs: 4,

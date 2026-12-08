@@ -1,0 +1,154 @@
+defmodule Orbital.MissionAnalysis.SparseDiscovery do
+  @moduledoc false
+  alias Orbital.MissionAnalysis.ReportData
+
+  def run(assets, requests, select, policy, scene, workers, sink, analyze, filter) do
+    template = %{
+      policy
+      | state_at: nil,
+        reference_screen: nil,
+        limb_lookup: nil,
+        discovery_shard: nil
+    }
+
+    jobs =
+      Stream.map(assets, fn asset ->
+        shard =
+          policy.discovery_shard.(policy.state_at, policy.reference_screen, scene, [asset.id])
+
+        {asset, select.(asset), shard}
+      end)
+
+    work = fn {asset, candidates, shard} ->
+      try do
+        {sampler, lookup} = shard.()
+        local = %{template | state_at: sampler, reference_screen: lookup}
+
+        case analyze.(asset, candidates, local) do
+          {:ok, rows, sessions} -> {:ok, asset.id, rows, sessions}
+          error -> error
+        end
+      rescue
+        error -> {:raised, error, __STACKTRACE__}
+      end
+    end
+
+    # A synchronous sink on the coordinator bounds pending output to one
+    # ordered worker window. An acknowledged prefix can be replayed by asset ID.
+    results =
+      jobs
+      |> Stream.chunk_every(workers)
+      |> Stream.flat_map(fn window ->
+        Task.async_stream(window, work,
+          max_concurrency: workers,
+          ordered: true,
+          timeout: :infinity
+        )
+      end)
+
+    initial = %{opportunities: [], sessions: %{}, counts: %{}, reasons: %{}, evaluations: 0}
+
+    Enum.reduce_while(results, {:ok, initial}, fn
+      {:ok, {:ok, id, rows, sessions}}, {:ok, acc} ->
+        rows = filter.(rows)
+
+        case deliver(sink, id, rows, length(requests) - length(rows)) do
+          :ok -> {:cont, {:ok, Enum.reduce(rows, acc, &collect(&1, &2, sessions, scene))}}
+          {:error, why} -> {:halt, {:error, {:discovery_sink_failed, id, why}}}
+        end
+
+      {:ok, {:error, _} = error}, _ ->
+        {:halt, error}
+
+      {:ok, {:raised, error, stack}}, _ ->
+        reraise error, stack
+
+      {:exit, reason}, _ ->
+        {:halt, {:error, {:discovery_worker_exit, reason}}}
+    end)
+    |> case do
+      {:ok, acc} ->
+        n = length(assets)
+        excluded = Map.new(requests, &{&1.id, n - Map.get(acc.counts, &1.id, 0)})
+
+        summary = %{
+          "evaluated_pairs" => Enum.sum(Map.values(acc.counts)),
+          "indexed_exclusions" => Enum.sum(Map.values(excluded)),
+          "excluded_by_request" => excluded,
+          "opportunity_evaluation_count" => acc.evaluations
+        }
+
+        reasons =
+          Map.new(excluded, fn {id, omitted} ->
+            values = Map.get(acc.reasons, id, MapSet.new())
+
+            values =
+              if omitted > 0, do: MapSet.put(values, "no_conservative_opportunity"), else: values
+
+            {id, Enum.sort(values)}
+          end)
+
+        {:ok, [], acc.sessions, acc.opportunities |> Enum.reverse() |> Enum.concat(),
+         {summary, reasons}}
+
+      error ->
+        error
+    end
+  end
+
+  defp deliver(:summary, _, _, _), do: :ok
+
+  defp deliver(sink, id, rows, count) do
+    case sink.(%{
+           "asset_id" => id,
+           "analyses" => ReportData.encode(rows),
+           "indexed_exclusions" => count
+         }) do
+      :ok -> :ok
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_acknowledgement}
+    end
+  end
+
+  defp collect(row, acc, sessions, scene) do
+    id = row["request_id"]
+    key = {row["asset_id"], id}
+    opportunities = row["opportunities"]
+
+    reasons =
+      for w <- get_in(row, ["opportunity_evidence", "windows"]) || [],
+          w["status"] == "rejected",
+          do: w["reason"]
+
+    reasons = MapSet.new([row["status"] | reasons])
+
+    retained =
+      if opportunities == [] do
+        acc.sessions
+      else
+        session = Map.fetch!(sessions, key)
+
+        session =
+          case session do
+            %{scene: ^scene} -> %{session | scene: scene}
+            other -> other
+          end
+
+        Map.put(acc.sessions, key, session)
+      end
+
+    %{
+      acc
+      | opportunities:
+          if(opportunities == [],
+            do: acc.opportunities,
+            else: [opportunities | acc.opportunities]
+          ),
+        counts: Map.update(acc.counts, id, 1, &(&1 + 1)),
+        reasons: Map.update(acc.reasons, id, reasons, &MapSet.union(&1, reasons)),
+        evaluations:
+          acc.evaluations + (get_in(row, ["opportunity_evidence", "total_evaluation_count"]) || 0),
+        sessions: retained
+    }
+  end
+end
