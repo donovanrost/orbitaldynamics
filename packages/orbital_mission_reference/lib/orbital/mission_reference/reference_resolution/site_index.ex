@@ -47,7 +47,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteIndex do
           unit,
           chord,
           fn {key, up}, rows ->
-            if Vector3.dot(center, up) + reach >= horizon do
+            if visible?(center, up, reach, horizon) do
               Map.update(rows, key, [{a, b}], fn
                 [{first, ^a} | rest] -> [{first, b} | rest]
                 intervals -> [{a, b} | intervals]
@@ -62,6 +62,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteIndex do
       |> Map.new(fn {key, reversed} -> {key, Enum.reverse(reversed)} end)
     end
   end
+
+  defp visible?(center, up, reach, horizon), do: Vector3.dot(center, up) + reach >= horizon
 
   defp query(sites, _, _, visit, acc) when is_list(sites), do: Enum.reduce(sites, acc, visit)
 

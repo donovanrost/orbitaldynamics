@@ -260,3 +260,37 @@ The event search retains every original scan cell touching a candidate span, inc
 Use `site_index: false` in the reference planner, or `--no-site-index` in the refined fleet benchmark, to compare against whole-pair screening. At 2,000 spacecraft and 25 sites with four discovery workers, whole-pair screening used 12,025,429 opportunity evaluations. Indexing partial windows reduced that to 10,002,090. All 350 opportunities and five scheduled activities matched, including their endpoints and window evidence.
 
 In three consecutive runs on the same host (index off, on, off), discovery took 54.1, 50.4 and 67.0 seconds. Total planning took 100.3, 100.5 and 114.3 seconds. Peak process RSS was 3.13, 2.82 and 2.96 GB. The decision, window/schedule and physics digests matched. The analysis digest includes the changed scan evidence and evaluation counts.
+
+## Sparse discovery and streamed evidence
+
+From `packages/orbital_mission_reference`, use the following command to produce a summary report and a JSON Lines evidence file.
+
+```sh
+mix orbital.mission.attitude --study priv/studies/small_constellation_planning.json \
+  --output-dir results --stream-evidence --discovery-workers 4
+```
+
+The report names its evidence file. Discovery records are ordered by input spacecraft, then by input request within each batch. The spatial index supplies candidate sites and time spans. All requests at each hit site are checked against their own time windows. Unsupported models, absent capabilities, activity segments, unindexed sites and unknown trajectory enclosures use ordinary pair analysis. Indexed exclusions contribute counts by request and spacecraft. Each evaluated candidate retains its detailed evidence in the stream. The coordinator keeps opportunities and their sessions for the global scheduler.
+
+The J2 propagator writes lossless blocks of 64 ordered anchors to temporary files. Each sampler process caches its last block and can revisit either side of a block boundary for off-grid RK4 queries, tracking lookback and replay. The solver uses the original cadence and continuous propagation state. The logical output-state count still participates in admission. Blocks and temporary trial files are removed when a run returns or raises.
+
+Library callers can pass `discovery_sink: :summary` or an arity-one callback with `refined_screen: true` and `include_samples: false`. `verification_sink` independently accepts the same choices for horizon and resource evidence. Discovery callbacks receive `asset_id`, `analyses` and `indexed_exclusions`. Verification callbacks receive `asset_id`, `section` and `evidence`. A callback returns `:ok` after taking ownership of the batch or `{:error, reason}` to stop. A slow callback backpressures the coordinator. At most one window of discovery workers is in flight. Multi-trial scheduling temporarily spools verification partitions and publishes only the chosen trial.
+
+A failed library run can leave an acknowledged prefix in a caller-owned sink. Use a fresh staging destination per run, or upsert by run, section and spacecraft ID on retry. The CLI stages evidence under a partial filename, renames it after planning succeeds, and atomically replaces `report.json` last. A reader follows the filename in that report. Existing detailed mode remains available. Disk use scales with the ephemeris and any spooled trials, and live memory still includes the global opportunity set and proof indexes.
+
+### Measured capacity
+
+On 2,000 spacecraft, 25 sites and 250 seconds with four workers, the spatial index omitted 46,643 of 50,000 pairs. Both planners found 350 opportunities and scheduled five activities. All decision records and all 4,000 per-spacecraft horizon/resource partitions matched by deterministic digest. In a comparison that hashed those partitions, whole-VM peak RSS was 2.93 GB with detailed retention and 0.55 GB with sparse discovery and streamed verification. Discovery took 45.9 s and 52.5 s respectively. These are single-host observations. The streaming run trades additional disk I/O for lower memory.
+
+With 100 spacecraft and 250 seconds, the following runs retained full verification on both sides to isolate discovery and anchor storage. Coordinator and worker memory are sampled BEAM process bytes during discovery. Worker memory is the sum for live discovery workers at each sample. Peak RSS covers the entire benchmark VM.
+
+| Sites | Mode | Coordinator peak | Worker peak | Process peak RSS |
+| ---: | --- | ---: | ---: | ---: |
+| 25 | Detailed | 29.5 MB | 79.9 MB | 506 MB |
+| 25 | Sparse | 5.1 MB | 13.5 MB | 283 MB |
+| 100 | Detailed | 54.9 MB | 121.8 MB | 816 MB |
+| 100 | Sparse | 12.1 MB | 30.6 MB | 430 MB |
+
+Use `../orbital_bench/dev/benchmark_refined_fleet.exs` with `--sites`, `--duration-s`, `--profile-memory` and `--sparse` to reproduce the sweep. The separate `../orbital_bench/dev/benchmark_site_enumeration.exs` checks 2,000 sites independently of planner admission. With 32 spacecraft it matched the exhaustive ordered candidate set (4,107 of 64,000 pairs), visited 82,433 tree nodes and used 134,154 exact site checks versus 640,000 exhaustive checks. The full FleetDay-6000 workload remains unmeasured.
+
+A separate time-horizon comparison used 32 spacecraft and 25 sites. At 250 seconds, detailed/sparse coordinator peaks were 6.7/2.2 MB, worker peaks were 50.5/7.7 MB and RSS was 302/256 MB. At 500 seconds, those pairs were 13.8/5.1 MB, 101.1/24.9 MB and 710/477 MB. Schedule and physics digests matched within each duration. Process RSS excludes filesystem cache outside the VM.

@@ -11,6 +11,8 @@ size = String.to_integer(size_arg)
       screen: :boolean,
       site_index: :boolean,
       sparse: :boolean,
+      sites: :integer,
+      duration_s: :integer,
       discovery_workers: :integer,
       shared_sun: :boolean,
       profile_path: :boolean,
@@ -25,7 +27,20 @@ size = String.to_integer(size_arg)
 Code.require_file("refined_fleet_memory.exs", __DIR__)
 Code.require_file("refined_fleet_digest.exs", __DIR__)
 memory = if opts[:profile_memory], do: RefinedFleetMemory.start()
-{mission, study} = ConstellationScaling.distinct_inputs!(size)
+{mission, study} = ConstellationScaling.distinct_inputs!(size, Keyword.get(opts, :sites, 25))
+# Extend request close times and the terminal boundary with the ephemeris.
+duration = Keyword.get(opts, :duration_s, mission["duration_s"])
+unless duration in 250..86_400, do: raise(ArgumentError, "expected a 250..86400 second study")
+delta = duration - mission["duration_s"]
+
+mission = %{
+  mission
+  | "duration_s" => duration,
+    "requests" =>
+      Enum.map(mission["requests"], &Map.update!(&1, "ends_at_s", fn stop -> stop + delta end))
+}
+
+study = update_in(study, ["horizon", "ends_at_s"], &(&1 + delta))
 beam? = Keyword.get(opts, :beam_intervals, false)
 idle? = Keyword.get(opts, :idle_battery_bounds, false)
 limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false)
@@ -55,8 +70,14 @@ controls = Keyword.put(controls, :discovery_workers, workers)
 # Separate the initial J2 integrations and final resource replay. OTP charges
 # nested traced callees separately from their caller.
 probes = [
-  {ReferenceMission, :propagate_reference!, 2},
-  {Orbital.MissionAnalysis, :analyze_pairs, 10},
+  if(opts[:sparse],
+    do: {Orbital.MissionReference.TrajectoryBlocks, :propagate!, 3},
+    else: {ReferenceMission, :propagate_reference!, 2}
+  ),
+  if(opts[:sparse],
+    do: {Orbital.MissionAnalysis.SparseDiscovery, :run, 9},
+    else: {Orbital.MissionAnalysis, :analyze_pairs, 10}
+  ),
   {Orbital.MissionAnalysis, :schedule_selected, 9},
   {Runner, :finish, 5}
 ]
@@ -80,7 +101,7 @@ defmodule RefinedFleetPathProfile do
           plan = asset["terminal_motion"],
           is_map(plan),
           {a, b, _} <-
-            List.wrap(Orbital.MissionReference.Path.LimbIntervals.terminal_hold(plan)),
+            List.wrap(Orbital.MissionAnalysis.Path.Clearance.terminal_hold(plan)),
           level <-
             List.wrap(
               Enum.min_by(
@@ -251,12 +272,16 @@ result =
       "status" => "completed",
       # Hash one pair at a time to avoid a serialized copy of the entire fleet report.
       "analysis_sha256" =>
-        report["analyses"]
-        |> Enum.reduce(:crypto.hash_init(:sha256), fn row, digest ->
-          :crypto.hash_update(digest, :erlang.term_to_binary(row, [:deterministic]))
-        end)
-        |> :crypto.hash_final()
-        |> Base.encode16(case: :lower),
+        if(opts[:sparse],
+          do: :null,
+          else:
+            report["analyses"]
+            |> Enum.reduce(:crypto.hash_init(:sha256), fn row, digest ->
+              :crypto.hash_update(digest, :erlang.term_to_binary(row, [:deterministic]))
+            end)
+            |> :crypto.hash_final()
+            |> Base.encode16(case: :lower)
+        ),
       "timings" => summary["timings"],
       "planning_status" => summary["planning_status"],
       "path_evaluations" =>
@@ -330,9 +355,16 @@ result =
   end
 
 result =
-  if memory,
-    do: Map.put(result, "sampled_peak_rss_bytes", RefinedFleetMemory.finish(memory)),
-    else: result
+  if memory do
+    peaks = RefinedFleetMemory.finish(memory)
+
+    result
+    |> Map.put("sampled_peak_rss_bytes", peaks.rss)
+    |> Map.put("sampled_peak_coordinator_bytes", peaks.coordinator)
+    |> Map.put("sampled_peak_worker_process_bytes", peaks.workers)
+  else
+    result
+  end
 
 clocks =
   for mfa <- probes do
@@ -346,6 +378,8 @@ IO.puts(
   :json.encode(
     Map.merge(result, %{
       "assets" => size,
+      "sites" => length(mission["requests"]),
+      "duration_s" => duration,
       "discovery_workers" => workers,
       "screen" => screen,
       "sparse" => opts[:sparse] == true,

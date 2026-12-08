@@ -2,7 +2,12 @@ defmodule RefinedFleetMemory do
   @moduledoc false
   use GenServer
   alias Orbital.MissionAnalysis
-  alias Orbital.{MissionAnalysis.Attitude.Horizon, MissionReference.ConstellationBenchmark, MissionAnalysis.Resource.Runner}
+
+  alias Orbital.{
+    MissionAnalysis.Attitude.Horizon,
+    MissionReference.ConstellationBenchmark,
+    MissionAnalysis.Resource.Runner
+  }
 
   @phases %{
     {MissionAnalysis, :analyze_pairs, 10} => "discovery",
@@ -15,7 +20,7 @@ defmodule RefinedFleetMemory do
   }
 
   def start do
-    {:ok, pid} = GenServer.start_link(__MODULE__, [])
+    {:ok, pid} = GenServer.start_link(__MODULE__, self())
     session = :trace.session_create(:refined_fleet_memory, pid, [])
 
     for {module, _, _} = mfa <- Map.keys(@phases) do
@@ -23,7 +28,8 @@ defmodule RefinedFleetMemory do
       1 = :trace.function(session, mfa, true, [:local])
     end
 
-    1 = :trace.process(session, self(), true, [:call, :arity])
+    1 = :trace.function(session, {MissionAnalysis, :analyze_assets, 5}, true, [:local])
+    1 = :trace.process(session, self(), true, [:call, :arity, :set_on_spawn])
     {session, pid}
   end
 
@@ -36,9 +42,9 @@ defmodule RefinedFleetMemory do
   end
 
   @impl true
-  def init(_) do
+  def init(owner) do
     send(self(), :sample)
-    {:ok, {"preparation", %{}}}
+    {:ok, {"preparation", %{rss: %{}, coordinator: %{}, workers: %{}}, owner, MapSet.new()}}
   end
 
   @impl true
@@ -48,23 +54,48 @@ defmodule RefinedFleetMemory do
     {:noreply, next}
   end
 
-  def handle_info({:trace, _, :call, mfa}, state),
+  def handle_info(
+        {:trace, pid, :call, {MissionAnalysis, :analyze_assets, 5}},
+        {phase, peaks, owner, workers}
+      ) do
+    workers = if pid == owner, do: workers, else: MapSet.put(workers, pid)
+    {:noreply, {phase, peaks, owner, workers}}
+  end
+
+  def handle_info({:trace, owner, :call, mfa}, {_, _, owner, _} = state),
     do: {:noreply, switch(state, Map.fetch!(@phases, mfa))}
+
+  def handle_info({:trace, _, :call, _}, state), do: {:noreply, state}
 
   @impl true
   def handle_call({:phase, name}, _, state), do: {:reply, :ok, switch(state, name)}
 
   def handle_call(:finish, _, state) do
-    {_, peaks} = sample(state)
+    {_, peaks, _, _} = sample(state)
     {:stop, :normal, peaks, state}
   end
 
-  defp switch({name, _} = state, name), do: state
-  defp switch({_old, peaks}, name), do: sample({name, peaks})
+  defp switch({name, _, _, _} = state, name), do: state
+  defp switch({_old, peaks, owner, workers}, name), do: sample({name, peaks, owner, workers})
 
-  defp sample({phase, peaks}) do
+  defp sample({phase, peaks, owner, workers}) do
     {rss, 0} = System.cmd("ps", ["-o", "rss=", "-p", System.pid()])
     bytes = String.to_integer(String.trim(rss)) * 1024
-    {phase, Map.update(peaks, phase, bytes, &max(&1, bytes))}
+    {:memory, heap} = Process.info(owner, :memory)
+
+    {live, worker_bytes} =
+      Enum.reduce(workers, {MapSet.new(), 0}, fn pid, {live, bytes} ->
+        case Process.info(pid, :memory) do
+          {:memory, n} -> {MapSet.put(live, pid), bytes + n}
+          nil -> {live, bytes}
+        end
+      end)
+
+    {phase,
+     %{
+       workers: Map.update(peaks.workers, phase, worker_bytes, &max(&1, worker_bytes)),
+       rss: Map.update(peaks.rss, phase, bytes, &max(&1, bytes)),
+       coordinator: Map.update(peaks.coordinator, phase, heap, &max(&1, heap))
+     }, owner, live}
   end
 end
