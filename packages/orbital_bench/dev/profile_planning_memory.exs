@@ -67,8 +67,9 @@ defmodule PlanningMemoryProbe do
         else: Map.to_list(entries)
 
     groups =
-      Enum.group_by(entries, fn {key, _} ->
-        if elem(key, 0) == :service_mode, do: "service_mode", else: elem(key, 1)
+      Enum.group_by(entries, fn
+        {{:service_mode, _, _, _}, _} -> "service_mode"
+        {_key, %{"rule_id" => rule_id}} -> rule_id
       end)
 
     Map.new(groups, fn {id, rows} ->

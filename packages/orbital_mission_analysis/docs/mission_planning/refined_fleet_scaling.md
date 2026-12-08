@@ -387,3 +387,14 @@ A separate diagnostic on the 32-spacecraft case counted candidate lookups before
 The reference attitude planner can reuse the J2 state for the same sampler, asset and exact epoch across candidate attitudes. Its coordinator cache holds at most 4,096 successful samples and clears on reaching capacity before inserting another entry. Each sampler identity binds its anchors, body and integration step. Exiting the planning call releases the cache. Off-grid misses still use local RK4 propagation from the preceding anchor, and path rules still evaluate each distinct pointing and mode.
 
 A coordinator diagnostic recorded 369,995 state-cache hits in 437,442 requests (84.6%). Three fresh VMs per version on the same Apple M1, with the same 2,000 sites, 250-second horizon and four workers, reduced median scheduling time from 13.07 s to 9.62 s and end-to-end time from 35.76 s to 31.44 s. Median peak RSS increased from 1,322 MiB to 1,489 MiB. All runs matched on the decision, window/schedule and physics digests, with 597,797 charged path checks.
+
+Each path sample now builds one cache key for its epoch, normalized attitude and mode. The body-limb, Sun and reflected-beam rule entries share this term within the asset partition. Each rule still stores its own result. Across four baseline and four combined runs (including a normal production invocation), the medians were:
+
+| 32 spacecraft × 2,000 sites × 250 s | Before | Both changes |
+|---|---:|---:|
+| Scheduling | 12.70 s | 9.17 s |
+| Opportunity generation | 20.86 s | 20.75 s |
+| End to end | 35.16 s | 31.13 s |
+| Peak process RSS | 1,339 MiB | 1,191 MiB |
+
+All eight runs matched on the three evidence digests, 493 opportunities, 11 scheduled activities and 13 spacecraft with horizon violations. Discovery accounted for about two thirds of elapsed time after these changes.

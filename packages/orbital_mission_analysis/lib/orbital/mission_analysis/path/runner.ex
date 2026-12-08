@@ -353,10 +353,17 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
                 with {:ok, q, cache} <- at.(t, cache), {:ok, state} <- state_at.(asset, t) do
                   point = Pointing.new!(state.frame, q)
 
+                  # All rule keys in this asset partition share the same sample term.
+                  key =
+                    {state.epoch.seconds_since_j2000 * 1.0, Quaternion.new!(point.quaternion),
+                     mode}
+
+                  sample = {state, point, mode, key}
+
                   {rules, cache} =
                     Enum.map_reduce(cache.path.policy.assets[asset.id].rules, cache, fn rule,
                                                                                         cache ->
-                      sample_rule(asset, state, point, mode, rule, cache)
+                      sample_rule(asset, sample, rule, cache)
                     end)
 
                   statuses = Enum.map(rules, & &1["status"])
@@ -374,7 +381,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
                       |> Enum.map_reduce(cache, fn {row, rule}, c ->
                         if Map.has_key?(row, "interval_proof_index") or
                              Map.has_key?(row, "beam_interval_proof_index"),
-                           do: evaluate_rule(asset, state, point, mode, rule, c),
+                           do: evaluate_rule(asset, sample, rule, c),
                            else: {row, c}
                       end)
                     else
@@ -441,29 +448,31 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     end
   end
 
-  defp sample_rule(asset, state, point, mode, rule, %{limb_intervals: index} = cache)
+  defp sample_rule(
+         asset,
+         {state, point, mode, _} = sample,
+         rule,
+         %{limb_intervals: index} = cache
+       )
        when is_map_key(index, rule.id) do
     if Check.interval_proof_applies?(rule.module, mode) do
       scene = cache.path.sessions[{asset.id, rule.id}].session.scene
 
       case IntervalIndex.result(index, rule.id, state, point, scene) do
-        nil -> evaluate_rule(asset, state, point, mode, rule, cache)
+        nil -> evaluate_rule(asset, sample, rule, cache)
         result -> {result, cache}
       end
     else
-      evaluate_rule(asset, state, point, mode, rule, cache)
+      evaluate_rule(asset, sample, rule, cache)
     end
   end
 
-  defp sample_rule(asset, state, point, mode, rule, cache),
-    do: evaluate_rule(asset, state, point, mode, rule, cache)
+  defp sample_rule(asset, sample, rule, cache),
+    do: evaluate_rule(asset, sample, rule, cache)
 
-  defp evaluate_rule(asset, state, point, mode, rule, cache) do
+  defp evaluate_rule(asset, {state, point, mode, sample_key}, rule, cache) do
     runtime = cache.path
-
-    key =
-      {asset.id, rule.id, state.epoch.seconds_since_j2000 * 1.0,
-       Quaternion.new!(point.quaternion), mode}
+    key = {rule.id, sample_key}
 
     case cached(runtime, asset.id, key) do
       {:ok, result} ->
