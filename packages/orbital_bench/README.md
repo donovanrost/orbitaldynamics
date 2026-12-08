@@ -26,5 +26,6 @@ Cross-package tests live here when they need packages that must not depend on ea
 
 ```sh
 tools/gate orbital_bench
-cd packages/orbital_bench && mix test
+cd packages/orbital_bench && mix test   # excludes the multi-minute :slow equivalence corpora
+mix test --include slow
 ```

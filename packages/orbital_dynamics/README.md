@@ -62,8 +62,7 @@ documented in the task moduledoc (`mix help orbital.studies.run`).
 ## Tests
 
 ```bash
-mix test               # excludes the multi-minute :slow equivalence corpora
-mix test --include slow
+mix test
 mix test.fast          # also excludes :integration and :exhaustive
 mix orbital.layers     # layer rules from layers.exs
 ```
