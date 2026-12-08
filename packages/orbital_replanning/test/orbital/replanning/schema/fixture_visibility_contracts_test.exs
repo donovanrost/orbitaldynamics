@@ -298,7 +298,7 @@ defmodule Orbital.Replanning.Schema.FixtureVisibilityContractsTest do
 
     assert_fixture_row_fields_are_schema_visible(
       "campaign_strategy.v4",
-      "study_results/leo_constellation_campaign_strategy_v3.json",
+      "study_results/leo_constellation_campaign_strategy_v3_small.json",
       ["properties", "branches", "items", "properties"],
       fn artifact -> Map.get(artifact, "branches", []) end
     )

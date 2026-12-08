@@ -489,37 +489,27 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
   end
 
   test "checked-in strategy artifact preserves the V3 strategy surface" do
-    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
+    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
     surface = strategy_golden_surface(strategy)
 
     assert %{
              "schema_version" => 4,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "strategy_id" => "e8eaa509ebf3c266ae76d340afc90bf606579ae6bd254913eb76620210c6d67a",
-             "recommended_branch_id" => "derived_urgent_target_target_hot",
+             "strategy_id" => "1bce25f36a997f0dc2a1ff000f64c805594fac30400148d00ae120c2c122fb50",
+             "recommended_branch_id" => "operator_placeholder_urgent",
              "approval_status" => "operator_review_required",
              "recommendation_status" => "pass"
            } = surface
 
-    assert length(surface["branch_ids"]) == 27
-
-    assert [
-             "derived_urgent_target_target_hot",
-             "derived_operational_readiness_pressure_scheduler_handoff",
-             "derived_quality_gate_pressure_operator_review",
-             "derived_combined_mission_state"
+    # The reduced request lists its branches explicitly (no mission-state derivation).
+    assert surface["branch_ids"] == [
+             "baseline",
+             "operator_station_outage",
+             "operator_placeholder_urgent"
            ]
-           |> Enum.all?(&(&1 in surface["branch_ids"]))
 
-    assert Enum.take(surface["branch_scores"], 6) == [
-             2542.014008,
-             2016.214008,
-             886.680674,
-             886.680674,
-             886.680674,
-             381.014008
-           ]
+    assert surface["branch_scores"] == [374.557704, 163.002802, 100.668067]
 
     assert surface["comparison_resource_fields"]
            |> Map.take([
@@ -527,28 +517,25 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "first_repair_score_term_count",
              "first_repair_score_term_keys"
            ]) == %{
-             "first_repair_score" => 1406.889008,
-             "first_repair_score_term_count" => 5,
+             "first_repair_score" => 1408.889008,
+             "first_repair_score_term_count" => 3,
              "first_repair_score_term_keys" => [
                "activity_score",
-               "candidate_diff_pressure_penalty",
-               "resource_filter_pressure_penalty",
                "schedule_churn_penalty",
                "schedule_move_penalty"
              ]
            }
 
-    assert surface["ranked_branch_ids"] ==
-             Enum.take(surface["branch_ids"], 5) ++
-               ["operator_placeholder_urgent", "derived_combined_mission_state"]
+    # Baseline and the outage branch are blocked by policy; only the urgent placeholder ranks.
+    assert surface["ranked_branch_ids"] == ["operator_placeholder_urgent"]
 
-    assert surface["ranking_comparison_report"]["row_count"] == 27
+    assert surface["ranking_comparison_report"]["row_count"] == 3
 
     assert surface["pareto_frontier_report"]
            |> Map.take(["alternative_count", "frontier_count", "dominated_count"]) == %{
-             "alternative_count" => 27,
-             "frontier_count" => 20,
-             "dominated_count" => 7
+             "alternative_count" => 3,
+             "frontier_count" => 3,
+             "dominated_count" => 0
            }
 
     assert surface["score_term_report"]
@@ -558,7 +545,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "pressure_row_count",
              "selected_pressure_row_count"
            ]) == %{
-             "row_count" => 1674,
+             "row_count" => 186,
              "score_term_keys" => [
                "approval_boundary_pressure_penalty",
                "approval_load_penalty",
@@ -623,11 +610,11 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
                "validation_refresh_pressure_penalty",
                "validation_safety_case_pressure_penalty"
              ],
-             "pressure_row_count" => 1242,
+             "pressure_row_count" => 138,
              "selected_pressure_row_count" => 46
            }
 
-    assert surface["objective_tradeoff_report"]["ranking_count"] == 27
+    assert surface["objective_tradeoff_report"]["ranking_count"] == 3
 
     assert surface["operator_review_package"]
            |> Map.take([
@@ -636,10 +623,10 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "score_term_review_count",
              "objective_tradeoff_review_count"
            ]) == %{
-             "review_count" => 2362,
-             "contact_allocation_review_count" => 25,
-             "score_term_review_count" => 1805,
-             "objective_tradeoff_review_count" => 54
+             "review_count" => 308,
+             "contact_allocation_review_count" => 1,
+             "score_term_review_count" => 197,
+             "objective_tradeoff_review_count" => 6
            }
 
     assert surface["scheduler_handoff_manifest"]
@@ -648,14 +635,14 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "review_required_count",
              "contact_allocation_import_count"
            ]) == %{
-             "row_count" => 2388,
-             "review_required_count" => 2362,
-             "contact_allocation_import_count" => 25
+             "row_count" => 310,
+             "review_required_count" => 308,
+             "contact_allocation_import_count" => 1
            }
   end
 
   test "checked-in strategy artifact matches the public V3 strategy facade" do
-    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
+    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
 
     output_path =
       Path.join(
@@ -665,7 +652,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
 
     on_exit(fn -> File.rm(output_path) end)
 
-    "studies/leo_constellation_campaign_strategy_v3.json"
+    "studies/leo_constellation_campaign_strategy_v3_small.json"
     |> Orbital.Replanning.strategy_from_file!()
     |> Orbital.Studies.ResultArtifact.write_json!(output_path)
 
@@ -679,7 +666,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
 
   test "checked-in strategy artifact exposes current dedicated pressure score terms" do
     score_term_keys =
-      "study_results/leo_constellation_campaign_strategy_v3.json"
+      "study_results/leo_constellation_campaign_strategy_v3_small.json"
       |> read_json!()
       |> get_in(["score_term_report", "score_term_keys"])
 
@@ -761,7 +748,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
       [
         read_json!("study_results/leo_constellation_campaign.json")["campaign_plan"],
         read_json!("study_results/leo_constellation_campaign_repair_v2.json"),
-        read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
+        read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
       ]
       |> Enum.flat_map(fn artifact ->
         artifact

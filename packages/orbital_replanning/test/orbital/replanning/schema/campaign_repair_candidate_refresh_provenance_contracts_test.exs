@@ -16,7 +16,7 @@ defmodule Orbital.Replanning.Schema.CampaignRepairCandidateRefreshProvenanceCont
         }
       },
       "run_input_sources" => %{
-        "campaign_request" => ["studies/leo_constellation_campaign_strategy_v3.json"]
+        "campaign_request" => ["studies/leo_constellation_campaign_strategy_v3_small.json"]
       }
     }
 

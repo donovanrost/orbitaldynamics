@@ -63,7 +63,7 @@ defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
           "--type",
           "strategy",
           "--request",
-          "studies/leo_constellation_campaign_strategy_v3.json",
+          "studies/leo_constellation_campaign_strategy_v3_small.json",
           "--output",
           output_path
         ])

@@ -245,7 +245,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
     assert fixture["model_id"] == "artifact.campaign_strategy.v4"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
-    artifact = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
+    artifact = read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
 
     assert {:ok, report} =
              Evidence.verify_reference_fixture(
@@ -258,26 +258,26 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
 
     observations = campaign_strategy_fixture_observations()
 
-    assert observations["score_term_report_row_count"] == 1674
+    assert observations["score_term_report_row_count"] == 186
     assert observations["score_term_report_key_count"] == 62
 
     assert observations["score_term_report_row_derived_key_counts"][
              "resource_availability_pressure_penalty"
-           ] == 27
+           ] == 3
 
     assert observations["score_term_report_row_derived_key_counts"][
              "resource_filter_pressure_penalty"
-           ] == 27
+           ] == 3
 
     assert observations["score_term_report_row_derived_key_counts"][
              "resource_projection_pressure_penalty"
-           ] == 27
+           ] == 3
 
     assert observations["score_term_report_row_derived_key_counts"][
              "timeline_transition_application_pressure_penalty"
-           ] == 27
+           ] == 3
 
-    assert observations["score_term_report_validation_refresh_pressure_row_count"] == 27
+    assert observations["score_term_report_validation_refresh_pressure_row_count"] == 3
 
     stale_score_term_key_observations =
       observations

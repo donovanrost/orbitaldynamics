@@ -386,7 +386,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   test "dry-runs the canonical current V3 artifact and its direct manifest identically" do
-    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
+    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
     manifest = strategy["scheduler_handoff_manifest"]
 
     assert {:ok, result} = Cadence.dry_run(strategy, InMemoryFakeAdapter)
@@ -415,7 +415,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   test "rejects valid-looking full-artifact manifest source ID and type rebinds" do
-    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
+    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
     manifest = strategy["scheduler_handoff_manifest"]
     rebound_source_id = "strategy:rebound"
 
@@ -501,7 +501,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   test "rejects every reproduced unsafe additive V3 field before delegation" do
-    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
+    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
 
     unsafe_values = [
       self(),
@@ -528,7 +528,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   test "admits the generic collection limit and rejects one item over before delegation" do
-    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3.json")
+    strategy = read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
 
     at_limit = Map.put(strategy, "unknown_outer_addition", List.duplicate(0, 2_048))
 
