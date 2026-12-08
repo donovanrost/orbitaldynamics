@@ -184,6 +184,36 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   def candidate_intervals(_, _, _, _), do: nil
 
   @impl true
+  def indexed_samples(
+        %{minimum_sample_count: n} = refinement,
+        asset,
+        %{segment: nil} = request,
+        scene,
+        scan_step,
+        full
+      )
+      when n > 1 do
+    case candidate_intervals(refinement, asset, %{scene: scene}, request) do
+      spans when is_list(spans) ->
+        first = hd(asset.trajectory.states).epoch.seconds_since_j2000
+        last = List.last(asset.trajectory.states).epoch.seconds_since_j2000
+        # Charge the finer of the output and event grids. For each span allow
+        # both touching edge cells and the possibly shortened final grid cell.
+        step = min((last - first) / (n - 1), scan_step)
+
+        Enum.reduce(spans, 0, fn {a, b}, count ->
+          count + ceil((b - a) / step) + 4
+        end)
+        |> min(full)
+
+      nil ->
+        full
+    end
+  end
+
+  def indexed_samples(_, _, _, _, _, full), do: full
+
+  @impl true
   def interval_proofs(cache, asset, plan, mode) do
     limb =
       {"limb_interval_proofs", "interval_proof_index", LimbIntervals.prepare(cache, asset, plan)}

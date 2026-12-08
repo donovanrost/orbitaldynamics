@@ -127,6 +127,27 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
              graze
            ) == nil
 
+    admission = Map.put(indexed, :minimum_sample_count, 31)
+    assert RefinedScreen.indexed_samples(admission, asset, graze, p.context, 1, 31) == 31
+
+    assert RefinedScreen.indexed_samples(
+             admission,
+             asset,
+             %{graze | segment: %{}},
+             p.context,
+             1,
+             31
+           ) == 31
+
+    assert RefinedScreen.indexed_samples(
+             admission,
+             asset,
+             graze,
+             %{p.context | time_scale: :tai},
+             1,
+             31
+           ) == 31
+
     policy = %{reference_screen: screen, state_at: sample}
     assert RefinedScreen.within_budget?([asset], [far], p.context, policy, 0)
     refute RefinedScreen.within_budget?([asset], [graze], p.context, policy, 0)

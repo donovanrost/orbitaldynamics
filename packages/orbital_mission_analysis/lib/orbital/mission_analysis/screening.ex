@@ -65,7 +65,20 @@ defmodule Orbital.MissionAnalysis.Screening do
   def request_selector(refinement, assets, requests, context),
     do: call(refinement, :request_selector, [refinement, assets, requests, context], nil)
 
-  @optional_callbacks request_selector: 4,
+  @doc "Upper bound on retained grid samples for a selected pair, given its full-grid admission cost."
+  @callback indexed_samples(struct(), struct(), struct(), term(), number(), pos_integer()) ::
+              non_neg_integer()
+  def indexed_samples(refinement, asset, request, context, scan_step, full),
+    do:
+      call(
+        refinement,
+        :indexed_samples,
+        [refinement, asset, request, context, scan_step, full],
+        full
+      )
+
+  @optional_callbacks indexed_samples: 6,
+                      request_selector: 4,
                       exclusion: 4,
                       candidate_intervals: 4,
                       within_budget?: 5,

@@ -120,9 +120,14 @@ defmodule Orbital.MissionAnalysis do
         unless not include_samples? and opportunity_search != nil and refinement != nil and
                  samples <= 3_000_000 and
                  ((select &&
-                     Enum.reduce(assets, 0, fn asset, n ->
-                       n + length(select.(asset)) * sample_count(asset, refinement)
-                     end) <= 3_000_000) ||
+                     indexed_samples_fit?(
+                       assets,
+                       select,
+                       context,
+                       refinement,
+                       opportunity_search,
+                       3_000_000
+                     )) ||
                     Screening.within_budget?(
                       assets,
                       requests,
@@ -347,6 +352,28 @@ defmodule Orbital.MissionAnalysis do
       error in [ArgumentError, KeyError] ->
         {:error, {:invalid_mission_analysis, Exception.message(error)}}
     end
+  end
+
+  defp indexed_samples_fit?(assets, select, context, refinement, policy, limit) do
+    Enum.reduce_while(assets, 0, fn asset, used ->
+      count = sample_count(asset, refinement)
+      selected = select.(asset)
+
+      work =
+        Enum.reduce(selected, 0, fn request, sum ->
+          sum +
+            Screening.indexed_samples(
+              refinement,
+              asset,
+              request,
+              context,
+              policy.max_check_step_s,
+              count
+            )
+        end)
+
+      if used + work > limit, do: {:halt, used + work}, else: {:cont, used + work}
+    end) <= limit
   end
 
   defp sample_count(asset, refinement),
