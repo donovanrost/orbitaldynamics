@@ -25,8 +25,8 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
     if length(Enum.uniq(steps)) != length(steps),
       do: raise(ArgumentError, "path sample steps must be distinct")
 
-    assets =
-      Map.new(assets, fn {id, a} ->
+    {assets, _bindings} =
+      Enum.map_reduce(assets, %{}, fn {id, a}, bindings ->
         Arguments.id!(id)
 
         unless Enum.sort(Map.keys(a)) ==
@@ -37,7 +37,7 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
                    "explicit activity modes, transition mode and rules required"
                  )
 
-        modes = Map.new(a.activity_modes, fn {r, m} -> {Arguments.id!(r), Arguments.id!(m)} end)
+        {modes, bindings} = validate_bindings(a.activity_modes, bindings)
         Arguments.id!(a.transition_mode)
         unless is_map(a.modes), do: raise(ArgumentError, "explicit mode registry required")
 
@@ -76,13 +76,13 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
         unless length(Enum.uniq_by(rules, & &1.id)) == length(rules),
           do: raise(ArgumentError, "duplicate path rule IDs")
 
-        {id,
-         %{
-           activity_modes: modes,
-           transition_mode: a.transition_mode,
-           modes: registry,
-           rules: rules
-         }}
+        {{id,
+          %{
+            activity_modes: modes,
+            transition_mode: a.transition_mode,
+            modes: registry,
+            rules: rules
+          }}, bindings}
       end)
 
     cache_limit = opts[:max_cached_results]
@@ -90,7 +90,7 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
     evaluation_limit = if cache_limit, do: 100_000_000, else: 1_000_000
 
     %__MODULE__{
-      assets: assets,
+      assets: Map.new(assets),
       reuse_sun_checks: reuse,
       sample_steps_s: Enum.sort(steps, :desc),
       max_cached_results: cache_limit,
@@ -100,11 +100,35 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
     }
   end
 
+  # Many spacecraft use the same request-to-mode table. Validate it once per
+  # policy construction, then keep the immutable map shared across assets.
+  defp validate_bindings(modes, bindings) do
+    case Map.fetch(bindings, modes) do
+      {:ok, validated} ->
+        {validated, bindings}
+
+      :error ->
+        validated =
+          if is_map(modes) and not is_struct(modes) do
+            Enum.each(modes, fn {r, m} ->
+              Arguments.id!(r)
+              Arguments.id!(m)
+            end)
+
+            modes
+          else
+            Map.new(modes, fn {r, m} -> {Arguments.id!(r), Arguments.id!(m)} end)
+          end
+
+        {validated, Map.put(bindings, modes, validated)}
+    end
+  end
+
   def validate!(%__MODULE__{} = p),
     do:
       new!(p.assets,
         reuse_sun_checks: p.reuse_sun_checks,
-        max_cached_results: p.max_cached_results,
+        max_cached_results: Map.get(p, :max_cached_results),
         sample_steps_s: p.sample_steps_s,
         max_evaluations: p.max_evaluations,
         max_samples_per_segment: p.max_samples_per_segment

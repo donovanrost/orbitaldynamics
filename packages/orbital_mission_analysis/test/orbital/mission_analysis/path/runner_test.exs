@@ -305,6 +305,15 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
              "supported"
   end
 
+  test "policy validation shares request-to-mode bindings and still validates each distinct map" do
+    p = policy("pass")
+    a = p.assets["a"]
+    p = Policy.validate!(%{p | assets: %{"a" => a, "b" => a}})
+    assert :erts_debug.same(p.assets["a"].activity_modes, p.assets["b"].activity_modes)
+    bad = %{a | activity_modes: %{"r" => :invalid}}
+    assert_raise ArgumentError, fn -> Policy.validate!(%{p | assets: %{"a" => a, "b" => bad}}) end
+  end
+
   test "bounded caches recharge evicted work and preserve the exact callback ceiling" do
     p = %{policy("pass", [1]) | max_cached_results: 2, max_evaluations: 2_000_000}
     assert Policy.validate!(p) == p
