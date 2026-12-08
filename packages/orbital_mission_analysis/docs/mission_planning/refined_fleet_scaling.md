@@ -317,3 +317,9 @@ On an Apple M1, three runs per mode gave these medians. Peak RSS includes the VM
 | Batched Elixir | 10.55 s | 11.55 s (11.53–12.76) | 237 MiB |
 
 All six runs excluded 11,249 of 12,000 pairs, charged 2,259,019 opportunity evaluations, found 97 opportunities and scheduled two activities. Decision, window/schedule and physics digests matched. Verification reported horizon violations on two spacecraft and supported resource status. The separate 301-sample benchmark compared complete ordered evidence for equality and timed nine warmed rounds including packing and evidence validation. Median scalar and batch times were 35.54 ms and 19.24 ms respectively. These measurements use the Elixir CPU backend.
+
+### Discovery worker profile
+
+Add `--profile-discovery` to the six-spacecraft, 2,000-site command above. The profiler polls local workers during pair analysis about every 5 ms. Each active stack observation has an outer phase and an inner cost category. Percentages describe worker samples, so concurrent work can contribute multiple observations per poll. Coordinator admission, blocked time and scheduling are outside this profile. Use separate unprofiled runs for wall time and peak RSS.
+
+With the batched scan, 5,106 active worker observations attributed 71.3% to evidence validation, 16.7% to event cache/accounting, 3.7% to margin projection and checks, and 2.4% to illumination geometry/model code. Viewed by phase, the initial scan accounted for 45.5%, window midpoints for 41.2%, and scalar root refinement for 4.8%. Each phase includes its nested validation work.

@@ -18,6 +18,7 @@ size = String.to_integer(size_arg)
       shared_sun: :boolean,
       profile_path: :boolean,
       profile_memory: :boolean,
+      profile_discovery: :boolean,
       limb_intervals: :boolean,
       beam_intervals: :boolean,
       beam_outcomes: :boolean,
@@ -256,6 +257,12 @@ tracer =
     nil
   end
 
+profile =
+  if opts[:profile_discovery] do
+    Code.require_file("refined_discovery_profile.exs", __DIR__)
+    RefinedDiscoveryProfile.start()
+  end
+
 started = System.monotonic_time(:millisecond)
 
 result =
@@ -336,6 +343,19 @@ result =
     end
   rescue
     e -> %{"status" => "failed", "reason" => Exception.message(e)}
+  end
+
+result =
+  if profile do
+    counts = RefinedDiscoveryProfile.finish(profile)
+
+    rows =
+      for {{phase, cost}, samples} <- Enum.sort(counts),
+          do: %{phase: phase, cost: cost, samples: samples}
+
+    Map.put(result, "discovery_worker_stack_samples", rows)
+  else
+    result
   end
 
 result =
