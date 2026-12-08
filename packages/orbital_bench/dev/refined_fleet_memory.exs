@@ -19,6 +19,39 @@ defmodule RefinedFleetMemory do
     {ConstellationBenchmark, :summarize, 2} => "benchmark_summary"
   }
 
+  # The external deadline can kill the VM before a final report exists. Record
+  # coordinator phase transitions without polling process heaps or tracing workers.
+  def track_progress(nil), do: nil
+
+  def track_progress(file) do
+    owner = self()
+    record_phase(file, "preparation")
+    tracer = spawn_link(fn -> progress_loop(owner, file, "preparation") end)
+    session = :trace.session_create(:refined_fleet_progress, tracer, [])
+
+    for {module, _, _} = mfa <- Map.keys(@phases) do
+      Code.ensure_loaded!(module)
+      1 = :trace.function(session, mfa, true, [:local])
+    end
+
+    1 = :trace.process(session, owner, true, [:call, :arity])
+    session
+  end
+
+  defp progress_loop(owner, file, phase) do
+    receive do
+      {:trace, ^owner, :call, mfa} ->
+        next = Map.fetch!(@phases, mfa)
+        if next != phase, do: record_phase(file, next)
+        progress_loop(owner, file, next)
+    end
+  end
+
+  defp record_phase(file, phase) do
+    File.write!(file <> ".new", phase)
+    File.rename!(file <> ".new", file)
+  end
+
   def start do
     {:ok, pid} = GenServer.start_link(__MODULE__, self())
     session = :trace.session_create(:refined_fleet_memory, pid, [])

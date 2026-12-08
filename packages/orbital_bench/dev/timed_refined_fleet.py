@@ -31,8 +31,10 @@ def main():
     ]
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="timed-refined-fleet-") as scratch:
+        progress = Path(scratch) / "phase"
         proc = subprocess.Popen(
-            command, cwd=directory, env={**os.environ, "MIX_ENV": "prod", "TMPDIR": scratch},
+            command, cwd=directory, env={**os.environ, "MIX_ENV": "prod", "TMPDIR": scratch,
+                              "ORBITAL_FLEET_PROGRESS_FILE": str(progress)},
             stdout=subprocess.PIPE, text=True, start_new_session=True,
         )
         try:
@@ -41,7 +43,9 @@ def main():
         except subprocess.TimeoutExpired:
             os.killpg(proc.pid, signal.SIGKILL)
             proc.communicate()
-            result = {"status": "timed_out"}
+            result = {"status": "timed_out", "last_phase": (
+                progress.read_text() if progress.exists() else "vm_startup"
+            )}
         except BaseException:
             if proc.poll() is None:
                 os.killpg(proc.pid, signal.SIGKILL)

@@ -33,6 +33,7 @@ size = String.to_integer(size_arg)
 Code.require_file("refined_fleet_memory.exs", __DIR__)
 Code.require_file("refined_fleet_digest.exs", __DIR__)
 memory = if opts[:profile_memory], do: RefinedFleetMemory.start()
+progress = RefinedFleetMemory.track_progress(System.get_env("ORBITAL_FLEET_PROGRESS_FILE"))
 {mission, study} = ConstellationScaling.distinct_inputs!(size, Keyword.get(opts, :sites, 25))
 # Extend request close times and the terminal boundary with the ephemeris.
 duration = Keyword.get(opts, :duration_s, mission["duration_s"])
@@ -413,6 +414,8 @@ result =
   else
     result
   end
+
+if progress, do: :trace.session_destroy(progress)
 
 clocks =
   for mfa <- probes do
