@@ -1,0 +1,24 @@
+{
+  "units": "One full second of illumination delivers one service-second. Excess delivery earns zero credit.",
+  "window_policy": "Choose indivisible fixed windows. Time intervals are half-open. A spacecraft can serve one site at a time.",
+  "objective": "Maximize the sum of priority times credited service-seconds, capped by demand at each site. Break ties by the lexicographically smallest sorted list of selected window IDs.",
+  "site_change_slew_and_settle_s": 2,
+  "sites": {
+    "red": {"demand_s": 10, "priority": 2},
+    "blue": {"demand_s": 8, "priority": 1}
+  },
+  "windows": [
+    {"id": "a-red", "asset": "A", "site": "red", "start_s": 0, "end_s": 6},
+    {"id": "a-blue-early", "asset": "A", "site": "blue", "start_s": 7, "end_s": 13},
+    {"id": "a-blue-late", "asset": "A", "site": "blue", "start_s": 8, "end_s": 12},
+    {"id": "b-red", "asset": "B", "site": "red", "start_s": 6, "end_s": 12},
+    {"id": "b-blue", "asset": "B", "site": "blue", "start_s": 8, "end_s": 14}
+  ],
+  "expected": {
+    "selected": ["a-blue-late", "a-red", "b-red"],
+    "delivered_s": {"red": 12, "blue": 4},
+    "credited_s": {"red": 10, "blue": 4},
+    "unmet_s": {"red": 0, "blue": 4},
+    "weighted_score": 24
+  }
+}

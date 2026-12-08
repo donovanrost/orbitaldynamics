@@ -1,0 +1,56 @@
+defmodule Orbital.Bench.ContestedServiceTest do
+  use ExUnit.Case, async: true
+
+  test "exhaustive optimum for the contested service fixture" do
+    fixture =
+      Path.join(__DIR__, "fixtures/scheduling/contested_service.json")
+      |> File.read!()
+      |> :json.decode()
+
+    subsets =
+      Enum.reduce(fixture["windows"], [[]], fn window, sets ->
+        sets ++ Enum.map(sets, &[window | &1])
+      end)
+
+    assert length(subsets) == 32
+
+    optimum =
+      subsets
+      |> Enum.filter(&feasible?(&1, fixture["site_change_slew_and_settle_s"]))
+      |> Enum.map(&score(&1, fixture["sites"]))
+      |> Enum.min_by(&{-&1["weighted_score"], &1["selected"]})
+
+    assert optimum == fixture["expected"]
+  end
+
+  defp feasible?(windows, transition_s) do
+    windows
+    |> Enum.group_by(& &1["asset"])
+    |> Enum.all?(fn {_, timeline} ->
+      timeline
+      |> Enum.sort_by(& &1["start_s"])
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.all?(fn [a, b] ->
+        gap = if a["site"] == b["site"], do: 0, else: transition_s
+        a["end_s"] + gap <= b["start_s"]
+      end)
+    end)
+  end
+
+  defp score(windows, sites) do
+    delivered =
+      Map.new(sites, fn {id, _} ->
+        {id, Enum.sum(for w <- windows, w["site"] == id, do: w["end_s"] - w["start_s"])}
+      end)
+
+    credited = Map.new(sites, fn {id, site} -> {id, min(delivered[id], site["demand_s"])} end)
+
+    %{
+      "selected" => Enum.sort(Enum.map(windows, & &1["id"])),
+      "delivered_s" => delivered,
+      "credited_s" => credited,
+      "unmet_s" => Map.new(sites, fn {id, site} -> {id, site["demand_s"] - credited[id]} end),
+      "weighted_score" => Enum.sum(for {id, site} <- sites, do: site["priority"] * credited[id])
+    }
+  end
+end
