@@ -3,9 +3,8 @@
 The OrbitalDynamics feature map. This directory replaces the original
 `docs/complete_feature_set.md` monolith.
 
-For autonomous implementation loops, start with
-[../autonomous_work_guide.md](../autonomous_work_guide.md). Use this directory
-as the reference map after a slice has been selected.
+Use this directory as the reference map; the prioritization layer is
+[recommended_roadmap.md](recommended_roadmap.md).
 
 ## Front matter
 

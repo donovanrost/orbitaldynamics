@@ -32,14 +32,14 @@ The fenced block is the source of truth consumed by the focused workflow test.
   "documentation_links": [
     {
       "source": "README.md",
-      "href": "docs/feature_set/level5_workflow.md"
+      "href": "../../docs/feature_set/level5_workflow.md"
     },
     {
-      "source": "docs/feature_set/README.md",
+      "source": "../../docs/feature_set/README.md",
       "href": "level5_workflow.md"
     },
     {
-      "source": "docs/feature_set/capability_map/21_developer_and_user_experience.md",
+      "source": "../../docs/feature_set/capability_map/21_developer_and_user_experience.md",
       "href": "../level5_workflow.md"
     }
   ],

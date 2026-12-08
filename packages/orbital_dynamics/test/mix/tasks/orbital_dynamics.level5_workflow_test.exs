@@ -13,7 +13,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
   alias Orbital.Campaign.Planner.TestSupport, as: Support
   alias OrbitalDynamics.Schema
 
-  @workflow_doc "docs/feature_set/level5_workflow.md"
+  @workflow_doc "../../docs/feature_set/level5_workflow.md"
   @output_root "${OUTPUT_ROOT}"
   @tmp_prefix "orbital_dynamics_level5_workflow_"
   @ownership_marker ".orbital_dynamics_level5_workflow_owner"

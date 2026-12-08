@@ -18,10 +18,10 @@ under a sibling directory; the named `*.md` is the index in those cases.
 
 - [field_families/mission_activities.md](field_families/mission_activities.md)
 - [field_families/result_artifacts.md](field_families/result_artifacts.md)
-- [field_families/v1_campaign_plan.md](field_families/v1_campaign_plan.md) — index over [`field_families/v1_campaign_plan/`](field_families/v1_campaign_plan/) (operational timeline, contact allocation, candidate refresh, command windows, station calendar, schema validation, etc.)
+- [field_families/v1_campaign_plan.md](field_families/v1_campaign_plan.md) — index over [`field_families/v1_campaign_plan/`](field_families/v1_campaign_plan) (operational timeline, contact allocation, candidate refresh, command windows, station calendar, schema validation, etc.)
 - [field_families/v2_repair_artifact.md](field_families/v2_repair_artifact.md)
-- [field_families/v3_strategy_artifact.md](field_families/v3_strategy_artifact.md) — index over [`field_families/v3_strategy_artifact/`](field_families/v3_strategy_artifact/) (branch replay, mission-state replay, branch-local feedback and recommendation)
-- [field_families/policy_bundles.md](field_families/policy_bundles.md) — index over [`field_families/policy_bundles/`](field_families/policy_bundles/) (built-in bundles, selectors, and policy evidence in downstream artifacts)
+- [field_families/v3_strategy_artifact.md](field_families/v3_strategy_artifact.md) — index over [`field_families/v3_strategy_artifact/`](field_families/v3_strategy_artifact) (branch replay, mission-state replay, branch-local feedback and recommendation)
+- [field_families/policy_bundles.md](field_families/policy_bundles.md) — index over [`field_families/policy_bundles/`](field_families/policy_bundles) (built-in bundles, selectors, and policy evidence in downstream artifacts)
 - [field_families/candidate_refresh_artifact.md](field_families/candidate_refresh_artifact.md)
 
 ## Compatibility

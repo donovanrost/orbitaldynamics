@@ -4,9 +4,6 @@ These are candidate high-fidelity slices after the current V1/V2/V3 operational
 loop is stable. They are grouped by implementation lane so autonomous agents can
 choose one coherent vertical slice instead of scanning a flat list.
 
-For the current implementation queue, start with
-[../../autonomous_work_guide.md](../../../../orbital_dynamics/docs/autonomous_work_guide.md).
-
 ## Lane 1: Model Contracts And Configuration
 
 First useful slice:

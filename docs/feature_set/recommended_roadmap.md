@@ -1,11 +1,8 @@
 # Recommended Roadmap
 
-This roadmap is intentionally short. It is the prioritization layer for
-autonomous implementation loops; detailed feature inventory lives in the
+This roadmap is intentionally short. It is the prioritization layer;
+detailed feature inventory lives in the
 capability-map files.
-
-For slice selection, also read
-[../autonomous_work_guide.md](../autonomous_work_guide.md).
 
 ## Current Product Direction
 
@@ -65,7 +62,7 @@ Good next slices:
 Key docs:
 
 - [capability_map/08_mission_activities_and_timelines.md](capability_map/08_mission_activities_and_timelines.md)
-- [../mission_planning/high_fidelity/04_plan_structure_and_lifecycle.md](../../../orbital_core/docs/mission_planning/high_fidelity/04_plan_structure_and_lifecycle.md)
+- [../mission_planning/high_fidelity/04_plan_structure_and_lifecycle.md](../../packages/orbital_mission_analysis/docs/mission_planning/high_fidelity/04_plan_structure_and_lifecycle.md)
 
 ### 2. Resource And Communications Allocation Semantics
 
@@ -244,7 +241,7 @@ Key docs:
 
 - [capability_map/07_ground_network_and_communications_planning.md](capability_map/07_ground_network_and_communications_planning.md)
 - [capability_map/06_spacecraft_and_payload_modeling.md](capability_map/06_spacecraft_and_payload_modeling.md)
-- [../mission_planning/high_fidelity/06_operational_concerns.md](../../../orbital_core/docs/mission_planning/high_fidelity/06_operational_concerns.md)
+- [../mission_planning/high_fidelity/06_operational_concerns.md](../../packages/orbital_mission_analysis/docs/mission_planning/high_fidelity/06_operational_concerns.md)
 
 ### 3. Quality Gates And Operational Readiness
 
@@ -283,7 +280,7 @@ Key docs:
 
 - [capability_map/17_reproducibility_artifacts_and_audit.md](capability_map/17_reproducibility_artifacts_and_audit.md)
 - [capability_map/20_cadence_boundary_and_integration_artifacts.md](capability_map/20_cadence_boundary_and_integration_artifacts.md)
-- [../mission_planning/high_fidelity/12_operational_readiness.md](../../../orbital_core/docs/mission_planning/high_fidelity/12_operational_readiness.md)
+- [../mission_planning/high_fidelity/12_operational_readiness.md](../../packages/orbital_mission_analysis/docs/mission_planning/high_fidelity/12_operational_readiness.md)
 
 ### 4. Branch-Local Candidate Refresh Depth
 
@@ -419,7 +416,7 @@ Good first slices:
 Key docs:
 
 - [capability_map/18_validation_and_verification.md](capability_map/18_validation_and_verification.md)
-- [../mission_planning/high_fidelity/11_verification_and_validation.md](../../../orbital_core/docs/mission_planning/high_fidelity/11_verification_and_validation.md)
+- [../mission_planning/high_fidelity/11_verification_and_validation.md](../../packages/orbital_mission_analysis/docs/mission_planning/high_fidelity/11_verification_and_validation.md)
 - [../artifacts/compatibility_checks.md](../artifacts/compatibility_checks.md)
 
 ## Long-Term Direction

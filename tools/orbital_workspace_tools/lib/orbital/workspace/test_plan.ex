@@ -16,7 +16,7 @@ defmodule Orbital.Workspace.TestPlan do
        at the root, `tools/gate`, `tools/test`) select every unit.
     2. Markdown files (`*.md`) select nothing, except the ones a test reads. That list is
        `doc_readers/0`: `packages/orbital_dynamics/README.md` and
-       `packages/orbital_dynamics/docs/**` (read by the level 5 workflow test). Add to it when
+       `docs/**` (read by the level 5 workflow test in orbital_dynamics). Add to it when
        a test starts reading a markdown file.
     3. `packages/orbital_fixtures/<dir>/**` selects `orbital_fixtures` and every package that has
        a symlink named `<dir>` pointing into `orbital_fixtures` (detected on disk, see
@@ -40,7 +40,7 @@ defmodule Orbital.Workspace.TestPlan do
 
   @doc_readers [
     {"packages/orbital_dynamics/README.md", :orbital_dynamics},
-    {"packages/orbital_dynamics/docs/", :orbital_dynamics}
+    {"docs/", :orbital_dynamics}
   ]
 
   @tools_name :orbital_workspace_tools
