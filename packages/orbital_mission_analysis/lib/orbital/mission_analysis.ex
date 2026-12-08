@@ -118,6 +118,17 @@ defmodule Orbital.MissionAnalysis do
 
       grid_budget = opts[:sparse_grid_budget]
 
+      # A summary stream can split an asset across workers without changing
+      # the one-callback-per-asset contract of external evidence sinks.
+      shard_limit = div(3_000_000, workers)
+
+      batch_size =
+        if grid_budget != nil and not is_nil(select) and sink == :summary do
+          fn asset ->
+            max(1, div(shard_limit, grid_size(asset, refinement, opportunity_search)))
+          end
+        end
+
       if grid_budget != nil do
         unless select && is_integer(grid_budget) && grid_budget in 1..100_000_000,
           do:
@@ -133,8 +144,6 @@ defmodule Orbital.MissionAnalysis do
               "sparse discovery requires #{samples} output samples; limit is 3000000"
             )
 
-        shard_limit = div(3_000_000, min(workers, max(length(assets), 1)))
-
         case indexed_grid_budget(
                assets,
                select,
@@ -142,7 +151,8 @@ defmodule Orbital.MissionAnalysis do
                refinement,
                opportunity_search,
                grid_budget,
-               shard_limit
+               shard_limit,
+               batch_size
              ) do
           {:error, reason} -> raise ArgumentError, reason
           _count -> :ok
@@ -215,7 +225,7 @@ defmodule Orbital.MissionAnalysis do
                    refinement,
                    context,
                    workers,
-                   sink,
+                   if(batch_size, do: {:summary, batch_size}, else: sink),
                    analyze,
                    filter
                  )
@@ -396,35 +406,38 @@ defmodule Orbital.MissionAnalysis do
          refinement,
          policy,
          limit,
-         shard_limit \\ 3_000_000
+         shard_limit \\ 3_000_000,
+         batch_size \\ nil
        ) do
     Enum.reduce_while(assets, 0, fn asset, used ->
-      states = asset.trajectory.states
-
-      duration =
-        List.last(states).epoch.seconds_since_j2000 - hd(states).epoch.seconds_since_j2000
-
-      count = max(sample_count(asset, refinement), ceil(duration / policy.max_check_step_s) + 1)
+      count = grid_size(asset, refinement, policy)
       selected = select.(asset)
 
-      work =
-        Enum.reduce(selected, 0, fn request, sum ->
-          sum +
-            Screening.indexed_samples(
-              refinement,
-              asset,
-              request,
-              context,
-              policy.max_check_step_s,
-              count
-            )
+      {work, peak} =
+        selected
+        |> Orbital.MissionAnalysis.SparseDiscovery.request_batches(asset, batch_size)
+        |> Enum.reduce({0, 0}, fn batch, {total, peak} ->
+          cost =
+            Enum.reduce(batch, 0, fn request, sum ->
+              sum +
+                Screening.indexed_samples(
+                  refinement,
+                  asset,
+                  request,
+                  context,
+                  policy.max_check_step_s,
+                  count
+                )
+            end)
+
+          {total + cost, max(peak, cost)}
         end)
 
       cond do
-        work > shard_limit ->
+        peak > shard_limit ->
           {:halt,
            {:error,
-            "sparse discovery asset #{asset.id} needs #{work} grid samples; in-flight per-worker limit is #{shard_limit}"}}
+            "sparse discovery asset #{asset.id} batch needs #{peak} grid samples; in-flight per-worker limit is #{shard_limit}"}}
 
         used + work > limit ->
           {:halt,
@@ -435,6 +448,15 @@ defmodule Orbital.MissionAnalysis do
           {:cont, used + work}
       end
     end)
+  end
+
+  defp grid_size(asset, refinement, policy) do
+    states = asset.trajectory.states
+
+    duration =
+      List.last(states).epoch.seconds_since_j2000 - hd(states).epoch.seconds_since_j2000
+
+    max(sample_count(asset, refinement), ceil(duration / policy.max_check_step_s) + 1)
   end
 
   defp sample_count(asset, refinement),

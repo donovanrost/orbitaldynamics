@@ -144,6 +144,55 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     end
   end
 
+  test "summary request batches preserve ordering, counts and sessions across workers" do
+    alias Orbital.MissionAnalysis.SparseDiscovery
+    assets = [%{id: "a"}, %{id: "b"}]
+    requests = for i <- 1..5, do: %{id: "r#{i}"}
+    select = fn asset -> if asset.id == "a", do: requests, else: [] end
+
+    policy = %{
+      state_at: nil,
+      reference_screen: nil,
+      limb_lookup: nil,
+      discovery_shard: fn _, _, _, _ -> fn -> {nil, nil} end end
+    }
+
+    analyze = fn asset, batch, _ ->
+      rows =
+        for r <- batch,
+            do: %{
+              "asset_id" => asset.id,
+              "request_id" => r.id,
+              "status" => "opportunities_found",
+              "opportunities" => [%{"id" => r.id}],
+              "opportunity_evidence" => %{"windows" => [], "total_evaluation_count" => 3}
+            }
+
+      {:ok, rows, Map.new(batch, &{{asset.id, &1.id}, &1})}
+    end
+
+    run = fn sink ->
+      SparseDiscovery.run(
+        assets,
+        requests,
+        select,
+        policy,
+        nil,
+        2,
+        sink,
+        analyze,
+        &Function.identity/1
+      )
+    end
+
+    expected = run.(:summary)
+
+    assert {:ok, [], _, [_, _, _, _, _],
+            {%{"indexed_exclusions" => 5, "opportunity_evaluation_count" => 15}, _}} = expected
+
+    assert run.({:summary, fn _ -> 2 end}) === expected
+  end
+
   test "explicit sparse grid budgets admit bounded work and reject an undersized mission" do
     {mission, study} = ConstellationScaling.distinct_inputs!(6)
     opts = [refined_screen: true, discovery_sink: :summary, include_samples: false]

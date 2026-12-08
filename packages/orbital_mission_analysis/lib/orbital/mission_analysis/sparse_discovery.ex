@@ -11,12 +11,20 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         discovery_shard: nil
     }
 
+    {sink, batch_size} =
+      case sink do
+        {:summary, size} -> {:summary, size}
+        other -> {other, nil}
+      end
+
     jobs =
-      Stream.map(assets, fn asset ->
+      Stream.flat_map(assets, fn asset ->
         shard =
           policy.discovery_shard.(policy.state_at, policy.reference_screen, scene, [asset.id])
 
-        {asset, select.(asset), shard}
+        select.(asset)
+        |> request_batches(asset, batch_size)
+        |> Stream.map(&{asset, &1, shard})
       end)
 
     work = fn {asset, candidates, shard} ->
@@ -97,6 +105,11 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         error
     end
   end
+
+  @doc false
+  def request_batches(requests, _asset, nil), do: [requests]
+  def request_batches([], _asset, _size), do: [[]]
+  def request_batches(requests, asset, size), do: Enum.chunk_every(requests, size.(asset))
 
   defp deliver(:summary, _, _, _), do: :ok
 
