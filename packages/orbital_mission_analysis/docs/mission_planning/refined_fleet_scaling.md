@@ -353,3 +353,29 @@ Four unprofiled runs per version used fresh VMs, interleaved on the same Apple M
 | Peak process RSS | 236 MiB | 227 MiB |
 
 Discovery took 5.72–6.15 s before and 4.82–4.98 s after. RSS ranges overlapped. All eight runs and a separate scalar-only run matched on the window/schedule, decision and physics digests. Each charged 2,259,019 opportunity evaluations, produced 97 opportunities and scheduled two activities.
+
+### Scaling from six to 32 spacecraft at 2,000 sites
+
+Three fresh VMs per fleet size ran the same 250-second sparse workload on an Apple M1 with four discovery workers. The table reports medians. End-to-end time uses the benchmark's `elapsed_ms`, and peak RSS uses `/usr/bin/time -l`. Run from `packages/orbital_mission_reference` after `MIX_ENV=prod mix compile` and substitute `6` for the smaller fleet.
+
+```sh
+/usr/bin/time -l env MIX_ENV=prod mix run --no-compile \
+  ../orbital_bench/dev/benchmark_refined_fleet.exs 32 --sites 2000 --duration-s 250 \
+  --sparse --beam-intervals --idle-battery-bounds --shared-sun --discovery-workers 4
+```
+
+| Measure | 6 spacecraft | 32 spacecraft |
+| --- | ---: | ---: |
+| Discovery | 4.45 s | 20.66 s |
+| Scheduling | 0.63 s | 12.18 s |
+| End to end | 5.36 s | 34.09 s |
+| Discovery share of end-to-end time | 83% | 61% |
+| Peak process RSS | 216 MiB | 1,375 MiB |
+| Pairs excluded by the spatial screen | 11,249 / 12,000 | 59,895 / 64,000 |
+| Charged opportunity evaluations | 2,259,019 | 12,442,823 |
+| Path-rule evaluations | 7,123 | 597,797 |
+| Opportunities / activities scheduled | 97 / 2 | 493 / 11 |
+
+The 32-spacecraft runs took 33.29–35.20 s end to end. All repeats matched the decision, window/schedule and physics digests within their fleet size. Verification reported supported resources for both sizes and horizon violations on two of six and 13 of 32 spacecraft. This workload measures 250 seconds of the 24-hour target.
+
+Separate 32-spacecraft runs with `--profile-path` and `--profile-memory` reproduced the unprofiled digests. Candidate scheduling accounted for 595,880 path-rule calls (99.7%), including 198,612 each for body limb, Sun and reflected beam in reflecting mode. The final horizon added 1,917 calls. Sampled process RSS reached 249 MiB during discovery, 1,135 MiB during candidate scheduling and 1,259 MiB during the final horizon. These phase measurements include memory retained from earlier work. The next scheduling experiment is to measure how many candidate path samples repeat identical inputs across trials.
