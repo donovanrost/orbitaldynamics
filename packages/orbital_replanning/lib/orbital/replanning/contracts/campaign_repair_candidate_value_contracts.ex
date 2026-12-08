@@ -34,7 +34,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairCandidateValueContracts do
 
   defp source_candidates_by_id(candidates) when is_list(candidates) do
     candidates
-    |> Enum.filter(&is_map/1)
+    |> Enum.filter(&ActivityIdentity.identified?/1)
     |> Enum.group_by(&ActivityIdentity.activity_id/1)
   end
 

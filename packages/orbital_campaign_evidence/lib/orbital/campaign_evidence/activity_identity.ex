@@ -5,6 +5,10 @@ defmodule Orbital.CampaignEvidence.ActivityIdentity do
 
   def same_scenario?(left, right), do: left["scenario_id"] == right["scenario_id"]
 
+  @doc "True for a map that carries an activity `id`; validators filter on it before `activity_id/1`."
+  def identified?(%{"id" => _id}), do: true
+  def identified?(_activity), do: false
+
   def activity_id(activity) do
     activity
     |> Map.fetch!("id")

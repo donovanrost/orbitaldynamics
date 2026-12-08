@@ -340,7 +340,8 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairProducedSurfaceContracts do
     if is_list(preserved) and is_list(activities) do
       expected =
         Enum.filter(activities, fn activity ->
-          is_map(activity) and get_in(activity, ["repair", "action"]) in @preserved_actions
+          is_map(activity) and
+            Orbital.Artifact.PrimitiveValidation.dig(activity, ["repair", "action"]) in @preserved_actions
         end)
 
       if preserved == expected do

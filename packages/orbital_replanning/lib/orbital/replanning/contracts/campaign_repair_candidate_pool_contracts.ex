@@ -46,7 +46,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairCandidatePoolContracts do
 
   defp candidate_ids(candidates) do
     candidates
-    |> Enum.filter(&is_map/1)
+    |> Enum.filter(&ActivityIdentity.identified?/1)
     |> Enum.map(&ActivityIdentity.activity_id/1)
   end
 
@@ -79,7 +79,13 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairCandidatePoolContracts do
 
   defp validate_source_count(issues, artifact, partition_count) do
     path = "$.repair_metadata.candidate_source.candidate_count"
-    candidate_count = get_in(artifact, ["repair_metadata", "candidate_source", "candidate_count"])
+
+    candidate_count =
+      Orbital.Artifact.PrimitiveValidation.dig(artifact, [
+        "repair_metadata",
+        "candidate_source",
+        "candidate_count"
+      ])
 
     if is_integer(candidate_count) and candidate_count != partition_count do
       [error(path, "must equal eligible plus suppressed candidate count") | issues]

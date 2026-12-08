@@ -463,11 +463,22 @@ defmodule Orbital.Artifact.PrimitiveValidation do
     end
   end
 
+  @doc """
+  `get_in/2` for string-keyed artifact maps that may be malformed: `nil` as soon as a step
+  is not a map, instead of raising. The wrongly typed step is reported by its own field check.
+  """
+  def dig(value, []), do: value
+  def dig(%{} = map, [key | rest]), do: dig(Map.get(map, key), rest)
+  def dig(_value, _keys), do: nil
+
   def require_fields(issues, path, map, fields) when is_map(map) do
     Enum.reduce(fields, issues, fn field, acc ->
       if Map.has_key?(map, field), do: acc, else: [error("#{path}.#{field}", "is required") | acc]
     end)
   end
+
+  def require_fields(issues, path, _value, _fields),
+    do: [error(path, "must be an object") | issues]
 
   def require_nested(issues, path, map, fields) when is_map(map),
     do: require_fields(issues, path, map, fields)

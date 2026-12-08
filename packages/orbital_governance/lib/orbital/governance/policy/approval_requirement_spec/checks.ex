@@ -167,7 +167,9 @@ defmodule Orbital.Governance.Policy.ApprovalRequirementSpec.Checks do
 
   defp validate_escalation_consistency(issues, path, requirement) do
     authority = Map.get(requirement, "required_authority")
-    escalations = get_in(requirement, ["policy_decision", "escalations"])
+
+    escalations =
+      Orbital.Artifact.PrimitiveValidation.dig(requirement, ["policy_decision", "escalations"])
 
     cond do
       not is_binary(authority) or not is_list(escalations) ->

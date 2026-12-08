@@ -181,7 +181,12 @@ defmodule Orbital.Artifact.CollectionAggregation do
 
   def nested_frequency_map(rows, field, nested_field) do
     rows
-    |> Enum.map(&get_in(&1, [field, nested_field]))
+    |> Enum.map(fn row ->
+      case Map.get(row, field) do
+        %{} = nested -> Map.get(nested, nested_field)
+        _nested -> nil
+      end
+    end)
     |> Enum.reject(&is_nil/1)
     |> Enum.frequencies()
   end

@@ -22,6 +22,9 @@ defmodule Orbital.Timeline.Contracts.TimelineDiffRowContracts do
 
   import Orbital.Artifact.StableIdValidation, only: [validate_stable_ids: 4]
 
+  def validate(issues, path, row) when not is_map(row),
+    do: [Orbital.Artifact.PrimitiveValidation.error(path, "must be an object") | issues]
+
   def validate(issues, path, row) do
     issues
     |> require_fields(path, row, [

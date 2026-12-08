@@ -92,7 +92,8 @@ defmodule Orbital.Governance.AuthorityContext.ContextSpec.Checks do
   end
 
   def validate_campaign_boundary(issues, path, artifact) do
-    classification = get_in(artifact, ["recommendation", "approval_status"])
+    classification =
+      Orbital.Artifact.PrimitiveValidation.dig(artifact, ["recommendation", "approval_status"])
 
     issues
     |> validate_optional(path, artifact)
@@ -1048,7 +1049,8 @@ defmodule Orbital.Governance.AuthorityContext.ContextSpec.Checks do
   defp authority_context_present?(_value), do: false
 
   defp failed_authority_evidence?(%{} = value) do
-    get_in(value, ["authority_context_evaluation", "outcome"]) == "blocked_by_policy" or
+    Orbital.Artifact.PrimitiveValidation.dig(value, ["authority_context_evaluation", "outcome"]) ==
+      "blocked_by_policy" or
       Enum.any?(value, fn {_key, nested} -> failed_authority_evidence?(nested) end)
   end
 

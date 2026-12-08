@@ -42,7 +42,9 @@ defmodule Orbital.Governance.Policy.PolicyBundleSpec.Checks do
 
   defp validate_provenance(issues, path, bundle) do
     bundle_id = Map.get(bundle, "id")
-    provenance_bundle_id = get_in(bundle, ["provenance", "bundle_id"])
+
+    provenance_bundle_id =
+      Orbital.Artifact.PrimitiveValidation.dig(bundle, ["provenance", "bundle_id"])
 
     if is_binary(bundle_id) and is_binary(provenance_bundle_id) and
          provenance_bundle_id != bundle_id do

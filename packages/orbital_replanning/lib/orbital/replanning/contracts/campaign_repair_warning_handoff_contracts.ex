@@ -99,7 +99,7 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairWarningHandoffContracts do
          copy_path,
          warning
        ) do
-    case get_in(row, copy_path) do
+    case Orbital.Artifact.PrimitiveValidation.dig(row, copy_path) do
       reason when is_binary(reason) ->
         validate_equal(
           issues,

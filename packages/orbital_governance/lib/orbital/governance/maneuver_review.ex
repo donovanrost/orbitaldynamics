@@ -260,8 +260,14 @@ defmodule Orbital.Governance.ManeuverReview do
       first_non_null_value([
         Map.get(recommendation, "execution_uncertainty"),
         Map.get(recommendation, "maneuver_execution_uncertainty"),
-        get_in(recommendation, ["assumptions", "execution_uncertainty"]),
-        get_in(recommendation, ["assumptions", "maneuver_execution_uncertainty"])
+        Orbital.Artifact.PrimitiveValidation.dig(recommendation, [
+          "assumptions",
+          "execution_uncertainty"
+        ]),
+        Orbital.Artifact.PrimitiveValidation.dig(recommendation, [
+          "assumptions",
+          "maneuver_execution_uncertainty"
+        ])
       ])
 
     case uncertainty do
@@ -610,7 +616,7 @@ defmodule Orbital.Governance.ManeuverReview do
   end
 
   defp valid_execution_boundary(recommendation) do
-    get_in(recommendation, ["assumptions", "execution_boundary"]) ||
+    Orbital.Artifact.PrimitiveValidation.dig(recommendation, ["assumptions", "execution_boundary"]) ||
       "recommendation_only_no_command_execution"
   end
 
@@ -619,8 +625,14 @@ defmodule Orbital.Governance.ManeuverReview do
       first_non_null_value([
         Map.get(recommendation, "execution_uncertainty"),
         Map.get(recommendation, "maneuver_execution_uncertainty"),
-        get_in(recommendation, ["assumptions", "execution_uncertainty"]),
-        get_in(recommendation, ["assumptions", "maneuver_execution_uncertainty"])
+        Orbital.Artifact.PrimitiveValidation.dig(recommendation, [
+          "assumptions",
+          "execution_uncertainty"
+        ]),
+        Orbital.Artifact.PrimitiveValidation.dig(recommendation, [
+          "assumptions",
+          "maneuver_execution_uncertainty"
+        ])
       ])
 
     case uncertainty do

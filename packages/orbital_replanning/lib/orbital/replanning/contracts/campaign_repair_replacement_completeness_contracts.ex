@@ -76,7 +76,9 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementCompletenessCont
            }
          } = activity
        ),
-       do: {get_in(activity, ["repair", "source_activity_id"]), source_context, rows}
+       do:
+         {Orbital.Artifact.PrimitiveValidation.dig(activity, ["repair", "source_activity_id"]),
+          source_context, rows}
 
   defp ranking_context(_activity), do: {nil, nil, nil}
 
@@ -339,7 +341,10 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairReplacementCompletenessCont
   defp current_multi_ranking_contexts(output_contexts) do
     result =
       Enum.reduce_while(output_contexts, {:ok, []}, fn output_context, {:ok, acc} ->
-        case get_in(output_context.activity, ["repair", "replacement_ranking"]) do
+        case Orbital.Artifact.PrimitiveValidation.dig(output_context.activity, [
+               "repair",
+               "replacement_ranking"
+             ]) do
           nil ->
             {:cont, {:ok, acc}}
 

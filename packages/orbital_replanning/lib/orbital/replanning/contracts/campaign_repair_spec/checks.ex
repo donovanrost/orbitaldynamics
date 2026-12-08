@@ -387,13 +387,13 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairSpec.Checks do
 
     preserved_locked_ids =
       activities
-      |> Enum.filter(&(get_in(&1, ["repair", "reason"]) == "activity_locked_or_approved"))
+      |> Enum.filter(&(repair_field(&1, "reason") == "activity_locked_or_approved"))
       |> Enum.map(&Map.get(&1, "id"))
       |> stable_sorted_values()
 
     preserved_executed_ids =
       activities
-      |> Enum.filter(&(get_in(&1, ["repair", "action"]) == "preserved_executed"))
+      |> Enum.filter(&(repair_field(&1, "action") == "preserved_executed"))
       |> Enum.map(&Map.get(&1, "id"))
       |> stable_sorted_values()
 
@@ -452,6 +452,9 @@ defmodule Orbital.Replanning.Contracts.CampaignRepairSpec.Checks do
     |> Enum.uniq()
     |> Enum.sort()
   end
+
+  defp repair_field(%{"repair" => %{} = repair}, key), do: Map.get(repair, key)
+  defp repair_field(_activity, _key), do: nil
 
   defp list_or_empty(values) when is_list(values), do: values
   defp list_or_empty(_values), do: []
