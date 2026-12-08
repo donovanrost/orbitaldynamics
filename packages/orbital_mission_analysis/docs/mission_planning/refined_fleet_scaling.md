@@ -1,5 +1,7 @@
 # Refined fleet capacity
 
+The capacity target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon in one workload**. The number of requests per site and their availability windows are separate demand parameters. Record them alongside opportunity count, schedule results, discovery time, end-to-end time and peak memory. The full target has yet to be measured.
+
 The benchmark uses the same 25 distinct illumination sites and distributed orbit initialization as the sampled fleet benchmark. It uses the existing small-constellation attitude, path, horizon and battery policies. Across fleet sizes it holds the 250-second horizon, 1-second J2 anchors and output states, 2-second event scans, 0.01-second root tolerance, 0.5-second inward margins, and one-million-evaluation subsystem budgets fixed. The synthetic initialization can violate a path constraint on an idle spacecraft. A completed analysis records that violation.
 
 From the package directory, run one size per VM. Append `--screen` for the optimized planner. On macOS, `/usr/bin/time -l` reports peak RSS in bytes.
