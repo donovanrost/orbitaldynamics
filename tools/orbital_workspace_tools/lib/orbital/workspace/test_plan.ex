@@ -306,10 +306,18 @@ defmodule Orbital.Workspace.TestPlan do
     end
   end
 
-  @doc "Formats `reasons` for display: the first two, then a count."
+  @doc """
+  Formats `reasons` for display: the "depends on" reasons are merged into one list, and long
+  lists are cut after two items with a count.
+  """
   @spec describe([String.t()]) :: String.t()
   def describe(reasons) do
-    {shown, rest} = Enum.split(reasons, 2)
-    Enum.join(shown, "; ") <> if(rest == [], do: "", else: " (+#{length(rest)} more)")
+    {deps, others} = Enum.split_with(reasons, &String.starts_with?(&1, "depends on "))
+    deps = Enum.map(deps, &String.replace_prefix(&1, "depends on ", ""))
+
+    parts = others ++ if(deps == [], do: [], else: ["depends on " <> Enum.join(deps, ", ")])
+    {shown, rest} = Enum.split(parts, 2)
+    text = Enum.join(shown, "; ") <> if(rest == [], do: "", else: " (+#{length(rest)} more)")
+    if String.length(text) > 110, do: String.slice(text, 0, 107) <> "...", else: text
   end
 end

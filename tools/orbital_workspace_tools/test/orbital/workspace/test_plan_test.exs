@@ -174,6 +174,13 @@ defmodule Orbital.Workspace.TestPlanTest do
     assert length(TestPlan.select(root, found, :all).entries) == 8
   end
 
+  test "describe merges dependency reasons and truncates" do
+    assert TestPlan.describe(["depends on a", "depends on b"]) == "depends on a, b"
+
+    assert TestPlan.describe(["changed x", "changed y", "changed z"]) ==
+             "changed x; changed y (+1 more)"
+  end
+
   describe "changed_files/2" do
     defp git(root, args), do: {_, 0} = System.cmd("git", args, cd: root, stderr_to_stdout: true)
 

@@ -148,7 +148,7 @@ defmodule Mix.Tasks.Orbital.Test do
       )
     end
 
-    if dry_run? and ignored != [] do
+    if dry_run? == true and ignored != [] do
       shown = ignored |> Enum.take(5) |> Enum.map_join(", ", &elem(&1, 0))
       more = if length(ignored) > 5, do: " (+#{length(ignored) - 5} more)", else: ""
 
