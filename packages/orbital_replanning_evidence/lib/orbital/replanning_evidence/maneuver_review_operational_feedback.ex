@@ -2,7 +2,7 @@ defmodule Orbital.ReplanningEvidence.ManeuverReviewOperationalFeedback do
   @moduledoc false
 
   import Orbital.ReplanningEvidence.PressureSupport,
-    only: [operator_review_trust_boundary: 1, put_feedback_weight_fields: 2]
+    only: [put_feedback_weight_fields: 2, review_feedback_tail: 4]
 
   alias Orbital.Lineage.Branch
 
@@ -13,6 +13,7 @@ defmodule Orbital.ReplanningEvidence.ManeuverReviewOperationalFeedback do
     ReplanningEvidence.FeedbackNumericValues,
     ReplanningEvidence.ManeuverReviewExecutionUncertainty,
     ReplanningEvidence.ManeuverReviewFeedbackRows,
+    ReplanningEvidence.ReviewFeedbackEvents,
     CampaignEvidence.ProviderResultValues,
     ReplanningEvidence.RealizedFeedbackAggregation,
     CampaignEvidence.RealizedFeedbackContext,
@@ -154,13 +155,14 @@ defmodule Orbital.ReplanningEvidence.ManeuverReviewOperationalFeedback do
         "required_operator_action" => row["required_operator_action"],
         "scheduler_handoff_status" => row["scheduler_handoff_status"],
         "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
-        "maneuver_id" => row["maneuver_id"],
-        "derivation_reasons" => ["maneuver_review_feedback"],
-        "feedback_source" => source_path,
-        "feedback_scope" => "maneuver_review",
-        "feedback_key" => activity_id,
-        "trust_boundary" => operator_review_trust_boundary(row)
+        "maneuver_id" => row["maneuver_id"]
       }
+      |> Map.merge(
+        review_feedback_tail(row, source_path, "maneuver_review",
+          reasons: ["maneuver_review_feedback"],
+          key: activity_id
+        )
+      )
       |> put_feedback_weight_fields(row)
       |> Encoding.compact_map()
     else
@@ -169,36 +171,10 @@ defmodule Orbital.ReplanningEvidence.ManeuverReviewOperationalFeedback do
   end
 
   defp uncertainty_pressure_event(row, source_path) do
-    entry = ManeuverReviewExecutionUncertainty.entry(row)
-    activity_id = RealizedFeedbackContext.activity_id(row)
-
-    if entry == %{} or activity_id in [nil, ""] do
-      nil
-    else
-      %{
-        "type" => "maneuver_execution_uncertainty_feedback",
-        "activity_id" => activity_id,
-        "scenario_id" => row["scenario_id"],
-        "starts_at_s" => ActivityTiming.activity_raw_start(row) || 0.0,
-        "ends_at_s" => ActivityTiming.activity_raw_end(row),
-        "execution_uncertainty_status" => entry["execution_uncertainty_status"],
-        "execution_uncertainty" => entry["execution_uncertainty"],
-        "timing_3sigma_s" => entry["timing_3sigma_s"],
-        "delta_v_3sigma_km_s" => entry["delta_v_3sigma_km_s"],
-        "delta_v_3sigma_magnitude_km_s" => entry["delta_v_3sigma_magnitude_km_s"],
-        "execution_uncertainty_source" => entry["execution_uncertainty_source"],
-        "required_operator_action" => row["required_operator_action"],
-        "scheduler_handoff_status" => row["scheduler_handoff_status"],
-        "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
-        "maneuver_id" => row["maneuver_id"],
-        "derivation_reasons" => ["maneuver_review_uncertainty"],
-        "feedback_source" => source_path,
-        "feedback_scope" => "maneuver_review",
-        "feedback_key" => activity_id,
-        "trust_boundary" => operator_review_trust_boundary(row)
-      }
-      |> Encoding.compact_map()
-    end
+    ReviewFeedbackEvents.maneuver_uncertainty_event(row, source_path, %{
+      scope: "maneuver_review",
+      reasons: ["maneuver_review_uncertainty"]
+    })
   end
 
   defp source_rows(rows) do

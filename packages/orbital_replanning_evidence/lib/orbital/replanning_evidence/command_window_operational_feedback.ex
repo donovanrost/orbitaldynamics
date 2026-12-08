@@ -2,7 +2,7 @@ defmodule Orbital.ReplanningEvidence.CommandWindowOperationalFeedback do
   @moduledoc false
 
   import Orbital.ReplanningEvidence.PressureSupport,
-    only: [operator_review_trust_boundary: 1, put_feedback_weight_fields: 2]
+    only: [put_feedback_weight_fields: 2, review_feedback_tail: 4]
 
   alias Orbital.Lineage.Branch
 
@@ -186,13 +186,14 @@ defmodule Orbital.ReplanningEvidence.CommandWindowOperationalFeedback do
         "station_reservation_id" => row["station_reservation_id"],
         "station_reserved_by" => row["station_reserved_by"],
         "station_reservation_status" => row["station_reservation_status"],
-        "station_reservation_match_status" => row["station_reservation_match_status"],
-        "derivation_reasons" => pressure_reasons(row),
-        "feedback_source" => source_path,
-        "feedback_scope" => "command_window",
-        "feedback_key" => activity_id,
-        "trust_boundary" => operator_review_trust_boundary(row)
+        "station_reservation_match_status" => row["station_reservation_match_status"]
       }
+      |> Map.merge(
+        review_feedback_tail(row, source_path, "command_window",
+          reasons: pressure_reasons(row),
+          key: activity_id
+        )
+      )
       |> put_feedback_weight_fields(row)
       |> Encoding.compact_map()
     else
