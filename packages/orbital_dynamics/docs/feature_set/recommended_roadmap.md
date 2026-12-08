@@ -21,6 +21,16 @@ small vertical slices that convert existing review evidence into candidate
 selection, branch scoring, compatibility checks, and challenge fixtures while
 preserving OrbitalDynamics' no Cadence database/API/execution boundary.
 
+## Fleet planning performance
+
+The named capacity workload, **FleetDay-6000**, covers 6,000 spacecraft and 2,000 fixed illumination sites over one continuous day. Measure sparse requests and contested demand with partial service from multiple spacecraft. Keep the 250-second parity fixture as a regression check. The benchmark contract, proposed budgets and comparison rules live in [the performance strategy](https://github.com/donovanrost/orbitaldynamics/issues/65).
+
+Settle the packed fleet interface and backend decision before freezing the [composable propagator API](https://github.com/donovanrost/orbitaldynamics/issues/1). Numerical capabilities should expose batch evaluation and derive detailed evidence from the same physics. Compare kernel time, data movement, evidence costs and full planner time on declared hardware.
+
+- Drive discovery from [indexed site hits](https://github.com/donovanrost/orbitaldynamics/issues/95) and [stream trajectories and pair evidence](https://github.com/donovanrost/orbitaldynamics/issues/97).
+- [Batch surviving evaluations](https://github.com/donovanrost/orbitaldynamics/issues/96) and [admit work against bounded memory and evaluation budgets](https://github.com/donovanrost/orbitaldynamics/issues/98).
+- Benchmark a [shared-demand scheduler](https://github.com/donovanrost/orbitaldynamics/issues/99) with slew-feasible arcs, deterministic reservations, distributed workers and post-schedule resource replay.
+
 ## Next Implementation Queue
 
 ### 1. Typed Operational Activity And Timeline Semantics
