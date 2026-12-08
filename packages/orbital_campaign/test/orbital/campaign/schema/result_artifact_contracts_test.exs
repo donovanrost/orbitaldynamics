@@ -195,7 +195,7 @@ defmodule Orbital.Campaign.Schema.ResultArtifactContractsTest do
         end)
 
       # A malformed value is a shape error; the alias check is a semantic check that runs only
-      # on a well-formed artifact (C5a: the spec does not repeat the old cascade).
+      # on a well-formed artifact (the spec does not repeat the old cascade).
       assert {:error, malformed_string_report} = validate(malformed_string_artifact)
 
       assert Enum.any?(malformed_string_report["errors"], fn issue ->

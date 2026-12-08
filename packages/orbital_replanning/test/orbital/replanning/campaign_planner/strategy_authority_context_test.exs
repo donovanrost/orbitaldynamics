@@ -1251,7 +1251,6 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
     end
   end
 
-  @tag :authority_context_final_followup
   test "improper public row and branch containers fail closed standalone and enclosing" do
     context = AuthorityContext.new!(authority_attrs("improper-public-containers"))
 
@@ -1307,7 +1306,6 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
     end
   end
 
-  @tag :authority_context_final_followup
   test "shallow retained strategy source spoofs fail standalone and enclosing validation" do
     context = AuthorityContext.new!(authority_attrs("shallow-retained-source"))
 

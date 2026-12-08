@@ -16,7 +16,7 @@ path has a symlink of that name in its root:
 
 ```sh
 # from the repository root (creates and stages the links):
-refactor/scripts/P5a/link_fixtures.sh orbital_replanning study_results studies
+tools/link_fixtures orbital_replanning study_results studies
 ```
 
 `packages/orbital_dynamics` has all three, so the commands in its README work unchanged and write

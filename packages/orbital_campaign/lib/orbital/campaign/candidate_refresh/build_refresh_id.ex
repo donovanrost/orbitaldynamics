@@ -66,7 +66,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildRefreshId do
   # The captured execution policy carries `executable_beam_digests`, the compiled-code identity
   # used only for drift detection (`ExecutionPolicy.verify_executable_modules/1`). Refresh identity
   # is derived from declared data (the policy's declared module allowlist and fingerprint), never
-  # from the BEAM md5 of the executable modules, so source edits do not change refresh ids (BUG-R3-1).
+  # from the BEAM md5 of the executable modules, so source edits do not change refresh ids.
   defp declared_identity(%{} = assumptions) do
     key = ExecutionPolicy.reserved_key()
 

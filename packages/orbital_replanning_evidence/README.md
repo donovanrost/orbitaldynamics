@@ -2,7 +2,7 @@
 
 Namespace `Orbital.ReplanningEvidence`.
 
-The evidence code only replanning reads: the repair and strategy source reports, the pressure branches and events they feed (timeline-diff, resource, objective, degraded-spacecraft and other feedback events), the realized-feedback readers, `PlanBranch`, and the per-family `Branches`, `Risk` and `Collect` fragments that sit beside the shared stages in `orbital_campaign_evidence`. It was the 249-file replanning-only body of `orbital_campaign_evidence` (DEC-ORCH-4; analysis in `refactor/analysis/P5d_split_report.md`).
+The evidence code only replanning reads: the repair and strategy source reports, the pressure branches and events they feed (timeline-diff, resource, objective, degraded-spacecraft and other feedback events), the realized-feedback readers, `PlanBranch`, and the per-family `Branches`, `Risk` and `Collect` fragments that sit beside the shared stages in `orbital_campaign_evidence`. It was the 249-file replanning-only body of `orbital_campaign_evidence`.
 
 ## Main modules
 

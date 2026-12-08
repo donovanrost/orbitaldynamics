@@ -6,7 +6,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec do
   Field shapes, enumerations and closed objects are derived. The replay checks (content
   identities, enumeration order, score arithmetic, evidence registry) stay in
   `Orbital.Optimization.LocalSearchCertificate.ContractChecks`, called from `semantic_checks/2`
-  (bridged, see refactor/nodes/C5a.md). Certificate validation can report many issues, so
+  (a bridge to the hand-written checks). Certificate validation can report many issues, so
   `fit_report/2` bounds the report to the JSON safety limits with a truncation marker.
   """
 

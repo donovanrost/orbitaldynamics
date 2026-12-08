@@ -130,7 +130,7 @@ defmodule Orbital.Campaign.Validation.LocalSearchOptimizationCertificateFixtureT
              Enum.sort_by(first["errors"], &{&1["path"], &1["message"], &1["severity"]})
 
     # `$.id` is not listed: the identity replay runs only on a well-formed certificate
-    # (DEC-BF4-2), so malformed leaves are reported at the leaves themselves.
+    # so malformed leaves are reported at the leaves themselves.
     Enum.each(["$.claim", "$.model_limits", "$.objective", "$.selected_score"], fn path ->
       assert Enum.any?(first["errors"], &(&1["path"] == path)),
              "expected a typed observation error at #{path}: #{inspect(first)}"

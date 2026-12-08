@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.StrategyResultArtifactRowWrapperRefreshTest do
 
   import Orbital.Campaign.Planner.TestSupport
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "strategy derives branch-local refresh from mission-state result artifact row wrappers" do
     prior_plan =

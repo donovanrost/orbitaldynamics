@@ -1,11 +1,10 @@
 defmodule Orbital.Activity.ActivityArtifactSpecsTest do
   @moduledoc """
-  Contract tests of the activity specs (C5b, split by F7),
-  in their producer package.
+  Contract tests of the activity specs, in their producer package.
 
   * Real artifacts validate through the aggregate catalogue (`assert_valid_artifact/2`).
   * The spec validator agrees with the recorded outcomes of the hand-written validator it
-    replaced (C2 equivalence harness, see `refactor/SPEC_GUIDE.md`). Tightening is allowed
+    replaced (`Orbital.Artifact.Spec.Equivalence`). Tightening is allowed
     for mutations only; every real artifact must stay valid.
 
   Base artifacts: `test/fixtures/base_artifacts/<contract>.json` (the evenly spaced sample of

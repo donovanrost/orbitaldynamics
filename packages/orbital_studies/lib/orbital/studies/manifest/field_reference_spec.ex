@@ -4,8 +4,8 @@ defmodule Orbital.Studies.Manifest.FieldReferenceSpec do
   the flat reference of every `study_manifest.v2` field.
 
   Shapes are derived. The row-integrity, top-level-required and supported-vocabulary checks
-  are in `FieldReferenceSpec.Checks` (was the C5a bridge,
-  see refactor/nodes/C5a.md).
+  are in `FieldReferenceSpec.Checks` (the former bridge to the
+  hand-written validator).
   """
 
   use Orbital.Artifact.Spec,

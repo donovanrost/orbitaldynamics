@@ -502,8 +502,8 @@ defmodule OrbitalDynamics.CapabilitiesTest do
   end
 
   test "advertised public facades are non-empty lists of unique operation identifiers" do
-    # `public_facades` names the operations a capability exposes; since G4a they are stable
-    # identifiers of the capability artifact, not functions of `OrbitalDynamics` (DEC-G4b4-1).
+    # `public_facades` names the operations a capability exposes; they are stable
+    # identifiers of the capability artifact, not functions of `OrbitalDynamics`.
     entries = public_facade_entries(OrbitalDynamics.capability_catalog())
 
     assert entries != []

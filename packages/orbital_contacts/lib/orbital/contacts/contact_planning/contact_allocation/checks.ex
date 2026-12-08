@@ -181,7 +181,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.Checks do
 
   def validate_optional_report_at(issues, _path, nil), do: issues
 
-  # Embedded entry point (BUG-INT-3): the embedding artifact's spec derives its own required
+  # Embedded entry point: the embedding artifact's spec derives its own required
   # fields, so the report is checked by the hand validator only, as before the spec existed;
   # going through the catalogue would demand the standalone-required fields.
   def validate_optional_report_at(issues, path, %{} = report),

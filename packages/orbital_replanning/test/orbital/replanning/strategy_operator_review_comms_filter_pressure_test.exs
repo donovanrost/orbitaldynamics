@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.StrategyOperatorReviewCommsFilterPressureTest do
 
   import Orbital.Campaign.Planner.TestSupport
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load (BUG-M2-2).
+  # Full campaign_strategy.v4 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "strategy derives communications refresh from operator review source rows" do
     prior_plan =

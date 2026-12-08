@@ -1,5 +1,5 @@
 #!/bin/sh
-# The refactor gate. Usage: tools/gate [--no-dependents] [--dry-run] PACKAGE...
+# The package gate. Usage: tools/gate [--no-dependents] [--dry-run] PACKAGE...
 # Works from any directory of the worktree; see `mix help orbital.gate` and the root README.
 set -e
 here=$(cd "$(dirname "$0")" && pwd -P)
