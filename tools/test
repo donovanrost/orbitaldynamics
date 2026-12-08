@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs the tests a change affects. Usage: tools/test [--dry-run] [--only-changed] [--all] [--base REF]
+#   [--jobs N] [PACKAGE...] [-- MIX_TEST_ARGS...]
+# Works from any directory of the worktree; see `mix help orbital.test` and the root README.
+set -e
+here=$(cd "$(dirname "$0")" && pwd -P)
+root=$(git -C "$here" rev-parse --show-toplevel)
+cd "$root/tools/orbital_workspace_tools"
+mix compile --quiet
+exec mix orbital.test --root "$root" "$@"
