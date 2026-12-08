@@ -73,8 +73,11 @@ for base <- System.argv() do
   path = "lib/orbital/replanning_evidence/#{base}.ex"
   {old_src, 0} = System.cmd("git", ["show", "#{ref}:packages/orbital_replanning_evidence/#{path}"])
   [_, name] = Regex.run(~r/defmodule ([\w.]+) do/, old_src)
+  old_src = String.replace(old_src, "alias __MODULE__.", "alias #{name}.")
   [{old, _}] = Code.compile_string(String.replace(old_src, "defmodule #{name} do", "defmodule Old.#{name} do"))
   new = Module.concat([name])
+  mod_keys = Regex.scan(~r/"([a-z_0-9]{3,60})"/, old_src) |> Enum.map(&Enum.at(&1, 1)) |> Enum.uniq() |> Enum.sort()
+  vals = ["x", "id_1", 0, 1, 2.5, true, false, ["a"], %{"k" => "v"}, "stale", "failed", "review"]
 
   safe = fn m, f, a ->
     try do
@@ -90,6 +93,7 @@ for base <- System.argv() do
     for i <- 1..8_000, {f, a} <- fns, reduce: {0, 0} do
       {m, n} ->
         r = row.(i)
+        r = for k <- mod_keys, :rand.uniform() < 0.3, into: r, do: {k, Enum.random(vals)}
         args = Enum.take([r, "src", i], a)
         args = if a == 3 and f != :pressure_branch, do: [r, "src", %{"resource_margin_threshold" => 0.5}], else: args
         args = if f == :review_row, do: [r, r], else: args
