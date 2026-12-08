@@ -5,6 +5,16 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
 
   @doc "Build all required constraint functions; overrides supply explicit continuous geometric margins."
   def from_evaluation(model, session, source, lookback, specs, overrides \\ %{}) do
+    ids = Enum.map(specs, &elem(&1, 0))
+    evaluation = evaluator(model, session, source, lookback, ids)
+    from_observation(evaluation, lookback, specs, overrides, &find_check/2)
+  end
+
+  @doc false
+  def find_check(sample, id), do: Enum.find(sample["checks"], &(&1["id"] == id))
+
+  @doc false
+  def from_observation(evaluation, lookback, specs, overrides, lookup) do
     specs =
       Enum.map(specs, fn
         {id, unit, tol} -> {id, unit, tol, false}
@@ -16,14 +26,12 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
     unless length(ids) in 1..32 and length(ids) == length(Enum.uniq(ids)),
       do: raise(ArgumentError, "unique complete opportunity constraint declarations required")
 
-    evaluation = evaluator(model, session, source, lookback, ids)
-
     for {id, unit, tolerance, strict} <- specs do
       Function.new!(
         id,
         fn state ->
           with {:ok, _, _, sample} <- Function.call(evaluation, state) do
-            check = Enum.find(sample["checks"], &(&1["id"] == id))
+            check = lookup.(sample, id)
 
             unless strict == (check["margin_comparison"] == "strict_min"),
               do: raise(ArgumentError, "strict constraint declaration mismatch for #{id}")
@@ -72,28 +80,36 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
         do: &model.evaluate_raw/3,
         else: &model.evaluate/3
 
+    batch =
+      if batch? and function_exported?(model, :evaluate_batch, 2), do: &model.evaluate_batch/2
+
+    observation_function(session, source, lookback, evaluate, batch, &observation(&1, ids))
+  end
+
+  @doc false
+  def observation_function(session, source, lookback, evaluate, batch_evaluate, project) do
     evaluation =
       Function.new!(
         "mission-evaluation",
         fn state ->
           with {:ok, prior} <- prior(source, state, lookback),
-               {:ok, %Evaluation{} = result} <- evaluate.(state, prior, session) do
-            observation(result, ids)
+               {:ok, result} <- evaluate.(state, prior, session) do
+            project.(result)
           end
         end,
         units: "1",
         value_tolerance: 0
       )
 
-    if batch? and function_exported?(model, :evaluate_batch, 2) do
+    if batch_evaluate do
       batch = fn states ->
         pairs = Enum.map(states, fn state -> {state, prior(source, state, lookback)} end)
 
         if Enum.all?(pairs, fn {_, result} -> match?({:ok, _}, result) end) do
           pairs = Enum.map(pairs, fn {state, {:ok, prior}} -> {state, prior} end)
 
-          case model.evaluate_batch(pairs, session) do
-            {:ok, results} -> {:ok, Enum.map(results, &observation(&1, ids))}
+          case batch_evaluate.(pairs, session) do
+            {:ok, results} -> {:ok, Enum.map(results, project)}
             {:error, _} -> :scalar
           end
         else

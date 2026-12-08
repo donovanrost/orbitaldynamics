@@ -13,6 +13,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   @behaviour Orbital.MissionAnalysis.Model
   alias Orbital.MissionAnalysis.Path.CheckResult
   alias Orbital.Foundation.Vector3
+  alias Orbital.MissionAnalysis.Opportunity.Functions
   alias Orbital.MissionAnalysis.Evaluation
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.Support
@@ -109,14 +110,22 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   @impl true
   def evaluate_raw(state, previous, session) do
+    with {:ok, row} <- numerical_row(state, previous, session), do: {:ok, full_row(row)}
+  end
+
+  defp numerical_row(state, previous, session) do
     with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target),
          {:ok, rate} <- Support.rate(scene, state, previous, session, &normal/1) do
-      {:ok, evidence(scene, normal(scene), rate, session)}
+      {:ok, row(scene, normal(scene), rate, session)}
     end
   end
 
   @impl true
   def evaluate_batch(pairs, session) when length(pairs) <= 32 do
+    with {:ok, rows} <- numerical_batch(pairs, session), do: {:ok, Enum.map(rows, &full_row/1)}
+  end
+
+  defp numerical_batch(pairs, session) do
     states =
       pairs
       |> Enum.flat_map(fn {state, prior} -> if prior, do: [state, prior], else: [state] end)
@@ -142,12 +151,12 @@ defmodule Orbital.Reflector.Models.Illumination do
              )
            end
 
-         evidence(scene, n, rate, session)
+         row(scene, n, rate, session)
        end)}
     end
   end
 
-  defp evidence(scene, n, rate, session) do
+  defp row(scene, n, rate, session) do
     cosine = if n, do: max(0, Vector3.dot(n, scene.sun_direction)), else: 0.0
     incidence = SphericalScene.degrees(:math.acos(SphericalScene.clamp(cosine)))
     ground_cosine = max(0.0, :math.sin(SphericalScene.radians(scene.elevation_deg)))
@@ -167,79 +176,30 @@ defmodule Orbital.Reflector.Models.Illumination do
     minor_km = diameter_m / 1000
     major_km = if ground_cosine > 1.0e-9, do: minor_km / ground_cosine, else: nil
 
-    checks = [
-      Support.check(
-        "solar_image_above_tangent_horizon",
+    values = [
+      [
         scene.elevation_deg > session.solar_angle / 2,
         scene.elevation_deg,
-        session.solar_angle / 2,
-        :strict_min,
-        "deg"
-      ),
-      Support.check(
-        "minimum_elevation_deg",
-        scene.elevation_deg >= session.min_elevation,
-        scene.elevation_deg,
-        session.min_elevation,
-        :min,
-        "deg"
-      ),
-      Support.check(
-        "maximum_target_sun_elevation_deg",
+        session.solar_angle / 2
+      ],
+      [scene.elevation_deg >= session.min_elevation, scene.elevation_deg, session.min_elevation],
+      [
         scene.target_sun_elevation_deg <= session.max_sun_elevation,
         scene.target_sun_elevation_deg,
-        session.max_sun_elevation,
-        :max,
-        "deg"
-      ),
-      Support.check(
-        "spacecraft_sunlit",
-        scene.spacecraft_sunlit?,
-        scene.spacecraft_sunlit?,
-        true
-      ),
-      Support.check("specular_geometry", n != nil, n != nil, true),
-      Support.check(
-        "maximum_mirror_incidence_deg",
-        incidence <= session.max_incidence,
-        incidence,
-        session.max_incidence,
-        :max,
-        "deg"
-      ),
-      Support.check("tracking_rate_known", rate != nil, rate != nil, true),
-      Support.check(
-        "maximum_tracking_rate_deg_s",
-        rate != nil and rate <= session.max_rate,
-        rate,
-        session.max_rate,
-        :max,
-        "deg/s"
-      ),
-      Support.check(
-        "small_mirror_approximation",
-        session.dimension <= 0.05 * diameter_m,
-        session.dimension / diameter_m,
-        0.05,
-        :max,
-        "ratio"
-      ),
-      Support.check(
-        "target_contained_in_nominal_footprint",
+        session.max_sun_elevation
+      ],
+      [scene.spacecraft_sunlit?, scene.spacecraft_sunlit?, true],
+      [n != nil, n != nil, true],
+      [incidence <= session.max_incidence, incidence, session.max_incidence],
+      [rate != nil, rate != nil, true],
+      [rate != nil and rate <= session.max_rate, rate, session.max_rate],
+      [session.dimension <= 0.05 * diameter_m, session.dimension / diameter_m, 0.05],
+      [
         ground_cosine > 0 and 2 * session.target_radius <= minor_km,
         if(ground_cosine > 0, do: 2 * session.target_radius, else: nil),
-        minor_km,
-        :max,
-        "km"
-      ),
-      Support.check(
-        "minimum_nominal_irradiance_w_m2",
-        irradiance >= session.min_irradiance,
-        irradiance,
-        session.min_irradiance,
-        :min,
-        "W/m2"
-      )
+        minor_km
+      ],
+      [irradiance >= session.min_irradiance, irradiance, session.min_irradiance]
     ]
 
     metrics =
@@ -253,11 +213,74 @@ defmodule Orbital.Reflector.Models.Illumination do
         "nominal_footprint_major_km" => major_km
       })
 
-    %Evaluation{checks: checks, metrics: metrics}
+    %{"values" => values, "metrics" => metrics, "feasible" => Enum.all?(values, &hd/1)}
+  end
+
+  @layout [
+    {"solar_image_above_tangent_horizon", :strict_min, "deg"},
+    {"minimum_elevation_deg", :min, "deg"},
+    {"maximum_target_sun_elevation_deg", :max, "deg"},
+    {"spacecraft_sunlit", nil, nil},
+    {"specular_geometry", nil, nil},
+    {"maximum_mirror_incidence_deg", :max, "deg"},
+    {"tracking_rate_known", nil, nil},
+    {"maximum_tracking_rate_deg_s", :max, "deg/s"},
+    {"small_mirror_approximation", :max, "ratio"},
+    {"target_contained_in_nominal_footprint", :max, "km"},
+    {"minimum_nominal_irradiance_w_m2", :min, "W/m2"}
+  ]
+
+  defp full_row(row) do
+    checks = Enum.zip_with(@layout, row["values"], &check/2)
+    %Evaluation{checks: checks, metrics: row["metrics"]}
+  end
+
+  defp check({id, nil, nil}, [passed, actual, limit]),
+    do: Support.check(id, passed, actual, limit)
+
+  defp check({id, sense, unit}, [passed, actual, limit]),
+    do: Support.check(id, passed, actual, limit, sense, unit)
+
+  for {descriptor, index} <- Enum.with_index(@layout) do
+    defp lookup(sample, unquote(elem(descriptor, 0))) do
+      check = check(unquote(Macro.escape(descriptor)), Enum.at(sample["values"], unquote(index)))
+
+      if Map.has_key?(check, "margin") and is_nil(check["margin"]),
+        do: %{check | "margin" => :null},
+        else: check
+    end
+  end
+
+  defp decode(row) do
+    raw = full_row(row)
+    validated = Evaluation.new!(raw.checks, raw.metrics)
+    %{"checks" => validated.checks, "metrics" => validated.metrics, "feasible" => row["feasible"]}
   end
 
   @impl true
   def opportunity_functions(session, source, lookback) do
+    {specs, overrides} = constraints(session)
+    {:ok, Functions.from_evaluation(__MODULE__, session, source, lookback, specs, overrides)}
+  end
+
+  @impl true
+  def compact_opportunity(session, source, lookback, batch?) do
+    evaluation =
+      Functions.observation_function(
+        session,
+        source,
+        lookback,
+        &numerical_row/3,
+        if(batch?, do: &numerical_batch/2),
+        fn row -> {:ok, 1, nil, row} end
+      )
+
+    {specs, overrides} = constraints(session)
+    functions = Functions.from_observation(evaluation, lookback, specs, overrides, &lookup/2)
+    {:ok, evaluation, functions, &lookup/2, &decode/1}
+  end
+
+  defp constraints(session) do
     specs = [
       {"solar_image_above_tangent_horizon", "deg", 1.0e-9, true},
       {"minimum_elevation_deg", "deg", 1.0e-9},
@@ -303,15 +326,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       end
     }
 
-    {:ok,
-     Orbital.MissionAnalysis.Opportunity.Functions.from_evaluation(
-       __MODULE__,
-       session,
-       source,
-       lookback,
-       specs,
-       overrides
-     )}
+    {specs, overrides}
   end
 
   def normal(scene) do

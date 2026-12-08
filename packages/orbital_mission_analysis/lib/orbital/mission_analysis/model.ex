@@ -54,7 +54,12 @@ defmodule Orbital.MissionAnalysis.Model do
   @callback evaluate_raw(StateVector.t(), StateVector.t() | nil, term()) ::
               {:ok, Evaluation.t()} | {:error, term()}
 
-  @optional_callbacks evaluate_raw: 3,
+  @doc "Compact search returns a complete observation function, scalar constraints, a check lookup and an evidence decoder."
+  @callback compact_opportunity(term(), term(), number(), boolean()) ::
+              {:ok, struct(), [struct()], function(), function()} | {:error, term()}
+
+  @optional_callbacks compact_opportunity: 4,
+                      evaluate_raw: 3,
                       evaluate_batch: 2,
                       pointing: 3,
                       activity_mode: 2,

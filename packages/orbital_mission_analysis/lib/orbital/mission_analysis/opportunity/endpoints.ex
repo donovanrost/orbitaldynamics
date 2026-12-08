@@ -2,7 +2,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Endpoints do
   @moduledoc false
   alias Orbital.Events.EventSearch.{Context, Function, Source}
 
-  def check(windows, evaluation, source, remaining) do
+  def check(windows, evaluation, source, remaining, decode \\ &Elixir.Function.identity/1) do
     previous = Context.current()
 
     try do
@@ -15,7 +15,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Endpoints do
               for t <- [w["starts_at_s"], w["ends_at_s"]] do
                 with {:ok, state} <- Source.at(source, t),
                      {:ok, _, _, sample} <- Function.call(evaluation, state) do
-                  Map.put(sample, "epoch_s", t)
+                  Map.put(decode.(sample), "epoch_s", t)
                 else
                   {:unknown, reason} ->
                     %{

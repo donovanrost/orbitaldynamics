@@ -79,23 +79,16 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
             request
           )
 
-    with {:ok, functions} <-
-           request.model.opportunity_functions(session, source, refinement.tracking_lookback_s),
+    with {:ok, evaluation, functions, lookup, decode} <-
+           observations(request.model, session, source, refinement, include_samples?),
          :ok <- validate_functions(functions),
-         evaluation =
-           Functions.evaluator(
-             request.model,
-             session,
-             source,
-             refinement.tracking_lookback_s,
-             Enum.map(functions, & &1.id),
-             refinement.batch_scan
-           ),
          {:ok, report} <-
            EventSearch.run(
              source,
              [evaluation | functions],
-             sample_check: {evaluation.id, &verify_margin!/3},
+             sample_check:
+               {evaluation.id,
+                fn f, sample, value -> verify_margin!(f, lookup.(sample, f.id), value) end},
              candidate_intervals: intervals,
              starts_at: Epoch.new!(start, request.time_scale),
              ends_at: Epoch.new!(stop, request.time_scale),
@@ -112,7 +105,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
         for row <- report["function_observations"] do
           Map.merge(
             %{"epoch_s" => row["epoch_s"]},
-            row["metadata"] ||
+            if(row["metadata"], do: decode.(row["metadata"])) ||
               %{
                 "feasible" => false,
                 "checks" => [%{"id" => "event_evaluation_unknown", "passed" => false}],
@@ -128,7 +121,8 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
                composition["windows"],
                evaluation,
                source,
-               policy.max_evaluations - spent
+               policy.max_evaluations - spent,
+               decode
              ) do
         samples =
           (samples ++ endpoints) |> Enum.sort_by(& &1["epoch_s"])
@@ -233,8 +227,25 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
     }
   end
 
-  defp verify_margin!(function, sample, value) do
-    check = Enum.find(sample["checks"], &(&1["id"] == function.id))
+  defp observations(model, session, source, refinement, include?) do
+    lookback = refinement.tracking_lookback_s
+
+    if not include? and function_exported?(model, :compact_opportunity, 4) do
+      model.compact_opportunity(session, source, lookback, refinement.batch_scan)
+    else
+      with {:ok, functions} <- model.opportunity_functions(session, source, lookback),
+           :ok <- validate_functions(functions) do
+        ids = Enum.map(functions, & &1.id)
+
+        evaluation =
+          Functions.evaluator(model, session, source, lookback, ids, refinement.batch_scan)
+
+        {:ok, evaluation, functions, &Functions.find_check/2, &Function.identity/1}
+      end
+    end
+  end
+
+  defp verify_margin!(function, check, value) do
     strict = function.assumptions["strict_condition"] == true
 
     unless strict == (check["margin_comparison"] == "strict_min"),
