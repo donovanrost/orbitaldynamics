@@ -2,114 +2,68 @@ defmodule Orbital.ReplanningEvidence.StationFeedbackEvents do
   @moduledoc false
 
   import Orbital.ReplanningEvidence.PressureSupport,
-    only: [feedback_event_trust_boundary: 3, low_feedback_factor?: 2]
+    only: [low_feedback_factor?: 2, operational_feedback_event: 4]
 
-  alias Orbital.Artifact.Encoding
+  # kind => event type, the event's factor field, and the operational-feedback field it reads
+  @kinds %{
+    station_throughput: {"station_throughput_feedback", "station_throughput_factor"},
+    contact_success: {"contact_success_feedback", "contact_success_rate"}
+  }
+  @factor_fields %{
+    station_throughput: "station_throughput_factor",
+    contact_success: "contact_success_factor"
+  }
 
-  def station_throughput(
-        factors,
-        station_ids,
-        threshold,
-        horizon_end_s,
-        trust_boundary
-      )
-      when is_map(factors) do
-    factors
-    |> low_station_events(
-      station_ids,
-      threshold,
-      horizon_end_s,
-      trust_boundary,
-      &station_throughput_event/5
-    )
-    |> Enum.sort_by(&{Map.get(&1, "ground_station_id", ""), &1["station_throughput_factor"]})
-  end
+  def station_throughput(factors, station_ids, threshold, horizon_end_s, trust_boundary)
+      when is_map(factors),
+      do:
+        events(
+          :station_throughput,
+          factors,
+          station_ids,
+          threshold,
+          {horizon_end_s, trust_boundary}
+        )
 
   def contact_success(factors, station_ids, threshold, horizon_end_s, trust_boundary)
-      when is_map(factors) do
-    factors
-    |> low_station_events(
-      station_ids,
-      threshold,
-      horizon_end_s,
-      trust_boundary,
-      &contact_success_event/5
-    )
-    |> Enum.sort_by(&{Map.get(&1, "ground_station_id", ""), &1["contact_success_factor"]})
-  end
+      when is_map(factors),
+      do:
+        events(:contact_success, factors, station_ids, threshold, {horizon_end_s, trust_boundary})
 
-  defp low_station_events(
-         factors,
-         station_ids,
-         threshold,
-         horizon_end_s,
-         trust_boundary,
-         event_fun
-       ) do
-    Enum.flat_map(factors, fn
+  defp events(kind, factors, station_ids, threshold, window) do
+    factor_field = Map.fetch!(@factor_fields, kind)
+
+    factors
+    |> Enum.flat_map(fn
       {"default", factor} ->
-        if low_feedback_factor?(factor, threshold) do
-          [event_fun.(nil, factor, "default", horizon_end_s, trust_boundary)]
-        else
-          []
-        end
+        if low_feedback_factor?(factor, threshold),
+          do: [event(kind, nil, factor, "default", window)],
+          else: []
 
       {station_id, factor} ->
-        if station_id in station_ids and low_feedback_factor?(factor, threshold) do
-          [event_fun.(station_id, factor, "station", horizon_end_s, trust_boundary)]
-        else
-          []
-        end
+        if station_id in station_ids and low_feedback_factor?(factor, threshold),
+          do: [event(kind, station_id, factor, "station", window)],
+          else: []
     end)
+    |> Enum.sort_by(&{Map.get(&1, "ground_station_id", ""), &1[factor_field]})
   end
 
-  defp station_throughput_event(
-         station_id,
-         factor,
-         source_scope,
-         horizon_end_s,
-         trust_boundary
-       ) do
-    %{
-      "type" => "station_throughput_feedback",
-      "station_throughput_factor" => factor |> max(0.0) |> min(1.0),
-      "feedback_source" => "operational_feedback.station_throughput_factor",
-      "feedback_scope" => source_scope,
-      "starts_at_s" => 0.0,
-      "ends_at_s" => horizon_end_s,
-      "ground_station_id" => station_id,
-      "trust_boundary" =>
-        feedback_event_trust_boundary(
-          trust_boundary,
-          "station_throughput_factor",
-          station_id || "default"
-        )
-    }
-    |> Encoding.compact_map()
-  end
+  defp event(kind, station_id, factor, scope, {horizon_end_s, trust_boundary}) do
+    {type, field} = Map.fetch!(@kinds, kind)
 
-  defp contact_success_event(
-         station_id,
-         factor,
-         source_scope,
-         horizon_end_s,
-         trust_boundary
-       ) do
-    %{
-      "type" => "contact_success_feedback",
-      "contact_success_factor" => factor |> max(0.0) |> min(1.0),
-      "feedback_source" => "operational_feedback.contact_success_rate",
-      "feedback_scope" => source_scope,
-      "starts_at_s" => 0.0,
-      "ends_at_s" => horizon_end_s,
-      "ground_station_id" => station_id,
-      "trust_boundary" =>
-        feedback_event_trust_boundary(
-          trust_boundary,
-          "contact_success_rate",
-          station_id || "default"
-        )
-    }
-    |> Encoding.compact_map()
+    operational_feedback_event(
+      type,
+      field,
+      %{
+        Map.fetch!(@factor_fields, kind) => factor |> max(0.0) |> min(1.0),
+        "ground_station_id" => station_id
+      },
+      %{
+        scope: scope,
+        key: station_id,
+        horizon_end_s: horizon_end_s,
+        trust_boundary: trust_boundary
+      }
+    )
   end
 end

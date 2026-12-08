@@ -2,7 +2,11 @@ defmodule Orbital.ReplanningEvidence.ObservationFeedbackEvents do
   @moduledoc false
 
   import Orbital.ReplanningEvidence.PressureSupport,
-    only: [feedback_event_trust_boundary: 3, low_feedback_factor?: 2]
+    only: [
+      feedback_event_trust_boundary: 3,
+      low_feedback_factor?: 2,
+      operational_feedback_event: 4
+    ]
 
   alias Orbital.Artifact.Encoding
 
@@ -156,25 +160,23 @@ defmodule Orbital.ReplanningEvidence.ObservationFeedbackEvents do
          priority,
          trust_boundary
        ) do
-    %{
-      "type" => "observation_success_feedback",
-      "target_id" => target_id,
-      "observation_success_factor" => factor |> max(0.0) |> min(1.0),
-      "feedback_source" => "operational_feedback.observation_success_rate",
-      "feedback_scope" => source_scope,
-      "priority" => priority,
-      "required_observations" => 1,
-      "allow_placeholder" => false,
-      "starts_at_s" => 0.0,
-      "ends_at_s" => horizon_end_s,
-      "trust_boundary" =>
-        feedback_event_trust_boundary(
-          trust_boundary,
-          "observation_success_rate",
-          target_id || "default"
-        )
-    }
-    |> Encoding.compact_map()
+    operational_feedback_event(
+      "observation_success_feedback",
+      "observation_success_rate",
+      %{
+        "target_id" => target_id,
+        "observation_success_factor" => factor |> max(0.0) |> min(1.0),
+        "priority" => priority,
+        "required_observations" => 1,
+        "allow_placeholder" => false
+      },
+      %{
+        scope: source_scope,
+        key: target_id,
+        horizon_end_s: horizon_end_s,
+        trust_boundary: trust_boundary
+      }
+    )
   end
 
   defp quality_event(

@@ -1,8 +1,7 @@
 defmodule Orbital.ReplanningEvidence.SpacecraftResourceFeedbackEvents do
   @moduledoc false
 
-  import Orbital.ReplanningEvidence.PressureSupport,
-    only: [feedback_event_trust_boundary: 3]
+  import Orbital.ReplanningEvidence.PressureSupport, only: [operational_feedback_event: 4]
 
   alias Orbital.Artifact.Encoding
 
@@ -147,46 +146,45 @@ defmodule Orbital.ReplanningEvidence.SpacecraftResourceFeedbackEvents do
          horizon_end_s,
          trust_boundary
        ) do
-    %{
-      "type" => "resource_margin_pressure",
-      "spacecraft_id" => spacecraft_id,
-      "resource_field" => field,
-      field => value * 1.0,
-      "#{field}_threshold" => threshold,
-      "derivation_reasons" => ["#{field}_feedback_low"],
-      "feedback_source" => "operational_feedback.resource_margin_overrides",
-      "feedback_scope" => "spacecraft",
-      "starts_at_s" => 0.0,
-      "ends_at_s" => horizon_end_s,
-      "trust_boundary" =>
-        feedback_event_trust_boundary(
-          trust_boundary,
-          "resource_margin_overrides",
-          spacecraft_id || "default"
-        )
-    }
-    |> Encoding.compact_map()
+    spacecraft_event(
+      "resource_margin_pressure",
+      "resource_margin_overrides",
+      %{
+        "spacecraft_id" => spacecraft_id,
+        "resource_field" => field,
+        field => value * 1.0,
+        "#{field}_threshold" => threshold,
+        "derivation_reasons" => ["#{field}_feedback_low"]
+      },
+      spacecraft_id,
+      horizon_end_s,
+      trust_boundary
+    )
   end
 
   defp availability_event(spacecraft_id, field, reason, horizon_end_s, trust_boundary) do
-    %{
-      "type" => "resource_availability_constraint",
-      "spacecraft_id" => spacecraft_id,
-      "resource_field" => field,
-      "available" => false,
-      "derivation_reasons" => [reason],
-      "feedback_source" => "operational_feedback.resource_availability_overrides",
-      "feedback_scope" => "spacecraft",
-      "starts_at_s" => 0.0,
-      "ends_at_s" => horizon_end_s,
-      "trust_boundary" =>
-        feedback_event_trust_boundary(
-          trust_boundary,
-          "resource_availability_overrides",
-          spacecraft_id || "default"
-        )
-    }
-    |> Encoding.compact_map()
+    spacecraft_event(
+      "resource_availability_constraint",
+      "resource_availability_overrides",
+      %{
+        "spacecraft_id" => spacecraft_id,
+        "resource_field" => field,
+        "available" => false,
+        "derivation_reasons" => [reason]
+      },
+      spacecraft_id,
+      horizon_end_s,
+      trust_boundary
+    )
+  end
+
+  defp spacecraft_event(type, field, fields, spacecraft_id, horizon_end_s, trust_boundary) do
+    operational_feedback_event(type, field, fields, %{
+      scope: "spacecraft",
+      key: spacecraft_id,
+      horizon_end_s: horizon_end_s,
+      trust_boundary: trust_boundary
+    })
   end
 
   defp availability_feedback_reason("payload_available"),
@@ -208,25 +206,20 @@ defmodule Orbital.ReplanningEvidence.SpacecraftResourceFeedbackEvents do
          horizon_end_s,
          trust_boundary
        ) do
-    %{
-      "type" => "degraded_spacecraft",
-      "scenario_id" => spacecraft_id,
-      "spacecraft_id" => spacecraft_id,
-      "mode" => Map.get(availability, "mode", "degraded"),
-      "incompatible_activity_types" => availability_incompatible_activity_types(availability),
-      "derivation_reasons" => degraded_availability_feedback_reasons(availability),
-      "feedback_source" => "operational_feedback.resource_availability_overrides",
-      "feedback_scope" => "spacecraft",
-      "starts_at_s" => 0.0,
-      "ends_at_s" => horizon_end_s,
-      "trust_boundary" =>
-        feedback_event_trust_boundary(
-          trust_boundary,
-          "resource_availability_overrides",
-          spacecraft_id || "default"
-        )
-    }
-    |> Encoding.compact_map()
+    spacecraft_event(
+      "degraded_spacecraft",
+      "resource_availability_overrides",
+      %{
+        "scenario_id" => spacecraft_id,
+        "spacecraft_id" => spacecraft_id,
+        "mode" => Map.get(availability, "mode", "degraded"),
+        "incompatible_activity_types" => availability_incompatible_activity_types(availability),
+        "derivation_reasons" => degraded_availability_feedback_reasons(availability)
+      },
+      spacecraft_id,
+      horizon_end_s,
+      trust_boundary
+    )
   end
 
   defp availability_incompatible_activity_types(availability) do
