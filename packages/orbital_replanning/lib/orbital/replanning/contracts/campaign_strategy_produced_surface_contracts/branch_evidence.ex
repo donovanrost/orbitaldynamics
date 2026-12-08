@@ -52,6 +52,7 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.
 
   defp validate_branch_comparison_score_row(issues, branch, row, index) do
     path = "$.branch_comparison_report.rows[#{index}]"
+
     score_terms =
       case Map.get(branch, "score_terms") do
         %{} = terms -> terms
