@@ -64,6 +64,34 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     assert result(empty)["condition_windows"] == []
   end
 
+  test "sparse day grids charge retained cells, including exact touches and a short final cell" do
+    f = function("always", fn _ -> {:ok, 1, nil, %{}} end, condition: :nonnegative)
+    src = source(fn t -> {:ok, state(t)} end, 0, 86401)
+
+    opts = [
+      ends_at: Epoch.new!(86401, :tai),
+      max_check_step_s: 2,
+      candidate_intervals: [
+        {-3, -1},
+        {2, 2},
+        {2.1, 3.1},
+        {40001, 40001},
+        {86401, 86401},
+        {86405, 86406}
+      ]
+    ]
+
+    assert {:ok, r} = search(f, opts, src)
+
+    assert Enum.map(r["searched_scan_intervals"], &{&1["starts_at_s"], &1["ends_at_s"]}) ==
+             [{0, 4}, {40000, 40002}, {86400, 86401}]
+
+    assert r["scan_epoch_count"] == 7
+
+    assert {:error, {:invalid_event_search, "event scan exceeds 10000 intervals"}} =
+             search(f, Keyword.put(opts, :candidate_intervals, [{0, 86401}]), src)
+  end
+
   test "checked samples match wrapped margins across nested calls, late source gaps and the budget boundary" do
     s = source(fn t -> if t == 7.25, do: {:unknown, :late_gap}, else: {:ok, state(t)} end)
 

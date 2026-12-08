@@ -45,16 +45,7 @@ defmodule Orbital.Events.EventSearch do
 
       Context.open(controls.max_evaluations)
       count = ceil((stop - start) / controls.max_check_step_s)
-      if count > 10000, do: raise(ArgumentError, "event scan exceeds 10000 intervals")
-
-      times =
-        [start | for(i <- 1..count, do: min(stop, start + i * controls.max_check_step_s))]
-        |> Enum.dedup_by(&(&1 * 1.0))
-
-      unless length(times) == count + 1 and List.last(times) == stop,
-        do: raise(ArgumentError, "event scan epochs cannot resolve the requested cadence")
-
-      runs = scan_runs(times, intervals)
+      {runs, full_grid?} = scan_grid(start, stop, controls.max_check_step_s, count, intervals)
 
       runtime = %{
         source: source,
@@ -126,7 +117,7 @@ defmodule Orbital.Events.EventSearch do
         }
 
       report =
-        if runs == [times] do
+        if full_grid? do
           report
         else
           Map.put(
@@ -158,20 +149,71 @@ defmodule Orbital.Events.EventSearch do
     end
   end
 
+  defp scan_grid(start, stop, step, count, intervals) when count <= 10_000 do
+    times = [start | for(i <- 1..count, do: min(stop, start + i * step))]
+
+    unless length(Enum.dedup_by(times, &(&1 * 1.0))) == count + 1 and List.last(times) == stop,
+      do: raise(ArgumentError, "event scan epochs cannot resolve the requested cadence")
+
+    runs = scan_runs(times, intervals)
+    {runs, runs == [times]}
+  end
+
+  # Locate touching cells on the actual floating-point grid. The two binary
+  # searches deliberately include both cells when a span touches a grid epoch.
+  defp scan_grid(start, stop, step, count, spans) when is_list(spans) do
+    validate_spans!(spans)
+    epoch = fn i -> if i == 0, do: start, else: min(stop, start + i * step) end
+
+    ranges =
+      Enum.reduce(spans, [], fn {a, b}, ranges ->
+        if b < start or a > stop do
+          ranges
+        else
+          lo = max(0, first_index(0, count + 1, &(epoch.(&1) >= a)) - 1)
+          hi = min(count, first_index(0, count + 1, &(epoch.(&1) > b)))
+
+          case ranges do
+            [{prev, last} | tail] when lo <= last -> [{prev, max(last, hi)} | tail]
+            _ -> [{lo, hi} | ranges]
+          end
+        end
+      end)
+
+    cells = Enum.reduce(ranges, 0, fn {lo, hi}, n -> n + hi - lo end)
+    if cells > 10_000, do: raise(ArgumentError, "event scan exceeds 10000 intervals")
+
+    runs =
+      for {lo, hi} <- Enum.reverse(ranges) do
+        times = Enum.map(lo..hi, epoch)
+
+        unless hi > lo and length(Enum.dedup_by(times, &(&1 * 1.0))) == hi - lo + 1,
+          do: raise(ArgumentError, "event scan epochs cannot resolve the requested cadence")
+
+        times
+      end
+
+    {runs, false}
+  end
+
+  defp scan_grid(_, _, _, _, _), do: raise(ArgumentError, "event scan exceeds 10000 intervals")
+
+  defp first_index(lo, hi, _) when lo == hi, do: lo
+
+  defp first_index(lo, hi, predicate) do
+    mid = div(lo + hi, 2)
+
+    if predicate.(mid),
+      do: first_index(lo, mid, predicate),
+      else: first_index(mid + 1, hi, predicate)
+  end
+
   # Keep entire original grid cells touching a candidate span. Each connected
   # run gets independent brackets; all runs share the source, caches and budget.
   defp scan_runs(times, nil), do: [times]
 
   defp scan_runs(times, spans) when is_list(spans) do
-    Enum.reduce(spans, nil, fn
-      {a, b}, previous
-      when is_number(a) and is_number(b) and a <= b and
-             (is_nil(previous) or previous < a) ->
-        b
-
-      _, _ ->
-        raise ArgumentError, "candidate intervals must be ordered and disjoint"
-    end)
+    validate_spans!(spans)
 
     {groups, _} =
       times
@@ -187,6 +229,18 @@ defmodule Orbital.Events.EventSearch do
   end
 
   defp scan_runs(_, _), do: raise(ArgumentError, "expected a list of candidate intervals")
+
+  defp validate_spans!(spans) do
+    Enum.reduce(spans, nil, fn
+      {a, b}, previous
+      when is_number(a) and is_number(b) and a <= b and
+             (is_nil(previous) or previous < a) ->
+        b
+
+      _, _ ->
+        raise ArgumentError, "candidate intervals must be ordered and disjoint"
+    end)
+  end
 
   defp search_runs(f, [], runtime), do: search(f, [], runtime)
   defp search_runs(f, [times], runtime), do: search(f, times, runtime)
