@@ -1,25 +1,18 @@
 defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
   @moduledoc false
 
-  import Orbital.ReplanningEvidence.PressureSupport,
-    only: [
-      operator_review_trust_boundary: 1,
-      put_feedback_weight_fields: 2,
-      put_observation_quality_feedback_fields: 2
-    ]
+  import Orbital.ReplanningEvidence.PressureSupport, only: [review_feedback_tail: 4]
 
   alias Orbital.Lineage.Branch
 
   alias Orbital.Artifact.Encoding
 
   alias Orbital.{
-    CampaignEvidence.ActivityTiming,
     ReplanningEvidence.CommandWindowOperationalFeedback,
     ReplanningEvidence.FeedbackNumericValues,
-    ReplanningEvidence.ManeuverReviewExecutionUncertainty,
+    ReplanningEvidence.ReviewFeedbackEvents,
     ReplanningEvidence.ManeuverReviewOperationalFeedback,
     ReplanningEvidence.OperatorReviewFeedbackRows,
-    CampaignEvidence.ProviderResultValues,
     CampaignEvidence.RowFields,
     ReplanningEvidence.RealizedActivitySuccessValues,
     CampaignEvidence.RealizedFeedbackContext,
@@ -67,28 +60,20 @@ defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
 
       RealizedFeedbackRows.operator_review_contact?(row) ->
         [
-          row
-          |> contact_success_feedback_event(source_path)
-          |> feedback_event("operational_timeline_contact_feedback"),
+          contact_success_feedback_event(row, source_path),
           row
           |> station_throughput_feedback_event(source_path)
           |> feedback_event("operational_timeline_contact_throughput")
         ]
 
       RealizedFeedbackRows.operator_review_observation?(row) ->
-        row
-        |> observation_feedback_event(source_path)
-        |> feedback_event("operational_timeline_observation_feedback")
+        observation_feedback_event(row, source_path)
 
       true ->
         []
     end
     |> List.wrap()
-    |> Kernel.++([
-      row
-      |> integrity_feedback_event(source_path)
-      |> feedback_event("operational_timeline_integrity_feedback")
-    ])
+    |> Kernel.++([integrity_feedback_event(row, source_path)])
     |> Enum.reject(&is_nil/1)
     |> Enum.map(&Map.merge(&1, activity_integrity_context(row)))
   end
@@ -102,9 +87,7 @@ defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
       row
       |> maneuver_feedback_event(source_path)
       |> feedback_event("operational_timeline_maneuver_feedback"),
-      row
-      |> maneuver_uncertainty_feedback_event(source_path)
-      |> feedback_event("operational_timeline_maneuver_uncertainty")
+      maneuver_uncertainty_feedback_event(row, source_path)
     ]
   end
 
@@ -138,11 +121,14 @@ defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
         "timeline_id" => timeline_id,
         "scenario_id" => row["scenario_id"],
         "required_operator_action" =>
-          row["required_operator_action"] || "review_timeline_integrity",
-        "feedback_source" => source_path,
-        "feedback_key" => activity_id || timeline_id,
-        "trust_boundary" => operator_review_trust_boundary(row)
+          row["required_operator_action"] || "review_timeline_integrity"
       }
+      |> Map.merge(
+        review_feedback_tail(row, source_path, "operational_timeline",
+          reasons: ["operational_timeline_integrity_feedback"],
+          key: activity_id || timeline_id
+        )
+      )
       |> Map.merge(activity_integrity_context(row))
       |> Encoding.compact_map()
     end
@@ -178,25 +164,7 @@ defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
   defp contact_success_feedback_event(row, source_path) do
     case operational_timeline_contact_success_value(row) do
       value when is_number(value) and value < 1.0 ->
-        %{
-          "type" => "contact_success_feedback",
-          "ground_station_id" => Map.get(row, "ground_station_id") || Map.get(row, "station_id"),
-          "activity_id" => realized_feedback_activity_id(row),
-          "scenario_id" => row["scenario_id"],
-          "starts_at_s" => activity_raw_start(row) || 0.0,
-          "ends_at_s" => activity_raw_end(row),
-          "contact_success_factor" => FeedbackNumericValues.clamp_unit_interval(value),
-          "contact_result" => ProviderResultValues.artifact_value(row["contact_result"]),
-          "required_operator_action" => row["required_operator_action"],
-          "timeline_id" => explicit_timeline_id(row),
-          "feedback_source" => source_path,
-          "feedback_scope" => "operational_timeline",
-          "feedback_key" => Map.get(row, "ground_station_id") || Map.get(row, "station_id"),
-          "trust_boundary" => operator_review_trust_boundary(row)
-        }
-        |> put_feedback_weight_fields(row)
-        |> put_observation_quality_feedback_fields(row)
-        |> Encoding.compact_map()
+        success_event(:contact, row, source_path, value, "operational_timeline_contact_feedback")
 
       _value ->
         nil
@@ -204,63 +172,34 @@ defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
   end
 
   defp maneuver_uncertainty_feedback_event(row, source_path) do
-    entry = ManeuverReviewExecutionUncertainty.entry(row)
-    activity_id = realized_feedback_activity_id(row)
-
-    if entry == %{} or activity_id in [nil, ""] do
-      nil
-    else
-      %{
-        "type" => "maneuver_execution_uncertainty_feedback",
-        "activity_id" => activity_id,
-        "scenario_id" => row["scenario_id"],
-        "starts_at_s" => activity_raw_start(row) || 0.0,
-        "ends_at_s" => activity_raw_end(row),
-        "execution_uncertainty_status" => entry["execution_uncertainty_status"],
-        "execution_uncertainty" => entry["execution_uncertainty"],
-        "timing_3sigma_s" => entry["timing_3sigma_s"],
-        "delta_v_3sigma_km_s" => entry["delta_v_3sigma_km_s"],
-        "delta_v_3sigma_magnitude_km_s" => entry["delta_v_3sigma_magnitude_km_s"],
-        "execution_uncertainty_source" => entry["execution_uncertainty_source"],
-        "required_operator_action" => row["required_operator_action"],
-        "scheduler_handoff_status" => row["scheduler_handoff_status"],
-        "timeline_id" => explicit_timeline_id(row),
-        "maneuver_id" => row["maneuver_id"],
-        "feedback_source" => source_path,
-        "feedback_scope" => "operational_timeline",
-        "feedback_key" => activity_id,
-        "trust_boundary" => operator_review_trust_boundary(row)
-      }
-      |> Encoding.compact_map()
-    end
+    ReviewFeedbackEvents.maneuver_uncertainty_event(row, source_path, %{
+      scope: "operational_timeline",
+      reasons: ["operational_timeline_maneuver_uncertainty"]
+    })
   end
 
   defp observation_feedback_event(row, source_path) do
     case operational_timeline_observation_success_value(row) do
       value when is_number(value) and value < 1.0 ->
-        %{
-          "type" => "observation_success_feedback",
-          "target_id" => Map.get(row, "target_id") || Map.get(row, "id"),
-          "activity_id" => realized_feedback_activity_id(row),
-          "scenario_id" => row["scenario_id"],
-          "starts_at_s" => activity_raw_start(row) || 0.0,
-          "ends_at_s" => activity_raw_end(row),
-          "observation_success_factor" => FeedbackNumericValues.clamp_unit_interval(value),
-          "observation_result" => ProviderResultValues.artifact_value(row["observation_result"]),
-          "required_operator_action" => row["required_operator_action"],
-          "timeline_id" => explicit_timeline_id(row),
-          "feedback_source" => source_path,
-          "feedback_scope" => "operational_timeline",
-          "feedback_key" => Map.get(row, "target_id") || Map.get(row, "id"),
-          "trust_boundary" => operator_review_trust_boundary(row)
-        }
-        |> put_feedback_weight_fields(row)
-        |> put_observation_quality_feedback_fields(row)
-        |> Encoding.compact_map()
+        success_event(
+          :observation,
+          row,
+          source_path,
+          value,
+          "operational_timeline_observation_feedback"
+        )
 
       _value ->
         nil
     end
+  end
+
+  defp success_event(kind, row, source_path, value, reason) do
+    ReviewFeedbackEvents.success_event(kind, row, source_path, value, %{
+      scope: "operational_timeline",
+      reasons: [reason],
+      quality: true
+    })
   end
 
   defp pressure_branch_id(row, index),
@@ -275,14 +214,6 @@ defmodule Orbital.ReplanningEvidence.OperationalTimelinePressureEvents do
     ]
     |> Enum.find(&(&1 not in [nil, ""]))
     |> Branch.fragment()
-  end
-
-  defp activity_raw_start(row) do
-    ActivityTiming.activity_raw_start(row)
-  end
-
-  defp activity_raw_end(row) do
-    ActivityTiming.activity_raw_end(row)
   end
 
   defp explicit_timeline_id(row) do

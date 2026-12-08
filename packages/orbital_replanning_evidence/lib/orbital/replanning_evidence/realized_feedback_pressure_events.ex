@@ -3,10 +3,8 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
 
   import Orbital.ReplanningEvidence.PressureSupport,
     only: [
-      operator_review_trust_boundary: 1,
       put_if_present: 3,
-      put_feedback_weight_fields: 2,
-      put_observation_quality_feedback_fields: 2
+      put_feedback_weight_fields: 2
     ]
 
   alias Orbital.Lineage.Branch
@@ -15,18 +13,15 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
   alias Orbital.Artifact.Encoding
 
   alias Orbital.{
-    CampaignEvidence.ActivityTiming,
     ReplanningEvidence.CommandWindowOperationalFeedback,
     ReplanningEvidence.ContactThroughputFields,
-    ReplanningEvidence.FeedbackNumericValues,
-    ReplanningEvidence.ManeuverReviewExecutionUncertainty,
     ReplanningEvidence.ManeuverReviewFeedbackRows,
     ReplanningEvidence.ManeuverReviewOperationalFeedback,
     ReplanningEvidence.OperatorReviewFeedbackRows,
-    CampaignEvidence.ProviderResultValues,
     ReplanningEvidence.RealizedActivitySuccessValues,
     CampaignEvidence.RealizedFeedbackContext,
-    ReplanningEvidence.RealizedFeedbackRows
+    ReplanningEvidence.RealizedFeedbackRows,
+    ReplanningEvidence.ReviewFeedbackEvents
   }
 
   # Row fields a realized-feedback review row fills from the row when its source report lacks them.
@@ -145,36 +140,10 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
   end
 
   defp maneuver_uncertainty_feedback_event(row, source_path) do
-    entry = ManeuverReviewExecutionUncertainty.entry(row)
-    activity_id = RealizedFeedbackContext.activity_id(row)
-
-    if entry == %{} or activity_id in [nil, ""] do
-      nil
-    else
-      %{
-        "type" => "maneuver_execution_uncertainty_feedback",
-        "activity_id" => activity_id,
-        "scenario_id" => row["scenario_id"],
-        "starts_at_s" => ActivityTiming.activity_raw_start(row) || 0.0,
-        "ends_at_s" => ActivityTiming.activity_raw_end(row),
-        "execution_uncertainty_status" => entry["execution_uncertainty_status"],
-        "execution_uncertainty" => entry["execution_uncertainty"],
-        "timing_3sigma_s" => entry["timing_3sigma_s"],
-        "delta_v_3sigma_km_s" => entry["delta_v_3sigma_km_s"],
-        "delta_v_3sigma_magnitude_km_s" => entry["delta_v_3sigma_magnitude_km_s"],
-        "execution_uncertainty_source" => entry["execution_uncertainty_source"],
-        "required_operator_action" => row["required_operator_action"],
-        "scheduler_handoff_status" => row["scheduler_handoff_status"],
-        "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
-        "maneuver_id" => row["maneuver_id"],
-        "derivation_reasons" => ["realized_maneuver_uncertainty"],
-        "feedback_source" => source_path,
-        "feedback_scope" => "realized_feedback",
-        "feedback_key" => activity_id,
-        "trust_boundary" => operator_review_trust_boundary(row)
-      }
-      |> Encoding.compact_map()
-    end
+    ReviewFeedbackEvents.maneuver_uncertainty_event(row, source_path, %{
+      scope: "realized_feedback",
+      reasons: ["realized_maneuver_uncertainty"]
+    })
   end
 
   defp contact_feedback_events(row, source_path) do
@@ -188,99 +157,54 @@ defmodule Orbital.ReplanningEvidence.RealizedFeedbackPressureEvents do
   defp contact_success_feedback_event(row, source_path) do
     case RealizedActivitySuccessValues.contact(row) do
       value when is_number(value) and value < 1.0 ->
-        contact_event(row, source_path, value)
+        success_event(:contact, row, source_path, value, "realized_contact_feedback")
 
       _value ->
         nil
     end
-  end
-
-  defp contact_event(row, source_path, value) do
-    %{
-      "type" => "contact_success_feedback",
-      "ground_station_id" => Map.get(row, "ground_station_id") || Map.get(row, "station_id"),
-      "activity_id" => RealizedFeedbackContext.activity_id(row),
-      "scenario_id" => row["scenario_id"],
-      "starts_at_s" => ActivityTiming.activity_raw_start(row) || 0.0,
-      "ends_at_s" => ActivityTiming.activity_raw_end(row),
-      "contact_success_factor" => FeedbackNumericValues.clamp_unit_interval(value),
-      "contact_result" => ProviderResultValues.artifact_value(row["contact_result"]),
-      "required_operator_action" => row["required_operator_action"],
-      "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
-      "derivation_reasons" => ["realized_contact_feedback"],
-      "feedback_source" => source_path,
-      "feedback_scope" => "realized_feedback",
-      "feedback_key" => Map.get(row, "ground_station_id") || Map.get(row, "station_id"),
-      "trust_boundary" => operator_review_trust_boundary(row)
-    }
-    |> put_feedback_weight_fields(row)
-    |> Encoding.compact_map()
   end
 
   def station_throughput_feedback_event(row, source_path) do
     case ContactThroughputFields.station_throughput_value(row) do
       value when is_number(value) and value < 1.0 ->
-        station_throughput_event(row, source_path, value)
+        success_event(
+          :station_throughput,
+          row,
+          source_path,
+          value,
+          "realized_station_throughput_feedback"
+        )
 
       _value ->
         nil
     end
   end
 
-  defp station_throughput_event(row, source_path, value) do
-    %{
-      "type" => "station_throughput_feedback",
-      "ground_station_id" => Map.get(row, "ground_station_id") || Map.get(row, "station_id"),
-      "activity_id" => RealizedFeedbackContext.activity_id(row),
-      "scenario_id" => row["scenario_id"],
-      "starts_at_s" => ActivityTiming.activity_raw_start(row) || 0.0,
-      "ends_at_s" => ActivityTiming.activity_raw_end(row),
-      "station_throughput_factor" => FeedbackNumericValues.clamp_unit_interval(value),
-      "actual_throughput_mb" => row["actual_throughput_mb"],
-      "estimated_throughput_mb" => row["estimated_throughput_mb"],
-      "required_operator_action" => row["required_operator_action"],
-      "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
-      "derivation_reasons" => ["realized_station_throughput_feedback"],
-      "feedback_source" => source_path,
-      "feedback_scope" => "realized_feedback",
-      "feedback_key" => Map.get(row, "ground_station_id") || Map.get(row, "station_id"),
-      "trust_boundary" => operator_review_trust_boundary(row)
-    }
-    |> put_feedback_weight_fields(row)
-    |> Encoding.compact_map()
-  end
-
   defp observation_feedback_events(row, source_path) do
     case RealizedActivitySuccessValues.observation(row) do
       value when is_number(value) and value < 1.0 ->
-        [observation_event(row, source_path, value)]
+        [
+          success_event(
+            :observation,
+            row,
+            source_path,
+            value,
+            "realized_observation_feedback",
+            true
+          )
+        ]
 
       _value ->
         []
     end
   end
 
-  defp observation_event(row, source_path, value) do
-    %{
-      "type" => "observation_success_feedback",
-      "target_id" => Map.get(row, "target_id") || Map.get(row, "id"),
-      "activity_id" => RealizedFeedbackContext.activity_id(row),
-      "scenario_id" => row["scenario_id"],
-      "starts_at_s" => ActivityTiming.activity_raw_start(row) || 0.0,
-      "ends_at_s" => ActivityTiming.activity_raw_end(row),
-      "observation_success_factor" => FeedbackNumericValues.clamp_unit_interval(value),
-      "observation_result" => ProviderResultValues.artifact_value(row["observation_result"]),
-      "required_operator_action" => row["required_operator_action"],
-      "timeline_id" => RealizedFeedbackContext.explicit_timeline_id(row),
-      "derivation_reasons" => ["realized_observation_feedback"],
-      "feedback_source" => source_path,
-      "feedback_scope" => "realized_feedback",
-      "feedback_key" => Map.get(row, "target_id") || Map.get(row, "id"),
-      "trust_boundary" => operator_review_trust_boundary(row)
-    }
-    |> put_feedback_weight_fields(row)
-    |> put_observation_quality_feedback_fields(row)
-    |> Encoding.compact_map()
+  defp success_event(kind, row, source_path, value, reason, quality \\ false) do
+    ReviewFeedbackEvents.success_event(kind, row, source_path, value, %{
+      scope: "realized_feedback",
+      reasons: [reason],
+      quality: quality
+    })
   end
 
   defp pressure_branch_id(row, index),
