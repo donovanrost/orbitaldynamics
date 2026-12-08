@@ -128,7 +128,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
           runtime = %{
             runtime
-            | values: put_cached(runtime.values, asset.id, key, response),
+            | values: put_cached(runtime, asset.id, key, response),
               evaluations: runtime.evaluations + 1
           }
 
@@ -527,7 +527,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
         runtime = %{
           runtime
-          | values: put_cached(runtime.values, asset.id, key, result),
+          | values: put_cached(runtime, asset.id, key, result),
             shared_sun: shared_sun,
             evaluations: runtime.evaluations + 1
         }
@@ -600,7 +600,11 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     Map.fetch(Map.get(runtime.values, id, %{}), key)
   end
 
-  defp put_cached(values, id, key, result) do
+  defp put_cached(runtime, id, key, result) do
+    # Every insertion increments evaluations once. Rotate all partitions after
+    # each bounded group of misses. Re-evaluations still consume the work budget.
+    limit = runtime.policy.max_cached_results
+    values = if limit && rem(runtime.evaluations, limit) == 0, do: %{}, else: runtime.values
     partition = Map.get(values, id, %{})
     Map.put(values, id, Map.put(partition, key, result))
   end

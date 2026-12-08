@@ -3,13 +3,14 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
   alias Orbital.Foundation.Arguments
   alias Orbital.Artifact.JsonSafety
   @enforce_keys [:assets, :sample_steps_s, :max_evaluations, :max_samples_per_segment]
-  defstruct @enforce_keys ++ [reuse_sun_checks: false]
+  defstruct @enforce_keys ++ [reuse_sun_checks: false, max_cached_results: nil]
 
   def new!(assets, opts) when is_map(assets) do
     keys = ~w(sample_steps_s max_evaluations max_samples_per_segment)a
 
     unless Keyword.keyword?(opts) and
-             Enum.sort(Keyword.keys(opts) -- [:reuse_sun_checks]) == Enum.sort(keys),
+             Enum.sort(Keyword.keys(opts) -- [:reuse_sun_checks, :max_cached_results]) ==
+               Enum.sort(keys),
            do: raise(ArgumentError, "explicit path sampling and budgets required")
 
     reuse = Keyword.get(opts, :reuse_sun_checks, false)
@@ -84,11 +85,16 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
          }}
       end)
 
+    cache_limit = opts[:max_cached_results]
+    if cache_limit != nil, do: integer!(cache_limit, "max_cached_results", 1_000_000)
+    evaluation_limit = if cache_limit, do: 100_000_000, else: 1_000_000
+
     %__MODULE__{
       assets: assets,
       reuse_sun_checks: reuse,
       sample_steps_s: Enum.sort(steps, :desc),
-      max_evaluations: integer!(opts[:max_evaluations], "max_evaluations", 1_000_000),
+      max_cached_results: cache_limit,
+      max_evaluations: integer!(opts[:max_evaluations], "max_evaluations", evaluation_limit),
       max_samples_per_segment:
         integer!(opts[:max_samples_per_segment], "max_samples_per_segment", 10_000)
     }
@@ -98,6 +104,7 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
     do:
       new!(p.assets,
         reuse_sun_checks: p.reuse_sun_checks,
+        max_cached_results: p.max_cached_results,
         sample_steps_s: p.sample_steps_s,
         max_evaluations: p.max_evaluations,
         max_samples_per_segment: p.max_samples_per_segment
@@ -140,4 +147,9 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
           "coverage is segment-local; terminal and idle coverage requires an explicit attitude horizon and is reported separately"
         ]
       })
+      |> then(fn report ->
+        if p.max_cached_results,
+          do: Map.put(report, "max_cached_results", p.max_cached_results),
+          else: report
+      end)
 end

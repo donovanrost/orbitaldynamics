@@ -16,6 +16,8 @@ size = String.to_integer(size_arg)
       duration_s: :integer,
       discovery_workers: :integer,
       shared_sun: :boolean,
+      path_budget: :integer,
+      path_cache_entries: :integer,
       profile_path: :boolean,
       profile_memory: :boolean,
       profile_discovery: :boolean,
@@ -51,6 +53,17 @@ shared_sun = Keyword.get(opts, :shared_sun, false)
 
 study =
   if shared_sun, do: put_in(study, ["path_constraints", "reuse_sun_checks"], true), else: study
+
+study =
+  Enum.reduce(
+    [path_budget: "max_evaluations", path_cache_entries: "max_cached_results"],
+    study,
+    fn {option, field}, acc ->
+      if Keyword.has_key?(opts, option),
+        do: put_in(acc, ["path_constraints", field], opts[option]),
+        else: acc
+    end
+  )
 
 controls =
   if screen,
@@ -400,6 +413,8 @@ IO.puts(
   :json.encode(
     Map.merge(result, %{
       "assets" => size,
+      "path_budget" => study["path_constraints"]["max_evaluations"],
+      "path_cache_entries" => study["path_constraints"]["max_cached_results"] || :null,
       "batch_scan" => batch_scan,
       "sites" => length(mission["requests"]),
       "duration_s" => duration,

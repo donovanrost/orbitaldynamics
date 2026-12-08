@@ -305,6 +305,27 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
              "supported"
   end
 
+  test "bounded caches recharge evicted work and preserve the exact callback ceiling" do
+    p = %{policy("pass", [1]) | max_cached_results: 2, max_evaluations: 2_000_000}
+    assert Policy.validate!(p) == p
+    assert_raise ArgumentError, fn -> Policy.validate!(%{p | max_cached_results: nil}) end
+    assert_raise ArgumentError, fn -> Policy.validate!(%{p | max_cached_results: 0}) end
+    assert Policy.describe(p)["max_cached_results"] == 2
+
+    sampler = fn _, t -> {:ok, state(t)} end
+    cache = runtime(p)
+    {:ok, evidence, cache} = Runner.transition(asset(), plan(), "test", sampler, cache)
+    count = cache.path.evaluations
+    assert count > 2
+    assert map_size(cache.path.values["a"]) <= 2
+    {:ok, ^evidence, again} = Runner.transition(asset(), plan(), "test", sampler, cache)
+    assert again.path.evaluations > count
+    exhausted = put_in(again.path.policy.max_evaluations, again.path.evaluations)
+
+    assert {:error, :path_evaluation_budget_exhausted, _} =
+             Runner.transition(asset(), plan(90), "test", sampler, exhausted)
+  end
+
   test "releasing an asset preserves other cache hits, provenance and exact exhausted-budget behavior" do
     a = asset()
     b = %{a | id: "b"}
