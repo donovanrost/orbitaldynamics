@@ -1169,7 +1169,7 @@ defmodule Orbital.MissionAnalysis do
              session,
              refinement,
              policy,
-             include?
+             if(include?, do: true, else: :summary)
            ),
          do: {:ok, windows, samples, 0, evidence}
   end

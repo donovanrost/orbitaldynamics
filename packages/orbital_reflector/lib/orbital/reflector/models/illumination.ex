@@ -251,6 +251,12 @@ defmodule Orbital.Reflector.Models.Illumination do
     end
   end
 
+  defp failed_ids(%{"feasible" => true}), do: []
+
+  defp failed_ids(row) do
+    for {{id, _, _}, [false, _, _]} <- Enum.zip(@layout, row["values"]), do: id
+  end
+
   defp decode(row) do
     raw = full_row(row)
     validated = Evaluation.new!(raw.checks, raw.metrics)
@@ -277,7 +283,7 @@ defmodule Orbital.Reflector.Models.Illumination do
 
     {specs, overrides} = constraints(session)
     functions = Functions.from_observation(evaluation, lookback, specs, overrides, &lookup/2)
-    {:ok, evaluation, functions, &lookup/2, &decode/1}
+    {:ok, evaluation, functions, &lookup/2, &decode/1, &failed_ids/1}
   end
 
   defp constraints(session) do

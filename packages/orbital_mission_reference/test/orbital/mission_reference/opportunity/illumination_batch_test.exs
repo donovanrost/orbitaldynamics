@@ -4,6 +4,58 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
   alias Orbital.MissionAnalysis.Evaluation
   alias Orbital.Reflector.Models.Illumination
 
+  test "summary search preserves windows, failure evidence and every observation count" do
+    alias Orbital.MissionAnalysis.Opportunity.{Policy, Runner}
+    alias Orbital.MissionReference.{ConstellationScaling, ReferenceResolution}
+
+    {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+
+    {:ok, prepared} =
+      ReferenceResolution.prepare(
+        mission,
+        study["resolution_level"],
+        [tracking_lookback_s: 1, time_tolerance_s: 0.01, max_extra_evaluations: 512],
+        true
+      )
+
+    policy =
+      Policy.new!(
+        max_check_step_s: 2,
+        time_tolerance_s: 0.1,
+        max_iterations: 32,
+        max_evaluations: 50000,
+        entry_margin_s: 0,
+        exit_margin_s: 0
+      )
+
+    asset = hd(prepared.assets)
+    refinement = prepared.options[:window_refinement]
+
+    comparisons =
+      for request <- prepared.requests do
+        {:ok, session, _} =
+          Illumination.prepare(request, asset.capabilities[Illumination], prepared.context)
+
+        {:ok, windows, all, evidence} =
+          Runner.run(asset, request, session, refinement, policy, false)
+
+        {:ok, ^windows, summary, ^evidence} =
+          Runner.run(asset, request, session, refinement, policy, :summary)
+
+        project = fn rows ->
+          for row <- rows,
+              do:
+                {row["epoch_s"], row["feasible"],
+                 for(check <- row["checks"], not check["passed"], do: check["id"])}
+        end
+
+        assert project.(all) === project.(summary)
+        length(summary)
+      end
+
+    assert Enum.sum(comparisons) > 0
+  end
+
   test "ordered batch margins match scalar evidence across shadow, missing lookback and an exact threshold" do
     prepared =
       ReferenceMission.load!("priv/studies/reference_illumination.json")
@@ -35,7 +87,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
     for threshold <- [elevation - 1.0e-10, elevation, elevation + 1.0e-10] do
       session = %{session | min_elevation: threshold}
 
-      {:ok, evaluation, functions, lookup, decode} =
+      {:ok, evaluation, functions, lookup, decode, failures} =
         Illumination.compact_opportunity(session, source, lookback, true)
 
       for chunk <- Enum.chunk_every(pairs, 32) do
@@ -53,6 +105,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
                    "feasible" => Evaluation.feasible?(expected)
                  }
 
+          assert failures.(metadata) == for(c <- expected.checks, not c["passed"], do: c["id"])
           assert Enum.map(functions, &lookup.(metadata, &1.id)) === expected.checks
         end
 

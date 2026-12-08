@@ -5,6 +5,8 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
   alias Orbital.MissionAnalysis.Opportunity.{Windows, Functions, Endpoints}
 
   def run(asset, request, session, refinement, policy, include_samples? \\ true) do
+    summary? = include_samples? == :summary
+    include_samples? = include_samples? == true
     states = asset.trajectory.states
     first = hd(states)
     last = List.last(states)
@@ -62,13 +64,25 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
             source,
             start,
             stop,
-            include_samples?
+            include_samples?,
+            summary?
           )
         end
     end
   end
 
-  defp search(asset, request, session, refinement, policy, source, start, stop, include_samples?) do
+  defp search(
+         asset,
+         request,
+         session,
+         refinement,
+         policy,
+         source,
+         start,
+         stop,
+         include_samples?,
+         summary?
+       ) do
     intervals =
       unless include_samples?,
         do:
@@ -79,7 +93,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
             request
           )
 
-    with {:ok, evaluation, functions, lookup, decode} <-
+    with {:ok, evaluation, functions, lookup, decode, failures} <-
            observations(request.model, session, source, refinement, include_samples?),
          :ok <- validate_functions(functions),
          {:ok, report} <-
@@ -102,17 +116,12 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
       composition = Windows.compose(report, policy, request.duration_s)
 
       samples =
-        for row <- report["function_observations"] do
-          Map.merge(
-            %{"epoch_s" => row["epoch_s"]},
-            if(row["metadata"], do: decode.(row["metadata"])) ||
-              %{
-                "feasible" => false,
-                "checks" => [%{"id" => "event_evaluation_unknown", "passed" => false}],
-                "metrics" => %{}
-              }
-          )
-        end
+        samples(
+          report["function_observations"],
+          composition["windows"],
+          decode,
+          if(summary?, do: failures)
+        )
 
       spent = report["source_query_count"] + report["function_evaluation_count"]
 
@@ -196,6 +205,50 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
     end
   end
 
+  # Observations are time ordered. Retain full evidence for the earliest example
+  # of each failure and for every possible contradiction in an accepted window.
+  # Other internal samples contribute only feasibility and failed-check counts.
+  defp samples(rows, windows, decode, failures) do
+    accepted = Enum.filter(windows, &(&1["status"] == "accepted"))
+
+    Enum.map_reduce(rows, MapSet.new(), fn row, seen ->
+      epoch = row["epoch_s"]
+
+      {sample, seen} =
+        case row["metadata"] do
+          nil ->
+            {%{
+               "feasible" => false,
+               "checks" => [%{"id" => "event_evaluation_unknown", "passed" => false}],
+               "metrics" => %{}
+             }, seen}
+
+          metadata when is_nil(failures) ->
+            {decode.(metadata), seen}
+
+          metadata ->
+            ids = failures.(metadata)
+
+            detailed? =
+              Enum.any?(ids, &(not MapSet.member?(seen, &1))) or
+                (ids != [] and
+                   Enum.any?(accepted, &(epoch >= &1["starts_at_s"] and epoch <= &1["ends_at_s"])))
+
+            if detailed? do
+              {decode.(metadata), Enum.reduce(ids, seen, &MapSet.put(&2, &1))}
+            else
+              {%{
+                 "feasible" => metadata["feasible"],
+                 "checks" => Enum.map(ids, &%{"id" => &1, "passed" => false})
+               }, seen}
+            end
+        end
+
+      {Map.put(sample, "epoch_s", epoch), seen}
+    end)
+    |> elem(0)
+  end
+
   defp retain_report(report, false), do: Map.delete(report, "function_observations")
 
   defp retain_report(report, true) do
@@ -240,7 +293,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
         evaluation =
           Functions.evaluator(model, session, source, lookback, ids, refinement.batch_scan)
 
-        {:ok, evaluation, functions, &Functions.find_check/2, &Function.identity/1}
+        {:ok, evaluation, functions, &Functions.find_check/2, &Function.identity/1, nil}
       end
     end
   end
