@@ -24,5 +24,5 @@ None registered or consumed.
 
 ```sh
 tools/gate orbital_cadence
-cd packages/orbital_cadence && mix test.fast
+cd packages/orbital_cadence && mix test
 ```

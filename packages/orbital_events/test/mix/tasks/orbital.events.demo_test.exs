@@ -1,6 +1,5 @@
 defmodule Mix.Tasks.Orbital.Events.DemoTest do
   use ExUnit.Case, async: false
-  @moduletag :integration
   import ExUnit.CaptureIO
 
   test "event catalog demo emits explicit source, timing, contact and budget evidence" do

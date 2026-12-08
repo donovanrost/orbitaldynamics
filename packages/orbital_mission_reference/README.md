@@ -17,7 +17,7 @@ and `orbital_reflector` (the allowed set is in `packages.exs`).
 
 ```sh
 tools/gate orbital_mission_reference
-cd packages/orbital_mission_reference && mix test.fast
+cd packages/orbital_mission_reference && mix test
 ```
 
 ## Configurable reference missions

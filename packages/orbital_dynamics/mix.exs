@@ -9,12 +9,11 @@ defmodule OrbitalDynamics.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       test_ignore_filters: [~r"/support/", ~r"/(?:local_search_)?support\.exs$"],
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: [
           "compile --warnings-as-errors",
           "format",
           "orbital.layers",
-          "test.fast"
+          "test"
         ]
       ],
       start_permanent: Mix.env() == :prod,
@@ -31,7 +30,6 @@ defmodule OrbitalDynamics.MixProject do
   def cli do
     [
       preferred_envs: [
-        "test.fast": :test,
         precommit: :test
       ]
     ]

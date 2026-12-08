@@ -1,8 +1,6 @@
 defmodule Mix.Tasks.Orbital.Study.LintTest do
   use ExUnit.Case, async: false
 
-  @moduletag :integration
-
   import ExUnit.CaptureIO
 
   test "prints a passing manifest lint report without running the study" do

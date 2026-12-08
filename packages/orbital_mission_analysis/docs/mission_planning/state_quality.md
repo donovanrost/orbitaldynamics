@@ -75,7 +75,7 @@ rejection, provenance retention, independent mutation rejection and synthetic
 execution continuity.
 
 ```sh
-mix test.fast test/orbital_dynamics/mission_analysis/plan_revision/state_quality_test.exs
+mix test test/orbital_dynamics/mission_analysis/plan_revision/state_quality_test.exs
 ```
 
 Recorded results: [state_quality_observation.json](state_quality_observation.json).

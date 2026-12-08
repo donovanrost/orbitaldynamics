@@ -27,5 +27,5 @@ Built on it: `orbital_reflector` (payload plugin), `orbital_mission_reference` (
 
 ```sh
 tools/gate orbital_mission_analysis
-cd packages/orbital_mission_analysis && mix test.fast
+cd packages/orbital_mission_analysis && mix test
 ```

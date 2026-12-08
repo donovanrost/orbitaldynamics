@@ -1,6 +1,5 @@
 defmodule Mix.Tasks.Orbital.Mission.VerifyTest do
   use ExUnit.Case, async: false
-  @moduletag :integration
   import ExUnit.CaptureIO
 
   test "packages independent evidence separately from frozen internal scenarios" do

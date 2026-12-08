@@ -56,7 +56,6 @@ defmodule Orbital.MissionReference.ConstellationBenchmarkTest do
     assert summary["batteries"]["a"]["final_energy_wh_range"] == :null
   end
 
-  @tag :integration
   @tag timeout: 180_000
   test "physical fixture produces opportunities, supported fleet evidence and honest stage timings" do
     mission =

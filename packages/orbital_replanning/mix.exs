@@ -9,7 +9,6 @@ defmodule OrbitalReplanning.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       test_ignore_filters: [~r"/support/", ~r"/(?:local_search_)?support\.exs$"],
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_replanning"]
       ],
       start_permanent: Mix.env() == :prod,
@@ -25,10 +24,6 @@ defmodule OrbitalReplanning.MixProject do
         handoff_row_checks: [Orbital.Replanning.HandoffManifest.RowChecks]
       ]
     ]
-  end
-
-  def cli do
-    [preferred_envs: ["test.fast": :test]]
   end
 
   defp deps do

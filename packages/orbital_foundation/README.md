@@ -25,5 +25,5 @@ None registered or consumed.
 
 ```sh
 tools/gate orbital_foundation
-cd packages/orbital_foundation && mix test.fast
+cd packages/orbital_foundation && mix test
 ```

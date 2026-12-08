@@ -8,7 +8,6 @@ defmodule OrbitalEvidence.MixProject do
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_evidence"]
       ],
       start_permanent: Mix.env() == :prod,
@@ -21,7 +20,7 @@ defmodule OrbitalEvidence.MixProject do
   end
 
   def cli do
-    [preferred_envs: ["orbital.test.shard": :test, "test.fast": :test]]
+    [preferred_envs: ["orbital.test.shard": :test]]
   end
 
   defp deps do

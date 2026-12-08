@@ -8,7 +8,6 @@ defmodule OrbitalLink.MixProject do
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_link"]
       ],
       start_permanent: Mix.env() == :prod,
@@ -21,10 +20,6 @@ defmodule OrbitalLink.MixProject do
       extra_applications: [:logger],
       env: [artifact_catalogs: [Orbital.Link.ArtifactCatalog]]
     ]
-  end
-
-  def cli do
-    [preferred_envs: ["test.fast": :test]]
   end
 
   defp deps do

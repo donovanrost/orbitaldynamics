@@ -1,6 +1,5 @@
 defmodule Mix.Tasks.Orbital.Mission.ResourceTest do
   use ExUnit.Case, async: false
-  @moduletag :integration
   import ExUnit.CaptureIO
   alias Orbital.MissionReference.ReferenceMission
   alias Orbital.MissionReference.Attitude.Reference

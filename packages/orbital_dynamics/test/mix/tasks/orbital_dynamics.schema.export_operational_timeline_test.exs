@@ -1,8 +1,6 @@
 defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperationalTimelineTest do
   use ExUnit.Case, async: false
 
-  @moduletag :integration
-
   import ExUnit.CaptureIO
 
   test "exports operational timeline contract" do

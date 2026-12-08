@@ -48,6 +48,6 @@ diff of regenerated fixtures before committing.
 
 - Tests are `async: true` unless they share global state.
 - No network access. Tests that need distribution or external tools (Orekit truth data, EXLA, a
-  running node) are tagged `:integration`; fast runs (`mix test.fast`) exclude that tag and the nightly CI run
-  includes it.
+  running node) are tagged `:integration`; `mix test` excludes that tag and the nightly CI run
+  includes it (`tools/test --all -- --include integration`).
 - Keep fixtures small and deterministic; use fixed seeds, epochs and run ids.

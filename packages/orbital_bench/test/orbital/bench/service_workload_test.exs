@@ -46,7 +46,6 @@ defmodule Orbital.Bench.ServiceWorkloadTest do
     assert_raise ArgumentError, fn -> ServiceWorkload.run!(%{}, %{}, 0) end
   end
 
-  @tag :integration
   @tag timeout: 180_000
   test "orbital workload exercises repeated services, recovery and resource rejections without tokens" do
     alias Orbital.MissionReference.{ReferenceMission, ConstellationBenchmark}

@@ -24,5 +24,5 @@ None registered or consumed.
 
 ```sh
 tools/gate orbital_mission_verification
-cd packages/orbital_mission_verification && mix test.fast
+cd packages/orbital_mission_verification && mix test
 ```

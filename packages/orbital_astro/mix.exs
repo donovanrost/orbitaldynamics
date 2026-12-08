@@ -8,7 +8,6 @@ defmodule OrbitalAstro.MixProject do
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
-        "test.fast": ["test --exclude exhaustive --exclude integration"],
         precommit: ["cmd ../../tools/gate orbital_astro"]
       ],
       start_permanent: Mix.env() == :prod,
@@ -25,10 +24,6 @@ defmodule OrbitalAstro.MixProject do
         model_validation_providers: [Orbital.Astro.Propagators.ValidationRecords]
       ]
     ]
-  end
-
-  def cli do
-    [preferred_envs: ["test.fast": :test]]
   end
 
   defp deps do

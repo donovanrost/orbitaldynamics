@@ -24,5 +24,5 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 
 ```sh
 tools/gate orbital_propagators_nx
-cd packages/orbital_propagators_nx && mix test.fast
+cd packages/orbital_propagators_nx && mix test
 ```

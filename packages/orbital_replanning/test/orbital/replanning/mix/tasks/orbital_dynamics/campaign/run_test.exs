@@ -1,8 +1,6 @@
 defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
   use ExUnit.Case, async: false
 
-  @moduletag :integration
-
   import ExUnit.CaptureIO
 
   test "runs a checked-in V2 repair request and writes a schema-valid artifact" do

@@ -63,7 +63,6 @@ documented in the task moduledoc (`mix help orbital.studies.run`).
 
 ```bash
 mix test
-mix test.fast          # also excludes :integration and :exhaustive
 mix orbital.layers     # layer rules from layers.exs
 ```
 

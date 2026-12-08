@@ -28,5 +28,5 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 
 ```sh
 tools/gate orbital_campaign
-cd packages/orbital_campaign && mix test.fast
+cd packages/orbital_campaign && mix test
 ```

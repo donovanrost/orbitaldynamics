@@ -26,5 +26,5 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 
 ```sh
 tools/gate orbital_review
-cd packages/orbital_review && mix test.fast
+cd packages/orbital_review && mix test
 ```
