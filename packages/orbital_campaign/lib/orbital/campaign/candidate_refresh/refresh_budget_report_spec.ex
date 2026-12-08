@@ -25,7 +25,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RefreshBudgetReportSpec do
 
   field :invalid_candidate_limit_policy, :boolean
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.CandidateRefresh.RefreshBudgetReportSpec.Checks.validate_semantics(

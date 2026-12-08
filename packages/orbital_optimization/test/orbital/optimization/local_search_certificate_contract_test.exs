@@ -1,20 +1,18 @@
 defmodule Orbital.Optimization.LocalSearchCertificateContractTest do
   @moduledoc """
-  `local_search_optimization_certificate.v1` spec against the recorded outcomes of the
-  hand-written contract it replaced. The base certificate is built by the producer.
+  `local_search_optimization_certificate.v1` spec. The base certificate is built by the
+  producer.
   """
 
   use ExUnit.Case, async: true
 
   import Orbital.Artifact.TestHelpers
 
-  alias Orbital.Artifact.Spec.Equivalence
+  alias Orbital.Artifact.Spec.Mutations
   alias Orbital.Optimization.LocalSearchCertificate
   alias Orbital.Optimization.LocalSearchCertificate.Spec
 
   @name "local_search_optimization_certificate.v1"
-  @fixtures Path.expand("../../fixtures/equivalence", __DIR__)
-  @allow [{:new_stricter, ~r/^(?!base:)/}]
   @ids [
     "certificate:seed",
     "certificate:x:decrease",
@@ -62,14 +60,9 @@ defmodule Orbital.Optimization.LocalSearchCertificateContractTest do
     refute valid_artifact?(Map.delete(certificate(), "evaluations"), contract: @name)
   end
 
-  test "validator agrees with the recorded hand-written validator" do
-    corpus = Equivalence.corpus(Spec, [certificate()])
-    new = Equivalence.outcomes(corpus, Equivalence.contract_issues(Spec, @name))
-    old = @fixtures |> Path.join("#{@name}.json") |> Equivalence.read_snapshot!()
-    report = Equivalence.compare(old, new, allow: @allow)
-
-    assert report.unexpected == [], inspect(Enum.take(report.unexpected, 5), limit: 8)
-    assert report.total > 100
-    assert new["base:0"]["accept"] and old["base:0"]["accept"]
+  test "every single-field breakage of a built certificate is rejected" do
+    result = Mutations.check(Spec, certificate())
+    assert result.survivors == [], inspect(Enum.take(result.survivors, 5), limit: 8)
+    assert result.total > 20
   end
 end

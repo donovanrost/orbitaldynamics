@@ -21,7 +21,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RefreshedWindowSpec do
   field :target_priority, :number
   field :assumptions, :map
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.CandidateRefresh.WindowChecks.validate_refreshed_window_semantics(

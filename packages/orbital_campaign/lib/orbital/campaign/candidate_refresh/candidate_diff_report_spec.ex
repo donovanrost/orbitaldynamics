@@ -268,7 +268,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateDiffReportSpec do
     field :trust_boundary, :string
   end
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.CandidateRefresh.DiffChecks.validate_report_semantics(

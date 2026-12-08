@@ -130,7 +130,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateDiffRowSpec do
   field :downlink_completion_source, :string
   field :downlink_completion_sources, list_of(:string)
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do: Orbital.Campaign.CandidateRefresh.DiffChecks.validate_row_semantics([], path, artifact)
 end

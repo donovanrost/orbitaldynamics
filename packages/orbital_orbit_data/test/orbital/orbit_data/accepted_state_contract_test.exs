@@ -3,16 +3,15 @@ defmodule Orbital.OrbitData.AcceptedStateContractTest do
   Contract tests of the accepted-planning-state specs, in their producer package.
 
   * Real artifacts validate through the aggregate catalogue (`assert_valid_artifact/1`).
-  * The spec validator agrees with the recorded outcomes of the hand-written validator it
-    replaced (`Orbital.Artifact.Spec.Equivalence`). Tightening is allowed
-    for mutations only; every real artifact must stay valid.
+  * Every single-field breakage of a real artifact is rejected
+    (`Orbital.Artifact.Spec.Mutations`).
   """
 
   use ExUnit.Case, async: true
 
   import Orbital.Artifact.TestHelpers
 
-  alias Orbital.Artifact.Spec.Equivalence
+  alias Orbital.Artifact.Spec.Mutations
   alias Orbital.Artifact.TestHelpers.InvalidArtifact
 
   alias Orbital.OrbitData.{
@@ -21,15 +20,13 @@ defmodule Orbital.OrbitData.AcceptedStateContractTest do
     SpacecraftStateEstimateSpec
   }
 
-  @fixtures Path.expand("../../fixtures/equivalence", __DIR__)
   @study_results Path.expand("../../fixtures/study_results", __DIR__)
-  @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   defp accepted_states,
     do:
-      Equivalence.find_artifacts(
+      Mutations.find_artifacts(
         @study_results,
-        &Equivalence.matches?(&1, AcceptedPlanningStateSpec)
+        &Mutations.matches?(&1, AcceptedPlanningStateSpec)
       )
 
   defp rows(field, contract),
@@ -76,23 +73,12 @@ defmodule Orbital.OrbitData.AcceptedStateContractTest do
         {"spacecraft_state_estimate.v1", SpacecraftStateEstimateSpec},
         {"maneuver_execution_delta.v1", ManeuverExecutionDeltaSpec}
       ] do
-    test "#{name}: validator agrees with the recorded hand-written validator" do
-      name = unquote(name)
+    test "#{name}: every single-field breakage of a real artifact is rejected" do
       spec = unquote(spec)
-      artifacts = artifacts(name)
-      assert artifacts != []
-
-      corpus = Equivalence.corpus(spec, artifacts)
-      new = Equivalence.outcomes(corpus, Equivalence.contract_issues(spec, name))
-      old = @fixtures |> Path.join("#{name}.json") |> Equivalence.read_snapshot!()
-      report = Equivalence.compare(old, new, allow: @allow)
-
-      assert report.unexpected == [], inspect(Enum.take(report.unexpected, 5), limit: 8)
-
-      for {label, outcome} <- new, String.starts_with?(label, "base:") do
-        assert outcome["accept"],
-               "real artifact #{label} must stay valid: #{inspect(outcome["issues"])}"
-      end
+      result = Mutations.check(spec, artifacts(unquote(name)))
+      assert result.survivors == [], inspect(Enum.take(result.survivors, 5), limit: 8)
+      assert result.base != :none
+      assert result.total > 0
     end
   end
 end

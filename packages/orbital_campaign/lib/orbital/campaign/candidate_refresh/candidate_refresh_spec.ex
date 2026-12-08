@@ -312,7 +312,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec do
   field :source_report_quality_gate_resource_availability_reason_ids, list_of(:string)
   field :source_report_quality_gate_station_availability_reason_ids, list_of(:string)
   field :source_report_quality_gate_unavailable_resource_reason_ids, list_of(:string)
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   # Required-field and type checks are derived, so it is given no required fields.
   def semantic_checks(artifact, _path),
     do:

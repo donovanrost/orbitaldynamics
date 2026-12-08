@@ -7,7 +7,7 @@ defmodule Orbital.Artifact.Spec.Validator do
   validators in `PrimitiveValidation`. Paths are `$.field`, `$.field[2]`, `$.field.key`.
 
   Issues come out in declaration order; hand-written validators prepended and so
-  produced the reverse. Compare issue lists as sets (see `Spec.Equivalence`).
+  produced the reverse. Compare issue lists as sets.
 
   Rules:
     * a field declared `required: :standalone` is required only when the spec is validated

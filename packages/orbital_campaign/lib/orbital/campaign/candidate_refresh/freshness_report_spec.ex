@@ -30,7 +30,7 @@ defmodule Orbital.Campaign.CandidateRefresh.FreshnessReportSpec do
   field :allowed_state_quality_levels, list_of(:string)
   field :unknown_reasons, list_of(:string)
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.CandidateRefresh.FreshnessReportSpec.Checks.validate_semantics(

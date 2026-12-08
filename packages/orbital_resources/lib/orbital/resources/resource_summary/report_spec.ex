@@ -33,7 +33,7 @@ defmodule Orbital.Resources.ResourceSummary.ReportSpec do
   field(:assumptions, :map, schema: %{"additionalProperties" => true})
   field(:provenance, :map, schema: %{"additionalProperties" => true})
 
-  # Bridge (SPEC_GUIDE "Bridging"): the cross-field checks still live in the hand-written
+  # Bridge: the cross-field checks still live in the hand-written
   # validator. Primitive field checks are derived above and run first, so this only runs on
   # artifacts that pass them.
   def semantic_checks(artifact, path),

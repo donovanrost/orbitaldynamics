@@ -27,7 +27,7 @@ defmodule Orbital.Replanning.PlanDeltaSpec do
   field :replacement_activity_context,
         nested(Orbital.Replanning.PlanDeltaSpec.SourceActivityContext)
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do: Orbital.Replanning.PlanDeltaSpec.Checks.validate([], path, artifact)
 end

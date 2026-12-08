@@ -12,7 +12,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RemainingHorizonSpec do
   field :ends_at_s, :number, required: true
   field :output_step_s, :number, required: true
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.CandidateRefresh.WindowChecks.validate_remaining_horizon_semantics(

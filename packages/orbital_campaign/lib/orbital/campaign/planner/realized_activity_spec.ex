@@ -294,7 +294,7 @@ defmodule Orbital.Campaign.Planner.RealizedActivitySpec do
   field :provenance, :map
   field :metadata, :map
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do: Orbital.Campaign.Planner.RealizedActivitySpec.Checks.validate([], path, artifact)
 end

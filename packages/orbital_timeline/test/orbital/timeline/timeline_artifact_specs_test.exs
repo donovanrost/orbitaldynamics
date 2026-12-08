@@ -1,24 +1,23 @@
 defmodule Orbital.Timeline.TimelineArtifactSpecsTest do
   @moduledoc """
-  Contract tests of the timeline specs, in their producer package.
+  Contract tests of the timeline specs,
+  in their producer package.
 
   * Real artifacts validate through the aggregate catalogue (`assert_valid_artifact/2`).
-  * The spec validator agrees with the recorded outcomes of the hand-written validator it
-    replaced (`Orbital.Artifact.Spec.Equivalence`). Tightening is allowed
-    for mutations only; every real artifact must stay valid.
+  * Every single-field breakage of a real artifact is rejected
+    (`Orbital.Artifact.Spec.Mutations`).
 
-  Base artifacts: `test/fixtures/base_artifacts/<contract>.json` (the evenly spaced sample of
-  the study results the corpus was recorded with), snapshots: `test/fixtures/equivalence`.
+  Real artifacts: `test/fixtures/base_artifacts/<contract>.json` (an evenly spaced sample of
+  the study results).
   """
 
   use ExUnit.Case, async: true
 
   import Orbital.Artifact.TestHelpers
 
-  alias Orbital.Artifact.Spec.Equivalence
+  alias Orbital.Artifact.Spec.Mutations
 
   @fixtures Path.expand("../../fixtures", __DIR__)
-  @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   @specs %{
     "operational_timeline_report.v2" => Orbital.Timeline.OperationalTimelineReportSpec,
@@ -51,7 +50,7 @@ defmodule Orbital.Timeline.TimelineArtifactSpecsTest do
       name = unquote(name)
       spec = unquote(spec)
       artifacts = base_artifacts(name)
-      assert artifacts != []
+      assert Enum.any?(artifacts, &(spec.issues(&1, "$") == []))
 
       # Some study fixtures are deliberately malformed; the resolver must agree either way.
       for artifact <- artifacts do
@@ -59,24 +58,12 @@ defmodule Orbital.Timeline.TimelineArtifactSpecsTest do
       end
     end
 
-    test "#{name}: validator agrees with the recorded hand-written validator" do
-      name = unquote(name)
+    test "#{name}: every single-field breakage of a real artifact is rejected" do
       spec = unquote(spec)
-      artifacts = base_artifacts(name)
-
-      corpus = Equivalence.corpus(spec, artifacts)
-      new = Equivalence.outcomes(corpus, Equivalence.contract_issues(spec, name))
-      old = @fixtures |> Path.join("equivalence/#{name}.json") |> Equivalence.read_snapshot!()
-      report = Equivalence.compare(old, new, allow: @allow)
-
-      assert report.unexpected == [], inspect(Enum.take(report.unexpected, 5), limit: 8)
-      assert report.total > length(artifacts)
-
-      for {label, outcome} <- new, String.starts_with?(label, "base:") do
-        assert outcome["accept"] ==
-                 old[label]["accept"],
-               "real artifact #{label} changed verdict: #{inspect(outcome["issues"])}"
-      end
+      result = Mutations.check(spec, base_artifacts(unquote(name)))
+      assert result.survivors == [], inspect(Enum.take(result.survivors, 5), limit: 8)
+      assert result.base != :none
+      assert result.total > 0
     end
   end
 end

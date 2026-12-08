@@ -58,7 +58,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRejectionReportSpec do
   field :required_operator_action_counts, map_of(integer(min: 0)),
     keys: {Orbital.Timeline, :capabilities, [], :candidate_rejection_actions}
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, path),
     do:
       Orbital.Campaign.CandidateRefresh.CandidateRejectionReportSpec.Checks.validate_report(

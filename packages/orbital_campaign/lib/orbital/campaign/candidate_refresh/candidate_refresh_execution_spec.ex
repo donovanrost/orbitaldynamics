@@ -76,7 +76,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec do
       "not_flight_certified"
     ]
 
-  # Bridge (SPEC_GUIDE "Bridging"): the hand validator still owns the cross-field checks.
+  # Bridge: the hand validator still owns the cross-field checks.
   def semantic_checks(artifact, _path),
     do:
       Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks.validate_standalone(
