@@ -35,6 +35,24 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
         do: assert(Enum.sort(Map.keys(p["activity_modes"])) == Enum.sort(ids))
   end
 
+  test "2,000 distinct sites are admitted only for disk-backed anchor preparation" do
+    {mission, _study} = ConstellationScaling.distinct_inputs!(6, 2000)
+    assert length(Enum.uniq_by(mission["requests"], & &1["target"]["id"])) == 2000
+
+    assert_raise ArgumentError, ~r/requests must contain 0..100 entries/, fn ->
+      ReferenceMission.prepare!(mission)
+    end
+
+    Orbital.MissionReference.TrajectoryBlocks.with_store(fn directory ->
+      assert length(ReferenceMission.prepare_anchors!(mission, directory).requests) == 2000
+      excessive = Map.update!(mission, "requests", &[hd(&1) | &1])
+
+      assert_raise ArgumentError, ~r/requests must contain 0..2000 entries/, fn ->
+        ReferenceMission.prepare_anchors!(excessive, directory)
+      end
+    end)
+  end
+
   test "one-million subsystem budgets and fixture sizes remain bounded" do
     for {n, d} <- [{5, 9}, {101, 9}, {6, 0}, {100, 101}, {6.0, 9}],
         do: assert_raise(ArgumentError, fn -> ConstellationScaling.inputs!(n, d) end)

@@ -11,7 +11,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
   end
 
   def distinct_inputs!(size, sites \\ 25)
-      when is_integer(size) and size in 6..2000 and is_integer(sites) and sites in 1..100,
+      when is_integer(size) and size in 6..2000 and is_integer(sites) and sites in 1..2000,
       do: build_inputs(size, sites, true)
 
   defp build_inputs(size, demand, distinct?) do
