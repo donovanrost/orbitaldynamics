@@ -35,6 +35,14 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
         do: assert(Enum.sort(Map.keys(p["activity_modes"])) == Enum.sort(ids))
   end
 
+  test "full target fixture reuses each template's complete request mode bindings" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6000, 2000)
+    assert length(mission["assets"]) == 6000
+    templates = study["path_constraints"]["assets"]
+    assert map_size(templates["demo-6"]["activity_modes"]) == 2000
+    assert :erts_debug.same(templates["demo-6"], templates["demo-6000"])
+  end
+
   test "2,000 distinct sites are admitted only for disk-backed anchor preparation" do
     {mission, _study} = ConstellationScaling.distinct_inputs!(6, 2000)
     assert length(Enum.uniq_by(mission["requests"], & &1["target"]["id"])) == 2000

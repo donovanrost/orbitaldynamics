@@ -11,7 +11,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
   end
 
   def distinct_inputs!(size, sites \\ 25)
-      when is_integer(size) and size in 6..2000 and is_integer(sites) and sites in 1..2000,
+      when is_integer(size) and size in 6..6000 and is_integer(sites) and sites in 1..2000,
       do: build_inputs(size, sites, true)
 
   defp build_inputs(size, demand, distinct?) do
@@ -84,29 +84,27 @@ defmodule Orbital.MissionReference.ConstellationScaling do
         fn path, s ->
           original = get_in(s, path)
 
+          templates =
+            if path == ["path_constraints", "assets"] do
+              Map.new(original, fn {id, template} ->
+                modes =
+                  requests
+                  |> Enum.with_index()
+                  |> Map.new(fn {q, j} ->
+                    original_request = Enum.at(m["requests"], rem(j, 9))
+                    {q["id"], template["activity_modes"][original_request["id"]]}
+                  end)
+
+                {id, Map.put(template, "activity_modes", modes)}
+              end)
+            else
+              original
+            end
+
           entries =
             assets
             |> Enum.with_index()
-            |> Map.new(fn {asset, i} ->
-              template = original["demo-#{rem(i, 6) + 1}"]
-
-              template =
-                if path == ["path_constraints", "assets"] do
-                  modes =
-                    requests
-                    |> Enum.with_index()
-                    |> Map.new(fn {q, j} ->
-                      original_request = Enum.at(m["requests"], rem(j, 9))
-                      {q["id"], template["activity_modes"][original_request["id"]]}
-                    end)
-
-                  Map.put(template, "activity_modes", modes)
-                else
-                  template
-                end
-
-              {asset["id"], template}
-            end)
+            |> Map.new(fn {asset, i} -> {asset["id"], templates["demo-#{rem(i, 6) + 1}"]} end)
 
           put_in(s, path, entries)
         end
