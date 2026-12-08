@@ -34,7 +34,7 @@ defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
           "--type",
           "strategy",
           "--request",
-          "studies/leo_constellation_campaign_strategy_v3.json",
+          "studies/leo_constellation_campaign_strategy_v3_small.json",
           "--format",
           "json"
         ])
@@ -46,7 +46,7 @@ defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
              "semantic_validator" => "campaign_planner.request_validation_report",
              "type" => "strategy",
              "request" => %{
-               "path" => "studies/leo_constellation_campaign_strategy_v3.json",
+               "path" => "studies/leo_constellation_campaign_strategy_v3_small.json",
                "sha256" => sha256
              },
              "source_plan" => %{

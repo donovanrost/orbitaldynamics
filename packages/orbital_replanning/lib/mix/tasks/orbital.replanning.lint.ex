@@ -5,7 +5,7 @@ defmodule Mix.Tasks.Orbital.Replanning.Lint do
   Usage:
 
       mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json
-      mix orbital.replanning.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --format json
+      mix orbital.replanning.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3_small.json --format json
       mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
       mix orbital.replanning.lint --type strategy --request /tmp/request.json --base-path /tmp
   """

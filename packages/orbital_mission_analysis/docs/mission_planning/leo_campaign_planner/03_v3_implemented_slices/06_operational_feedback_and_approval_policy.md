@@ -92,8 +92,8 @@ when present, including provenance source counts and effective input routing.
 
 Example V3 inputs and outputs are checked into:
 
-- `priv/studies/leo_constellation_campaign_strategy_v3.json`
-- `study_results/leo_constellation_campaign_strategy_v3.json`
+- `studies/leo_constellation_campaign_strategy_v3.json` (full request; derives 27 branches)
+- `studies/leo_constellation_campaign_strategy_v3_small.json` and `study_results/leo_constellation_campaign_strategy_v3_small.json` (reduced request and its checked-in artifact)
 
 Remaining V3 limits are intentional:
 

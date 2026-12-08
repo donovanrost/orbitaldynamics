@@ -5,7 +5,7 @@ defmodule Mix.Tasks.Orbital.Replanning.Run do
   Usage:
 
       mix orbital.replanning.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/leo_constellation_campaign_repair_v2.json
-      mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/leo_constellation_campaign_strategy_v3.json
+      mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3_small.json --output study_results/leo_constellation_campaign_strategy_v3_small.json
       mix orbital.replanning.run --type strategy --request /tmp/request.json --output /tmp/strategy.json --base-path /tmp
       mix orbital.replanning.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output /tmp/repair.json --format json
   """

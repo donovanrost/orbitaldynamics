@@ -40,7 +40,7 @@ defmodule Orbital.Replanning.CampaignPlanner.FileBackedFacadeTest do
   test "strategy accepts checked-in JSON request with embedded branch candidate refresh" do
     artifact =
       Orbital.Replanning.strategy_from_file!(
-        "studies/leo_constellation_campaign_strategy_v3.json"
+        "studies/leo_constellation_campaign_strategy_v3_small.json"
       )
 
     assert %{

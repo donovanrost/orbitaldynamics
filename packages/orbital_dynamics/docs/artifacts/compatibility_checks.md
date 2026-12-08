@@ -62,7 +62,7 @@ as a compatibility example:
 
 ```bash
 mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json
-mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign_strategy_v3.json --contract campaign_strategy.v4
+mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign_strategy_v3_small.json --contract campaign_strategy.v4
 mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json --format json
 mix orbital_dynamics.schema.lint --all --input-dir study_results
 mix orbital.study.lint --manifest studies/leo_constellation_campaign.json
@@ -2117,11 +2117,11 @@ For repeatable file-to-file generation, use the campaign run task:
 
 ```bash
 mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json
-mix orbital.replanning.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --format json
+mix orbital.replanning.lint --type strategy --request studies/leo_constellation_campaign_strategy_v3_small.json --format json
 mix orbital.replanning.lint --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/campaign_request_lint_v1.json
 mix orbital.replanning.run --type repair --request studies/leo_constellation_campaign_repair_v2.json --output study_results/leo_constellation_campaign_repair_v2.json
-mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output study_results/leo_constellation_campaign_strategy_v3.json
-mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output /tmp/strategy.json --format json
+mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3_small.json --output study_results/leo_constellation_campaign_strategy_v3_small.json
+mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output /tmp/strategy_full.json --format json
 ```
 
 `campaign_request_lint.v1` executable validation treats `error_count` as a
