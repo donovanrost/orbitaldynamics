@@ -18,6 +18,7 @@ size = String.to_integer(size_arg)
       shared_sun: :boolean,
       sparse_grid_budget: :integer,
       path_budget: :integer,
+      pair_budget: :integer,
       path_cache_entries: :integer,
       profile_path: :boolean,
       profile_memory: :boolean,
@@ -65,6 +66,11 @@ study =
         else: acc
     end
   )
+
+study =
+  if opts[:pair_budget],
+    do: put_in(study, ["opportunity_search", "max_evaluations"], opts[:pair_budget]),
+    else: study
 
 controls =
   if screen,
@@ -421,6 +427,7 @@ IO.puts(
     Map.merge(result, %{
       "assets" => size,
       "sparse_grid_budget" => opts[:sparse_grid_budget] || :null,
+      "pair_budget" => study["opportunity_search"]["max_evaluations"],
       "path_budget" => study["path_constraints"]["max_evaluations"],
       "path_cache_entries" => study["path_constraints"]["max_cached_results"] || :null,
       "batch_scan" => batch_scan,

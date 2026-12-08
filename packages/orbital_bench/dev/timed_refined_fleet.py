@@ -27,7 +27,7 @@ def main():
         str(options.assets), "--sites", str(options.sites), "--duration-s", str(options.duration_s),
         "--discovery-workers", str(options.workers), "--sparse", "--shared-sun",
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
-        "--path-cache-entries", "65536", "--sparse-grid-budget", "100000000",
+        "--pair-budget", "100000", "--path-cache-entries", "65536", "--sparse-grid-budget", "100000000",
     ]
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="timed-refined-fleet-") as scratch:
