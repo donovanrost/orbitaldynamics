@@ -3,6 +3,8 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffContactCommandIdentity do
   Contact and command identity mismatch fields, payloads and pressure events for timeline-diff rows.
   """
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.Artifact.Encoding
 
   alias Orbital.CampaignEvidence.ScalarValues
@@ -213,29 +215,15 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffContactCommandIdentity do
       "ends_at_s" => TimelineDiffFields.window_end_s(row),
       "contact_success_factor" => 0.0,
       "contact_result" => TimelineDiffContactFeedbackEvents.result(row),
-      "realized_status" => TimelineDiffFields.realized_status(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => contact_identity_reasons(row),
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => TimelineDiffFields.ground_station_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => TimelineDiffFields.realized_status(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: contact_identity_reasons(row),
+        key: TimelineDiffFields.ground_station_id(row)
+      )
+    )
     |> Encoding.compact_map()
   end
 
@@ -288,29 +276,15 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffContactCommandIdentity do
       "ends_at_s" => TimelineDiffFields.window_end_s(row),
       "command_success_factor" => 0.0,
       "command_result" => TimelineDiffCommandFeedbackEvents.command_result(row),
-      "realized_status" => TimelineDiffFields.realized_status(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => command_identity_reasons(row),
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => row["source_activity_id"] || row["replacement_activity_id"],
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "realized_status" => TimelineDiffFields.realized_status(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: command_identity_reasons(row),
+        key: row["source_activity_id"] || row["replacement_activity_id"]
+      )
+    )
     |> Encoding.compact_map()
   end
 end

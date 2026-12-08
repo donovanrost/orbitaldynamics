@@ -11,7 +11,7 @@ harvest_files =
      Path.wildcard("../orbital_campaign_evidence/lib/**/*.ex"))
   |> Enum.filter(
     &(&1 =~
-        ~r/feedback|success_values|timeline_diff|execution_uncertainty|activity_timing|operator_review|realized|contact_throughput|command_window|pressure_support/)
+        ~r/feedback|maneuver_review|success_values|timeline_diff|execution_uncertainty|activity_timing|operator_review|realized|contact_throughput|command_window|pressure_support/)
   )
 
 all_src = Enum.map_join(harvest_files, "\n", &File.read!/1)
@@ -117,7 +117,7 @@ acts = fn ->
     ])
   end
 end
-policy = fn -> Enum.random([%{}, %{"maneuver_execution_timing_3sigma_threshold_s" => 1.0, "maneuver_execution_delta_v_3sigma_threshold_km_s" => 0.1, "fuel_margin_threshold" => 0.5, "power_margin_threshold" => 0.3, "thermal_margin_c_threshold" => 5.0, "storage_margin_threshold" => 0.2, "downlink_margin_threshold" => 0.1}]) end
+policy = fn -> Enum.random([%{}, for(k <- Enum.take_random(keys, 25), into: %{}, do: {k, Enum.random(nums)}), %{"maneuver_execution_timing_3sigma_threshold_s" => 1.0, "maneuver_execution_delta_v_3sigma_threshold_km_s" => 0.1, "fuel_margin_threshold" => 0.5, "power_margin_threshold" => 0.3, "thermal_margin_c_threshold" => 5.0, "storage_margin_threshold" => 0.2, "downlink_margin_threshold" => 0.1}]) end
 unc = fn -> Enum.random([%{"execution_uncertainty_status" => "missing"}, %{"timing_3sigma_s" => 5.0, "delta_v_3sigma_magnitude_km_s" => 0.5, "execution_uncertainty_source" => "m"}, %{}, nil]) end
 sc = fn ->
   for k <- Enum.take_random(["sc1", "sc2", "default", "s1"], :rand.uniform(3)), into: %{} do
@@ -141,7 +141,24 @@ specs = [
   {"TimelineDiffDownlinkFeedbackEvents", [pressure_row?: [:row], event: [:row, :path]]},
   {"TimelineDiffManeuverFeedbackEvents", [pressure_row?: [:row], events: [:row, :path], event: [:row, :path], uncertainty_event: [:row, :path]]},
   {"TimelineDiffRemovedFeedbackEvents", [pressure_row?: [:row], events: [:row, :path]]},
-  {"TimelineDiffResourceEvents", [timeline_diff_changed_resource_identity_events: [:row, :path]]},
+  {"TimelineDiffResourceEvents",
+   [timeline_diff_changed_resource_margin_pressure_row?: [:row, :policy], timeline_diff_changed_resource_margin_events: [:row, :path, :policy],
+    timeline_diff_changed_resource_availability_pressure_row?: [:row], timeline_diff_changed_resource_availability_events: [:row, :path],
+    timeline_diff_changed_resource_identity_pressure_row?: [:row], timeline_diff_changed_resource_identity_events: [:row, :path],
+    timeline_diff_changed_station_throughput_pressure_row?: [:row, :policy], timeline_diff_changed_station_throughput_events: [:row, :path, :policy]]},
+  {"TimelineDiffContactCommandIdentity",
+   [timeline_diff_changed_contact_identity_pressure_row?: [:row], timeline_diff_changed_contact_identity_events: [:row, :path],
+    timeline_diff_changed_command_identity_pressure_row?: [:row], timeline_diff_changed_command_identity_events: [:row, :path]]},
+  {"TimelineDiffCollectionLatency", [timeline_diff_changed_collection_latency_pressure_row?: [:row], timeline_diff_changed_collection_latency_events: [:row, :path]]},
+  {"TimelineDiffContact.FeedbackEvents", [pressure_row?: [:row], event: [:row, :path]]},
+  {"TimelineDiffContact.LinkQuality", [timeline_diff_changed_link_quality_pressure_row?: [:row], timeline_diff_changed_link_quality_events: [:row, :path]]},
+  {"TimelineDiffObservation.Events",
+   [timeline_diff_changed_observation_lighting_event: [:row, :path], timeline_diff_changed_observation_pointing_event: [:row, :path],
+    timeline_diff_changed_observation_target_priority_event: [:row, :path], build: [:row, :path], timeline_diff_changed_observation_event: [:row, :path]]},
+  {"TimelineDiffObservation.Identity",
+   [timeline_diff_changed_observation_target_identity_event: [:row, :path], timeline_diff_changed_observation_product_identity_event: [:row, :path]]},
+  {"ManeuverReviewOperationalFeedback", [pressure_events: [:row, :path], pressure_event: [:row, :path], pressure_branch: [:row, :path, :idx]]},
+  {"CommandWindowOperationalFeedback", [pressure_event: [:row, :path], pressure_branch: [:row, :path, :idx]]},
   {"StationFeedbackEvents", [station_throughput: [:factors, :ids, :thr, :hz, :tb], contact_success: [:factors, :ids, :thr, :hz, :tb]]},
   {"ActivitySuccessFeedbackEvents", [maneuver: [:factors, :acts, :thr, :hz, :tb], command: [:factors, :acts, :thr, :hz, :tb]]},
   {"DownlinkDemandFeedbackEvents", [events: [:tgs, :dsrc, :ids, :thr5, :hz, :tb]]},

@@ -1,6 +1,8 @@
 defmodule Orbital.ReplanningEvidence.TimelineDiffContact.FeedbackEvents do
   @moduledoc false
 
+  alias Orbital.ReplanningEvidence.PressureSupport
+
   alias Orbital.ReplanningEvidence.FeedbackNumericValues
   alias Orbital.CampaignEvidence.ProviderResultValues
   alias Orbital.ReplanningEvidence.RealizedActivitySuccessValues
@@ -55,32 +57,18 @@ defmodule Orbital.ReplanningEvidence.TimelineDiffContact.FeedbackEvents do
       "frame_loss_rate" => TimelineDiffLinkQuality.frame_loss_rate(row),
       "carrier_lock" => TimelineDiffLinkQuality.carrier_lock(row),
       "symbol_lock" => TimelineDiffLinkQuality.symbol_lock(row),
-      "link_quality_status" => TimelineDiffLinkQuality.link_quality_status(row),
-      "source_activity_id" => row["source_activity_id"],
-      "replacement_activity_id" => row["replacement_activity_id"],
-      "source_activity_ids" => TimelineDiffFields.changed_source_activity_ids(row),
-      "timeline_id" => row["timeline_id"],
-      "diff_status" => row["diff_status"],
-      "changed_fields" => row["changed_fields"],
-      "required_operator_action" => row["required_operator_action"],
-      "status_transition" => TimelineDiffFields.status_transition(row),
-      "transition_type" => TimelineDiffFields.transition_field(row, "transition_type"),
-      "transition_category" => TimelineDiffFields.transition_field(row, "transition_category"),
-      "transition_reason" => TimelineDiffFields.transition_reason(row),
-      "requires_operator_review" =>
-        TimelineDiffFields.transition_field(
-          row,
-          "requires_operator_review"
-        ),
-      "derivation_reasons" => [
-        "timeline_diff_changed_activity",
-        "timeline_diff_changed_contact"
-      ],
-      "feedback_source" => source_path,
-      "feedback_scope" => "timeline_diff",
-      "feedback_key" => TimelineDiffFields.ground_station_id(row),
-      "trust_boundary" => TimelineDiffFields.trust_boundary(row)
+      "link_quality_status" => TimelineDiffLinkQuality.link_quality_status(row)
     }
+    |> Map.merge(TimelineDiffFields.changed_event_context(row))
+    |> Map.merge(
+      PressureSupport.review_feedback_tail(row, source_path, "timeline_diff",
+        reasons: [
+          "timeline_diff_changed_activity",
+          "timeline_diff_changed_contact"
+        ],
+        key: TimelineDiffFields.ground_station_id(row)
+      )
+    )
   end
 
   def success_factor(row) do

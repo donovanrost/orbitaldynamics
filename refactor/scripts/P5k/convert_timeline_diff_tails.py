@@ -32,10 +32,10 @@ REMOVED = [
 
 TAIL = re.compile(
     r'(?P<fields>.*?)'
-    r'\s*"derivation_reasons" => (?P<reasons>\[[^\]]*\]),\n'
+    r'\s*"derivation_reasons" => (?P<reasons>\[[^\]]*\]|[\w.]+\([^\n]*\)),\n'
     r'\s*"feedback_source" => source_path,\n'
     r'\s*"feedback_scope" => "timeline_diff",\n'
-    r'(?:\s*"feedback_key" => (?P<key>[^\n]*?),\n)?'
+    r'(?:\s*"feedback_key" =>\s*(?P<key>(?:(?!"trust_boundary").)*?),\n)?'
     r'\s*"trust_boundary" => TimelineDiffFields\.trust_boundary\(row\)\n',
     re.S)
 
@@ -76,3 +76,24 @@ for path in sys.argv[1:]:
     s2 = MAP.sub(convert_map, s)
     open(path, "w").write(s2)
     print(path, "changed" if s != s2 else "UNCHANGED")
+
+# Second pass: maps whose tail was not convertible but that still carry the whole changed-activity
+# context block (twelve consecutive keys) get TimelineDiffFields.changed_event_context/1.
+BLOCK = re.compile(r'\n?' + ''.join(kv(k, v) for k, v in CHANGED))
+MAP2 = re.compile(r'(?P<open>%\{\n)(?P<body>(?:(?!%\{).)*?)(?P<close>\n(?P<ind> *)\})', re.S)
+
+def convert_block(m):
+    body = m.group('body') + "\n"
+    new, n = BLOCK.subn("\n", body, count=1)
+    if not n:
+        return m.group(0)
+    new = new.rstrip().rstrip(',')
+    ind = m.group('ind')
+    return m.group('open') + new + "\n" + ind + "}\n" + ind + "|> Map.merge(TimelineDiffFields.changed_event_context(row))"
+
+for path in sys.argv[1:]:
+    s = open(path).read()
+    s2 = MAP2.sub(convert_block, s)
+    if s2 != s:
+        open(path, "w").write(s2)
+        print(path, "context block converted")

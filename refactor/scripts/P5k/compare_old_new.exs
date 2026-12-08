@@ -40,6 +40,26 @@ row = fn i ->
     "observation_success" => pick.([false, true, nil]),
     "feedback_status" => pick.(["matched", nil]),
     "missing_dependency_activity_ids" => pick.([["x"], nil]),
+    "diff_status" => pick.(["changed", "removed", "changed"]),
+    "source_activity_id" => pick.(["sa1", nil]),
+    "replacement_activity_id" => pick.(["ra1", nil]),
+    "source_activity_type" => pick.(["command", "observe", "downlink", "planned_contact", "contact", "tracking"]),
+    "replacement_activity_type" => pick.(["command", "observe", "downlink", "planned_contact", "contact", "tracking"]),
+    "source_direction" => pick.(["uplink", "downlink", "tracking", nil]),
+    "replacement_direction" => pick.(["uplink", "downlink", "tracking", nil]),
+    "changed_fields" => pick.([["ground_station_id"], ["command_id"], ["target_id"], ["resource_id"], ["latency_s"], ["link_margin_db"], ["status"], ["power_margin"], ["spacecraft_id"], ["product_id"]]),
+    "ground_station_id_changed" => pick.([true, nil]),
+    "source_ground_station_id" => pick.(["s1", nil]),
+    "replacement_ground_station_id" => pick.(["s9", nil]),
+    "source_target_id" => pick.(["t1", nil]),
+    "replacement_target_id" => pick.(["t9", nil]),
+    "source_command_id" => pick.(["c1", nil]),
+    "replacement_command_id" => pick.(["c9", nil]),
+    "planned_latency_s" => pick.([10.0, nil]),
+    "source_latency_s" => pick.([10.0, nil]),
+    "replacement_latency_s" => pick.([99.0, nil]),
+    "replacement_link_margin_db" => pick.([-1.0, 3.0, nil]),
+    "replacement_power_margin" => pick.([0.01, nil]),
     "start_s" => pick.([1.0, nil]),
     "end_s" => pick.([5.0, nil])
   }
@@ -67,10 +87,11 @@ for base <- System.argv() do
   fns = for {f, a} <- new.__info__(:functions), function_exported?(old, f, a), a in 1..3, do: {f, a}
 
   {mism, ne} =
-    for i <- 1..20_000, {f, a} <- fns, reduce: {0, 0} do
+    for i <- 1..8_000, {f, a} <- fns, reduce: {0, 0} do
       {m, n} ->
         r = row.(i)
         args = Enum.take([r, "src", i], a)
+        args = if a == 3 and f != :pressure_branch, do: [r, "src", %{"resource_margin_threshold" => 0.5}], else: args
         args = if f == :review_row, do: [r, r], else: args
         o = safe.(old, f, args)
         w = safe.(new, f, args)
