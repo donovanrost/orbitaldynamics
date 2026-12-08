@@ -4,12 +4,20 @@ defmodule OrbitalDynamics.Validation do
 
   The registry is evidence-oriented, not certification. It records the trust
   level, covered regime, tolerances, and known limits that current tests and
-  benchmark fixtures support.
+  benchmark fixtures support. This module is the stable facade: the registry and
+  the model-acceptance, safety-case and schema-migration builders live in
+  `orbital_assurance`, the backend policies in `orbital_astro`.
   """
 
   alias Orbital.Assurance.ModelValidation
 
-  @vocabulary ModelValidation.vocabulary()
+  alias Orbital.Assurance.Validation.{
+    ModelAcceptanceReport,
+    SafetyCaseSummary,
+    SchemaMigrationReport
+  }
+
+  alias Orbital.Astro.Propagators.{BackendAcceptancePolicy, DependencyPolicy}
 
   defdelegate capabilities, to: ModelValidation
   defdelegate registry, to: ModelValidation
@@ -26,9 +34,7 @@ defmodule OrbitalDynamics.Validation do
   within the declared tolerance policy and have benchmark evidence for the
   workload shape being claimed.
   """
-  def backend_acceptance_policy do
-    Orbital.Astro.Propagators.BackendAcceptancePolicy.build()
-  end
+  def backend_acceptance_policy, do: BackendAcceptancePolicy.build()
 
   @doc """
   Returns backend acceptance evidence for one propagator implementation.
@@ -36,8 +42,9 @@ defmodule OrbitalDynamics.Validation do
   The returned map explains the backend tier and the evidence gates required
   before callers make correctness or performance claims for that implementation.
   """
-  def backend_acceptance_evidence(implementation),
-    do: Orbital.Astro.Propagators.BackendAcceptancePolicy.evidence(implementation)
+  defdelegate backend_acceptance_evidence(implementation),
+    to: BackendAcceptancePolicy,
+    as: :evidence
 
   @doc """
   Returns the package/dependency policy for numerical backend modules.
@@ -46,21 +53,7 @@ defmodule OrbitalDynamics.Validation do
   EXLA stays optional because EXLA-backed modules are experimental accelerator
   surfaces and not the reference planning backend.
   """
-  def dependency_policy do
-    registry = Orbital.Astro.Propagators.Registry
-
-    Orbital.Assurance.Validation.DependencyPolicy.build(%{
-      "nx" => registry.implementations_for_package("nx"),
-      "exla" => registry.implementations_for_package("exla")
-    })
-  end
-
-  defp implementation_name(implementation) do
-    case Orbital.Astro.Propagators.ImplementationKey.normalize(implementation) do
-      {:ok, name} -> name
-      :error -> to_string(implementation)
-    end
-  end
+  def dependency_policy, do: DependencyPolicy.build()
 
   @doc """
   Builds a deterministic model-acceptance report for a declared intended use.
@@ -68,20 +61,7 @@ defmodule OrbitalDynamics.Validation do
   The report classifies registry-backed model records as accepted, requiring
   review, or blocked. It is an artifact evidence summary, not certification.
   """
-  def model_acceptance_report(models, opts \\ [])
-
-  def model_acceptance_report(models, opts) when is_list(models) do
-    Orbital.Assurance.Validation.ModelAcceptanceReport.build(models, opts, %{
-      schema_contract: @vocabulary.model_acceptance_schema_contract,
-      intended_uses: @vocabulary.model_acceptance_intended_uses,
-      known_limits: capabilities().known_limits,
-      record: &record/1,
-      implementation_name: &implementation_name/1,
-      tolerance_policy: &tolerance_policy/0
-    })
-  end
-
-  def model_acceptance_report(model, opts), do: model_acceptance_report([model], opts)
+  defdelegate model_acceptance_report(models, opts \\ []), to: ModelAcceptanceReport, as: :build
 
   @doc """
   Builds an artifact-only safety-case summary from validation evidence.
@@ -91,12 +71,7 @@ defmodule OrbitalDynamics.Validation do
   schema-validation, and fixture reports without granting import or operator
   authority.
   """
-  def safety_case_summary(evidence, opts \\ []) do
-    Orbital.Assurance.Validation.SafetyCaseSummary.build(evidence, opts, %{
-      schema_contract: @vocabulary.safety_case_schema_contract,
-      known_limits: capabilities().known_limits
-    })
-  end
+  defdelegate safety_case_summary(evidence, opts \\ []), to: SafetyCaseSummary, as: :build
 
   @doc """
   Builds an artifact-only schema migration and deprecation report.
@@ -105,11 +80,5 @@ defmodule OrbitalDynamics.Validation do
   contracts and caller-declared deprecation/future-contract hints; it does not
   rewrite artifacts or grant backward-compatibility guarantees by itself.
   """
-  def schema_migration_report(opts \\ []) do
-    Orbital.Assurance.Validation.SchemaMigrationReport.build(opts, %{
-      schema_contract: @vocabulary.schema_migration_schema_contract,
-      contracts: &Orbital.Artifact.Catalog.contracts/0,
-      compatibility_policy: &Orbital.Artifact.ExportPolicy.compatibility_policy/0
-    })
-  end
+  defdelegate schema_migration_report(opts \\ []), to: SchemaMigrationReport, as: :build
 end

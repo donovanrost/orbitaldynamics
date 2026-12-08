@@ -32,6 +32,7 @@ defmodule OrbitalOptimization.MixProject do
     [
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}

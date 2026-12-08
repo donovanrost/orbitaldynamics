@@ -1,19 +1,33 @@
 defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
-  @moduledoc false
+  @moduledoc """
+  Builds `model_acceptance_report.v1` from registry-backed model records for a declared intended use.
 
-  def build(models, opts, context)
-      when is_list(models) and is_list(opts) and is_map(context) do
+  The report classifies models as accepted, requiring review, or blocked. It is an artifact
+  evidence summary, not certification.
+  """
+
+  alias Orbital.Artifact.{Identifier, StableIdValidation}
+  alias Orbital.Assurance.ModelValidation
+
+  @doc "Builds the report for one model or a list of models (ids, implementation modules or records)."
+  def build(models, opts \\ [])
+
+  def build(model, opts) when not is_list(model), do: build([model], opts)
+
+  def build(models, opts) when is_list(models) and is_list(opts) do
+    vocabulary = ModelValidation.vocabulary()
+
     intended_use =
       opts
       |> Keyword.get(:intended_use, "analysis")
       |> to_string()
-      |> normalize_intended_use(context.intended_uses)
+      |> normalize_intended_use(vocabulary.model_acceptance_intended_uses)
 
     rows =
       models
       |> Enum.with_index(1)
       |> Enum.map(fn {model, rank} ->
-        model_acceptance_row(model, rank, intended_use, context)
+        model_acceptance_row(model, rank, intended_use)
       end)
 
     accepted_count = model_acceptance_status_count(rows, "accepted")
@@ -34,7 +48,7 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
       |> Enum.reject(&is_nil/1)
 
     %{
-      "schema_contract" => context.schema_contract,
+      "schema_contract" => vocabulary.model_acceptance_schema_contract,
       "schema_version" => 1,
       "model" => "registry_model_acceptance_classifier",
       "report_id" =>
@@ -60,19 +74,33 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
         "intended_use" => intended_use,
         "accepted_validation_levels" => accepted_validation_levels(intended_use),
         "review_required_validation_levels" => review_required_validation_levels(intended_use),
-        "blocked_validation_levels" => blocked_validation_levels(intended_use, context),
+        "blocked_validation_levels" => blocked_validation_levels(intended_use),
         "input_model_ids" => model_ids
       },
-      "model_limits" => context.known_limits
+      "model_limits" => ModelValidation.capabilities().known_limits
     }
   end
+
+  # Declared propagator identifier for a module, the string form otherwise.
+  defp implementation_name(implementation)
+       when is_atom(implementation) and not is_nil(implementation) do
+    with true <- Identifier.declared?(implementation),
+         id when is_binary(id) <- implementation.id(),
+         true <- StableIdValidation.valid?(id) do
+      id
+    else
+      _ -> to_string(implementation)
+    end
+  end
+
+  defp implementation_name(implementation), do: to_string(implementation)
 
   defp normalize_intended_use(intended_use, intended_uses) do
     if Enum.member?(intended_uses, intended_use), do: intended_use, else: "analysis"
   end
 
-  defp model_acceptance_row(model, rank, intended_use, context) do
-    case model_acceptance_record(model, context) do
+  defp model_acceptance_row(model, rank, intended_use) do
+    case model_acceptance_record(model) do
       {:ok, record} ->
         record = stringify_keys(record)
         record = Map.put_new(record, "schema_contract", "validation_record.v1")
@@ -102,7 +130,7 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
     end
   end
 
-  defp model_acceptance_record(%{} = record, _context) do
+  defp model_acceptance_record(%{} = record) do
     record = stringify_keys(record)
 
     if Map.has_key?(record, "id") and Map.has_key?(record, "validation_level") do
@@ -112,10 +140,10 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
     end
   end
 
-  defp model_acceptance_record(id_or_module, context) do
-    case context.record.(id_or_module) do
+  defp model_acceptance_record(id_or_module) do
+    case ModelValidation.record(id_or_module) do
       {:ok, record} -> {:ok, record}
-      :error -> {:error, context.implementation_name.(id_or_module)}
+      :error -> {:error, implementation_name(id_or_module)}
     end
   end
 
@@ -139,8 +167,8 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
   defp review_required_validation_levels("artifact_contract"), do: ["analysis"]
   defp review_required_validation_levels("operational_import"), do: ["analysis"]
 
-  defp blocked_validation_levels(intended_use, context) do
-    declared_levels = context.tolerance_policy.()["validation_levels"] |> Map.keys()
+  defp blocked_validation_levels(intended_use) do
+    declared_levels = ModelValidation.tolerance_policy()["validation_levels"] |> Map.keys()
 
     (declared_levels ++ ["unknown"])
     |> Enum.reject(&(&1 in accepted_validation_levels(intended_use)))

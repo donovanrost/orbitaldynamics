@@ -1,7 +1,18 @@
 defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
-  @moduledoc false
+  @moduledoc """
+  Builds the artifact-only `validation_safety_case_summary.v2` from validation evidence.
 
-  def build(evidence, opts, context) when is_list(opts) and is_map(context) do
+  The summary is a routing aid, not certification: it preserves blocked and review-required
+  evidence from model-acceptance, readiness, quality-gate, schema-validation and fixture
+  reports without granting import or operator authority.
+  """
+
+  alias Orbital.Assurance.ModelValidation
+
+  def build(evidence, opts \\ []) when is_list(opts) do
+    vocabulary = ModelValidation.vocabulary()
+    known_limits = ModelValidation.capabilities().known_limits
+
     rows =
       evidence
       |> safety_case_inputs()
@@ -9,7 +20,7 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
       |> safety_case_ranked_evidence_rows()
 
     %{
-      "schema_contract" => context.schema_contract,
+      "schema_contract" => vocabulary.safety_case_schema_contract,
       "schema_version" => 2,
       "model" => "artifact_only_validation_safety_case_summary",
       "source" => "validation.safety_case_evidence",
@@ -54,7 +65,7 @@ defmodule Orbital.Assurance.Validation.SafetyCaseSummary do
         "certification_authority" => "not_granted_by_summary",
         "operator_authority" => "not_granted_by_summary"
       },
-      "model_limits" => context.known_limits
+      "model_limits" => known_limits
     }
     |> compact_validation_map()
   end

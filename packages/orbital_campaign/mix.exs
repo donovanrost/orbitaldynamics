@@ -23,6 +23,7 @@ defmodule OrbitalCampaign.MixProject do
       extra_applications: [:logger],
       env: [
         artifact_catalogs: [Orbital.Campaign.ArtifactCatalog],
+        generated_id_scopes: [Orbital.Campaign.IdentityScopes],
         study_result_artifact_extensions: [Orbital.Campaign.ResultArtifactExtension],
         study_manifest_sections: [Orbital.Campaign.CandidateRefresh.ManifestSection]
       ]

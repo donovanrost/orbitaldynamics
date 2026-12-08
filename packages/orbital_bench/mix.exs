@@ -33,6 +33,7 @@ defmodule OrbitalBench.MixProject do
       {:exla, "~> 0.11", optional: true},
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_campaign, path: "../orbital_campaign", only: :test},
       {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
@@ -41,7 +42,9 @@ defmodule OrbitalBench.MixProject do
       {:orbital_mission_verification, path: "../orbital_mission_verification"},
       {:orbital_propagators_nx, path: "../orbital_propagators_nx"},
       {:orbital_reflector, path: "../orbital_reflector"},
+      {:orbital_replanning, path: "../orbital_replanning", only: :test},
       {:orbital_studies, path: "../orbital_studies"},
+      {:orbital_timeline, path: "../orbital_timeline", only: :test},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]
@@ -52,7 +55,16 @@ defmodule OrbitalBench.MixProject do
     do: [
       "lib",
       "test/support",
-      Path.expand("../orbital_mission_reference/test/support", __DIR__)
+      Path.expand("../orbital_campaign/test/support", __DIR__),
+      Path.expand("../orbital_contacts/test/support", __DIR__),
+      Path.expand("../orbital_governance/test/support", __DIR__),
+      Path.expand("../orbital_link/test/support", __DIR__),
+      Path.expand("../orbital_mission_reference/test/support", __DIR__),
+      Path.expand("../orbital_optimization/test/support", __DIR__),
+      Path.expand("../orbital_replanning/test/support", __DIR__),
+      Path.expand("../orbital_resources/test/support", __DIR__),
+      Path.expand("../orbital_studies/test/support", __DIR__),
+      Path.expand("../orbital_timeline/test/support", __DIR__)
     ]
 
   defp elixirc_paths(_env), do: ["lib"]

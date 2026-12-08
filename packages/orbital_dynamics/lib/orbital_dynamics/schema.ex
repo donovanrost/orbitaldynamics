@@ -53,7 +53,7 @@ defmodule OrbitalDynamics.Schema do
     do:
       Orbital.Artifact.ExportPolicy.identity_policy(
         @stable_id_pattern,
-        Orbital.Campaign.IdentityScopes.all()
+        Orbital.Artifact.ExportPolicy.generated_id_scopes()
       )
 
   @doc """

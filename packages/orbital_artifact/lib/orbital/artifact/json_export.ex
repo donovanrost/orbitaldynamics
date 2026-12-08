@@ -67,8 +67,9 @@ defmodule Orbital.Artifact.JsonExport do
   @doc """
   Exports a registered contract as a JSON Schema document (top-level compatibility export), or
   `:error` for an unknown name. The document carries the generic compatibility and identity
-  policies; a package that publishes more (generated-id scopes, its own id base) builds its own
-  document from `Orbital.Artifact.Catalog.fetch/1` and `Orbital.Artifact.Spec.JsonSchema.document/2`.
+  policies, including the generated-id scopes registered by the loaded packages
+  (`Orbital.Artifact.ExportPolicy.generated_id_scopes/0`); a package that publishes more (its own
+  id base) builds its own document from `Orbital.Artifact.Catalog.fetch/1` and `Orbital.Artifact.Spec.JsonSchema.document/2`.
   """
   @spec json_schema(term(), keyword()) :: {:ok, map()} | :error
   def json_schema(name, opts \\ []) do
@@ -81,7 +82,7 @@ defmodule Orbital.Artifact.JsonExport do
         identity_policy:
           Orbital.Artifact.ExportPolicy.identity_policy(
             Orbital.Artifact.StableIdValidation.pattern(),
-            []
+            Orbital.Artifact.ExportPolicy.generated_id_scopes()
           )
       ]
 
