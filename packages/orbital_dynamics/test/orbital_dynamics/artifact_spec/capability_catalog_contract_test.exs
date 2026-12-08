@@ -1,20 +1,17 @@
 defmodule OrbitalDynamics.ArtifactSpec.CapabilityCatalogContractTest do
   @moduledoc """
-  `capability_catalog.v1` spec against the recorded outcomes of the hand-written validator it
-  replaced (C5a). The base artifact is the live catalogue, because the contract ties
-  `validation.schema.artifact_contracts` to the contracts registered right now.
+  `capability_catalog.v1` spec. The base artifact is the live catalogue, because the contract
+  ties `validation.schema.artifact_contracts` to the contracts registered right now.
   """
 
   use ExUnit.Case, async: true
 
   import Orbital.Artifact.TestHelpers
 
-  alias Orbital.Artifact.Spec.Equivalence
+  alias Orbital.Artifact.Spec.Mutations
   alias Orbital.Artifact.CapabilityCatalogSpec
 
   @name "capability_catalog.v1"
-  @fixtures Path.expand("../../fixtures/equivalence", __DIR__)
-  @allow [{:new_stricter, ~r/^(?!base:)/}]
 
   defp catalog,
     do:
@@ -34,13 +31,9 @@ defmodule OrbitalDynamics.ArtifactSpec.CapabilityCatalogContractTest do
     refute valid_artifact?(broken, contract: @name)
   end
 
-  test "validator agrees with the recorded old validator" do
-    corpus = Equivalence.corpus(CapabilityCatalogSpec, [catalog()])
-    new = Equivalence.outcomes(corpus, Equivalence.contract_issues(CapabilityCatalogSpec, @name))
-    old = @fixtures |> Path.join("#{@name}.json") |> Equivalence.read_snapshot!()
-    report = Equivalence.compare(old, new, allow: @allow)
-
-    assert report.unexpected == [], inspect(Enum.take(report.unexpected, 5), limit: 8)
-    assert new["base:0"]["accept"] and old["base:0"]["accept"]
+  test "every single-field breakage of the live catalogue is rejected" do
+    result = Mutations.check(CapabilityCatalogSpec, catalog())
+    assert result.survivors == [], inspect(Enum.take(result.survivors, 5), limit: 8)
+    assert result.total > 20
   end
 end
