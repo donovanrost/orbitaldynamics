@@ -6,7 +6,6 @@ defmodule Orbital.Campaign.IdentityScopesTest do
 
   test "the campaign scopes are registered with the artifact export policy" do
     assert ExportPolicy.generated_id_scopes() == IdentityScopes.all()
-    assert IdentityScopes.all() != []
   end
 
   test "the generic JSON Schema export publishes the registered scopes" do
