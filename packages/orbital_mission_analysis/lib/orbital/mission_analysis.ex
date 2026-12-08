@@ -126,33 +126,41 @@ defmodule Orbital.MissionAnalysis do
               "sparse_grid_budget requires indexed streaming discovery and 1..100000000 grid samples"
             )
 
-        unless samples <= 3_000_000 and
-                 indexed_samples_fit?(
-                   assets,
-                   select,
-                   context,
-                   refinement,
-                   opportunity_search,
-                   grid_budget,
-                   div(3_000_000, min(workers, max(length(assets), 1)))
-                 ),
-               do:
-                 raise(
-                   ArgumentError,
-                   "sparse discovery exceeds its mission or in-flight grid budget"
-                 )
+        if samples > 3_000_000,
+          do:
+            raise(
+              ArgumentError,
+              "sparse discovery requires #{samples} output samples; limit is 3000000"
+            )
+
+        shard_limit = div(3_000_000, min(workers, max(length(assets), 1)))
+
+        case indexed_grid_budget(
+               assets,
+               select,
+               context,
+               refinement,
+               opportunity_search,
+               grid_budget,
+               shard_limit
+             ) do
+          {:error, reason} -> raise ArgumentError, reason
+          _count -> :ok
+        end
       else
         if samples * length(requests) > 3_000_000 do
           unless not include_samples? and opportunity_search != nil and refinement != nil and
                    samples <= 3_000_000 and
                    ((select &&
-                       indexed_samples_fit?(
-                         assets,
-                         select,
-                         context,
-                         refinement,
-                         opportunity_search,
-                         3_000_000
+                       is_integer(
+                         indexed_grid_budget(
+                           assets,
+                           select,
+                           context,
+                           refinement,
+                           opportunity_search,
+                           3_000_000
+                         )
                        )) ||
                       Screening.within_budget?(
                         assets,
@@ -381,7 +389,7 @@ defmodule Orbital.MissionAnalysis do
     end
   end
 
-  defp indexed_samples_fit?(
+  defp indexed_grid_budget(
          assets,
          select,
          context,
@@ -412,10 +420,21 @@ defmodule Orbital.MissionAnalysis do
             )
         end)
 
-      if used + work > limit or work > shard_limit,
-        do: {:halt, :over_budget},
-        else: {:cont, used + work}
-    end) != :over_budget
+      cond do
+        work > shard_limit ->
+          {:halt,
+           {:error,
+            "sparse discovery asset #{asset.id} needs #{work} grid samples; in-flight per-worker limit is #{shard_limit}"}}
+
+        used + work > limit ->
+          {:halt,
+           {:error,
+            "sparse discovery needs at least #{used + work} grid samples through asset #{asset.id}; mission limit is #{limit}"}}
+
+        true ->
+          {:cont, used + work}
+      end
+    end)
   end
 
   defp sample_count(asset, refinement),
