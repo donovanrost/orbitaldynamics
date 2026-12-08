@@ -1,5 +1,5 @@
 # P5k feedback event tail helper
-Status: DONE. `tools/gate orbital_artifact` PASS (117 steps); orbital_replanning_evidence 156 passed; orbital_replanning ORBREPL_RESULT; `tools/oracle check` identical to integration (399 files, 32 jobs, 0 errors).
+Status: DONE. `tools/gate orbital_artifact` PASS (117 steps); orbital_replanning_evidence 156 passed; orbital_replanning 3997 passed; `tools/oracle check` identical to integration (399 files, 32 jobs, 0 errors).
 ## What changed
 - `PressureSupport.operational_feedback_event/4`: event derived from an operational-feedback override (type, `operational_feedback.<field>` source, scope, window, trust boundary, nils dropped). Seven `*_feedback_events` modules converted whole (activity success command+maneuver merged into one kind table; station throughput+contact likewise).
 - `PressureSupport.review_feedback_tail/4`: source, scope, operator-review trust boundary, optional `reasons:` / `key:` (a key not given stays absent, so uncompacted timeline-diff events keep their exact key set).
