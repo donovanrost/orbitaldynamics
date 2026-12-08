@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffContactIntentResourceTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.ContactIntentResourceTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   test "contact intent invalid import flag remains source exact across handoffs" do
     assert_risk_context_contract(

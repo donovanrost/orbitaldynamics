@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffObjectiveTradeoffStationConflictTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.ObjectiveTradeoffStationConflictTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   test "objective-tradeoff instrument identities remain source exact across handoffs" do
     assert_risk_context_contract(

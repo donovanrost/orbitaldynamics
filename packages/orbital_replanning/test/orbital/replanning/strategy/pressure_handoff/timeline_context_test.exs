@@ -1,5 +1,5 @@
-defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffTimelineContextTest do
-  use Orbital.Replanning.StrategyRecommendationPressureHandoffCase, async: true
+defmodule Orbital.Replanning.Strategy.PressureHandoff.TimelineContextTest do
+  use Orbital.Replanning.Strategy.PressureHandoff.Case, async: true
 
   alias Orbital.CampaignEvidence.Families.RiskContext
 
@@ -312,20 +312,13 @@ defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffTimelineContex
 
   for {field, source_fields} <- @timeline_activity_lifecycle_state_context_contracts do
     test "activity-lifecycle-state #{field} remains source exact across handoffs" do
-      artifact = artifact()
-
-      expected_value =
-        artifact["operator_review_package"]["rows"]
-        |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
-        |> Map.fetch!(unquote(field))
-
       assert_risk_context_contract(
-        artifact,
+        artifact(),
         unquote(field),
         {"feedback_scope", "timeline_activity_lifecycle_state"},
         unquote(Macro.escape(source_fields)),
-        expected_value,
-        stale_context_value(expected_value)
+        :review_row_value,
+        :stale_review_row_value
       )
     end
   end
@@ -340,20 +333,13 @@ defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffTimelineContex
 
   for {field, source_fields} <- @timeline_preservation_context_contracts do
     test "timeline-preservation #{field} remains source exact across handoffs" do
-      artifact = artifact()
-
-      expected_value =
-        artifact["operator_review_package"]["rows"]
-        |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
-        |> Map.fetch!(unquote(field))
-
       assert_risk_context_contract(
-        artifact,
+        artifact(),
         unquote(field),
         {"feedback_scope", "timeline_preservation"},
         unquote(Macro.escape(source_fields)),
-        expected_value,
-        stale_context_value(expected_value)
+        :review_row_value,
+        :stale_review_row_value
       )
     end
   end
@@ -370,20 +356,13 @@ defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffTimelineContex
 
   for {field, source_fields} <- @timeline_activity_precondition_context_contracts do
     test "activity-precondition #{field} remains source exact across handoffs" do
-      artifact = artifact()
-
-      expected_value =
-        artifact["operator_review_package"]["rows"]
-        |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
-        |> Map.fetch!(unquote(field))
-
       assert_risk_context_contract(
-        artifact,
+        artifact(),
         unquote(field),
         {"feedback_scope", "timeline_activity_precondition"},
         unquote(Macro.escape(source_fields)),
-        expected_value,
-        stale_context_value(expected_value)
+        :review_row_value,
+        :stale_review_row_value
       )
     end
   end
@@ -402,20 +381,13 @@ defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffTimelineContex
 
   for {field, source_fields} <- @timeline_integrity_context_contracts do
     test "timeline-integrity #{field} remains source exact across handoffs" do
-      artifact = artifact()
-
-      expected_value =
-        artifact["operator_review_package"]["rows"]
-        |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
-        |> Map.fetch!(unquote(field))
-
       assert_risk_context_contract(
-        artifact,
+        artifact(),
         unquote(field),
         {"feedback_scope", "timeline_integrity"},
         unquote(Macro.escape(source_fields)),
-        expected_value,
-        stale_context_value(expected_value)
+        :review_row_value,
+        :stale_review_row_value
       )
     end
   end
@@ -440,20 +412,13 @@ defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffTimelineContex
 
   for {field, source_fields, feedback_scope} <- @validation_refresh_context_contracts do
     test "validation-refresh #{field} remains source exact across handoffs" do
-      artifact = artifact()
-
-      expected_value =
-        artifact["operator_review_package"]["rows"]
-        |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
-        |> Map.fetch!(unquote(field))
-
       assert_risk_context_contract(
-        artifact,
+        artifact(),
         unquote(field),
         {"feedback_scope", unquote(feedback_scope)},
         unquote(Macro.escape(source_fields)),
-        expected_value,
-        stale_context_value(expected_value)
+        :review_row_value,
+        :stale_review_row_value
       )
     end
   end
@@ -478,20 +443,13 @@ defmodule Orbital.Replanning.StrategyRecommendationPressureHandoffTimelineContex
 
   for {field, source_fields, legacy_mode} <- @operational_feedback_context_contracts do
     test "operational-feedback #{field} remains source exact across handoffs" do
-      artifact = artifact()
-
-      expected_value =
-        artifact["operator_review_package"]["rows"]
-        |> Enum.find(&(&1["review_type"] == "strategy_recommendation"))
-        |> Map.fetch!(unquote(field))
-
       assert_risk_context_contract(
-        artifact,
+        artifact(),
         unquote(field),
         {"type", unquote(@operational_feedback_risk_types)},
         unquote(Macro.escape(source_fields)),
-        expected_value,
-        stale_context_value(expected_value),
+        :review_row_value,
+        :stale_review_row_value,
         unquote(legacy_mode)
       )
     end
