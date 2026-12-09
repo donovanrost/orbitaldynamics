@@ -1,0 +1,31 @@
+{
+  "fixture.artifact.conjunction_screening_report.v1": {
+    "id": "fixture.artifact.conjunction_screening_report.v1",
+    "model_id": "artifact.conjunction_screening_report.v1",
+    "reference_case": "One pinned CARA conjunction update",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "conjunction_screening_report.v1",
+      "artifact_path": "study_results/conjunction_screening_report_v1.json"
+    },
+    "expected": {
+      "accepted": 1,
+      "event_count": 1,
+      "elevated": 1,
+      "review_required": 1
+    },
+    "tolerances": {
+      "accepted": 0,
+      "event_count": 0,
+      "elevated": 0,
+      "review_required": 0
+    },
+    "evidence": [
+      "Generated from the first lexicographically ordered pinned CARA message and the example policy."
+    ],
+    "known_limits": [
+      "One provider and one event."
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "contract": "conjunction_screening_report.v1",
+  "observations": {
+    "accepted": "counts.members.accepted",
+    "event_count": "counts.events",
+    "elevated": "counts.tiers.elevated",
+    "review_required": "counts.review_required"
+  }
+}
